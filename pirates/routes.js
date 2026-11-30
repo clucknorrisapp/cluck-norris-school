@@ -18,6 +18,7 @@ const crypto = require("crypto");
 const express = require("express");
 const nacl = require("tweetnacl");
 const bs58 = require("bs58");
+const heliusUsage = require("../lib/helius-usage"); // counts every direct Helius call (lib/helius-usage.js)
 
 const AHOY_MINT = "39eBixffUCh2GqF8sEE9fZ1rqoeP2HxNsstN5X5ppump";
 const NFT_COLLECTION = "8k6YzoW4FzMDXqKKBsF52fLvKa95c3U8YnchaZXEewoE";
@@ -92,7 +93,7 @@ function makeRouter({ getUsdPrice, jupPrice, rpcUrl, sessionSecret, now: nowFn }
   };
   const rpcEndpoint = () => rpcUrl || (process.env.HELIUS_API_KEY ? `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}` : "https://api.mainnet-beta.solana.com");
   async function rpc(method, params) {
-    const r = await fetch(rpcEndpoint(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(15_000) });
+    const r = await heliusUsage.fetchAs("pirates")(rpcEndpoint(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(15_000) });
     const j = await r.json();
     if (j.error) throw new Error(j.error.message || "rpc error");
     return j.result;

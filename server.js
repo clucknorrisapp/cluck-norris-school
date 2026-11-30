@@ -45,6 +45,12 @@ const { fetchBagsContext } = require("./lib/bags-context");
 const analytics = require("./lib/analytics");
 const traction = require("./lib/traction"); // Colosseum W9: product OUTCOME counters, derived from durable stores — see the file header
 const heliusUsage = require("./lib/helius-usage"); // Helius call attribution (which subsystem/IP burns credits)
+// Spike monitor + daily digest over the hourly buckets (lib/helius-monitor.js). Alerts go SILENT to the
+// private operator chat through tgSend (the audited sender) — never a public room, X or the OnlyRose
+// room. tgSend returns null on a failed send; the monitor advances no state on that.
+const heliusMonitor = require("./lib/helius-monitor").createMonitor({
+  send: (text) => tgSend(operatorChatId() || OPERATOR_DM_FALLBACK, text, null, { silent: true }),
+});
 const solscan = require("./lib/solscan");
 const solanaTracker = require("./lib/solana-tracker");
 const premiumForensics = require("./lib/premium-forensics");
@@ -4547,7 +4553,7 @@ app.get("/api/autopsy-premium", async (req, res) => {
 
   const HELIUS_KEY = process.env.HELIUS_API_KEY;
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
-  const rpcCall = (id, method, params) => fetch(rpcUrl, {
+  const rpcCall = (id, method, params) => heliusUsage.hfetch(rpcUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
@@ -4886,7 +4892,7 @@ function dbcState() {
   const { Connection } = require("@solana/web3.js");
   const sdk = require("@meteora-ag/dynamic-bonding-curve-sdk");
   const url = (rpc.primaryRpcUrl && rpc.primaryRpcUrl()) || `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`;
-  _dbcState = new sdk.DynamicBondingCurveClient(new Connection(url, "confirmed"), "confirmed").state;
+  _dbcState = new sdk.DynamicBondingCurveClient(new Connection(url, { commitment: "confirmed", fetch: heliusUsage.fetchAs("bags-dbc") }), "confirmed").state;
   return _dbcState;
 }
 // ST-FREE near-grad scan: take recent Bags launches still ON the curve (PRE_GRAD)
@@ -7071,8 +7077,7 @@ async function jvpOperatorHistory(wallet, { limit = 50 } = {}) {
   const u = new URL(`https://api.helius.xyz/v0/addresses/${wallet}/transactions`);
   u.searchParams.set("api-key", key);
   u.searchParams.set("limit", String(Math.max(1, Math.min(100, Number(limit) || 50))));
-  try { heliusUsage.note("getEnhancedTransactionsByAddress", "jvp-dashboard", "api.helius.xyz"); } catch (_) {}
-  const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+  const r = await heliusUsage.fetchAs("jvp-dashboard")(u, { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`helius addresses ${r.status}`);
   const a = await r.json();
   return Array.isArray(a) ? a : [];
@@ -10156,7 +10161,7 @@ app.get("/api/token-metadata/read", async (req, res) => {
     if (!SOL_ADDR_RE.test(mint)) return res.status(400).json({ ok: false, error: "bad_mint" });
     const tm = require("./lib/token-metadata");
     const { Connection, PublicKey } = require("@solana/web3.js");
-    const conn = new Connection(tokenMetaRpcUrl(), "confirmed");
+    const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
     const [metaInfo, mintInfo] = await Promise.all([
       conn.getAccountInfo(tm.metadataPda(mint)),
       conn.getParsedAccountInfo(new PublicKey(mint)),
@@ -10208,7 +10213,7 @@ app.post("/api/token-metadata/rebuild-json", async (req, res) => {
     if (!SOL_ADDR_RE.test(mint)) return res.status(400).json({ ok: false, error: "bad_mint" });
     const tm = require("./lib/token-metadata");
     const { Connection } = require("@solana/web3.js");
-    const conn = new Connection(tokenMetaRpcUrl(), "confirmed");
+    const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
     const info = await conn.getAccountInfo(tm.metadataPda(mint));
     if (!info) return res.status(400).json({ ok: false, error: "no_metadata_account" });
     const current = tm.decodeMetadata(info.data);
@@ -10314,7 +10319,7 @@ app.post("/api/token-metadata/prepare", async (req, res) => {
     if (!SOL_ADDR_RE.test(mint)) return res.status(400).json({ ok: false, error: "bad_mint" });
     const tm = require("./lib/token-metadata");
     const { Connection } = require("@solana/web3.js");
-    const conn = new Connection(tokenMetaRpcUrl(), "confirmed");
+    const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
     const info = await conn.getAccountInfo(tm.metadataPda(mint));
     if (!info) return res.status(400).json({ ok: false, error: "no_metadata_account" });
     const current = tm.decodeMetadata(info.data);
@@ -10366,7 +10371,7 @@ app.post("/api/token-authority/prepare", async (req, res) => {
       detail: "0 = mint authority, 1 = freeze authority. Nothing else is revocable here." });
     const ta = require("./lib/token-authority");
     const { Connection, PublicKey } = require("@solana/web3.js");
-    const conn = new Connection(tokenMetaRpcUrl(), "confirmed");
+    const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
     const mintInfo = await conn.getParsedAccountInfo(new PublicKey(mint));
     const mi = (((mintInfo.value || {}).data || {}).parsed || {}).info || null;
     if (!mi) return res.status(400).json({ ok: false, error: "not_a_mint" });
@@ -10861,9 +10866,9 @@ const roseParseAttempts = new Map();   // sig -> retry count, so an unindexable 
 const ROSE_MAX_PARSE_ATTEMPTS = 40;    // ~40 × 10s ≈ 6-7 min before stepping over a stuck sig
 const ROSE_QUOTES = { "So11111111111111111111111111111111111111112": "sol", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "stable", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "stable" };
 
-async function roseHeliusRpc(key, method, params) {
+async function roseHeliusRpc(key, method, params, caller = "rose-buybot") {
   try {
-    const r = await fetch(`https://mainnet.helius-rpc.com/?api-key=${key}`, {
+    const r = await heliusUsage.fetchAs(caller)(`https://mainnet.helius-rpc.com/?api-key=${key}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: "rose", method, params }), signal: AbortSignal.timeout(15000),
     });
@@ -11143,7 +11148,7 @@ async function projectBuyPollOnce(cfg, { testPost = false } = {}) {
   let posted = 0, scanned = 0, gap = false, skippedStale = 0;
   for (const poolAddr of poolList) {
     const lastKey = `buyBotLastSig:${cfg.id}` + (poolAddr === cfg.pool ? "" : `:${poolAddr.slice(0, 8)}`);
-    const sigsRes = await roseHeliusRpc(key, "getSignaturesForAddress", [poolAddr, { limit: SIG_LIMIT }]).catch(() => null);
+    const sigsRes = await roseHeliusRpc(key, "getSignaturesForAddress", [poolAddr, { limit: SIG_LIMIT }], "project-buybot").catch(() => null);
     const sigs = Array.isArray(sigsRes) ? sigsRes : [];
     if (!sigs.length) continue;
     const lastSig = kv.get(lastKey, null);
@@ -11166,7 +11171,7 @@ async function projectBuyPollOnce(cfg, { testPost = false } = {}) {
     let advanceTo = stale.length ? stale[stale.length - 1] : lastSig;
     for (const sig of fresh) {
       if (seen.has(sig)) { advanceTo = sig; continue; }
-      const tx = await roseHeliusRpc(key, "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]);
+      const tx = await roseHeliusRpc(key, "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }], "project-buybot");
       if (!tx) {
         const n = (buyBotParseAttempts.get(sig) || 0) + 1;
         if (n < BUYBOT_MAX_PARSE_ATTEMPTS) { buyBotParseAttempts.set(sig, n); break; }
@@ -11253,7 +11258,7 @@ async function projectBurnPollOnce(cfg, { testPost = false } = {}) {
   if (!token || !cfg || !cfg.chatId || !cfg.mint) return { ok: false, reason: "incomplete config" };
   const key = (rpc.heliusKeys()[0]) || process.env.HELIUS_API_KEY;
   if (!key) return { ok: false, reason: "no HELIUS key" };
-  const sup = await roseHeliusRpc(key, "getTokenSupply", [cfg.mint]);
+  const sup = await roseHeliusRpc(key, "getTokenSupply", [cfg.mint], "project-burnwatch");
   const dec = Number(sup && sup.value && sup.value.decimals != null ? sup.value.decimals : 6);
   const supply = sup && sup.value ? Number(sup.value.amount) / 10 ** dec : null;
   if (supply == null) return { ok: false, reason: "no supply read" };
@@ -11271,7 +11276,7 @@ async function projectBurnPollOnce(cfg, { testPost = false } = {}) {
   const prev = kv.get(supKey, null);
   if (prev == null) {
     kv.set(supKey, supply);
-    const s0 = await roseHeliusRpc(key, "getSignaturesForAddress", [cfg.mint, { limit: 1 }]).catch(() => null);
+    const s0 = await roseHeliusRpc(key, "getSignaturesForAddress", [cfg.mint, { limit: 1 }], "project-burnwatch").catch(() => null);
     if (Array.isArray(s0) && s0[0]) kv.set(sigKey, s0[0].signature);
     return { ok: true, firstRun: true, supply };
   }
@@ -11280,13 +11285,13 @@ async function projectBurnPollOnce(cfg, { testPost = false } = {}) {
   // Supply dropped → hunt the burn tx(s) in the mint's recent history.
   const tokUsd = await orderbook.getUsdPrice(cfg.mint).catch(() => 0);
   const lastSig = kv.get(sigKey, null);
-  const sigs = await roseHeliusRpc(key, "getSignaturesForAddress", [cfg.mint, { limit: 50 }]).catch(() => []);
+  const sigs = await roseHeliusRpc(key, "getSignaturesForAddress", [cfg.mint, { limit: 50 }], "project-burnwatch").catch(() => []);
   const { fresh } = freshSince(sigs, lastSig);
   const hr = Math.floor(Date.now() / 3600000);
   let h = burnWatchHourly.get(cfg.id); if (!h || h.hour !== hr) { h = { hour: hr, count: 0 }; burnWatchHourly.set(cfg.id, h); }
   let posted = 0, foundAny = false, sendFails = 0;
   for (const sig of fresh) {
-    const tx = await roseHeliusRpc(key, "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]).catch(() => null);
+    const tx = await roseHeliusRpc(key, "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }], "project-burnwatch").catch(() => null);
     if (!tx) continue;
     for (const b of txBurnsOfMint(tx, cfg.mint, dec)) {
       foundAny = true;
@@ -12065,7 +12070,7 @@ app.get("/api/holders", async (req, res) => {
     let page = 1;
     const owners = new Set();
     while (true) {
-      const response = await fetch(HELIUS_URL, {
+      const response = await heliusUsage.hfetch(HELIUS_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -12176,13 +12181,12 @@ app.post("/api/helius-tx", async (req, res) => {
   try {
     const _ip = clientIp(req);
     heliusUsage.noteProxy(_ip, "helius-tx", _sigs.length);
-    heliusUsage.note("getEnhancedTransactions", "helius-tx", "api.helius.xyz");
   } catch {}
   let lastErr;
   for (let i = 0; i < keys.length; i++) {
     const isLast = i === keys.length - 1;
     try {
-      const response = await fetch(`https://api.helius.xyz/v0/transactions?api-key=${keys[i]}`, {
+      const response = await heliusUsage.fetchAs("helius-tx")(`https://api.helius.xyz/v0/transactions?api-key=${keys[i]}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ transactions: _sigs })
@@ -14528,7 +14532,7 @@ async function getSheetRows() {
 async function checkMintHolder(wallet, mint) {
   try {
     const url = `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`;
-    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    const response = await heliusUsage.fetchAs("tool-gate:holder-check")(url, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: "holder-check", method: "getTokenAccountsByOwner", params: [wallet, { mint }, { encoding: "jsonParsed" }] }) });
     const data = await response.json();
     if (!data || !data.result || !Array.isArray(data.result.value)) return { balance: 0, unavailable: true, error: (data && data.error && data.error.message) || "no result" };
@@ -14547,7 +14551,7 @@ async function checkCLKNHolder(wallet) {
   try {
     const HELIUS_KEY = process.env.HELIUS_API_KEY;
     const url = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
-    const response = await fetch(url, {
+    const response = await heliusUsage.fetchAs("tool-gate:holder-check")(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -15060,7 +15064,7 @@ app.get("/api/wallet-checkup", async (req, res) => {
   if (!HELIUS_KEY) return res.status(500).json({ success: false, error: "Server not configured" });
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
   const rpc = async (method, params) => {
-    const r = await fetch(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }), signal: AbortSignal.timeout(15000) });
+    const r = await heliusUsage.fetchAs("wallet-checkup")(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }), signal: AbortSignal.timeout(15000) });
     return r.json();
   };
   const TOKEN_PROG = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
@@ -15175,7 +15179,7 @@ async function rentExemptMinimumFor(rpcUrl, space) {
   const now = Date.now();
   const cached = rentExemptMinCache.get(space);
   if (cached && (now - cached.at) < RENT_EXEMPT_CACHE_MS) return cached.lamports;
-  const r = await fetch(rpcUrl, {
+  const r = await heliusUsage.fetchAs("rent-exempt")(rpcUrl, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: "getMinimumBalanceForRentExemption", method: "getMinimumBalanceForRentExemption", params: [space] }),
     signal: AbortSignal.timeout(RENT_EXEMPT_LOOKUP_TIMEOUT_MS),
@@ -15198,7 +15202,7 @@ app.get("/api/burn-scan", async (req, res) => {
   if (!HELIUS_KEY) return res.status(500).json({ success: false, error: "Server not configured" });
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
   const rpc = async (method, params) => {
-    const r = await fetch(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }), signal: AbortSignal.timeout(15000) });
+    const r = await heliusUsage.fetchAs("burn-scan")(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }), signal: AbortSignal.timeout(15000) });
     return r.json();
   };
   const TOKEN_PROG = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
@@ -15782,7 +15786,7 @@ async function whaleRefresh({ topN = 20 } = {}) {
   if (!HK) return { error: "no key" };
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HK}`;
   const call = async (method, params) => {
-    const r = await fetch(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: "whale", method, params }) });
+    const r = await heliusUsage.fetchAs("whale-refresh")(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: "whale", method, params }) });
     return (await r.json()).result;
   };
   const supply = Number((await call("getTokenSupply", [CLKN_MINT_ADDR]))?.value?.uiAmount || 0);
@@ -15858,7 +15862,7 @@ function wwParseTx(tx, wallet) {
 }
 async function wwClknBalance(addr) {
   try {
-    const r = await fetch(`https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`, {
+    const r = await heliusUsage.fetchAs("wallet-watch")(`https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: "ww-bal", method: "getTokenAccountsByOwner", params: [addr, { mint: CLKN_MINT_ADDR }, { encoding: "jsonParsed" }] }),
     });
@@ -15904,8 +15908,7 @@ async function walletWatchTick({ manual = false } = {}) {
     out.checked++;
     let txs = [];
     try {
-      try { heliusUsage.note("getEnhancedTransactionsByAddress", "wallet-watch", "api.helius.xyz"); } catch {}
-      const r = await fetch(`https://api.helius.xyz/v0/addresses/${w.addr}/transactions?api-key=${HK}&limit=25`);
+      const r = await heliusUsage.fetchAs("wallet-watch")(`https://api.helius.xyz/v0/addresses/${w.addr}/transactions?api-key=${HK}&limit=25`);
       if (r.ok) txs = await r.json();
     } catch (_) { continue; }
     if (!Array.isArray(txs)) continue;
@@ -16232,7 +16235,7 @@ app.get("/api/supply", async (req, res) => {
     const MINT = CLKN_MINT;
     const HELIUS_KEY = process.env.HELIUS_API_KEY;
     const url = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
-    const response = await fetch(url, {
+    const response = await heliusUsage.fetchAs("supply")(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -16469,7 +16472,7 @@ app.get("/api/snapshot", async (req, res) => {
   }
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
   function rpcCall(id, method, params) {
-    return fetch(rpcUrl, {
+    return heliusUsage.hfetch(rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id, method, params })
@@ -16670,7 +16673,7 @@ app.get("/api/trace", async (req, res) => {
   if (!HELIUS_KEY) return res.status(500).json({ success: false, error: "Server not configured" });
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
   function rpcCall(id, method, params) {
-    return fetch(rpcUrl, {
+    return heliusUsage.hfetch(rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id, method, params })
@@ -16748,7 +16751,7 @@ app.get("/api/trace", async (req, res) => {
     for (let i = 0; i < allSigs.length; i += 100) {
       const batch = allSigs.slice(i, i + 100);
       try {
-        const r = await fetch(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
+        const r = await heliusUsage.fetchAs("trace")(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ transactions: batch })
@@ -17066,7 +17069,7 @@ async function wxFindOrigin(wallet, rpcUrl, HELIUS_KEY, labelWallet, { maxPages,
     if (Date.now() > deadline) break;
     let arr = [];
     try {
-      const r = await fetch(rpcUrl, {
+      const r = await heliusUsage.fetchAs("wallet-xray:origin")(rpcUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: "wo", method: "getSignaturesForAddress", params: [wallet, { limit: 1000, ...(before ? { before } : {}) }] }),
         signal: AbortSignal.timeout(15000),
@@ -17088,7 +17091,7 @@ async function wxFindOrigin(wallet, rpcUrl, HELIUS_KEY, labelWallet, { maxPages,
   const oldestSigs = lastPage.slice(-10).reverse().map((s) => s.signature); // oldest → newer
   let parsed = [];
   try {
-    const r = await fetch(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
+    const r = await heliusUsage.fetchAs("wallet-xray:origin")(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ transactions: oldestSigs }), signal: AbortSignal.timeout(14000),
     });
@@ -17147,7 +17150,7 @@ app.get("/api/wallet-xray", async (req, res) => {
   if (!HELIUS_KEY) return res.status(500).json({ success: false, error: "Server not configured" });
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
   const rpc = async (method, params) => {
-    const r = await fetch(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }), signal: AbortSignal.timeout(15000) });
+    const r = await heliusUsage.fetchAs("wallet-xray")(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params }), signal: AbortSignal.timeout(15000) });
     return r.json();
   };
   const labelWallet = (a) => KNOWN_CEX_WALLETS[a] || KNOWN_SERVICE_WALLETS[a] || null;
@@ -17183,9 +17186,8 @@ app.get("/api/wallet-xray", async (req, res) => {
     for (; pages < MAX_PAGES; pages++) {
       if (Date.now() > DEADLINE) break;
       const url = `https://api.helius.xyz/v0/addresses/${wallet}/transactions?api-key=${HELIUS_KEY}&limit=${PAGE}` + (before ? `&before=${before}` : "");
-      try { heliusUsage.note("getEnhancedTransactionsByAddress", deep ? "wallet-xray:deep" : "wallet-xray", "api.helius.xyz"); } catch {}
       let arr = [];
-      try { const r = await fetch(url, { signal: AbortSignal.timeout(15000) }); arr = await r.json(); } catch { break; }
+      try { const r = await heliusUsage.fetchAs(deep ? "wallet-xray:deep" : "wallet-xray")(url, { signal: AbortSignal.timeout(15000) }); arr = await r.json(); } catch { break; }
       if (!Array.isArray(arr) || !arr.length) { reachedEnd = true; break; }
       txs.push(...arr);
       if (arr.length < PAGE) { reachedEnd = true; break; }
@@ -17556,7 +17558,7 @@ app.post("/api/wallet-xray/ask", async (req, res) => {
     const HELIUS_KEY = process.env.HELIUS_API_KEY;
     if (HELIUS_KEY) {
       try {
-        const r = await fetch(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
+        const r = await heliusUsage.fetchAs("wallet-xray-ask")(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ transactions: [sig] }), signal: AbortSignal.timeout(12000),
         });
@@ -19242,7 +19244,7 @@ const ownersSnapshot = require("./lib/owners-snapshot").createEngine({
     const u = new URL(`https://api.helius.xyz/v0/addresses/${wallet}/transactions`);
     u.searchParams.set("api-key", process.env.HELIUS_API_KEY); u.searchParams.set("limit", String(limit));
     if (type) u.searchParams.set("type", type);
-    const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
+    const r = await heliusUsage.fetchAs("owners-snapshot")(u, { signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error(`helius addresses ${r.status}`);
     const a = await r.json(); return Array.isArray(a) ? a : [];
   },
@@ -19653,8 +19655,19 @@ app.get("/api/stats", adminGuarded(ADMIN_404, { noStore: true }), (req, res) => 
 // raw proxies + Wallet X-Ray, which is where scraping shows up.
 app.get("/api/helius-usage", adminGuarded(ADMIN_404, { noStore: true }), (req, res) => {
   const n = Math.max(1, Math.min(14, parseInt(req.query.days, 10) || 7));
-  return res.status(200).json({ success: true, ...heliusUsage.summary(n) });
+  return res.status(200).json({
+    success: true, ...heliusUsage.summary(n),
+    hourly: heliusUsage.hourly(),                 // last 48 h: total, top callers, key split, busiest proxy IP
+    monitor: heliusMonitor.status(),              // thresholds in force, last alerts, what would alert right now
+    coverage: HELIUS_COVERAGE_NOTE,
+  });
 });
+const HELIUS_COVERAGE_NOTE = [
+  "COUNTED: every call this server makes to Helius JSON-RPC (mainnet.helius-rpc.com) or the Enhanced-Transactions REST API (api.helius.xyz): through rpc.rpcFetch (rpcCall wrappers, Orca/Meteora SDK reads, the public proxies) or heliusUsage.hfetch/fetchAs at the sites that call Helius directly. Each call carries a subsystem label and the key that served it (k1 = HELIUS_API_KEY, k2 = HELIUS_API_KEY_2, other; never the key itself).",
+  "NOT SEEN: anything made with our key from outside this server. A leaked key being used elsewhere never shows here. For that use Helius's own access-control rules on the key and the dashboard's usage alerts, and rotate the key (docs/helius-usage-log.md, 'Monitoring').",
+  "proxy.topIps and hourly[].topProxyIp cover only the public raw proxies (/api/helius-rpc, /api/helius-tx) and Wallet X-Ray.",
+  "Counts are per process: a second server instance on the same key has its own totals.",
+];
 // Learning-funnel event sink (public, no PII) — the React school posts step events
 // here (lesson_start/lesson_complete, school/incubator/challenge/graduation) so we can
 // see where learners drop off. Validated + capped in analytics.trackFunnel.
@@ -20356,7 +20369,7 @@ async function getClknSupply(HELIUS_KEY) {
     const url = HELIUS_KEY
       ? `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`
       : "https://api.mainnet-beta.solana.com";
-    const r = await fetch(url, {
+    const r = await heliusUsage.fetchAs("clkn-supply")(url, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getTokenSupply", params: [CLKN_MINT_ADDR] }),
     });
@@ -20582,7 +20595,7 @@ function clknTier(amount) {
 // and detect a tier change on buy and sell alerts.
 async function getWalletStats(wallet, HELIUS_KEY) {
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
-  const call = (id, method, params) => fetch(rpcUrl, {
+  const call = (id, method, params) => heliusUsage.fetchAs("wallet-stats")(rpcUrl, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id, method, params })
   }).then(r => r.json());
@@ -21417,7 +21430,7 @@ const MAX_PARSE_ATTEMPTS = 40; // ~20 min at the 30s poll cadence
 async function fetchRawTradeTx(sig, HELIUS_KEY) {
   let raw;
   try {
-    const r = await fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
+    const r = await heliusUsage.fetchAs("clkn-buybot")(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -21481,7 +21494,7 @@ async function pollSinglePool(pool, HELIUS_KEY) {
   const poolAddress = pool.address;
   try {
     const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
-    const sigsRes = await fetch(rpcUrl, {
+    const sigsRes = await heliusUsage.fetchAs("clkn-buybot")(rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -21521,7 +21534,7 @@ async function pollSinglePool(pool, HELIUS_KEY) {
     // fall back to raw getTransaction per-sig below for anything it hasn't enriched.
     let enhancedById = new Map();
     try {
-      const enhancedRes = await fetch(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
+      const enhancedRes = await heliusUsage.fetchAs("clkn-buybot")(`https://api.helius.xyz/v0/transactions?api-key=${HELIUS_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ transactions: newSigs }),
@@ -21680,7 +21693,7 @@ async function reconcileMissedTrades({ dry = false } = {}) {
     for (const pool of pools) {
       let sigs = [];
       try {
-        const r = await fetch(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" },
+        const r = await heliusUsage.fetchAs("clkn-reconcile")(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ jsonrpc: "2.0", id: "reconcile", method: "getSignaturesForAddress", params: [pool.address, { limit: 100 }] }) });
         sigs = (await r.json())?.result || [];
       } catch (_) { continue; }
@@ -21827,7 +21840,7 @@ async function checkSourceHealth() {
   // 2) Helius RPC — getHealth.
   if (process.env.HELIUS_API_KEY) {
     try {
-      const r = await fetch(`https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`, {
+      const r = await heliusUsage.fetchAs("source-health")(`https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: "health", method: "getHealth" }), signal: AbortSignal.timeout(8000) });
       const j = await r.json().catch(() => ({}));
@@ -21962,6 +21975,9 @@ app.listen(PORT, () => {
     // armed via /api/buybot. Same 10s cadence; iterates only ARMED configs, so it's a no-op
     // until a project is turned on.
     setInterval(() => { pollProjectBuyBots().catch(e => console.warn("[BUYBOT] cycle:", e.message)); }, Math.max(5000, parseInt(process.env.BUYBOT_POLL_MS || "10000", 10)));
+    // Helius usage spike monitor + daily digest (silent, operator chat only). Every 10 min; a no-op
+    // with HELIUS_SPIKE_ALERT_OFF=1. See lib/helius-monitor.js and docs/helius-usage-log.md.
+    heliusMonitor.start();
     // Cluck's Daily Alpha — auto-post once/day at ~ALPHA_POST_HOUR UTC to X + (silent) Telegram.
     // Stamps the date BEFORE posting so a crash/retry can't double-post publicly; a rare failed
     // post is recoverable via /api/alpha-test?post=1. Change the hour freely (or kv alphaPostHour).
