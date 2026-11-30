@@ -600,6 +600,13 @@ kills it), `FALLBACK_RPC_URL`, `HELIUS_API_KEY_2`,
 and the ElevenLabs TTS set (`ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`,
 `TTS_DAILY_CHAR_CAP`) — unset means read-aloud falls back to the free browser voice.
 
+The Helius usage monitor (`lib/helius-monitor.js`, silent operator-chat alerts + a ~13:00 UTC digest; see
+`docs/helius-usage-log.md` "Monitoring") is on by default and tuned by `HELIUS_SPIKE_ALERT_OFF=1` (kill),
+`HELIUS_SPIKE_MIN_PER_HOUR` (600), `HELIUS_SPIKE_FACTOR` (3), `HELIUS_SPIKE_CALLER_MIN_PER_HOUR` (600),
+`HELIUS_PROXY_IP_ALERT_PER_HOUR` (300), `HELIUS_SPIKE_MIN_PER_DAY` (7200), `HELIUS_SPIKE_DAILY_FACTOR` (2) and
+`HELIUS_DIGEST_HOUR_UTC` (13). Any new direct call to Helius must go through `heliusUsage.hfetch`/`fetchAs`
+(or `rpc.rpcFetch`); `scripts/helius-usage-test.cjs` fails on a bare `fetch()` aimed at Helius.
+
 **The school ships in TEN languages** — en / es / hi / it / pt / vi / zh / ko / tr / id (ko, tr, id
 added 2026-09-30, owner: "lets make it 10 languages total offered"). That's the number to quote in
 grant material. Translations live in `public/i18n/*.json` (+ `*.school.json`, `*.locker.json`); keep
