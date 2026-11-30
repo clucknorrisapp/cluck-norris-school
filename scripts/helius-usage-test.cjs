@@ -49,7 +49,8 @@ function seedHour(r, hoursAgo, callers, ips) {
   const hourStart = Math.floor(real / H) * H - hoursAgo * H;
   r.clock.t = hourStart + 60 * 1000;
   for (const [c, n] of Object.entries(callers)) for (let i = 0; i < n; i++) r.usage.note("getBalance", c, "mainnet.helius-rpc.com", "k1");
-  for (const [ip, n] of Object.entries(ips || {})) r.usage.noteProxy(ip, "helius-rpc", n);
+  // `ips`: ip -> REQUESTS in that hour (each a one-call request; the alert counts requests)
+  for (const [ip, n] of Object.entries(ips || {})) for (let i = 0; i < n; i++) r.usage.noteProxy(ip, "helius-rpc", 1);
   r.clock.t = real;
 }
 function seedBaseline(r, hours = 72, per = { a: 60, b: 40 }, upTo = 2) {
@@ -79,7 +80,8 @@ t("proxy IPs are counted per hour as well as per day", () => {
   const r = rig();
   r.usage.noteProxy("1.2.3.4", "helius-rpc", 5);
   r.usage.noteProxy("1.2.3.4", "helius-tx", 2);
-  assert.strictEqual(r.usage.hourDetail("2026-11-30T12").proxyIps["1.2.3.4"], 7);
+  assert.strictEqual(r.usage.hourDetail("2026-11-30T12").proxyIps["1.2.3.4"], 7, "billed calls (the fan-out)");
+  assert.strictEqual(r.usage.hourDetail("2026-11-30T12").proxyReqs["1.2.3.4"], 2, "requests");
   assert.strictEqual(r.usage.dayDetail("2026-11-30").proxyIps["1.2.3.4"].n, 7);
 });
 t("flush prunes detail past 48 h, hour totals past 8 days, days past 14", () => {
@@ -264,10 +266,89 @@ t("a cold baseline (under 24 hours) only alerts on a very large spike", async ()
 t("one proxy IP over the per-hour limit alerts on its own", async () => {
   const r = rig();
   seedBaseline(r, 72, { a: 60, b: 40 });
-  seedHour(r, 1, { a: 60, b: 40 }, { "203.0.113.9": 400, "198.51.100.1": 50 });
+  seedHour(r, 1, { a: 60, b: 40 }, { "203.0.113.9": 2500, "198.51.100.1": 50 });
   const out = await r.mon.tick();
   assert.deepStrictEqual(out.alerted, ["ip:203.0.113.9"]);
-  assert.ok(/203\.0\.113\.9/.test(r.sends[0]) && /400/.test(r.sends[0]));
+  assert.ok(/203\.0\.113\.9/.test(r.sends[0]) && /2,500 requests/.test(r.sends[0]));
+  assert.ok(/rate limit/.test(r.sends[0]) && !/check the Helius dashboard; if the calls are not ours, rotate the key/.test(r.sends[0]), "an IP-only alert points at a rate limit, not a key rotation");
+});
+t("an ordinary visitor never trips the IP alert: one open /bags tab is 60 requests an hour, however many signatures each carries", async () => {
+  const r = rig();
+  seedBaseline(r, 72, { a: 60, b: 40 });
+  const real = r.clock.t; r.clock.t = Math.floor(real / H) * H - H + 60000;
+  for (let i = 0; i < 60; i++) r.usage.noteProxy("198.51.100.7", "helius-tx", 20);   // 20 signatures a minute: 1,200 billed calls
+  r.clock.t = real;
+  assert.strictEqual(r.usage.hourDetail("2026-11-30T11").proxyIps["198.51.100.7"], 1200);
+  const out = await r.mon.tick();
+  assert.deepStrictEqual(out.findings, [], "1,200 calls but only 60 requests");
+  assert.strictEqual(r.sends.length, 0);
+});
+t("a huge alert still fits in one Telegram message: capped lists, a count of the rest, total and pace first", async () => {
+  const r = rig({ t0: Date.UTC(2026, 10, 30, 18, 5, 0), env: { HELIUS_DIGEST_HOUR_UTC: "23" } });
+  seedBaseline(r, 96, { a: 60, b: 40 }, 19);
+  for (let h = 18; h >= 2; h--) seedHour(r, h, { a: 500 });
+  const ips = {}; for (let i = 0; i < 80; i++) ips["203.0.113." + i] = 2400 + i;
+  const callers = { a: 1500 }; for (let i = 0; i < 40; i++) callers["worker-" + i] = 700 + i;
+  seedHour(r, 1, callers, ips);
+  const out = await r.mon.tick();
+  assert.strictEqual(out.sent, true, "the message was delivered (lastSendError: " + r.mon.status().lastSendError + ")");
+  const msg = r.sends[0];
+  assert.ok(msg.length < 4096, "length " + msg.length);
+  assert.ok(msg.indexOf("Hourly total") > 0 && msg.indexOf("Hourly total") < msg.indexOf("Daily pace") && msg.indexOf("Daily pace") < msg.indexOf("Caller"), "total, pace, then the lists");
+  assert.strictEqual((msg.match(/Public-proxy IP/g) || []).length, 10, "ten IP lines");
+  assert.ok(/203\.0\.113\.79/.test(msg), "the heaviest IP is listed");
+  assert.ok(/…and 70 more IPs/.test(msg) && /more callers/.test(msg), "says how many were left out");
+  assert.strictEqual(out.alerted.filter((k) => k.startsWith("ip:")).length, 80, "every finding is marked, so the next tick does not resend the rest");
+  const again = await (async () => { r.clock.t += 10 * 60 * 1000; return r.mon.tick(); })();
+  assert.strictEqual(again.sent, false);
+  assert.strictEqual(r.sends.length, 1);
+});
+t("a full hourly IP map still names a heavy newcomer (space-saving eviction)", () => {
+  const r = rig();
+  for (let i = 0; i < 80; i++) for (let k = 0; k < 30; k++) r.usage.noteProxy("10.1.0." + i, "helius-rpc", 25);
+  for (let k = 0; k < 400; k++) r.usage.noteProxy("6.6.6.6", "helius-rpc", 25);
+  const h = r.usage.hourDetail("2026-11-30T12");
+  assert.ok(h.proxyReqs["6.6.6.6"] >= 400, "the farmer is in the hourly map with its requests: " + h.proxyReqs["6.6.6.6"]);
+  assert.ok(h.proxyIps["6.6.6.6"] >= 9000, "and its billed calls");
+  assert.ok(Object.keys(h.proxyIps).length <= usageLib.LIMITS.MAX_HOUR_IPS);
+  assert.strictEqual(r.usage.hourly().pop().topProxyIp.ip, "6.6.6.6");
+  assert.ok(r.usage.dayDetail("2026-11-30").proxyIps["6.6.6.6"].n >= 10000);
+});
+t("the first hours after a deploy: under 6 baseline hours says nothing, 6-23 hours judges against the median of the hours seen", async () => {
+  const none = rig();
+  seedBaseline(none, 4, { a: 60, b: 40 });
+  seedHour(none, 1, { a: 5000 });
+  await none.mon.tick();
+  assert.strictEqual(none.sends.length, 0, "no baseline to judge a spike against");
+  const busy = rig();
+  seedBaseline(busy, 10, { a: 1500, b: 1000 });          // a busy app: 2,500 an hour is NORMAL (the old flat 1,800 limit alerted here)
+  seedHour(busy, 1, { a: 1700, b: 1100 });               // 2,800 and a 1,700 caller
+  await busy.mon.tick();
+  assert.strictEqual(busy.sends.length, 0, "a busy app on a normal hour, cold or not");
+  seedHour(busy, 1, { a: 9000 });                         // now a real spike (10,100 vs median 2,500)
+  const out = await busy.mon.tick();
+  assert.ok(out.alerted.includes("total") && out.alerted.includes("caller:a"), JSON.stringify(out.alerted));
+});
+t("days counted under the old rules are left out of the pace and digest baselines", async () => {
+  const old = rig({ t0: Date.UTC(2026, 10, 30, 18, 5, 0) });
+  seedBaseline(old, 96, { a: 60, b: 40 }, 19);
+  for (let h = 18; h >= 2; h--) seedHour(old, h, { a: 500 });
+  old.usage.flush();
+  const blob = old.store.get("helius_usage_v1");
+  delete blob.countingSince; old.store.set("helius_usage_v1", blob);        // what the previous build persisted
+  const r = rig({ store: old.store, t0: Date.UTC(2026, 10, 30, 18, 5, 0) });
+  assert.strictEqual(r.usage.countingSinceDay(), "2026-11-30", "stamped on first load");
+  assert.strictEqual(r.store.get("helius_usage_v1").countingSince, "2026-11-30", "and persisted immediately, before any flush");
+  const out = await r.mon.tick();
+  assert.ok(!out.findings.includes("pace"), "the same data that alerts on a fresh install is not a pace alert: its baseline is not comparable");
+  const same = rig({ store: r.store, t0: Date.UTC(2026, 10, 30, 18, 5, 0) });
+  assert.strictEqual(same.usage.countingSinceDay(), "2026-11-30", "a restart keeps the stamp");
+  const digStore = memStore(); digStore.set("helius_usage_v1", blob);        // the old build's data, no stamp, no monitor state
+  const dig = rig({ store: digStore, t0: Date.UTC(2026, 10, 30, 13, 5, 0) });
+  await dig.mon.tick();
+  assert.ok(/no comparable baseline yet/.test(dig.sends[0] || ""), dig.sends[0]);
+  const fresh = rig({ t0: Date.UTC(2026, 10, 30, 18, 5, 0) });
+  assert.strictEqual(fresh.usage.countingSinceDay(), "", "a fresh install has no cut-off");
 });
 t("today's pace over 2x the 7-day daily median alerts (and not before it has a few hours of data)", async () => {
   const r = rig({ t0: Date.UTC(2026, 10, 30, 18, 5, 0) });
@@ -310,7 +391,7 @@ t("a second, different condition in the same hour is not swallowed by the first 
   seedHour(r, 1, { a: 1100 });
   await r.mon.tick();
   nextHourAt(r, 5);
-  seedHour(r, 1, { a: 1100 }, { "203.0.113.50": 900 });
+  seedHour(r, 1, { a: 1100 }, { "203.0.113.50": 2100 });
   const out = await r.mon.tick();
   assert.deepStrictEqual(out.alerted, ["ip:203.0.113.50"]);
 });
@@ -373,7 +454,7 @@ t("thresholds are env-tunable", async () => {
   const th = r.mon.status().thresholds;
   assert.strictEqual(th.minPerHour, 100); assert.strictEqual(th.factor, 1.5); assert.strictEqual(th.proxyIpPerHour, 50);
   const d = monLib.thresholds({});
-  assert.strictEqual(d.minPerHour, 600); assert.strictEqual(d.factor, 3); assert.strictEqual(d.proxyIpPerHour, 300);
+  assert.strictEqual(d.minPerHour, 600); assert.strictEqual(d.factor, 3); assert.strictEqual(d.proxyIpPerHour, 2000);
   assert.strictEqual(monLib.thresholds({ HELIUS_SPIKE_FACTOR: "junk", HELIUS_SPIKE_MIN_PER_HOUR: "-5" }).factor, 3, "junk falls back to the default");
   assert.strictEqual(monLib.thresholds({ HELIUS_SPIKE_MIN_PER_HOUR: "-5" }).minPerHour, 600);
 });
@@ -454,21 +535,26 @@ t("the monitor is started inside the scheduler block, and the route serves hourl
   assert.ok(/hourly: heliusUsage\.hourly\(\)/.test(blk) && /monitor: heliusMonitor\.status\(\)/.test(blk) && /coverage: HELIUS_COVERAGE_NOTE/.test(blk));
   assert.ok(/adminGuarded\(ADMIN_404/.test(blk), "still admin-gated");
 });
+// Source files under version control only: a build output (dist-store-google/, written by the store
+// edition test earlier in CI, is gitignored but sits in the tree) must not be scanned.
+const { execFileSync } = require("child_process");
+const SKIP_DIRS = new Set(["node_modules", "dist", "public", "scripts", "docs", "src", "data", "store-edition", "packages", "tools"]);
+function trackedSources() {
+  const out = execFileSync("git", ["ls-files", "-z", "--", "*.js", "*.cjs", "*.mjs"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return out.split("\0").filter(Boolean).filter((rel) => !rel.split("/").slice(0, -1).some((seg) => SKIP_DIRS.has(seg) || /^dist/.test(seg)));
+}
+t("the coverage ratchets scan tracked files only (a gitignored build directory cannot fail them)", () => {
+  const list = trackedSources();
+  assert.ok(list.includes("server.js") && list.includes("lib/helius-usage.js"), "finds the real sources");
+  assert.ok(!list.some((f) => /^dist/.test(f) || f.startsWith("scripts/")), "no build output, no scripts");
+  const ignored = execFileSync("git", ["check-ignore", "dist-store-google/x.js"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  assert.strictEqual(ignored, "dist-store-google/x.js", "dist-store-*/ is the gitignored build output this guards against");
+});
 t("COVERAGE RATCHET: no bare fetch() aimed at Helius survives anywhere (use heliusUsage.hfetch / fetchAs, or rpc.rpcFetch)", () => {
-  const skip = new Set(["node_modules", "dist", "public", "scripts", "docs", ".git", "src", "data", "store-edition", "packages", "tools"]);
-  const files = [];
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (skip.has(e.name)) continue;
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p); else if (/\.(js|cjs|mjs)$/.test(e.name)) files.push(p);
-    }
-  })(ROOT);
   const stray = [];
-  for (const f of files) {
-    const rel = path.relative(ROOT, f);
-    if (rel === path.join("lib", "helius-usage.js") || rel === path.join("normie-quest", "src", "game_logic.js")) continue;
-    const lines = fs.readFileSync(f, "utf8").split("\n");
+  for (const rel of trackedSources()) {
+    if (rel === "lib/helius-usage.js" || rel === "normie-quest/src/game_logic.js") continue;
+    const lines = fs.readFileSync(path.join(ROOT, rel), "utf8").split("\n");
     lines.forEach((ln, i) => {
       const re = /(?<![\w.$])fetch\(/g; let m;
       while ((m = re.exec(ln))) {
@@ -484,19 +570,11 @@ t("COVERAGE RATCHET: no bare fetch() aimed at Helius survives anywhere (use heli
   assert.deepStrictEqual(stray, [], "uncounted Helius call(s):\n    " + stray.join("\n    "));
 });
 t("no `new Connection(<helius url>, \"confirmed\")` without the counting fetch", () => {
-  const skip = new Set(["node_modules", "dist", "public", "scripts", "docs", ".git", "src", "data", "store-edition", "packages", "tools"]);
   const bad = [];
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (skip.has(e.name)) continue;
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) { walk(p); continue; }
-      if (!/\.(js|cjs|mjs)$/.test(e.name)) continue;
-      const rel = path.relative(ROOT, p);
-      if (rel === path.join("lib", "rpc.js")) continue;   // the failover Connection: fetch: rpcFetch counts it
-      fs.readFileSync(p, "utf8").split("\n").forEach((ln, i) => { if (/new (?:\(web3\(\)\.)?Connection\)?\(/.test(ln) && !/fetch:/.test(ln)) bad.push(rel + ":" + (i + 1)); });
-    }
-  })(ROOT);
+  for (const rel of trackedSources()) {
+    if (rel === "lib/rpc.js") continue;   // the failover Connection: fetch: rpcFetch counts it
+    fs.readFileSync(path.join(ROOT, rel), "utf8").split("\n").forEach((ln, i) => { if (/new (?:\(web3\(\)\.)?Connection\)?\(/.test(ln) && !/fetch:/.test(ln)) bad.push(rel + ":" + (i + 1)); });
+  }
   assert.deepStrictEqual(bad, [], "Connection(s) that bypass the counter: " + bad.join(", "));
 });
 

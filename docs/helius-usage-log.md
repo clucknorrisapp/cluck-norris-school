@@ -52,16 +52,16 @@ days, per-hour detail 48 hours, per-hour totals 8 days, every map bounded.
 
 | Condition | Fires when |
 |---|---|
-| Hourly total | the last FULL hour is above `max(HELIUS_SPIKE_MIN_PER_HOUR, 600)` AND above `HELIUS_SPIKE_FACTOR` (3) x the median hourly total of the previous 7 days (hours available, at least 24; with a thinner baseline only 3x the floor alerts) |
+| Hourly total | the last FULL hour is above `max(HELIUS_SPIKE_MIN_PER_HOUR, 600)` AND above `HELIUS_SPIKE_FACTOR` (3) x the median hourly total of the previous 7 days (hours available; from 6 to 23 hours of baseline the limit is `max(3 x the floor, factor x the median of the hours seen)`; under 6 hours nothing alerts) |
 | One caller | a caller label is above 3x its own median hour (48 h of history) and above `HELIUS_SPIKE_CALLER_MIN_PER_HOUR` (600) |
-| One proxy IP | a public-proxy IP made more than `HELIUS_PROXY_IP_ALERT_PER_HOUR` (300) calls in the last hour |
-| Daily pace | today's running total is on pace for more than `HELIUS_SPIKE_DAILY_FACTOR` (2) x the 7-day daily median and above `HELIUS_SPIKE_MIN_PER_DAY` (7200); not before 6 h into the day, not with fewer than 3 prior days |
+| One proxy IP | a public-proxy IP made more than `HELIUS_PROXY_IP_ALERT_PER_HOUR` (2,000) REQUESTS in the last hour (requests, not billed calls: one open /bags tab sends about 20 signatures a request every minute; the billed calls are shown in the message, and the IP message says to rate-limit, not to rotate the key) |
+| Daily pace | today's running total is on pace for more than `HELIUS_SPIKE_DAILY_FACTOR` (2) x the 7-day daily median and above `HELIUS_SPIKE_MIN_PER_DAY` (7200); not before 6 h into the day, not with fewer than 3 prior COMPARABLE days (days counted before the full-coverage build, `countingSince` in the usage blob, and the switch day itself are left out; the digest says "no comparable baseline yet" until then) |
 
 One message per tick carries every new finding, with the numbers, the top callers or IPs, and the next step:
 "check the Helius dashboard; if the calls are not ours, rotate the key". Dedupe: one alert per condition per
 hour, and a sustained spike re-alerts at most every 6 hours. `tgSend` returns null on a failed send, so a send
 that did not land marks nothing: the watermark and the digest date advance only after a delivered message, and
-the next tick retries. Caller labels and IPs on the public proxy are client-controlled text and are escaped.
+the next tick retries. A message is capped under Telegram's 4,096 characters: total and pace first, at most 10 IP and 10 caller lines, then "…and N more" (every finding is marked sent, so the rest is not re-sent each tick). Caller labels and IPs on the public proxy are client-controlled text and are escaped.
 
 **Daily digest.** About 13:00 UTC (the first tick at or after `HELIUS_DIGEST_HOUR_UTC`), silent, to the same chat:
 yesterday's total, the change against the 7-day median, the top 3 callers and the busiest proxy IP. Once per
