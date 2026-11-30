@@ -470,6 +470,13 @@ jobs:
       # no direct send exists outside the audited functions.
       - name: Telegram room policy (nothing lands in the OnlyRose room)
         run: node scripts/telegram-rooms-test.cjs
+      # Helius usage (owner, 2026-11-30: "monitor for big spikes like when key got leaked"): hourly
+      # buckets + pruning, the counting helper (never throws, returns fetch's own promise), the spike
+      # monitor and daily digest with an injected clock and sender (floors, dedupe, 6 h re-alert, a
+      # failed send marks nothing), bounded maps, and a source ratchet that fails on any bare fetch()
+      # aimed at Helius. Offline; no Telegram, no Helius, no /data.
+      - name: Helius usage monitor (hourly buckets, spike alerts, digest, coverage ratchet)
+        run: node scripts/helius-usage-test.cjs
       # BB4 (Colosseum roadmap §12): the /receipt <signature> command — found across every
       # registered project via the same public findReceipt(), reproduced the same way the
       # reproducibility/bundle routes are, replied through the audited tgSend choke point (the
