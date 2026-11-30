@@ -25,6 +25,7 @@
 //   HELIUS_API_KEY   RPC (else public mainnet)
 
 const crypto = require('crypto');
+const heliusUsage = require('../lib/helius-usage'); // counts every direct Helius call (lib/helius-usage.js)
 const gate = require('./nq-gate');   // launch cap + free tier (owner-flippable, no redeploy)
 let _web3 = null, _nacl = null, _bs58 = null;
 function web3() { return (_web3 = _web3 || require('@solana/web3.js')); }
@@ -180,7 +181,7 @@ function rpcUrl() {
   return k ? `https://mainnet.helius-rpc.com/?api-key=${k}` : 'https://api.mainnet-beta.solana.com';
 }
 let _conn = null;
-function conn() { return (_conn = _conn || new (web3().Connection)(rpcUrl(), 'confirmed')); }
+function conn() { return (_conn = _conn || new (web3().Connection)(rpcUrl(), { commitment: 'confirmed', fetch: heliusUsage.fetchAs('nq-wallet') })); }
 
 // ---- HMAC helpers -------------------------------------------------------
 function sign(payload) { return crypto.createHmac('sha256', SECRET).update(payload).digest('hex').slice(0, 32); }

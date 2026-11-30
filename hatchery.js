@@ -267,7 +267,7 @@ async function buildMintTransaction({
   revokeMint, revokeFreeze, payWith,
 }) {
   // rpcUrlOverride lets tests point at a local validator; production passes only cluster.
-  const conn = new Connection(rpcUrlOverride || rpcUrl(cluster), "confirmed");
+  const conn = new Connection(rpcUrlOverride || rpcUrl(cluster), { commitment: "confirmed", fetch: heliusUsage.fetchAs("hatchery") });
   const creatorPk = new PublicKey(creator);
   const mintKp = Keypair.generate();
   const mint = mintKp.publicKey;
@@ -425,6 +425,7 @@ async function announceHatch(text) {
 // a legit /minted whose /build happened before a redeploy and (b) let an
 // already-announced mint be re-announced (room spam) after a redeploy.
 const kv = require("./lib/kvstore");
+const heliusUsage = require("./lib/helius-usage"); // counts every direct Helius call (lib/helius-usage.js)
 const HATCHERY_KV = "hatchery_mints_v1";
 const hatcheryMints = new Set();
 // mintAddress -> the name/symbol the Hatchery actually built it with (see /minted).
@@ -485,7 +486,7 @@ router.get("/config", async (req, res) => {
         if (isHatcheryFreeWallet(pk)) {
           out.feeWaived = true;                      // treasury/operator — always free
         } else if (holderThreshold > 0) {
-          const conn = new Connection(rpcUrl("mainnet-beta"), "confirmed");
+          const conn = new Connection(rpcUrl("mainnet-beta"), { commitment: "confirmed", fetch: heliusUsage.fetchAs("hatchery") });
           const bal = await clknBalanceRaw(conn, pk);
           out.feeWaived = bal >= BigInt(holderThreshold) * (10n ** BigInt(CLKN_DECIMALS));
         }
@@ -656,7 +657,7 @@ router.post("/submit", async (req, res) => {
     // (Solana also dedupes by signature, but we don't rely on that).
     pendingMints.delete(String(mintAddress));
 
-    const conn = new Connection(rpcUrl(pending.cluster), "confirmed");
+    const conn = new Connection(rpcUrl(pending.cluster), { commitment: "confirmed", fetch: heliusUsage.fetchAs("hatchery") });
     const signature = await conn.sendRawTransaction(clientTx.serialize(), { preflightCommitment: "confirmed", maxRetries: 3 });
     return res.json({ signature });
   } catch (e) {
@@ -688,7 +689,7 @@ router.post("/minted", async (req, res) => {
     // the real Telegram channel, for a mint that was never created, with a name and symbol of
     // their choosing: build to get an address, pair it with any confirmed signature from any
     // wallet, POST /minted. The comment here claimed the check this now performs.
-    const conn = new Connection(rpcUrl("mainnet-beta"), "confirmed");
+    const conn = new Connection(rpcUrl("mainnet-beta"), { commitment: "confirmed", fetch: heliusUsage.fetchAs("hatchery") });
     const tx = await conn.getTransaction(signature, { maxSupportedTransactionVersion: 1 });
     if (!tx || (tx.meta && tx.meta.err)) return res.json({ ok: false });
     // The transaction must reference this exact mint. Covers both legacy and v0 messages.

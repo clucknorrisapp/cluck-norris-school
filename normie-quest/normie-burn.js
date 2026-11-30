@@ -42,6 +42,7 @@
 //   DATA_DIR         where the durable replay-guard file lives (default /data)
 
 const fs = require('fs');
+const heliusUsage = require('../lib/helius-usage'); // counts every direct Helius call (lib/helius-usage.js)
 const path = require('path');
 // Solana libs are lazy-loaded: this router mounts at server boot for the whole site, so a
 // dependency hiccup must only ever break the (dormant) burn endpoints, never the main app.
@@ -121,7 +122,7 @@ function rpcUrl() {
   return k ? `https://mainnet.helius-rpc.com/?api-key=${k}` : 'https://api.mainnet-beta.solana.com';
 }
 let _conn = null;
-function conn() { return (_conn = _conn || new (web3().Connection)(rpcUrl(), 'confirmed')); }
+function conn() { return (_conn = _conn || new (web3().Connection)(rpcUrl(), { commitment: 'confirmed', fetch: heliusUsage.fetchAs('normie-burn') })); }
 
 // ---- durable replay guard (consumed burn signatures) --------------------
 let _consumed = null;
