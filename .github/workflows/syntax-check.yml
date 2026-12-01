@@ -478,8 +478,7 @@ jobs:
       - name: Helius usage monitor (hourly buckets, spike alerts, digest, coverage ratchet)
         run: node scripts/helius-usage-test.cjs
       # Helius FREE plan (1M credits/month, 10 RPC/s): /api/holders 10-min cache + single-flight (a failed
-      # or empty crawl is never cached as 0), /api/helius-tx per-signature cache (all-cached = no Helius
-      # call), the CLKN poller's replay horizon, and the lock watcher's baseline protection. Offline.
+      # or empty crawl is never cached as 0), the per-signature tx-cache helpers, the CLKN poller's replay horizon, and the lock watcher's baseline protection. Offline.
       - name: Helius free-plan guards (holders cache, tx cache, replay horizon, lock baseline)
         run: node scripts/helius-free-plan-guards-test.cjs
       # BB4 (Colosseum roadmap §12): the /receipt <signature> command — found across every

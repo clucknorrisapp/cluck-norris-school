@@ -340,7 +340,7 @@ t("one proxy IP over the per-hour limit alerts on its own", async () => {
   assert.ok(/203\.0\.113\.9/.test(r.sends[0]) && /2,500 requests/.test(r.sends[0]));
   assert.ok(/rate limit/.test(r.sends[0]) && !/check the Helius dashboard; if the calls are not ours, rotate the key/.test(r.sends[0]), "an IP-only alert points at a rate limit, not a key rotation");
 });
-t("an ordinary visitor never trips the IP alert: one open /bags tab is 60 requests an hour, however many signatures each carries", async () => {
+t("an ordinary visitor never trips the IP alert: one busy page polling once a minute is 60 requests an hour, however many signatures each carries", async () => {
   const r = rig();
   seedBaseline(r, 72, { a: 60, b: 40 });
   const real = r.clock.t; r.clock.t = Math.floor(real / H) * H - H + 60000;

@@ -91,11 +91,6 @@ t("tx: the cache is bounded (LRU) and honours its TTL", async () => {
   assert.strictEqual(c.get("b"), null); assert(c.get("a") && c.get("c"));
   clock = 5000; assert.strictEqual(c.get("a"), null);
 });
-t("tx: server.js routes /api/helius-tx through the cache and keeps noteProxy", () => {
-  const h = SRC.slice(SRC.indexOf('app.post("/api/helius-tx"'));
-  assert(/freePlanGuards\.resolveTxs\(heliusTxCache/.test(h.slice(0, 6000)));
-  assert(/heliusUsage\.noteProxy\(_ip, "helius-tx"/.test(h.slice(0, 6000)));
-});
 
 // ---- 3. CLKN poller horizon --------------------------------------------------------------------
 t("poller: a stale transaction is marked for skipping, a fresh one is not", () => {
@@ -211,11 +206,6 @@ t("tx: the upstream budget stops a repeat caller; over budget serves cache only,
   assert(throttledSeen > 30);
   const b2 = G.createUpstreamBudget({ perKey: 100, global: 2, now: () => 0 });
   assert(b2.take("a") && b2.take("b") && !b2.take("c"));
-});
-t("bags page: skips a hidden tab and does not re-send signatures it already has or tried", () => {
-  const h = fs.readFileSync(path.join(__dirname, "..", "public", "bags.html"), "utf8");
-  const f = h.slice(h.indexOf("async function lfLoad()"), h.indexOf("function lfSortVal"));
-  assert(/document\.hidden/.test(f) && /!lfAges\[t\.tokenMint\]/.test(f) && /lfTxTried/.test(f));
 });
 t("poller: a signature with a retry entry is never stale-skipped", () => {
   const p = SRC.slice(SRC.indexOf("async function pollSinglePool"), SRC.indexOf("async function reconcileMissedTrades"));

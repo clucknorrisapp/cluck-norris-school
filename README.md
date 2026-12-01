@@ -2,7 +2,6 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Built on Solana](https://img.shields.io/badge/Built%20on-Solana-9945FF)](https://solana.com)
-[![Powered by Bags.fm](https://img.shields.io/badge/Powered%20by-Bags.fm-orange)](https://bags.fm)
 [![Live App](https://img.shields.io/badge/Live-clucknorris.app-green)](https://clucknorris.app)
 [![Auto-deployed on Railway](https://img.shields.io/badge/Deploy-Railway-blueviolet)](https://railway.app)
 [![Receipts reproducible](https://clucknorris.app/hub/badge.svg)](https://clucknorris.app/hub/status)
@@ -62,7 +61,6 @@ No wallet connect, no account.
 - **👥 [Holders](https://clucknorris.app/holders)** — who *really* holds a token. Separates wallet addresses from LP pools, lock escrows and program accounts (address classification, not personhood — one person can hold many wallets); measures supply concentration **on classified wallets only** (a raw top-10 counts pool vaults as whales — they aren't); and exports any slice as an airdrop-ready CSV. Filter to any group and hand it straight to the airdropper.
 - **🔍 [Trace](https://clucknorris.app/trace)** — wallet × token history: every transaction between one wallet and one mint in order, with running balance, counterparty flow map, and one-hop follow-the-money.
 - **🛡 [Wallet Checkup](https://clucknorris.app/wallet-checkup)** — read-only scan for the things that actually drain people: lingering delegate approvals, honeypot / can't-sell holdings, and tokens whose dev can still mint or freeze. Find an approval on your own wallet and you can **revoke it right there**, signing yourself. (The old Security Coop merged into this page; `/security-coop` still resolves here.)
-- **🎒 [Bags Hub](https://clucknorris.app/bags)** — live launches, near-graduation and recently-graduated feeds, backed by our own 48h graduation tracker.
 
 The rule across all of them: **a claim has to be backed by something you can open yourself** — a transaction, an account, a launchpad API. Every signal is on-chain evidence, not a verdict, and we label a wallet "creator" or "team" only when a launchpad confirms it, never on inference.
 
@@ -169,7 +167,7 @@ The product reaches into Telegram and X, not just the website.
 - **Ask Cluck, in-chat** — reply to any lesson and the bot answers in thread. Strictly educational: it declines price and buy/sell questions and ends every reply with a not-financial-advice line
 - **Buy / sell alerts** — a 30-second poller posts every real CLKN trade with USD value, price, market cap and route, plus a ~12-minute reconciliation sweep that recovers anything a transient hiccup dropped, durably de-duped so it can never double-post
 - **Lock celebrations** — a new lock is detected on-chain, composed, illustrated and posted to X and Telegram, with a progress tracker toward the next supply-locked milestone
-- **Slash commands** — `/guide`, `/walletxray`, `/trace`, `/holders`, `/securitycoop`, `/buyspecial`, `/hatchery`, `/bags`, `/liquidity`, `/tools`, via a secret-validated webhook
+- **Slash commands** — `/guide`, `/walletxray`, `/trace`, `/holders`, `/securitycoop`, `/buyspecial`, `/hatchery`, `/liquidity`, `/tools`, via a secret-validated webhook
 - **📱 Solana Seeker dApp Store** — the Seeker app (next section): the school bundled on the device and a toolkit that signs through Mobile Wallet Adapter. The listing's first version (May 2026) was a shell that loaded the live site; the Seeker edition replaces it.
 
 ---
@@ -227,7 +225,7 @@ Two of the hardening items above shipped as fixes to findings from our security-
 Cloudflare WAF/CDN cutover and a `CF_ORIGIN_SECRET` origin lockdown that 403s any request that
 didn't traverse the WAF. Both are live since 2026-08-04.
 
-**Public API:** `/api/wallet-xray` · `/api/snapshot` (the holder engine) · `/api/trace` · `/api/wallet-checkup` · `/api/token-overview` · `/api/ask-cluck` · `/api/verify-sol-payment` · `/api/premium-verify-sig` · `/api/hatchery/*` · `/api/security-coop/*` · `/api/holders`, `/api/locks`, `/api/fees`, `/api/supply` · `/api/bags-*` · `/api/helius-rpc`, `/api/helius-tx` (keys hidden server-side) · `/api/credential/:slug`, `/api/school-stats` — `/api/wallet-xray`, `/api/snapshot` and `/api/trace` require the unified tools pass server-side; the page's free preview stays free, RUN needs the pass.
+**Public API:** `/api/wallet-xray` · `/api/snapshot` (the holder engine) · `/api/trace` · `/api/wallet-checkup` · `/api/token-overview` · `/api/ask-cluck` · `/api/verify-sol-payment` · `/api/premium-verify-sig` · `/api/hatchery/*` · `/api/security-coop/*` · `/api/holders`, `/api/locks`, `/api/fees`, `/api/supply` · `/api/helius-rpc` (key hidden server-side) · `/api/credential/:slug`, `/api/school-stats` — `/api/wallet-xray`, `/api/snapshot` and `/api/trace` require the unified tools pass server-side; the page's free preview stays free, RUN needs the pass.
 
 ### CI
 
@@ -248,7 +246,7 @@ didn't traverse the WAF. Both are live since 2026-08-04.
 **Cluck Norris (CLKN)** — Solana SPL, partnered to the FireChicken community.
 
 - **Mint:** `DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS`
-- **Trade:** [bags.fm](https://bags.fm/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS) · [Jupiter](https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS)
+- **Trade:** [Jupiter](https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS)
 - **Project fee:** ~1% of every CLKN trade — real SOL revenue, 100% reinvested into buying CLKN on the chart
 - **Liquidity:** Meteora DAMM V2 (`64WXkHM4zyWUkYy32TfUeBV5wDAfdcUGDxe5ntM4xaTd`, the canonical chart), plus project-run Orca pools across a multi-quote layout (CLKN/USDC · CLKN/SOL · CLKN/JUP), paused since 2026-09-05
 - **Mint and freeze authority are renounced.** A meaningful share of supply is locked across Jupiter Lock and other locks — verifiable by anyone, and every new lock is announced with the on-chain numbers

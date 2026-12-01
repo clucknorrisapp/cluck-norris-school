@@ -27,8 +27,8 @@ function secretEqual(a, b) {
 // module load. Nothing here weakens production — unset (the default) means none of it applies.
 const IS_STAGING = String(process.env.STAGING || "") === "1";
 // Lets a staging box have a bot token + test chat WITHOUT starting the daily automation. Setting
-// TELEGRAM_CHAT_ID is what boots the whole scheduler block — lessons, radar, recap, the graduation
-// watcher, the trade poller — so pointing staging at a test room would otherwise turn it into a
+// TELEGRAM_CHAT_ID is what boots the whole scheduler block — lessons, recap, the
+// trade poller — so pointing staging at a test room would otherwise turn it into a
 // second bot running a full schedule, not just a place to try one post.
 const SCHEDULERS_OFF = String(process.env.SCHEDULERS_OFF || "") === "1";
 
@@ -64,7 +64,6 @@ const airdropReceipt = require("./lib/airdrop-receipt"); // per-drop public rece
 const engineRatchet = require("./lib/engine-ratchet"); // pure merge/diff shared by the four liquidity-engine config ratchets below
 const { redeemPaidPass } = require("./lib/tool-pass-redeem");
 const recap = require("./lib/recap");
-const gradTracker = require("./lib/grad-tracker");
 const credentials = require("./lib/credentials");
 const jvpDashboard = require("./lib/jvp-dashboard");
 const curriculumPage = require("./lib/curriculum"); // lesson COUNTS only — the SEO mirror page was removed 2026-07-29
@@ -76,7 +75,7 @@ const {
   DEX_PROGRAMS, LOCKER_PROGRAMS, TOKEN_PROGRAMS, PROGRAM_LABELS,
   KNOWN_SERVICE_WALLETS, KNOWN_CEX_WALLETS,
 } = require("./lib/solana-addr");
-const { runAutopsy, bagsFetch, heliusEnhancedBatched, BAGS_BASE } = require("./lib/autopsy");
+const { runAutopsy, bagsFetch, heliusEnhancedBatched } = require("./lib/autopsy");
 const { ddEnabled, ddWalletReport } = require("./lib/webacy-dd"); // DD.xyz (Webacy) wallet risk cross-check (no-op without WEBACY_API_KEY)
 const schoolAirdrop = require("./lib/school-airdrop"); // CLKN graduate-reward airdrops (off unless AIRDROP_SECRET set)
 const { getTokenBuyersInWindowHelius, getWalletTokenPositionHelius } = require("./lib/helius-trades");
@@ -265,86 +264,6 @@ function toolsReminderTick() {
   }
 }
 
-// ── Bags Launch Radar — 2×/day: recent Bags launches + the 2 closest to
-// bonding (with SOL-to-graduate). Content post that drives traffic to /bags.
-// buildBagsRadarText() composes the message (also used by the test endpoint
-// for dry-run verification); notifyBagsLaunches() posts it.
-const BAGS_RADAR_ENABLED = false;   // PAUSED (owner's call 2026-06-20): no Bags Launch Radar / near-grad digest posts. Flip true to restore.
-let lastBagsRadarMsgId = kv.get("bagsRadarMsgId", null); // delete-previous, persisted across deploys
-async function buildBagsRadarText() {
-  let recentLines = [];
-  try {
-    const fr = await fetch(`${BAGS_BASE}token-launch/feed`, { headers: { "x-api-key": process.env.BAGS_API_KEY } });
-    const fd = await fr.json();
-    const feed = (fd && fd.response) || [];
-    // For each recent launch: GRADUATED tokens get a real market cap (GeckoTerminal's
-    // AMM figure); ON-CURVE tokens get their on-chain bonding-curve % (GT's FDV is
-    // unreliable pre-graduation — it wrongly shows ~$50k for a 1%-filled curve). Newest
-    // first (feed order), top 4 non-dust.
-    const enriched = [];
-    for (const t of feed.slice(0, 12)) {
-      const nm = String(t.symbol || t.name || "").trim().toLowerCase();
-      if (!t.tokenMint || nm === "test" || nm === "") continue;
-      const graduated = t.status === "MIGRATED";
-      let mc = 0, pct = null;
-      if (graduated) {
-        try { const snap = await getBagsTokenSnapshot(t.tokenMint); if (snap && snap.marketCap) mc = snap.marketCap; } catch (_) {}
-      } else if (t.dbcPoolKey) {
-        try { const p = await dbcState().getPoolQuoteTokenCurveProgress(t.dbcPoolKey); if (Number.isFinite(p)) pct = p * 100; } catch (_) {}
-      }
-      enriched.push({ name: t.name, symbol: t.symbol, graduated, mc, pct });
-      if (enriched.length >= 4) break;
-    }
-    for (const t of enriched) {
-      let tag = "";
-      if (t.graduated && t.mc) tag = ` — 🎓 graduated · MC $${Math.round(t.mc).toLocaleString()}`;
-      else if (t.pct != null) tag = ` — ${t.pct < 1 ? t.pct.toFixed(1) : Math.round(t.pct)}% bonded`;
-      recentLines.push(`• <b>${tgEsc(t.name || "?")}</b> (${tgEsc(t.symbol || "?")})${tag}`);
-    }
-  } catch (_) {}
-  let gradLines = [];
-  try {
-    const ng = await getBagsNearGrad();
-    for (const t of (ng.tokens || []).slice(0, 2)) {
-      const toGrad = (85 * (1 - (t.curvePct || 0) / 100)).toFixed(1);
-      gradLines.push(`• <b>${tgEsc(t.name || "?")}</b> (${tgEsc(t.symbol || "?")}) — ${(t.curvePct || 0).toFixed(0)}% · ~${toGrad} SOL to graduate`);
-    }
-  } catch (_) {}
-  if (!recentLines.length && !gradLines.length) return null;
-  return "🎒 <b>BAGS.FM LAUNCH RADAR</b>\n\n" +
-    (recentLines.length ? "🆕 <b>Recent launches</b>\n" + recentLines.join("\n") + "\n\n" : "") +
-    (gradLines.length ? "🎓 <b>Closest to graduating</b>\n" + gradLines.join("\n") + "\n\n" : "") +
-    "📡 Live tracker — sort by newest / top MC / near-grad → clucknorris.app/bags";
-}
-async function notifyBagsLaunches() {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return;
-  try {
-    const text = await buildBagsRadarText();
-    if (!text) return;
-    // Delete the previous Radar first so only the latest stays (no pile-up).
-    if (lastBagsRadarMsgId) {
-      await tgDelete(chatId, lastBagsRadarMsgId);
-      lastBagsRadarMsgId = null; kv.set("bagsRadarMsgId", null);
-    }
-    const result = await tgApi("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true });
-    if (result) { lastBagsRadarMsgId = result.message_id; kv.set("bagsRadarMsgId", lastBagsRadarMsgId); }
-  } catch (e) { console.warn("[TELEGRAM] bags radar failed:", e.message); }
-}
-// 2×/day (14 & 22 UTC = 10am & 6pm ET), staggered onto hours no other scheduled
-// post uses, so the radar never lands stacked on a Market Check / lesson.
-const BAGS_RADAR_HOURS_UTC = [14, 22];
-let lastBagsRadarHour = kv.get("bagsRadarHour", -1);
-function bagsLaunchesTick() {
-  if (!BAGS_RADAR_ENABLED) return;
-  const now = new Date(), h = now.getUTCHours();
-  if (now.getUTCMinutes() < 2 && BAGS_RADAR_HOURS_UTC.includes(h) && h !== lastBagsRadarHour) {
-    lastBagsRadarHour = h; kv.set("bagsRadarHour", h);
-    notifyBagsLaunches();
-  }
-}
-
 // ── Daily market snapshot — 2×/day: CLKN price, market cap, change, volume &
 // Jupiter organic score. Repurposed from the old CLKN/SOL/BTC "Market Check";
 // shares one builder with the /price command (see buildMarketSnapshotText).
@@ -426,7 +345,7 @@ function buildRecapText() {
   const s = recap.snapshot();
   const hours = Math.max(1, Math.round((Date.now() - s.windowStart) / 3600000));
   if (s.buyCount === 0 && s.sellCount === 0) {
-    return `📊 <b>CLKN — LAST ${hours}H FLOW</b>\n\nQuiet window — no tracked buys or sells.\n\n🐔 clucknorris.app · trade on Bags`;
+    return `📊 <b>CLKN — LAST ${hours}H FLOW</b>\n\nQuiet window — no tracked buys or sells.\n\n🐔 clucknorris.app · trade on Jupiter`;
   }
   const net = s.netUsd;
   const netStr = (net >= 0 ? "+" : "−") + "$" + Math.round(Math.abs(net)).toLocaleString();
@@ -437,7 +356,7 @@ function buildRecapText() {
     `👥 <b>Unique buyers</b>  ${s.uniqueBuyers}`,
   ];
   if (s.topBuy && s.topBuy.usd) lines.push(`🐳 <b>Biggest buy</b>  ${recapFmtUsd(s.topBuy.usd)}`);
-  return `📊 <b>CLKN — LAST ${hours}H FLOW</b>\n\n` + lines.join("\n") + `\n\n🐔 clucknorris.app · trade on Bags`;
+  return `📊 <b>CLKN — LAST ${hours}H FLOW</b>\n\n` + lines.join("\n") + `\n\n🐔 clucknorris.app · trade on Jupiter`;
 }
 async function notifyRecap() {
   const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID;
@@ -739,7 +658,7 @@ async function lockWatchTick() {
     `${deltaPct ? `🔒 CLKN just locked another ${deltaPct.toFixed(1)}% of supply — via ${platTagX}.` : `🔒 CLKN supply-lock update — via ${platTagX}.`}\n\n` +
     `${fmtTokensShort(total)} CLKN — ${pct} of total supply now locked across ${built.data.lockCount} escrows.` + splitX + ` Removed from circulation, on-chain, verifiable by anyone.\n\n` +
     `${verifyX}\n\n` +
-    `Built on @BagsApp 🐔`;
+    `🐔`;
   kv.set("lockCelebrationPending", {
     delta: mergedDelta, total: Math.round(total), pct,
     deltaShort: fmtTokensShort(mergedDelta), totalShort: fmtTokensShort(total),
@@ -1520,15 +1439,6 @@ function walletConflictFor(requestingId) {
 // never collides with even-hour posts.
 const EDU_HOURS_UTC = [13];
 const EDU_LONG_HOUR = 13; // the daily lesson is the full lesson
-// X-only @mentions appended to each cross-posted tweet (NOT added to Telegram).
-// Easy to trim/remove here if it starts reading as spam.
-const X_MENTION_TAGS = "@BagsApp @BagsHackathon";
-// Lesson tweets used to append @SolanaFndn, justified here as "we have an active grant
-// application with them". The Solana Foundation grant was denied again (owner, 2026-07-31), so
-// the tag and the claim behind it are gone — tagging them daily off the back of a dead
-// application is exactly the kind of thing this repo says not to do. Don't reintroduce it.
-// Standard footer on lesson X posts: site, Telegram, CLKN contract, mention tags.
-// (Telegram posts get their own footer — this is X-only.)
 const CLKN_MINT = "DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS";
 // NOTE: a RAW contract address in an X post → 403 "Crypto addresses are
 // prohibited for the first 7 days after authentication" (killed every lesson
@@ -1539,7 +1449,7 @@ const CLKN_MINT = "DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS";
 const CLKN_DEXSCREENER = "dexscreener.com/solana/64wxkhm4zywukyy32tfuebv5wdafdcugdxe5ntm4xatd";
 // Links live in a SELF-REPLY, never the post body — X demotes the reach of posts
 // that carry external links, so the lesson itself stays clean and link-free.
-// No @-mentions on generic education; @Bags tags are reserved for project/app posts.
+// No @-mentions on generic education.
 const X_LESSON_REPLY = "📚 Full school + free token tools → clucknorris.app\n📊 CLKN chart: " + CLKN_DEXSCREENER + "\n💬 t.me/FireChicken007";
 const EDU_TOPICS = [
   "What a self-custody wallet is, and why \"not your keys, not your coins\"",
@@ -1566,7 +1476,7 @@ const EDU_TOPICS = [
   "The difference between locked liquidity and locked supply",
   "Why holder concentration matters and how to check it",
   "Token authorities explained: mint authority (can they print more supply?) vs update/metadata authority (can they change the name, image, or socials after launch?), and why renouncing or burning them builds buyer trust",
-  "How creator fees work on launchpads like Bags.fm",
+  "How creator fees work on token launchpads",
   "Reading a DexScreener chart without getting faked out by phantom pools",
   "Why dollar-cost averaging beats trying to time the exact bottom",
   "What a stablecoin is and the real risks behind the word \"stable\"",
@@ -1597,7 +1507,7 @@ const EDU_TOOL_ROUTES = [
   { match: /block explorer|transaction actually did/i, label: "Trace any wallet × token history yourself (free)", url: "clucknorris.app/trace" },
   { match: /holder concentration|volume vs demand|handful of real buyers/i, label: "See any token's REAL holders vs LP & locks (free)", url: "clucknorris.app/holders" },
   { match: /wash trading|organic volume|arbitrage/i, label: "Lock tokens free on Jupiter Lock — the Locker Room", url: "clucknorris.app/locker-room" },
-  { match: /bonding curve|graduation|graduated|creator fees/i, label: "Watch live Bags launches & graduations", url: "clucknorris.app/bags" },
+  { match: /bonding curve|graduation|graduated|creator fees/i, label: "Learn bonding curves and graduation in the free LP Lab", url: "clucknorris.app/lp-lab" },
   { match: /honeypot|rug pull|red flags|on-chain research|contract address|authorities|locked liquidity|faked out|phantom pool/i, label: "Scan any wallet free with Wallet Checkup", url: "clucknorris.app/wallet-checkup" },
   { match: /market cap|low-liquidity|deep liquidity|manipulate/i, label: "See who really holds any token — free", url: "clucknorris.app/holders" },
   { match: /liquidity pool|AMM|x\*y=k|impermanent|providers earn|concentrated liquidity|bins and ticks|price bins|asks vs bids|ask is a sell|active vs passive|pool's liquidity/i, label: "Practice in the free interactive LP Lab", url: "clucknorris.app/lp-lab" },
@@ -1765,7 +1675,7 @@ async function postToX(text, opts = {}) {
 // Lock announcements are the ONE thing allowed to auto-post to X while the master X
 // pause is on (owner's call: "auto post about new locks"). force-bypasses the pause for
 // THIS post only; gated to a real new lock (≥ the watcher's dust threshold) so a no-change
-// daily report never tweets. Plain text + Jupiter/Bags tags + a proof URL (a URL, not a
+// daily report never tweets. Plain text + a Jupiter tag + a proof URL (a URL, not a
 // bare CA, so it dodges the post-auth raw-CA 403).
 async function postLockToX(data, deltaTokens) {
   if (!xConfigured()) return { ok: false, skipped: true };
@@ -1778,7 +1688,7 @@ async function postLockToX(data, deltaTokens) {
     `${head}\n\n` +
     `${fmtTokensShort(data.totalLocked)} CLKN${pct ? ` — ${pct}% of total supply` : ""} now locked across ${data.lockCount} @JupiterExchange Lock escrow${data.lockCount === 1 ? "" : "s"}. Removed from circulation, on-chain, verifiable by anyone.\n\n` +
     `Verify 👉 https://lock.jup.ag/token/${CLKN_MINT}\n\n` +
-    `Built on @BagsApp 🐔`;
+    `🐔`;
   return postToX(text, { force: true });
 }
 // Project-burn celebration — owner's call 2026-08-20 ("project burns are celebrations",
@@ -1991,7 +1901,7 @@ function eduPostTick() {
 // lands on the 8am CT peak (EDU_HOURS_UTC 13), and these two reply-bumps sit on the
 // 12pm / 4pm CT peaks. Retune here if the active-times heatmap shifts.
 const LESSON_BUMPS = [
-  { hour: 17, tags: "@JupiterExchange @BagsApp" },   // 12pm CT — midday peak
+  { hour: 17, tags: "@JupiterExchange" },   // 12pm CT — midday peak
   // @SolanaFndn dropped 2026-07-31 with the rest of the Foundation framing (grant denied again).
   // @solana stays — that's the ecosystem the school teaches, not a funding claim.
   { hour: 21, tags: "@solana" },                     // 4pm CT — afternoon peak
@@ -2006,9 +1916,14 @@ const LESSON_BUMP_HOOKS = [
   "The hard-knocks lesson of the day 👆 What's yours? 👇",
   "New to crypto? Start with this 👆 then tell us what clicked 👇",
 ];
+// Lesson bumps stay OFF unless LESSON_BUMPS_ON=1 (2026-12-01). They are a sanctioned X-pause carve-out,
+// but on production they had been held off for months by a stale "X hackathon blitz" kv flag
+// (xBlitz.active, read 2026-12-01: active, 10/19 posted). The blitz code went with the Bags removal;
+// this flag keeps that status quo instead of quietly turning two forced X replies a day back on.
+const LESSON_BUMPS_ENABLED = process.env.LESSON_BUMPS_ON === "1";
 async function lessonBumpTick() {
+  if (!LESSON_BUMPS_ENABLED) return;
   if (!EDU_POST_ENABLED || !xConfigured()) return;
-  { const bl = kv.get("xBlitz", null); if (bl && bl.active) return; } // paused during the X blitz
   const now = new Date(), h = now.getUTCHours(), today = now.toISOString().slice(0, 10);
   if (now.getUTCMinutes() >= 2) return;
   const lt = kv.get("lessonXTweet", null);
@@ -2027,56 +1942,6 @@ async function lessonBumpTick() {
       else console.warn("[lesson-bump] post not ok:", JSON.stringify(r).slice(0, 160));
     } catch (e) { console.warn("[lesson-bump] failed:", e.message); }
   }
-}
-
-// ── X hackathon blitz ────────────────────────────────────────────────────────
-// A multi-day showcase campaign: ~5 DISTINCT posts/day (each a different thing we
-// built), spaced out, tagging @BagsApp + @BagsHackathon (and @finnbags on the
-// strongest few). Server-side so it runs across days unattended, then auto-stops
-// when the deck is exhausted. Started/stopped via /api/x-blitz. No duplicate
-// content (ban-safe); lesson bumps pause while it runs.
-const X_BLITZ_TAGS = "@BagsApp @BagsHackathon";
-const X_BLITZ_PER_DAY = 5;
-const X_BLITZ_MIN_GAP_MIN = 150;          // ~2.5h between posts
-const X_BLITZ_DECK = [
-  { finn: true,  t: "We didn't build a hackathon demo — we shipped a real, working product.\n\nCluck Norris: a free crypto school + a dozen+ live on-chain tools + a non-custodial liquidity engine. All live today. 🐔\n\nclucknorris.app" },
-  { t: "A whole free School of Crypto Hard Knocks — wallets, DeFi, LP, scam-spotting, real survival skills. Structured lessons, not a thread dump.\n\nclucknorris.app" },
-  { t: "Finish the full 12-lesson course → earn a permanent, on-chain transcript. Verifiable, shareable. Real credentials for crypto literacy.\n\nclucknorris.app" },
-  { finn: true, t: "Our lessons are READ ALOUD in a real voice — in English, 中文, and Español (more languages on request). Learn crypto hands-free, in your language. 🔊\n\nclucknorris.app" },
-  { t: "LP Lab: a hands-on course on liquidity providing — ranges, impermanent loss, fees, the real mechanics — with quizzes that actually test you.\n\nclucknorris.app" },
-  { t: "15+ free, live on-chain tools — no wallet-connect just to look. Wallet X-Ray, Token Autopsy, Trace, Holders, Snapshot, Security Co-op…\n\nclucknorris.app/tools" },
-  { t: "Wallet X-Ray: paste any wallet → funding origin, full trade history, bot/dumper signals. Free.\n\nclucknorris.app/wallet-xray" },
-  { t: "Token Autopsy: a full forensic breakdown of any token — creator, distribution, locks, red flags. The chain shows WHAT, never why.\n\nclucknorris.app/autopsy" },
-  { t: "Security Co-op: scan your wallet for risky token approvals and revoke them. The silent way wallets get drained is an old approval you forgot. Free.\n\nclucknorris.app/security-coop" },
-  { t: "A non-custodial Liquidity Engine — honest, two-sided market-making on Orca. The same engine we run on our own token, openable for any project.\n\nclucknorris.app/liquidity" },
-  { finn: true, t: "21.6% of CLKN supply is locked on-chain — a real long-term commitment, verifiable on Jupiter Lock. No games. 🔒" },
-  { t: "The entire app — every page, every lesson — switches to 中文 and Español. Crypto education shouldn't be English-only.\n\nclucknorris.app" },
-  { t: "Ask Cluck: a live AI crypto tutor that answers anything, in your language, and reads the answer aloud. Office hours that never close.\n\nclucknorris.app" },
-  { finn: true, t: "Built on @BagsApp because creators earn 1% of volume forever — real, aligned incentives. We even teach how Bags works inside the school." },
-  { finn: true, t: "Feedback from @finnbags: drop the gradients, simplify. We stripped all 348 gradients out of the app the same day. We move fast. 🐔" },
-  { t: "100% of CLKN creator fees go straight back into buying CLKN — every claim is on-chain and verifiable right in the app.\n\nclucknorris.app" },
-  { t: "The school and safety tools are FREE, always. The heavy tools unlock free while you hold ~$50 of CLKN; if you don't, one click pays 0.05 SOL for a week of all of them.\n\nclucknorris.app" },
-  { t: "Forensic rule, everywhere we build: state what's on-chain, never assert intent. The chain shows what happened, not why. Receipts, not rumors.\n\nclucknorris.app" },
-  { finn: true, t: "Months of work, one mission: make crypto learnable before it gets expensive. Free school, free tools, real token, live engine.\n\nThis is our @BagsHackathon entry. 🐔\n\nclucknorris.app" },
-];
-async function xBlitzTick() {
-  if (!xConfigured()) return;
-  const st = kv.get("xBlitz", null);
-  if (!st || !st.active) return;
-  if (st.pos >= X_BLITZ_DECK.length) { st.active = false; kv.set("xBlitz", st); console.log("[x-blitz] deck exhausted — campaign complete"); return; }
-  const now = new Date(), h = now.getUTCHours();
-  if (!(h >= 13 || h < 2)) return;                                  // active window ~8am–9pm CT
-  const today = now.toISOString().slice(0, 10);
-  if (st.day !== today) { st.day = today; st.today = 0; }
-  if ((st.today || 0) >= X_BLITZ_PER_DAY) { kv.set("xBlitz", st); return; }
-  if (st.lastAt && Date.now() - st.lastAt < X_BLITZ_MIN_GAP_MIN * 60 * 1000) return;
-  const item = X_BLITZ_DECK[st.pos];
-  const text = item.t + "\n\n" + X_BLITZ_TAGS + (item.finn ? " @finnbags" : "");
-  try {
-    const r = await postToX(text);
-    if (r && r.ok) { st.pos++; st.today = (st.today || 0) + 1; st.lastAt = Date.now(); kv.set("xBlitz", st); console.log(`[x-blitz] posted ${st.pos}/${X_BLITZ_DECK.length}`); }
-    else console.warn("[x-blitz] post failed:", JSON.stringify(r).slice(0, 160));
-  } catch (e) { console.warn("[x-blitz] error:", e.message); }
 }
 
 // ── Live Buy-Competition Leaderboard ("The Siren") ───────────────────────────
@@ -2456,7 +2321,7 @@ async function buyLeadersReply(c, chatId, replyTo) {
 
 // ── Interactive slash commands ─────────────────────────────────────────────
 // The bot is otherwise send-only; this lets group members run /walletxray, /trace,
-// /autopsy, /bags, /hatchery, etc. and get back a deep link (pre-filled with the
+// /autopsy, /hatchery, etc. and get back a deep link (pre-filled with the
 // mint/wallet they pass, where the tool page supports it). Delivered via a
 // Telegram webhook (the server is public) — a secret_token validates that
 // updates really come from Telegram. Slash commands are delivered to bots in
@@ -2615,8 +2480,6 @@ function tgCommandReply(cmd, arg) {
     case "lprescue":
     case "rescue":
       return `🛟 <b>LP Rescue</b> — can't find your LP position in the app? We search the blockchain directly (Meteora, Orca, Raydium), show what's really there, and build a withdrawal your own wallet signs. Free, non-custodial.\n${link("/lp-rescue")}`;
-    case "bags":
-      return `🎒 <b>Bags.fm</b> — live launches, near-grad &amp; recently graduated\n${link("/bags")}`;
     case "listing":
     case "listingcheckup":
       return `🔎 <b>Listing Checkup</b> — checks a project's listings across the aggregators against its own on-chain record, with a fix link for each mismatch\nhttps://clucknorris.app/listing-checkup`;
@@ -2643,7 +2506,6 @@ function tgCommandReply(cmd, arg) {
         "🥚 /hatchery — create a token, guided\n" +
         "🔥 /firepit — burn junk tokens, reclaim your SOL rent\n" +
         "🛟 /lprescue — find LP positions that aren't showing in the app, withdraw yourself\n" +
-        "🎒 /bags — live Bags.fm launches\n" +
         "🔎 /listing — check a project's listings against its on-chain record\n" +
         "🛠 /tools — every tool in one place\n" +
         "📊 /liquidity — live AMM depth &amp; positions\n" +
@@ -2749,7 +2611,7 @@ function receiptCommandReply(chatId, replyTo, arg) {
   }).catch((e) => console.warn("[TELEGRAM] /receipt error:", e.message));
 }
 
-const TG_KNOWN_CMDS = ["ca","x","website","app","dex","walletxray","autopsy","trace","snapshot","holders","lock","lockerroom","locker","securitycoop","walletcheckup","buyspecial","rose","hatchery","firepit","projectburn","burn","lprescue","rescue","bags","tools","liquidity","price","receipt","commands","start","help","guide","buyleaders","chatid"];
+const TG_KNOWN_CMDS = ["ca","x","website","app","dex","walletxray","autopsy","trace","snapshot","holders","lock","lockerroom","locker","securitycoop","walletcheckup","buyspecial","rose","hatchery","firepit","projectburn","burn","lprescue","rescue","tools","liquidity","price","receipt","commands","start","help","guide","buyleaders","chatid"];
 // In a non-CLKN project room (e.g. ROSE) the bot only serves that project's liquidity +
 // buy competitions; chatid stays so an operator can wire a buy comp. Everything else off.
 // /receipt is included: a project room's own community is exactly who a Hub receipt lookup is
@@ -2798,8 +2660,7 @@ function guideRoute(key) {
         `🩻 <b>Wallet X-Ray</b> — full wallet deep dive (funding, trades, bot/dumper) → ${B}/wallet-xray\n` +
         `👥 <b>Holders</b> — who really holds it: real wallets vs LP, locks &amp; programs, + CSV → ${B}/holders\n` +
         `🔍 <b>Trace</b> — wallet × token history → ${B}/trace\n` +
-        `🛡 <b>Wallet Checkup</b> — approvals, honeypots, freeze risk — and revoke your own → ${B}/wallet-checkup\n` +
-        `🎒 <b>Bags feed</b> — live launches &amp; graduations → ${B}/bags\n\n` +
+        `🛡 <b>Wallet Checkup</b> — approvals, honeypots, freeze risk — and revoke your own → ${B}/wallet-checkup\n\n` +
         "Tip: right here in chat you can run <code>/holders &lt;mint&gt;</code> or <code>/walletxray &lt;wallet&gt;</code>. The chain shows <i>what</i>, never <i>why</i> — always DYOR.";
     case "about":
       return "🐔 <b>About Cluck Norris &amp; CLKN.</b>\n\n" +
@@ -2823,7 +2684,7 @@ function guideSystemPrompt() {
     "You are Cluck Norris, the friendly guide for the Cluck Norris app (clucknorris.app) — a FREE crypto school ('School of Crypto Hard Knocks') plus a Solana token-research toolkit. You're helping someone in a Telegram group find their way around and answering their crypto/app questions.",
     "WHAT THE APP HAS — route people to the right part:",
     "- The School (free, no wallet or sign-up to learn): the INCUBATOR (tiny beginner lessons: wallets, tokens, staying safe), the 12-LESSON COURSE (belts Freshman→Emeritus, finish it for a permanent shareable transcript), and the LP LAB (15 advanced liquidity lessons).",
-    "- Always-free tools: WALLET CHECKUP (/wallet-checkup — approvals, honeypot holdings and live mint/freeze authority, and you can revoke your own there), FIREPIT (/firepit — burn junk, reclaim SOL rent), THE JUP LOCKER ROOM (/locker-room — free non-custodial token locking for any Solana project), BAGS feed (/bags — live launches & graduations), and the toolkit index (/tools). Heavy tools — WALLET X-RAY (/wallet-xray), HOLDERS (/holders), TRACE (/trace) — preview free and run on the tools pass below.",
+    "- Always-free tools: WALLET CHECKUP (/wallet-checkup — approvals, honeypot holdings and live mint/freeze authority, and you can revoke your own there), FIREPIT (/firepit — burn junk, reclaim SOL rent), THE JUP LOCKER ROOM (/locker-room — free non-custodial token locking for any Solana project), and the toolkit index (/tools). Heavy tools — WALLET X-RAY (/wallet-xray), HOLDERS (/holders), TRACE (/trace) — preview free and run on the tools pass below.",
     "- THE HATCHERY (/hatchery): guided token creation with a safety preview.",
     "- CLKN token + the tools pass: HOLD about $50 worth of CLKN and every heavy tool (X-Ray, Holders, Trace, the airdropper, Buy Special) unlocks free. Not holding? One click pays 0.05 SOL for a 7-day pass to ALL of them. Premium forensics stays holder-gated at 2,000,000 CLKN, re-checked live. Holding also earns airdrop eligibility. The school itself is always free. NOTE: the old 'send CLKN to unlock' flow was retired 2026-07-30 — never tell anyone to send tokens by hand.",
     "- WHERE TO BUY CLKN: it's a normal swap on a Solana DEX — Jupiter is easiest. When asked where to buy, share this exact link: https://jup.ag/tokens/" + CLKN_MINT + " (chart: https://" + CLKN_DEXSCREENER + "). Buying needs a Solana wallet with some SOL; the app itself needs no wallet-connect. This is just logistics, NOT financial advice — never say whether or how much to buy.",
@@ -3313,8 +3174,6 @@ function handleTelegramUpdate(update) {
     // Journey button taps arrive as callback queries.
     if (update && update.callback_query) {
       const cqData = String(update.callback_query.data || "");
-      // Content Engine approval buttons (operator-only) route to their own handler.
-      if (cqData.startsWith("capr:") || cqData.startsWith("cskp:")) { handleContentApprovalCallback(update.callback_query); return; }
       handleGuideCallback(update.callback_query); return;
     }
     // New members → tagged welcome + concierge (a join is a service message, no .text).
@@ -4028,7 +3887,6 @@ app.use("/api/", rateLimit("api", { windowMs: 60000, max: 150 }));
 // frequency control, the one thing those didn't cover.) Not a substitute for rotating a LEAKED key —
 // the Aug-2026 drain was direct-to-Helius on a leaked key, which no proxy cap can touch.
 app.use("/api/helius-rpc", rateLimit("heliusrpc", { windowMs: 60000, max: 90 }));
-app.use("/api/helius-tx", rateLimit("heliustx", { windowMs: 60000, max: 30 }));
 app.use("/api/ask-cluck", rateLimit("ai", { windowMs: 60000, max: 15 }));
 app.use("/api/lecture", rateLimit("ai", { windowMs: 60000, max: 15 }));
 // A DAILY CEILING, because the free allowance was only ever enforced in the browser.
@@ -4306,34 +4164,6 @@ app.get("/api/tts-stats", (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-
-// -- Bags API Proxy --
-app.get("/api/bags-proxy", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  const { endpoint, ...params } = req.query;
-  const API_KEY = process.env.BAGS_API_KEY;
-  if (!API_KEY) return res.status(500).json({ success: false, error: "Missing BAGS_API_KEY" });
-  if (!endpoint) return res.status(400).json({ success: false, error: "Missing endpoint" });
-  // Constrain endpoint to a safe relative path so it can never alter the host
-  // (the BAGS_BASE path suffix already blocks the userinfo trick, but this keeps
-  // the proxy + its API key pinned to bags.fm even if BAGS_BASE ever changes).
-  if (!/^[A-Za-z0-9._\-/]+$/.test(String(endpoint)) || String(endpoint).includes("..")) {
-    return res.status(400).json({ success: false, error: "Invalid endpoint" });
-  }
-  try {
-    const queryString = new URLSearchParams(params).toString();
-    const url = `${BAGS_BASE}${endpoint}${queryString ? `?${queryString}` : ""}`;
-    console.log("-> Bags:", url);
-    const response = await fetch(url, { headers: { "x-api-key": API_KEY }, signal: AbortSignal.timeout(10000) });
-    const text = await response.text();
-    console.log("<- Bags:", response.status, text.slice(0, 150));
-    try { return res.status(200).json(JSON.parse(text)); }
-    catch (e) { return res.status(500).json({ success: false, error: "Invalid JSON" }); }
-  } catch (err) {
-    return res.status(500).json({ success: false, error: publicErrMsg(err) });
-  }
-});
 
 // -- Helius -- Holder Count --
 // -- Shared token-context endpoint --
@@ -4786,186 +4616,6 @@ app.get("/api/autopsy-premium", async (req, res) => {
     return res.status(500).json({ success: false, error: publicErrMsg(e) });
   }
 });
-
-// Bags "Recent Launches" feed price enrichment via Solana Tracker.
-// DexScreener's latest/dex/tokens lags and picks a stale pool for fresh Bags
-// bonding-curve tokens — it fed the feed Bounties at $12.6K / -30% when the
-// live curve was $7K / -65%. ST reads the curve reserve directly, so MC /
-// price / 24h change are accurate for on-curve AND graduated tokens. A short
-// SHARED cache keeps ST usage bounded (~N calls per TTL total, regardless of
-// how many users are watching the auto-refreshing feed).
-const BAGS_FEED_PRICE_CACHE = new Map(); // mint → { data, ts }
-const BAGS_FEED_PRICE_TTL = 45000;       // 45s — fresher than the 60s feed refresh
-const BAGS_SNAPSHOT_STALE_CAP = 900000;  // 15 min stale-while-error cap
-
-// Shared per-mint Bags/Solana-Tracker snapshot (cached). Reads the curve
-// reserve directly so on-curve MC/price/curve% are accurate. Used by BOTH the
-// launches feed and the near-graduation board, so a mint fetched for one is
-// free for the other within the cache window. Returns null only if ST has
-// never returned data for this mint; serves the last good value (stale flag)
-// through ST rate-limit blips.
-async function getBagsTokenSnapshot(mint) {
-  const now = Date.now();
-  const cached = BAGS_FEED_PRICE_CACHE.get(mint);
-  if (cached && now - cached.ts < BAGS_FEED_PRICE_TTL) return cached.data;
-  // PRIMARY: GeckoTerminal (free) — price/MC/liquidity/volume with NO ST credits.
-  // GT indexes pools straight from chain (curve + DEX), so it covers pre- and
-  // post-graduation tokens. ST is now a LAST-RESORT backup only (see below).
-  try {
-    const gt = await fetchGeckoTerminalFallback(mint);
-    if (gt && (gt.priceUsd != null || gt.fdv != null)) {
-      const dexId = (gt.dexId || "").toLowerCase();
-      const data = {
-        name: gt.name || null,
-        symbol: gt.symbol || null,
-        priceUsd: gt.priceUsd ?? null,
-        marketCap: gt.fdv ?? null,
-        liquidityUsd: gt.totalLiqUsd ?? null,
-        change24h: null,
-        volume24h: gt.totalVol24h ?? null,
-        market: dexId || null,
-        onBondingCurve: dexId ? solanaTracker.isLaunchpadCurveMarket(dexId) : null,
-        curvePct: null, // GT doesn't expose bonding-curve %; the ST backup fills it when reachable
-        createdAt: null,
-        image: null, twitter: null, website: null,
-        source: "geckoterminal",
-      };
-      BAGS_FEED_PRICE_CACHE.set(mint, { data, ts: now });
-      return data;
-    }
-  } catch (_) { /* GT miss → fall through to the ST backup */ }
-  // LAST-RESORT BACKUP: Solana Tracker (quota-billed; only when GT returns nothing).
-  try {
-    const r = await solanaTracker.probe(`/tokens/${mint}`);
-    if (!r.ok || !r.data) throw new Error("no-data");
-    const b = r.data;
-    const pools = Array.isArray(b.pools) ? b.pools : [];
-    if (pools.length === 0) throw new Error("no-pools");
-    const primary = pools.reduce((best, p) =>
-      ((p.liquidity || {}).usd || 0) > ((best.liquidity || {}).usd || 0) ? p : best, pools[0]);
-    const market = primary.market || null;
-    const onCurve = solanaTracker.isLaunchpadCurveMarket(market);
-    const data = {
-      name: b.token?.name || null,
-      symbol: b.token?.symbol || null,
-      priceUsd: primary.price?.usd ?? null,
-      marketCap: primary.marketCap?.usd ?? null,
-      liquidityUsd: primary.liquidity?.usd ?? null,
-      change24h: b.events?.["24h"]?.priceChangePercentage ?? null,
-      volume24h: primary.txns?.volume24h ?? primary.txns?.volume ?? null,
-      market,
-      onBondingCurve: onCurve,
-      curvePct: primary.curvePercentage != null ? Number(primary.curvePercentage) : null,
-      createdAt: primary.createdAt || null,
-      image: b.token?.image || null,
-      twitter: b.token?.twitter || null,
-      website: b.token?.website || null,
-      source: "solana-tracker",
-    };
-    BAGS_FEED_PRICE_CACHE.set(mint, { data, ts: now });
-    return data;
-  } catch (_) {
-    if (cached && now - cached.ts < BAGS_SNAPSHOT_STALE_CAP) return { ...cached.data, stale: true };
-    return null;
-  }
-}
-
-app.get("/api/bags-feed-prices", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store");
-  const mints = String(req.query.mints || "").split(",").map(s => s.trim()).filter((m) => SOL_ADDR_RE.test(m)).slice(0, 20);
-  if (mints.length === 0) return res.status(200).json({ success: true, prices: {} });
-  const out = {};
-  await Promise.all(mints.map(async (mint) => { const d = await getBagsTokenSnapshot(mint); if (d) out[mint] = d; }));
-  return res.status(200).json({ success: true, prices: out });
-});
-
-// Near-graduation board — scans the recent Bags feed and surfaces the tokens
-// CLOSEST to graduating off the bonding curve (highest curve %), regardless of
-// launch recency (slow bonders are rare, so "close" = real momentum worth
-// showcasing). Result cached ~2.5 min; per-mint snapshots reuse the same cache
-// the feed uses, and the scan runs in small batches to respect ST rate limits.
-const NEAR_GRAD_CACHE = { list: null, ts: 0 };
-const NEAR_GRAD_TTL = 300000;   // 5 min — matches the broad watcher tick so the public board + watcher share ONE ST fetch (faster discovery into the hot-watch set; hot tokens are then polled every ~1 min by gradHotTick)
-const NEAR_GRAD_SCAN = 45;      // recent launches to scan for curve progress
-const BAGS_BONDING_SOL = 85;    // SOL raised to complete a Bags bonding curve
-// Bags tokens closest to graduating — platform-wide via ST's "graduating"
-// list (one call), filtered to Bags (meteora-curve), sorted by curve % desc.
-// Result-cached; reused by the /bags page AND the Telegram launch pulse.
-// Lazy Meteora Dynamic Bonding Curve client (state reads only) — points at the
-// primary Helius RPC. Lets us read a Bags token's on-chain bonding-curve progress
-// directly, with ZERO Solana Tracker credits. Created once, reused.
-let _dbcState = null;
-function dbcState() {
-  if (_dbcState) return _dbcState;
-  const { Connection } = require("@solana/web3.js");
-  const sdk = require("@meteora-ag/dynamic-bonding-curve-sdk");
-  const url = (rpc.primaryRpcUrl && rpc.primaryRpcUrl()) || `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`;
-  _dbcState = new sdk.DynamicBondingCurveClient(new Connection(url, { commitment: "confirmed", fetch: heliusUsage.fetchAs("bags-dbc") }), "confirmed").state;
-  return _dbcState;
-}
-// ST-FREE near-grad scan: take recent Bags launches still ON the curve (PRE_GRAD)
-// from the Bags launch feed (the feed carries each token's dbcPoolKey), read each
-// one's on-chain bonding-curve progress via the Meteora DBC SDK (Helius), and
-// surface the closest-to-graduating. No Solana Tracker. Throws only if the Bags
-// feed itself is unreachable (→ caller marks sourceDown).
-async function scanNearGradFree() {
-  const fr = await fetch(`${BAGS_BASE}token-launch/feed`, { headers: { "x-api-key": process.env.BAGS_API_KEY }, signal: AbortSignal.timeout(10000) });
-  const fd = await fr.json();
-  if (!fd || !Array.isArray(fd.response)) throw new Error("bags feed unavailable");
-  const candidates = fd.response.filter(t =>
-    t && t.tokenMint && t.dbcPoolKey && t.status === "PRE_GRAD" && String(t.tokenMint).toLowerCase().endsWith("bags")
-  ).slice(0, NEAR_GRAD_SCAN);
-  const st = dbcState();
-  const withProg = [];
-  for (let i = 0; i < candidates.length; i += 10) {        // batched so we don't spike Helius
-    await Promise.all(candidates.slice(i, i + 10).map(async (t) => {
-      try {
-        const p = await st.getPoolQuoteTokenCurveProgress(t.dbcPoolKey);   // 0..1
-        const pct = Number(p) * 100;
-        if (Number.isFinite(pct) && pct >= 0.1 && pct < 100) withProg.push({ t, pct });
-      } catch (_) { /* skip unreadable pool */ }
-    }));
-  }
-  withProg.sort((a, b) => b.pct - a.pct);
-  const top = withProg.slice(0, 15);
-  // Enrich image/volume via GeckoTerminal — but NOT price/market cap: GT's FDV is
-  // unreliable for on-bonding-curve tokens (it can show ~$50k for a 1%-filled
-  // curve, contradicting the on-chain progress). For near-grad we surface the
-  // authoritative curve % / SOL-raised instead, and leave priceUsd/marketCap null.
-  const out = [];
-  await Promise.all(top.map(async ({ t, pct }) => {
-    let snap = null; try { snap = await getBagsTokenSnapshot(t.tokenMint); } catch (_) {}
-    out.push({
-      tokenMint: t.tokenMint, name: t.name, symbol: t.symbol,
-      image: t.image || snap?.image || null, twitter: t.twitter || null,
-      priceUsd: null, marketCap: null,        // GT FDV is wrong pre-graduation — don't show it
-      change24h: null, volume24h: snap?.volume24h ?? null,
-      curvePct: +pct.toFixed(2),
-      solRaised: +(BAGS_BONDING_SOL * pct / 100).toFixed(2),       // of 85 SOL
-      solToGrad: +(BAGS_BONDING_SOL * (1 - pct / 100)).toFixed(2), // SOL left to bond
-      createdAt: snap?.createdAt || null,
-    });
-  }));
-  out.sort((a, b) => (b.curvePct || 0) - (a.curvePct || 0));
-  return out;
-}
-async function getBagsNearGrad() {
-  const now = Date.now();
-  if (NEAR_GRAD_CACHE.list && now - NEAR_GRAD_CACHE.ts < NEAR_GRAD_TTL) {
-    return { tokens: NEAR_GRAD_CACHE.list, cached: true };
-  }
-  // ST-FREE path: Bags launch feed + on-chain DBC curve progress (Helius). No
-  // Solana Tracker credits. sourceDown now means Bags/Helius is down (rare), not ST.
-  try {
-    const top = await scanNearGradFree();
-    NEAR_GRAD_CACHE.list = top; NEAR_GRAD_CACHE.ts = now;
-    return { tokens: top, cached: false, scanned: top.length, source: "bags+dbc" };
-  } catch (e) {
-    console.warn("[near-grad] free scan failed:", e.message);
-    return { tokens: NEAR_GRAD_CACHE.list || [], cached: !!NEAR_GRAD_CACHE.list, sourceDown: true };
-  }
-}
 
 // ── LP Pair Scanner (Liquidity Lab flagship) — see docs/LP_SCANNER.md ──────────
 // Given a PAIR (?a=<symbol|mint>&b=<symbol|mint>), find every open pool for it across
@@ -5638,22 +5288,21 @@ RULES: No financial advice. Encouraging but honest. No markdown headers/asterisk
 });
 
 // Build the Telegram + X post text for a brief (no sending). X ALWAYS tags the ecosystem
-// partners (@JupiterExchange = routing artery + our earner's venue; @BagsApp = the launchpad/
-// hackathon host), then tags trending tokens by their X handle (engagement — tagged projects
+// partners (@JupiterExchange = routing artery + our earner's venue), then tags trending tokens by their X handle (engagement — tagged projects
 // often re-engage). Packs trending tags to fit 280.
 function buildAlphaPosts(a) {
   const body = (a.brief || "").trim();
   const telegram = body + `\n\n🔬 Full picture + tools: clucknorris.app/alpha`;
   const tr = (a.data.trending || []).slice(0, 6);
   // Engagement tag line: ALWAYS tag the ecosystem partners (@JupiterExchange = routing artery +
-  // our earner's venue; @BagsApp = launchpad/hackathon host) + trending tokens by their handle.
+  // our earner's venue) + trending tokens by their handle.
   const trendTags = tr.map((t) => `$${t.sym}${t.handle ? " @" + t.handle : ""}`).join("  ");
-  const tagLine = `🔥 Trending: ${trendTags}\n\nvia @JupiterExchange @BagsApp · clucknorris.app/alpha · not financial advice`;
+  const tagLine = `🔥 Trending: ${trendTags}\n\nvia @JupiterExchange · clucknorris.app/alpha · not financial advice`;
   // X is PREMIUM here → post the FULL brief (no 280 truncation). But X allows at most ONE
   // cashtag ($SYMBOL) per post, so strip "$" before LETTERS (cashtags) while keeping "$" before
   // digits (dollar amounts like $64,327). Engagement comes from the @handles, not cashtags.
   const tweet = `🐔 Cluck's Daily Alpha — Solana\n\n${body}\n\n${tagLine}`.replace(/\$([A-Za-z])/g, "$1").slice(0, 9000);
-  const taggedHandles = ["@JupiterExchange", "@BagsApp", ...tr.filter((t) => t.handle).map((t) => "@" + t.handle)];
+  const taggedHandles = ["@JupiterExchange", ...tr.filter((t) => t.handle).map((t) => "@" + t.handle)];
   return { telegram, tweet, taggedHandles };
 }
 // Post the brief to the community Telegram (SILENT per house rule) + X. opts.xOnly re-posts
@@ -5666,56 +5315,6 @@ async function postDailyAlpha(a, opts = {}) {
   return out;
 }
 
-app.get("/api/bags-near-grad", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store");
-  try {
-    const r = await getBagsNearGrad();
-    return res.status(200).json({ success: true, cached: r.cached, scanned: r.scanned, sourceDown: !!r.sourceDown, tokens: r.tokens });
-  } catch (e) {
-    if (NEAR_GRAD_CACHE.list) return res.status(200).json({ success: true, cached: true, stale: true, tokens: NEAR_GRAD_CACHE.list });
-    return res.status(200).json({ success: false, tokens: [], error: publicErrMsg(e) });
-  }
-});
-
-// Recently-graduated Bags tokens — ST's platform-wide "graduated" list,
-// filtered to Bags (Bags graduates to Meteora DAMM v2 = market meteora-dyn-v2;
-// other launchpads graduate to pumpfun-amm / raydium-*). Order preserved =
-// most recently graduated first. Result-cached. Each carries a DexScreener
-// link for the migrated LP.
-const GRADUATED_CACHE = { list: null, ts: 0 };
-const GRADUATED_TTL = 600000; // 10 min — graduated board changes slowly; share one ST fetch across loads
-async function getBagsGraduated() {
-  const now = Date.now();
-  if (GRADUATED_CACHE.list && now - GRADUATED_CACHE.ts < GRADUATED_TTL) return { tokens: GRADUATED_CACHE.list, cached: true };
-  const r = await solanaTracker.probe("/tokens/multi/graduated");
-  const arr = Array.isArray(r.data) ? r.data : [];
-  const out = [];
-  for (const item of arr) {
-    const tok = item.token || {};
-    const pools = Array.isArray(item.pools) ? item.pools : [];
-    if (pools.length === 0 || !tok.mint) continue;
-    const primary = pools.reduce((best, p) => ((p.liquidity || {}).usd || 0) > ((best.liquidity || {}).usd || 0) ? p : best, pools[0]);
-    // ONLY real Bags tokens — the mint's "bags" vanity suffix is the
-    // authoritative signal. Market === meteora-dyn-v2 is too loose: other
-    // launchpads also graduate to Meteora DAMM v2, so it leaked non-Bags tokens.
-    const isBags = String(tok.mint).toLowerCase().endsWith("bags");
-    if (!isBags) continue;
-    out.push({
-      tokenMint: tok.mint, name: tok.name, symbol: tok.symbol, image: tok.image, twitter: tok.twitter,
-      priceUsd: primary.price?.usd ?? null,
-      marketCap: primary.marketCap?.usd ?? null,
-      change24h: item.events?.["24h"]?.priceChangePercentage ?? null,
-      volume24h: primary.txns?.volume24h ?? primary.txns?.volume ?? null,
-      liquidityUsd: primary.liquidity?.usd ?? null,
-      createdAt: primary.createdAt || null,
-    });
-  }
-  const top = out.slice(0, 15);
-  GRADUATED_CACHE.list = top; GRADUATED_CACHE.ts = now;
-  return { tokens: top, cached: false, scanned: arr.length };
-}
-
 // Escape API/token strings for Telegram HTML messages — a token named "<b>" or
 // "&" would otherwise make Telegram reject the whole message (can't parse
 // entities). Escaping & < > is enough for HTML text context.
@@ -5723,195 +5322,6 @@ function tgEsc(s) { return String(s == null ? "" : s).replace(/[&<>]/g, c => ({ 
 // Escape for server-rendered HTML pages/attributes (OG tags, /lock, /burn, the LP Lab shell).
 // ONE copy — five private ones drifted before, and one of them was missing the quote escape.
 const { escHtml } = require("./lib/html-escape");   // shared with lib/learn-pages.js and lib/cuna-announce.js
-
-// The Recently-Graduated BOARD = our own tracked 48h record (reliable for Bags,
-// unaffected by pump.fun flooding ST's global feed) merged with any Bags-suffix
-// graduates ST happens to still show (dedup, additive). Our records are enriched
-// with a live snapshot so MC/price reflect now, not graduation time; createdAt =
-// graduatedAt so each card shows "graduated Xh ago". Cached separately (150s).
-const GRAD_BOARD_CACHE = { list: null, ts: 0 };
-async function getBagsGraduatedBoard() {
-  const now = Date.now();
-  if (GRAD_BOARD_CACHE.list && now - GRAD_BOARD_CACHE.ts < GRADUATED_TTL) return { tokens: GRAD_BOARD_CACHE.list, cached: true };
-  const seen = new Set();
-  const tokens = [];
-  const grads = gradTracker.listGraduated().filter((g) => { if (seen.has(g.mint)) return false; seen.add(g.mint); return true; });   // newest-first, last 48h
-  // Independent per-token reads — they used to run one after another inside a user-facing request.
-  const snaps = await Promise.all(grads.map((g) => getBagsTokenSnapshot(g.mint).catch(() => null)));
-  grads.forEach((g, i) => {
-    const snap = snaps[i];
-    tokens.push({
-      tokenMint: g.mint, name: g.name, symbol: g.symbol, image: g.image, twitter: g.twitter,
-      priceUsd: snap?.priceUsd ?? g.priceUsd ?? null,
-      marketCap: snap?.marketCap ?? g.marketCap ?? null,
-      change24h: snap?.change24h ?? null,
-      volume24h: snap?.volume24h ?? null,
-      createdAt: g.graduatedAt,
-      source: "tracked",
-    });
-  });
-  try {                                                 // additive supplement from ST
-    const st = await getBagsGraduated();
-    for (const t of (st.tokens || [])) { if (!seen.has(t.tokenMint)) { seen.add(t.tokenMint); tokens.push(t); } }
-  } catch (_) {}
-  // ST-INDEPENDENT backfill: when the tracker + ST yield a thin board (e.g. ST is
-  // out of credits), pull recently-MIGRATED tokens straight from the Bags launch
-  // feed (Bags API, no ST) and enrich price/MC via GeckoTerminal. Keeps the
-  // "recently graduated" tab alive even with ST fully down.
-  if (tokens.length < 10) {
-    try {
-      const fr = await fetch(`${BAGS_BASE}token-launch/feed`, { headers: { "x-api-key": process.env.BAGS_API_KEY } });
-      const fd = await fr.json();
-      const migrated = ((fd && fd.response) || []).filter(t =>
-        t && t.tokenMint && t.status === "MIGRATED" && String(t.tokenMint).toLowerCase().endsWith("bags"));
-      for (const t of migrated) {
-        if (seen.has(t.tokenMint) || tokens.length >= 15) continue;
-        seen.add(t.tokenMint);
-        let snap = null; try { snap = await getBagsTokenSnapshot(t.tokenMint); } catch (_) {}
-        tokens.push({
-          tokenMint: t.tokenMint, name: t.name, symbol: t.symbol,
-          image: t.image || snap?.image || null, twitter: t.twitter || null,
-          priceUsd: snap?.priceUsd ?? null, marketCap: snap?.marketCap ?? null,
-          change24h: snap?.change24h ?? null, volume24h: snap?.volume24h ?? null,
-          createdAt: snap?.createdAt || null,
-          source: "bags-feed",
-        });
-      }
-    } catch (_) {}
-  }
-  tokens.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); // most recently graduated first
-  const top = tokens.slice(0, 15);
-  GRAD_BOARD_CACHE.list = top; GRAD_BOARD_CACHE.ts = now;
-  return { tokens: top, cached: false };
-}
-
-app.get("/api/bags-graduated", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store");
-  try {
-    const r = await getBagsGraduatedBoard();
-    return res.status(200).json({ success: true, cached: r.cached, tokens: r.tokens });
-  } catch (e) {
-    if (GRAD_BOARD_CACHE.list) return res.status(200).json({ success: true, cached: true, stale: true, tokens: GRAD_BOARD_CACHE.list });
-    return res.status(200).json({ success: false, tokens: [], error: publicErrMsg(e) });
-  }
-});
-
-// ── Bags graduation watcher ────────────────────────────────────────────────
-// Every few minutes: scan the Bags near-bonding list, alert once when a token
-// crosses 85% to graduation, and when a watched token leaves the near-grad list
-// having actually graduated (off the curve = has a DEX pool), record it to our
-// 48h tracker and post a "graduated!" alert. The near-bonding alert still posts to
-// the chat; the GRADUATED alert is Telegram-OFF / X-ON (owner's call 2026-06-19 —
-// keep tagging the graduated project's community on X, but stop the TG announcement).
-const GRAD_WATCH_ENABLED = false;   // PAUSED (owner's call 2026-06-20): no near-bonding / graduation watching or posts (Telegram AND X). Flip true to restore.
-const GRAD_TG_ANNOUNCE = false;   // graduated → Telegram announcement OFF (X post stays on). Flip true to restore.
-const NEAR_BONDING_ALERT_PCT = 70;
-// Extract a valid @handle from a token's twitter field (URL or raw handle) so
-// project-specific X posts can tag the project. Validates against Twitter's
-// handle rules; returns "" if the value isn't a plausible handle.
-function xHandle(twitter) {
-  if (!twitter) return "";
-  const h = String(twitter).trim()
-    .replace(/^https?:\/\/(www\.)?(x\.com|twitter\.com)\//i, "")
-    .replace(/^@/, "")
-    .split(/[\/?#]/)[0];
-  return /^[A-Za-z0-9_]{1,15}$/.test(h) ? "@" + h : "";
-}
-async function notifyNearBonding(t) {
-  const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID;
-  const cp = t.curvePct || 0;
-  const toGrad = (85 * (1 - cp / 100)).toFixed(1);
-  if (token && chatId) {
-    const text = `⚡ <b>CLOSE TO BONDING</b>\n\n🎒 <b>${tgEsc(t.name || "?")}</b> (${tgEsc(t.symbol || "?")})\n${cp.toFixed(0)}% to graduation · ~${toGrad} SOL to go\n\n📡 Watch it live → clucknorris.app/bags`;
-    try {
-      await tgApi("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true });
-    } catch (e) { console.warn("[TELEGRAM] near-bonding alert failed:", e.message); }
-  }
-  if (xConfigured()) {
-    const h = xHandle(t.twitter);
-    const label = String(t.symbol || t.name || "A Bags token").slice(0, 24);
-    const tw = `⚡ ${label} is ${cp.toFixed(0)}% to graduation on Bags — ~${toGrad} SOL to bond.${h ? " " + h : ""}\n\n📡 clucknorris.app/bags ${X_MENTION_TAGS}`;
-    try { await postToX(tw); } catch (_) {}
-  }
-}
-async function notifyGraduated(rec) {
-  const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID;
-  if (GRAD_TG_ANNOUNCE && token && chatId) {
-    const text = `🎓 <b>GRADUATED!</b>\n\n🎒 <b>${tgEsc(rec.name || "?")}</b> (${tgEsc(rec.symbol || "?")}) just bonded off the Bags curve onto its Meteora pool.\n\n📊 Chart → https://dexscreener.com/solana/${rec.mint}\n🔒 Team: lock your supply free (even fresh Token-2022 mints) → clucknorris.app/locker-room`;
-    try {
-      await tgApi("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true });
-    } catch (e) { console.warn("[TELEGRAM] graduated alert failed:", e.message); }
-  }
-  if (xConfigured()) {
-    const h = xHandle(rec.twitter);
-    const label = String(rec.symbol || rec.name || "A Bags token").slice(0, 24);
-    const tw = `🎓 ${label} just graduated off the Bags curve onto its Meteora pool!${h ? " " + h : ""}\n\n📊 dexscreener.com/solana/${rec.mint}\n${X_MENTION_TAGS}`;
-    try { await postToX(tw); } catch (_) {}
-  }
-}
-async function gradWatcherTick() {
-  if (!GRAD_WATCH_ENABLED) return;
-  let near;
-  try { near = (await getBagsNearGrad()).tokens || []; } catch (_) { return; }
-  const nearByMint = new Map(near.map(t => [t.tokenMint, t]));
-  // 1) Track every near-grad Bags token; alert once when it crosses the near-grad threshold.
-  for (const t of near) {
-    const w = gradTracker.getWatch(t.tokenMint) || { firstSeenTs: Date.now(), alerted: false };
-    const cp = t.curvePct || 0;
-    if (!w.alerted && cp >= NEAR_BONDING_ALERT_PCT) { await notifyNearBonding(t); w.alerted = true; }
-    gradTracker.setWatch(t.tokenMint, {
-      symbol: t.symbol, name: t.name, image: t.image, twitter: t.twitter,
-      lastCurvePct: cp, lastSeenTs: Date.now(), firstSeenTs: w.firstSeenTs, alerted: w.alerted,
-    });
-  }
-  // 2) For watched tokens that dropped off near-grad: did they graduate?
-  for (const mint of gradTracker.watchedMints()) {
-    if (nearByMint.has(mint)) continue;
-    const w = gradTracker.getWatch(mint) || {};
-    let snap = null; try { snap = await getBagsTokenSnapshot(mint); } catch (_) {}
-    if (snap && snap.onBondingCurve === false) {
-      const rec = { mint, name: snap.name || w.name, symbol: snap.symbol || w.symbol, image: snap.image || w.image, twitter: snap.twitter || w.twitter, graduatedAt: Date.now(), marketCap: snap.marketCap, priceUsd: snap.priceUsd };
-      if (gradTracker.addGraduated(rec)) { await notifyGraduated(rec); console.log(`[GRAD-WATCH] ${rec.symbol || mint.slice(0,6)} graduated — recorded + alerted`); }
-      gradTracker.removeWatch(mint);
-    } else if (snap && snap.onBondingCurve === true) {
-      // Still on curve, just not in the top-15 near-grad slice. Age out if it's
-      // been stalled (not seen near-grad) for 12h so the watchlist stays small.
-      if (w.lastSeenTs && Date.now() - w.lastSeenTs > 12 * 3600 * 1000) gradTracker.removeWatch(mint);
-    } else {
-      // No data this cycle; retry next time, but drop very stale entries (24h).
-      if (w.firstSeenTs && Date.now() - w.firstSeenTs > 24 * 3600 * 1000) gradTracker.removeWatch(mint);
-    }
-  }
-}
-// HOT WATCH — once a token has tripped "close to bonding" (alerted), poll IT every
-// minute (snapshot cache is 45s, so always fresh) so we catch & post the actual
-// graduation within ~1 min instead of waiting for the next slow broad tick. Bounded
-// to the few hottest tokens, so ST cost stays tiny (zero when nothing's near grad).
-let gradHotRunning = false;
-async function gradHotTick() {
-  if (!GRAD_WATCH_ENABLED || gradHotRunning) return;
-  gradHotRunning = true;
-  try {
-    const hot = gradTracker.watchedMints()
-      .map(m => ({ mint: m, w: gradTracker.getWatch(m) || {} }))
-      .filter(x => x.w.alerted)                                  // only the "close to bonding" ones
-      .sort((a, b) => (b.w.lastCurvePct || 0) - (a.w.lastCurvePct || 0))
-      .slice(0, 10);                                             // cap the fast-poll set
-    for (const { mint, w } of hot) {
-      let snap = null; try { snap = await getBagsTokenSnapshot(mint); } catch (_) {}
-      if (!snap) continue;
-      if (snap.onBondingCurve === false) {
-        const rec = { mint, name: snap.name || w.name, symbol: snap.symbol || w.symbol, image: snap.image || w.image, twitter: snap.twitter || w.twitter, graduatedAt: Date.now(), marketCap: snap.marketCap, priceUsd: snap.priceUsd };
-        if (gradTracker.addGraduated(rec)) { await notifyGraduated(rec); console.log(`[GRAD-HOT] ${rec.symbol || mint.slice(0, 6)} graduated — caught within ~1m`); }
-        gradTracker.removeWatch(mint);
-      } else if (snap.curvePct != null) {
-        gradTracker.setWatch(mint, { lastCurvePct: snap.curvePct, lastSeenTs: Date.now() });  // keep ordering fresh
-      }
-    }
-  } catch (e) { console.warn("[GRAD-HOT] error:", e.message); }
-  finally { gradHotRunning = false; }
-}
 
 // X / Twitter status + live test (gated). Returns whether the 4 X keys are set;
 // ── Twice-daily outreach posts — "why us / why now" ──────────────────────────
@@ -5949,7 +5359,7 @@ app.get("/api/outreach-test", adminGuarded(ADMIN_404, { noStore: true }), async 
 // ── Daily Tool Spotlight ─────────────────────────────────────────────────────
 // Once a day, feature ONE of our free tools on X + (silent) Telegram, rotating
 // through the deck. Pulls people into the actual product instead of just hyping
-// the token. X posts tag @BagsApp + @JupiterExchange per the owner's standing ask.
+// the token. X posts tag @JupiterExchange per the owner's standing ask.
 // Preview/fire: /api/tool-spotlight-test?key=…[&post=1]. Hour via kv toolSpotHour
 // (default 17 UTC); rotation pointer kv toolSpotPos; once-per-day guard toolSpotDate.
 const TOOL_SPOTLIGHTS = [
@@ -5983,8 +5393,6 @@ const TOOL_SPOTLIGHTS = [
     tg: "🩺 <b>Wallet Checkup</b> — paste any address for a fast safety read: exposure, sketchy approvals, and what to clean up. Great before you connect to anything new.\n\nA 30-second checkup beats a drained wallet. Free.\n\n👉 clucknorris.app/wallet-checkup",
     x: "🩺 Wallet Checkup: paste any Solana address for a fast safety read — exposure, sketchy approvals, what to clean up.\n\nA 30-second checkup beats a drained wallet. Free.\n\nclucknorris.app/wallet-checkup",
   },
-  // Bags Launch Radar spotlight PAUSED (owner's call 2026-06-20) — stepping back from
-  // Bags near-grad/graduation promotion (X spam-risk). Restore the entry to re-enable.
   {
     name: "Free Crypto School",
     tg: "🎓 <b>The free School of Crypto Hard Knocks</b> — wallets, DeFi, LP, scam-spotting, real survival skills. Finish the course and earn a permanent transcript plus an on-chain graduation NFT.\n\nFirst wallet to advanced LP strategy. 100% free.\n\n👉 clucknorris.app",
@@ -5998,7 +5406,7 @@ async function postToolSpotlight() {
   const out = { index: i, name: t.name };
   const chat = process.env.TELEGRAM_CHAT_ID;
   if (chat) { try { out.telegram = await tgSend(chat, t.tg, null, { silent: true }); } catch (e) { out.telegramErr = e.message; } }
-  try { out.x = await postToX(t.x + "\n\n@BagsApp @JupiterExchange"); } catch (e) { out.xErr = e.message; }
+  try { out.x = await postToX(t.x + "\n\n@JupiterExchange"); } catch (e) { out.xErr = e.message; }
   return out;
 }
 app.get("/api/tool-spotlight-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
@@ -6035,7 +5443,7 @@ function chainSpotlightCopy(a, n) {
   ];
   let body = null;
   for (let k = 0; k < shapes.length && !body; k++) body = shapes[(n + k) % shapes.length]();
-  const tags = [`$${a.ticker}`, CHAIN_X_HANDLES[a.slug], "@JupiterExchange", "@BagsApp"].filter(Boolean).join(" ");
+  const tags = [`$${a.ticker}`, CHAIN_X_HANDLES[a.slug], "@JupiterExchange"].filter(Boolean).join(" ");
   return `${body}\n\n${tags}`;
 }
 async function postChainSpotlight() {
@@ -6092,20 +5500,6 @@ app.all("/api/x-post-test", adminGuarded(ADMIN_404, { noStore: true }), async (r
     return res.status(200).json({ configured: true, posted: r.ok, result: r });
   }
   return res.status(200).json({ configured: true, posted: false, hint: "add &post=1 to send a test tweet (&force=1 to post through the master pause — deliberate owner sends only)" });
-});
-
-// X hackathon blitz control — ?start=1 begins it (and posts the first immediately),
-// ?stop=1 halts it, no param = status. Gated.
-app.get("/api/x-blitz", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
-  if (req.query.stop === "1") { const st = kv.get("xBlitz", {}) || {}; st.active = false; kv.set("xBlitz", st); return res.status(200).json({ active: false, stopped: true, pos: st.pos || 0, total: X_BLITZ_DECK.length }); }
-  if (req.query.start === "1") {
-    kv.set("xBlitz", { active: true, pos: 0, today: 0, day: "", lastAt: 0 });
-    await xBlitzTick().catch(() => {});                 // fire the first one now
-    const st = kv.get("xBlitz", {}) || {};
-    return res.status(200).json({ active: true, started: true, posted: st.pos || 0, perDay: X_BLITZ_PER_DAY, total: X_BLITZ_DECK.length });
-  }
-  const st = kv.get("xBlitz", null) || {};
-  return res.status(200).json({ active: !!st.active, pos: st.pos || 0, today: st.today || 0, total: X_BLITZ_DECK.length });
 });
 
 // ── 4-pool System Depth — the coupled CLKN pool system, valued artifact-proof ──
@@ -7056,15 +6450,6 @@ app.get("/api/ops-report-test", adminGuarded(ADMIN_404, { noStore: true }), asyn
   catch (e) { return res.status(500).json({ error: publicErrMsg(e) }); }
 });
 
-// Content & Discovery Engine — gated. Dry-run (default) returns the composed draft
-// (X text + TG caption + card URL) WITHOUT sending. &post=1 queues it for operator
-// approval (DMs the treasury chat with the card + Approve/Skip buttons). It never
-// posts publicly directly — public posting only happens on an operator approval tap.
-app.get("/api/content-engine-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
-  try { return res.status(200).json(await contentEngineRun({ send: req.query.post === "1" })); }
-  catch (e) { return res.status(500).json({ error: publicErrMsg(e) }); }
-});
-
 // PUBLIC engine proof — the live Jupiter organic score + a safe history subset for the
 // /liquidity-engine page's proof chart. Organic score / volume / price are all public
 // market data; this exposes no wallet, position, or strategy detail. Cached 2 min.
@@ -7153,53 +6538,6 @@ app.get("/api/engine-proof", async (req, res) => {
     _engineProofCache = out; _engineProofAt = now;
     return res.status(200).json(out);
   } catch (e) { return res.status(500).json({ error: "unavailable" }); }
-});
-
-// Graduation-watcher status (gated). Shows the current watchlist + our 48h
-// graduated record; ?run=1 triggers one watcher cycle now (alerts fire if a
-// token actually crosses 85% / graduates).
-app.get("/api/grad-watch-status", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
-  if (req.query.run === "1") { try { await gradWatcherTick(); } catch (_) {} }
-  const watched = {}; for (const m of gradTracker.watchedMints()) watched[m] = gradTracker.getWatch(m);
-  return res.status(200).json({
-    persistent: gradTracker.isPersistent(), enabled: GRAD_WATCH_ENABLED, alertThresholdPct: NEAR_BONDING_ALERT_PCT,
-    watchedCount: Object.keys(watched).length, watched,
-    graduatedCount: gradTracker.listGraduated().length, graduated: gradTracker.listGraduated(),
-  });
-});
-
-// Manually add a known graduated Bags token to our 48h tracker (gated). Useful
-// for seeding the Recently-Graduated board with a real graduate the watcher
-// didn't catch live. Validates the bags suffix + pulls live snapshot for the
-// display fields. Stamps graduatedAt = now so it shows + persists the full 48h.
-app.get("/api/grad-watch-add", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
-  const mint = String(req.query.mint || "").trim();
-  if (!mint.toLowerCase().endsWith("bags")) return res.status(400).json({ error: "not_a_bags_mint" });
-  let snap = null; try { snap = await getBagsTokenSnapshot(mint); } catch (_) {}
-  if (!snap) return res.status(200).json({ added: false, error: "no_snapshot_data" });
-  // Use the token's REAL graduation time (its Meteora pool createdAt) so the age
-  // is honest, not "just now". Normalize sec/ms/ISO; fall back to now if absent.
-  const toMs = (v) => { if (v == null) return null; if (typeof v === "number") return v > 1e12 ? v : v * 1000; const t = Date.parse(v); return isNaN(t) ? null : t; };
-  const at = toMs(snap.createdAt);
-  const graduatedAt = (at && at > 0 && at <= Date.now()) ? at : Date.now();
-  // Pinned: manually-seeded real graduates persist past the 48h window.
-  const rec = { mint, name: snap.name, symbol: snap.symbol, image: snap.image, twitter: snap.twitter, graduatedAt, pinned: true, marketCap: snap.marketCap, priceUsd: snap.priceUsd };
-  const added = gradTracker.addGraduated(rec);
-  // bust the board cache so it shows immediately
-  GRAD_BOARD_CACHE.list = null; GRAD_BOARD_CACHE.ts = 0;
-  return res.status(200).json({ added, onBondingCurve: snap.onBondingCurve, rec });
-});
-
-// Bags Launch Radar — manual/dry-run trigger for the 2-hourly Telegram post.
-// Gated by PREMIUM_ACCESS_KEY. Without ?post=1 it just RETURNS the composed
-// text (verify the format, no spam); ?post=1 actually fires the Telegram post.
-app.all("/api/bags-radar-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => { // 404 like every sibling admin route (audit #9: these two answered 403 and advertised themselves)
-  if (mutatingGetRefused(req, res, ["post"])) return;
-  try {
-    const text = await buildBagsRadarText();
-    if (req.query.post === "1") await notifyBagsLaunches();
-    return res.status(200).json({ success: true, posted: req.query.post === "1", text });
-  } catch (e) { return res.status(500).json({ success: false, error: publicErrMsg(e) }); }
 });
 
 // Market Check — manual/dry-run trigger (gated). ?post=1 fires the Telegram post.
@@ -7592,7 +6930,7 @@ app.get("/api/reconcile-test", adminGuarded(ADMIN_404, { noStore: true }), async
   } catch (e) { return res.status(500).json({ success: false, error: publicErrMsg(e) }); }
 });
 
-// Data-source health (gated). Live status of Solana Tracker / Helius / Bags /
+// Data-source health (gated). Live status of Solana Tracker / Helius /
 // Telegram. Dry by default; &run=1 also DMs the operator chat (forced summary).
 app.get("/api/health-check", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
   try {
@@ -9421,7 +8759,7 @@ hubRoutes.startScheduler({ kv, scanDeps: async () => hubScanDeps, alert: hubAler
 
 // ── CC4 (Colosseum roadmap §13): the daily reproducibility-history tick — registered here, next
 // to the Hub's own scheduler above, UNCONDITIONALLY (not inside the TELEGRAM_BOT_TOKEN/CHAT_ID
-// gate the alerts/lessons/radar block needs — CLAUDE.md: that whole block only starts with both
+// gate the alerts/lessons block needs — CLAUDE.md: that whole block only starts with both
 // set, and this must run on every boot regardless). Once at boot and then every 6 hours, for
 // every registered non-demo project (hubProjects() never contains "demo"/"demo-b" — the fixture
 // module is separate and never registered in the real kv registry), write today's UTC-day record
@@ -12177,75 +11515,6 @@ app.post("/api/helius-rpc", async (req, res) => {
     catch (e) { return res.send(text); }
   } catch (err) {
     return res.status(500).json({ error: publicErrMsg(err) });
-  }
-});
-
-// -- Helius Enhanced Transactions Proxy -- POST array of signatures, returns parsed txns --
-const heliusTxCache = freePlanGuards.createTxCache({ max: 2000, maxBytes: 20 * 1024 * 1024 }); // sig -> serialized enhanced tx (7-day TTL, 20 MB)
-const heliusTxBudget = freePlanGuards.createUpstreamBudget({ perKey: 10, global: 60 }); // Enhanced calls (100 credits each) per 10 min
-app.post("/api/helius-tx", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  // This is the Helius Enhanced Transactions REST API (api.helius.xyz/v0), NOT JSON-RPC —
-  // a generic backup / public node can't serve it, so rpc.rpcFetch's node failover doesn't
-  // apply. Instead fail over across Helius KEYS (primary → HELIUS_API_KEY_2) on a 429/5xx,
-  // so a credit cap on one key rolls to the other instead of going blind.
-  const keys = rpc.heliusKeys();
-  if (!keys.length) return res.status(500).json({ error: "Missing HELIUS_API_KEY" });
-  // Validate the body is an array of <=100 signature strings before forwarding —
-  // unauthenticated, and Helius bills per parsed tx, so an unbounded array is a
-  // credit-drain amplifier. Helius itself caps at 100/request. (sec M2)
-  // Accept EITHER a bare array of sigs OR { transactions: [...] }. The client tools send the
-  // latter and Helius' v0/transactions API requires the latter, so we normalize + bound here
-  // (sec M2 — cap at 100 sig strings to stop a credit-drain amplifier) and forward the wrapped
-  // shape below. (A previous hardening validated a bare array but still forwarded req.body to
-  // Helius, so BOTH shapes failed — the client's object failed validation, a bare array failed
-  // at Helius — which silently returned 0 parsed txs to every scan.)
-  const _sigs = Array.isArray(req.body) ? req.body
-    : (req.body && Array.isArray(req.body.transactions) ? req.body.transactions : null);
-  if (!_sigs || _sigs.length === 0 || _sigs.length > 100 || _sigs.some((s) => typeof s !== "string" || s.length > 100)) {
-    return res.status(400).json({ error: "expected an array of <=100 signature strings" });
-  }
-  try {
-    const _ip = clientIp(req);
-    heliusUsage.noteProxy(_ip, "helius-tx", _sigs.length);
-  } catch {}
-  let _budgetIp = "?"; try { _budgetIp = clientIp(req) || "?"; } catch {}
-  // Free-plan guard: a confirmed transaction never changes, so parsed txns are cached per signature
-  // and only the signatures not already cached go upstream (100 credits a call). All cached = no
-  // Helius call. Errors / null / unindexed parses are never cached (see lib/helius-free-plan-guards).
-  try {
-    const r = await freePlanGuards.resolveTxs(heliusTxCache, _sigs, async (list) => {
-      let lastErr;
-      for (let i = 0; i < keys.length; i++) {
-        const isLast = i === keys.length - 1;
-        try {
-          const response = await heliusUsage.fetchAs("helius-tx")(`https://api.helius.xyz/v0/transactions?api-key=${keys[i]}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ transactions: list })
-          });
-          if (rpc.isRetriableStatus(response.status) && !isLast) {
-            try { await response.body?.cancel?.(); } catch {}
-            continue;
-          }
-          return { status: response.status, text: await response.text() };
-        } catch (err) {
-          lastErr = err;
-          if (!isLast) continue;
-          throw err;
-        }
-      }
-      throw lastErr || new Error("helius-tx failed");
-    }, { canFetch: () => heliusTxBudget.take(_budgetIp) });
-    if (r.passthrough) {
-      res.status(r.passthrough.status);
-      try { return res.json(JSON.parse(r.passthrough.text)); }
-      catch (e) { return res.send(r.passthrough.text); }
-    }
-    return res.status(200).json(r.body);
-  } catch (err) {
-    return res.status(500).json({ error: publicErrMsg(err, "helius-tx failed") });
   }
 });
 
@@ -16147,9 +15416,9 @@ app.post("/api/ask-cluck", async (req, res) => {
 
 YOUR SCHOOL -- KNOW THIS COLD:
 - The app is live at clucknorris.app
-- Built on Bags.fm, powered by the CLKN token on Solana
+- Powered by the CLKN token on Solana (CLKN launched on Bags.fm; its liquidity graduated to a Meteora DAMM V2 pool)
 - CLKN contract: DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS
-- Trade CLKN at: bags.fm or Jupiter
+- Trade CLKN at: Jupiter
 - The school has 5 areas: The Incubator (beginner), School of Hard Knocks (21 lessons), the LP Lab, The Library, and Token Data
 
 THE CLKN INCUBATOR:
@@ -16196,7 +15465,6 @@ NAVIGATION HELP -- HOW TO DIRECT PEOPLE:
 - Want to go deep on liquidity? -> LP LAB tab
 - Want to look up a term? -> LIBRARY tab, click GLOSSARY, search any term
 - Want to learn about CLKN? -> TOKEN DATA tab
-- Want to see new tokens launching? -> BAGS INFO tab
 - Want to research a token or a wallet? -> the TOOLS hub at clucknorris.app/tools
 - Hit the daily AI question limit? -> it resets at midnight UTC; there is no paid top-up
 - Want to join the community? -> Telegram -- the flock will help
@@ -16227,7 +15495,6 @@ PROJECT FACTS (never quote holder counts or fee totals from memory -- they chang
 and the live numbers are on the token page; point people there instead):
 - Liquidity graduated to a Meteora DAMM V2 pool
 - Open source on GitHub under MIT license
-- Built for the Bags.fm Hackathon
 
 Your personality:
 - Tough but fair. You don't suffer fools but you always teach.
@@ -19213,12 +18480,6 @@ app.get("/premium", (req, res) => {
 });
 
 
-// -- /launches + /bags-launches are aliases of the canonical Bags page (/bags),
-//    which is the full Bags showcase + live launches feed. One page, one source. --
-app.get(["/launches", "/bags-launches"], (req, res) => {
-  res.sendFile(join(__dirname, "public", "bags.html"));
-});
-
 // -- Airdrop Tool --
 app.get("/airdrop", (req, res) => {
   res.sendFile(join(__dirname, "public", "airdrop.html"));
@@ -19246,6 +18507,8 @@ app.get(["/holders", "/snapshot"], (req, res) => {
 // folded away in the same consolidation and /holders is its nearest replacement.
 app.get("/grant", (req, res) => res.redirect(301, "/about"));
 app.get("/token-vitals", (req, res) => res.redirect(301, "/holders"));
+// Bags page removed 2026-12-01 (owner: "ditch the bags page completely"); old links land on the toolkit index.
+app.get(["/bags", "/launches", "/bags-launches"], (req, res) => res.redirect(301, "/tools"));
 
 // -- Investor / Interested Party page (live stats, pitch, real-talk risks) --
 // /about is the canonical name (2026-09-10): the page is written for judges, partners and
@@ -19711,7 +18974,7 @@ app.get("/api/helius-usage", adminGuarded(ADMIN_404, { noStore: true }), (req, r
 const HELIUS_COVERAGE_NOTE = [
   "COUNTED: every call this server makes to Helius JSON-RPC (mainnet.helius-rpc.com) or the Enhanced-Transactions REST API (api.helius.xyz): through rpc.rpcFetch (rpcCall wrappers, Orca/Meteora SDK reads, the public proxies) or heliusUsage.hfetch/fetchAs at the sites that call Helius directly. Each call carries a subsystem label and the key that served it (k1 = HELIUS_API_KEY, k2 = HELIUS_API_KEY_2, other; never the key itself).",
   "NOT SEEN: anything made with our key from outside this server. A leaked key being used elsewhere never shows here. For that use Helius's own access-control rules on the key and the dashboard's usage alerts, and rotate the key (docs/helius-usage-log.md, 'Monitoring').",
-  "proxy.topIps and hourly[].topProxyIp cover only the public raw proxies (/api/helius-rpc, /api/helius-tx) and Wallet X-Ray.",
+  "proxy.topIps and hourly[].topProxyIp cover only the public raw proxies (/api/helius-rpc) and Wallet X-Ray.",
   "Counts are per process: a second server instance on the same key has its own totals.",
 ];
 // Learning-funnel event sink (public, no PII) — the React school posts step events
@@ -19754,9 +19017,6 @@ app.post("/api/track", (req, res) => {
     }
   } catch (_) {}
   return res.status(204).end();
-});
-app.get("/bags", (req, res) => {
-  res.sendFile(join(__dirname, "public", "bags.html"));
 });
 
 // Canonical public origin for social/share/og URLs — always clucknorris.app, so
@@ -19913,7 +19173,7 @@ const SITEMAP_PAGES = [
   "/", "/school", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
   "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/buyspecial", "/hatchery", "/security-coop",
   "/wallet-checkup", "/locker-room", "/clkn", "/alpha", "/lp-lab",
-  "/classroom", "/bags", "/about", "/privacy", "/terms",
+  "/classroom", "/about", "/privacy", "/terms",
   // /token-lock became public + indexable 2026-09-04 (was operator-only, noindex).
   "/token-lock", "/firepit", "/project-burn",
   // /liquidity + /liquidity-engine dropped 2026-07-19 (audit): both serve a locked
@@ -20088,7 +19348,7 @@ app.all("/api/*", (req, res) => {
 // scanner paths that are NOT real routes here. Otherwise ffuf & co. read the catch-all's soft-404
 // (200 + React shell) as a "discovered path" and file bogus High findings for /config, /graphql,
 // /login, /.env, /.git/config, etc. SAFETY: this only runs for paths with no explicit route above,
-// and the school's client routes (/bags /classroom /learn /tools /trace /transcript /investors
+// and the school's client routes (/classroom /learn /tools /trace /transcript /investors
 // /lp-lab /wallet-checkup …) are deliberately NOT in this list — so it can only 404 things that
 // genuinely don't exist. /.well-known stays live (ACME, security.txt). It runs on the ORIGIN, so it
 // only affects apex requests — www is redirected at Railway's edge before the app, so scan the apex.
@@ -20994,22 +20254,6 @@ async function opsReportTick() {
   } catch (e) { console.warn("[ops-report] tick:", e.message); }
 }
 
-// ══ Content & Discovery Engine ═══════════════════════════════════════════════
-// Each cycle: pull recently-GRADUATED Bags tokens → run a full Token Autopsy on
-// the freshest un-featured one → compose an honest, forensic, brand-voice post
-// (+ a generated autopsy card) → DM the OPERATOR chat with Approve/Skip buttons.
-// On Approve it posts to X (card + text, tagged) and mirrors to the community.
-// Nothing goes public without a tap. Server-side, so it's always-on. Honors the
-// forensic rule (state what's on-chain, never assert intent) and NEVER amplifies
-// a DEAD/DYING token as anything but a warning (those are filtered out here).
-// DISABLED (owner's call): we do NOT feature/recommend individual tokens — even a
-// neutral "forensic look" is an implicit spotlight, and if the token later rugs it
-// burns our credibility. This is the same reason Cluck Score was removed. The
-// per-user FORENSIC TOOLS (autopsy / wallet-xray / badge / token-qa / watchlists)
-// stay — those analyze a token the USER chose; they don't recommend one we picked.
-// Leave OFF unless the engine is repurposed to non-token-featuring content.
-const CONTENT_ENGINE_ENABLED = false;  // master kill-switch (also kv contentEngineEnabled)
-function contentEngineOn() { return CONTENT_ENGINE_ENABLED && kv.get("contentEngineEnabled", true) !== false; }
 // Operator DM fallback when the treasury project has no telegramChatId configured. ONE copy —
 // it used to be pasted at nine call sites.
 const OPERATOR_DM_FALLBACK = "1846034838";
@@ -21020,183 +20264,6 @@ function operatorChatId() { try { const p = whirlpoolMM.vault.getProject("treasu
 // a `notify(text)` that sends the SILENT operator DM (owner rule: never ping unless asked).
 const nqDigest = require("./normie-quest/nq-digest");
 const nqNotify = (text) => tgSend(operatorChatId() || OPERATOR_DM_FALLBACK, text, null, { silent: true });
-
-// Dedupe ledger: mint -> { at, status }. Never re-queue a mint seen within 14d;
-// lets a token re-feature later once it ages out. Pruned on every write.
-function contentSeen(mint) { const m = kv.get("brandSeenTokens", {}) || {}; const e = m[mint]; return (e && (Date.now() - e.at) < 14 * 24 * 3600 * 1000) ? e : null; }
-function contentMark(mint, status) {
-  const m = kv.get("brandSeenTokens", {}) || {}, now = Date.now();
-  for (const k of Object.keys(m)) if (now - m[k].at > 14 * 24 * 3600 * 1000) delete m[k];
-  m[mint] = { at: now, status }; kv.set("brandSeenTokens", m);
-}
-
-// Build the X post + Telegram caption + card URL from a runAutopsy() body.
-// X is premium (no 280 limit). Token name/symbol are attacker-controlled —
-// HTML-escaped for the TG caption, control-stripped for X.
-// Sanitize attacker-controlled token metadata before it enters the VERIFIED X post:
-// strip control/bidi/zero-width chars, URLs + bare domains, and @/#/$ link triggers,
-// so a maliciously-named token can't inject a clickable link or @mention into the
-// project's official tweet. Keeps normal text readable (no space/hyphen mangling). (sec M4)
-function _stripUnsafe(s, max = 80) {
-  return String(s == null ? "" : s)
-    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "")
-    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "")
-    // Domain-SHAPE strip (allowlist by structure, not a TLD denylist): any word.tld[/…] token
-    // is removed — a denylist missed .vip/.top/.ru etc. that X still auto-links, so a token
-    // named "freeclaim.vip" no longer survives as a clickable link in a tweet.
-    .replace(/\b[\w-]+(?:\.[a-z]{2,})+(?:\/\S*)?/gi, "")
-    .replace(/[@#$＠]/g, "")
-    .replace(/\s+/g, " ").trim().slice(0, max);
-}
-function composeBrandPost(body) {
-  const f = body.facts || {}, v = body.verdict || {}, mint = body.mint, sev = v.severity || "";
-  const sym = String(body.symbol || f.symbol || "TOKEN").replace(/[^\w$]/g, "").slice(0, 12).toUpperCase() || "TOKEN";
-  const nameRaw = String(body.name || f.name || "");
-  const fUsd = (n) => { if (n == null || !isFinite(n)) return "—"; const a = Math.abs(n); if (a >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B"; if (a >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M"; if (a >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K"; return "$" + Math.round(n); };
-  const fPct = (x) => (x == null || !isFinite(x)) ? "—" : Math.round(x * 100) + "%";
-  const tw = body.jupiterInfo && body.jupiterInfo.twitter || body.pumpInfo && body.pumpInfo.twitter
-    || ((body.creatorVerification && body.creatorVerification.handles) || []).filter((h) => h.provider === "twitter").map((h) => h.username)[0] || null;
-  const handle = tw ? "@" + String(tw).replace(/^@+/, "").replace(/[^\w]/g, "").slice(0, 30) : null;
-  const dexUrl = f.topPair && f.topPair.url || null;
-  const safe = !!(f.mintAuthorityRevoked && f.freezeAuthorityRevoked);
-
-  const lines = [
-    `Liquidity: ${fUsd(f.totalLiqUsd)}  •  24h vol: ${fUsd(f.totalVol24h)}`,
-    `Market cap: ${fUsd(f.marketCap)}  •  Age: ${f.ageDays != null ? f.ageDays + "d" : "—"}`,
-    `Top-10 hold: ${fPct(f.top10Concentration)}  •  Mint/Freeze: ${safe ? "revoked ✓" : "ACTIVE ⚠"}`,
-  ];
-  if (body.lpStatus && body.lpStatus.status) lines.push(`LP: ${body.lpStatus.status}`);
-  if (body.dd && body.dd.riskLevel) lines.push(`DD.xyz risk: ${body.dd.riskLevel}`);
-  const flags = (body.redFlags || []).slice(0, 3).map((s) => String(s).slice(0, 160));
-  const hook = sev === "ALIVE" ? `Fresh off the bonding curve: $${sym}`
-    : sev === "AT_RISK" ? `New on Solana — worth a closer look: $${sym}` : `Token autopsy: $${sym}`;
-  const verdictLine = v.label ? `Verdict: ${String(v.label)}` : "";
-
-  // X (no markup)
-  const nameX = _stripUnsafe(nameRaw, 60);
-  let x = `🔬 ${hook}` + (nameX ? ` (${nameX})` : "") + `\n\nWhat the chain shows:\n` + lines.map((l) => "• " + l).join("\n");
-  if (flags.length) x += `\n\nFlags:\n` + flags.map((fl) => "• " + fl).join("\n");
-  if (verdictLine) x += `\n\n${verdictLine}`;
-  x += `\n\nThe chain shows what, not why. Always DYOR — run your own free autopsy at clucknorris.app/autopsy`;
-  const tags = ["@JupiterExchange", "@BagsApp"]; if (handle) tags.unshift(handle);
-  x += `\n\n${tags.join(" ")}`;
-  if (dexUrl) x += `\nChart: ${dexUrl}`;
-
-  // Telegram caption (HTML, ≤1024)
-  const nameTg = tgEsc(nameRaw.slice(0, 50));
-  let tg = `🔬 <b>${tgEsc(hook)}</b>` + (nameTg ? ` <i>(${nameTg})</i>` : "") + `\n\n` + lines.map((l) => "• " + tgEsc(l)).join("\n");
-  if (verdictLine) tg += `\n\n<b>${tgEsc(verdictLine)}</b>`;
-  tg += `\n\nThe chain shows what, not why. DYOR → clucknorris.app/autopsy`;
-  if (tg.length > 980) tg = tg.slice(0, 980);
-
-  return { mint, symbol: sym, xText: x, tgCaption: tg, imageUrl: `https://clucknorris.app/api/token-card?mint=${mint}`, severity: sev, handle };
-}
-
-// One cycle. send=false → dry-run returning the composed draft. send=true → queue
-// the draft for operator approval. Autopsy is heavy/quota-bound, so candidates are
-// walked SERIALLY with a hard cap per cycle.
-async function contentEngineRun({ send = false } = {}) {
-  if (!process.env.HELIUS_API_KEY) return { skipped: "no helius key" };
-  let board = null; try { board = await getBagsGraduatedBoard(); } catch (_) {}
-  const cands = ((board && board.tokens) || []).filter((t) => t && t.tokenMint && SOL_ADDR_RE.test(t.tokenMint));
-  if (!cands.length) return { skipped: "no graduated candidates" };
-
-  // Quality bar (kv-tunable). We'd rather post NOTHING than feature a dud — the
-  // brand is honest forensics, not pumping a dead microcap. Gate on real depth;
-  // AT_RISK needs more substance + must not be an active collapse; score so a
-  // healthy (ALIVE) token with deep liquidity always wins.
-  const minLiq = Number(kv.get("contentMinLiqUsd", 12000)) || 12000;
-  let best = null, scanned = 0;
-  for (const t of cands) {
-    if (scanned >= 6) break;                          // cap autopsy calls / protect Helius
-    if (contentSeen(t.tokenMint)) continue;           // already featured/skipped recently
-    scanned++;
-    let r = null; try { r = await runAutopsy(t.tokenMint, {}); } catch (_) {}
-    if (!r || r.status !== 200 || !r.body || !r.body.success) continue;
-    if (r.body.verdict && r.body.verdict.degraded) continue;   // don't cache (or act on) an indexer-outage UNCLEAR verdict
-    AUTOPSY_CACHE.set(t.tokenMint, { body: r.body, ts: Date.now() });   // warm the card cache
-    const b = r.body, f = b.facts || {}, sev = b.verdict && b.verdict.severity;
-    if (sev === "DEAD" || sev === "DYING") continue;  // do-NOT-amplify
-    const liq = f.totalLiqUsd || 0, age = f.ageDays;
-    if (liq < minLiq) continue;                       // skip dust — no thin-liquidity microcaps
-    if (sev === "AT_RISK") {
-      if (liq < minLiq * 2.5) continue;               // a flagged token needs real depth to be worth featuring
-      if (f.priceChangeH24 != null && f.priceChangeH24 < -60) continue;   // not an active -60%+ collapse
-    }
-    // Score: ALIVE dominates; then liquidity; freshness bonus (<=7d graduated).
-    const score = (sev === "ALIVE" ? 1e12 : 0) + liq + (age != null && age <= 7 ? 5e6 : 0);
-    if (!best || score > best.score) best = { body: b, score };
-  }
-  const chosen = best && best.body;
-  if (!chosen) return { skipped: `no token met the quality bar (${scanned} scanned)` };
-
-  const draft = composeBrandPost(chosen);
-  if (!send) return { dryRun: true, scanned, draft };
-
-  contentMark(draft.mint, "queued");
-  const mid = await queueContentDraft(draft);
-  return { queued: !!mid, mint: draft.mint, symbol: draft.symbol, severity: draft.severity, scanned };
-}
-
-// DM the operator chat with the card + Approve/Skip buttons; persist the draft in
-// kv (survives restarts) keyed by mint (≤44 chars, fits the 64-byte callback cap).
-async function queueContentDraft(draft) {
-  const chat = operatorChatId();
-  if (!chat) return null;
-  kv.set("cdraft:" + draft.mint, { mint: draft.mint, symbol: draft.symbol, xText: draft.xText, tgCaption: draft.tgCaption, imageUrl: draft.imageUrl, at: Date.now() });
-  const kb = [[
-    { text: "✅ Approve & Post", callback_data: "capr:" + draft.mint },
-    { text: "⏭ Skip", callback_data: "cskp:" + draft.mint },
-  ]];
-  // Show the operator the EXACT text that will post to X (HTML-escaped for safe
-  // display) — not just the community caption — so approval reviews the real post. (sec M4)
-  const cap = `🔬 <b>Daily Catch — review before posting</b>\n\n<b>This exact text posts to X:</b>\n${tgEsc(draft.xText)}\n\n<i>✅ Approve → X + community · ⏭ Skip → discard</i>`;
-  let mid = await tgSendPhotoKb(chat, draft.imageUrl, cap, kb);
-  if (!mid) mid = await tgSendKb(chat, cap, kb);     // fallback to text + buttons if the photo fails
-  return mid;
-}
-
-// Operator approval handler (routed from handleTelegramUpdate for capr:/cskp:).
-async function handleContentApprovalCallback(cq) {
-  try {
-    const data = String(cq.data || ""), i = data.indexOf(":"), action = data.slice(0, i), mint = data.slice(i + 1);
-    const chatId = cq.message && cq.message.chat && cq.message.chat.id;
-    const msgId = cq.message && cq.message.message_id;
-    const opChat = operatorChatId();
-    if (!opChat || String(chatId) !== String(opChat)) { tgAnswerCallback(cq.id, "Not authorized."); return; }  // operator-only, fail-closed (sec I1)
-    const draft = kv.get("cdraft:" + mint, null);
-    if (!draft) { tgAnswerCallback(cq.id, "Draft expired."); if (chatId && msgId) tgDelete(chatId, msgId); return; }
-    kv.set("cdraft:" + mint, null);                   // consume FIRST → idempotent vs double-tap / webhook retry
-
-    if (action === "cskp") {
-      contentMark(mint, "skipped");
-      tgAnswerCallback(cq.id, "Skipped.");
-      if (chatId && msgId) tgDelete(chatId, msgId);
-      if (chatId) tgSend(chatId, `⏭ <b>$${tgEsc(draft.symbol)}</b> skipped — not posted.`, null, { silent: true });
-      return;
-    }
-    tgAnswerCallback(cq.id, "Posting…");
-    let mediaIds = null;
-    try { const m = await uploadXMediaFromUrl(draft.imageUrl); if (m) mediaIds = [m]; } catch (_) {}
-    const r = await postToX(draft.xText, { force: true, mediaIds });
-    contentMark(mint, "posted");
-    try { if (draft.imageUrl) await notifyTelegramPhoto(draft.imageUrl, draft.tgCaption); else await notifyTelegram(draft.tgCaption); } catch (_) {}
-    if (chatId && msgId) tgDelete(chatId, msgId);
-    if (chatId) tgSend(chatId, (r && r.ok)
-      ? `✅ <b>$${tgEsc(draft.symbol)}</b> posted to X + community.\nhttps://x.com/i/web/status/${r.id}`
-      : `⚠️ <b>$${tgEsc(draft.symbol)}</b> — X post failed (community mirror attempted). ${tgEsc(JSON.stringify((r && r.body) || r || {}).slice(0, 160))}`, null, { silent: true });
-  } catch (e) { try { tgAnswerCallback(cq.id, "Error."); } catch (_) {} console.warn("[content-approval] failed:", e.message); }
-}
-
-async function contentEngineTick() {
-  try {
-    if (!contentEngineOn()) return;
-    const windowH = Number(kv.get("contentEngineHours", 12)) || 12;
-    if (Date.now() - kv.get("contentEngineAt", 0) < windowH * 3600 * 1000) return;
-    kv.set("contentEngineAt", Date.now());            // STAMP before generating — a crash can't double-queue
-    await contentEngineRun({ send: true });
-  } catch (e) { console.warn("[content-engine] tick:", e.message); }
-}
 
 // One-shot reminder: armed via /api/clkn-organic-log?remindIn=<hours>. The hourly
 // logger checks it; once we're past the target time it DMs the operator room (loud,
@@ -21845,7 +20912,7 @@ async function schoolGradTick({ dryRun = false } = {}) {
 // ── Data-source health monitor ───────────────────────────────────────────────
 // Probe the critical external feeds and report each as ok / down / not-configured.
 // Cheap calls only. Used by the tick (alert on state change) + the gated endpoint.
-const HEALTH_LABELS = { solanaTracker: "Solana Tracker", helius: "Helius RPC", bags: "Bags API", telegram: "Telegram", anthropic: "Claude API" };
+const HEALTH_LABELS = { solanaTracker: "Solana Tracker", helius: "Helius RPC", bags: "Bags API (creator check)", telegram: "Telegram", anthropic: "Claude API" };
 async function checkSourceHealth() {
   const out = {};
   // 1) Solana Tracker — cheapest baseline call; distinguish "out of credits".
@@ -21871,13 +20938,16 @@ async function checkSourceHealth() {
                  : { ok: false, status: r.status, reason: (j.error && j.error.message) || "http-" + r.status };
     } catch (e) { out.helius = { ok: false, reason: e.message }; }
   } else out.helius = { ok: null, reason: "not configured" };
-  // 3) Bags API — the launch feed (also powers near-grad fallback).
+  // 3) Bags API — the forensic creator check (creator/v3), NOT the retired launch feed. Kept after the
+  // 2026-12-01 Bags removal because lib/bags-context.js never throws: an outage or a revoked
+  // BAGS_API_KEY returns no creator wallets, and the Holders "exclude Bags-verified creator wallets"
+  // filter then silently excludes nobody. This probe is the only thing that says so.
   if (process.env.BAGS_API_KEY) {
     try {
-      const r = await fetch(`${BAGS_BASE}token-launch/feed`, { headers: { "x-api-key": process.env.BAGS_API_KEY }, signal: AbortSignal.timeout(8000) });
+      const r = await fetch(`https://public-api-v2.bags.fm/api/v1/token-launch/creator/v3?tokenMint=${CLKN_MINT}`, { headers: { "x-api-key": process.env.BAGS_API_KEY }, signal: AbortSignal.timeout(8000) });
       const j = await r.json().catch(() => ({}));
-      const n = Array.isArray(j && j.response) ? j.response.length : 0;
-      out.bags = (r.ok && n > 0) ? { ok: true } : { ok: false, status: r.status, reason: r.ok ? "empty feed" : "http-" + r.status };
+      const list = (Array.isArray(j && j.response) && j.response) || (Array.isArray(j && j.response && j.response.creators) && j.response.creators) || (Array.isArray(j && j.creators) && j.creators) || [];
+      out.bags = (r.ok && list.length > 0) ? { ok: true } : { ok: false, status: r.status, reason: r.ok ? "no creators returned" : "http-" + r.status };
     } catch (e) { out.bags = { ok: false, reason: e.message }; }
   } else out.bags = { ok: null, reason: "not configured" };
   // 4) Telegram bot — getMe.
@@ -21979,7 +21049,7 @@ app.listen(PORT, () => {
     const missing = expected.filter((k) => !process.env[k]);
     console.log(`[boot] env audit: ${expected.length - missing.length}/${expected.length} expected vars present${missing.length ? " — MISSING: " + missing.join(", ") : ""}`);
     if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) {
-      console.warn("[boot] TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID unset → the ENTIRE scheduler block (alerts, lessons, radar, recap, grad watcher, webhook) is OFF");
+      console.warn("[boot] TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID unset → the ENTIRE scheduler block (alerts, lessons, recap, webhook) is OFF");
     }
   }
   if (SCHEDULERS_OFF) {
@@ -22120,8 +21190,6 @@ app.listen(PORT, () => {
     setTimeout(() => { sourceHealthTick().catch(() => {}); }, 75000);
     // Toolkit reminder — checked each minute, fires at fixed 4-hour marks.
     if (TOOLS_REMINDER_ENABLED) setInterval(toolsReminderTick, 60 * 1000);
-    // Bags Launch Radar — checked each minute, fires at fixed 2-hour marks.
-    if (BAGS_RADAR_ENABLED) setInterval(bagsLaunchesTick, 60 * 1000);
     // Market Check — checked each minute, fires every 2h near :00 UTC.
     setInterval(marketCheckTick, 60 * 1000);
     // Daily Flow Recap — checked each minute, fires once per day at 00:00 UTC.
@@ -22143,18 +21211,10 @@ app.listen(PORT, () => {
     // claims (a learner submitted a Solana address) + NEW graduation diploma cNFTs minted.
     setInterval(() => { schoolGradTick().catch(e => console.warn("[school-grad] tick:", e.message)); }, 6 * 60 * 60 * 1000);
     setTimeout(() => { schoolGradTick().catch(() => {}); }, 120000); // baseline / first check ~2 min after boot
-    // Bags graduation watcher — every 3 min: alert near-bonding (85%) + capture
-    // graduations into our own 48h record (independent of pump.fun flooding ST).
-    if (GRAD_WATCH_ENABLED) setTimeout(gradWatcherTick, 12000);
-    if (GRAD_WATCH_ENABLED) setInterval(gradWatcherTick, 300 * 1000);   // 5 min — broad discovery: find tokens entering "close to bonding" + fire near-grad alerts
-    if (GRAD_WATCH_ENABLED) setInterval(gradHotTick, 60 * 1000);        // 1 min — fast-watch ONLY the alerted ("close to bonding") tokens so graduations post within ~1 min (cost scales with the tiny hot set)
     // Cluck's Lesson — ONE full lesson/day (13 UTC), then quote-tweet "bumps" at later
     // slots (17 + 00 UTC) tagging different ecosystem groups to re-surface it.
     setInterval(eduPostTick, 60 * 1000);
     setInterval(lessonBumpTick, 60 * 1000);
-    // X hackathon blitz — checks every 10 min, posts the next deck item when due.
-    setInterval(xBlitzTick, 10 * 60 * 1000);
-    setTimeout(xBlitzTick, 60000);
     // Treasury report — private DM (the treasury project's chat) of balances + fees every
     // 6h. Persisted stamp so redeploys don't re-fire; no-op unless the treasury is funded.
     let lastTreasuryReportAt = kv.get("treasuryReportAt", 0);
@@ -22282,8 +21342,6 @@ app.listen(PORT, () => {
     setInterval(recordOrganicSnapshot, 60 * 60 * 1000);
     setInterval(opsReportTick, 60 * 60 * 1000);   // 12h operator ops report (private chat) — checks hourly, fires once/12h
     setTimeout(opsReportTick, 110000);            // first check ~110s after boot
-    if (CONTENT_ENGINE_ENABLED) setInterval(contentEngineTick, 10 * 60 * 1000); // Content Engine — polls every 10 min, queues a draft once per (kv) contentEngineHours, default 12h
-    if (CONTENT_ENGINE_ENABLED) setTimeout(contentEngineTick, 160000);          // first check ~160s after boot
     setTimeout(recordOrganicSnapshot, 25000);
     liqInterval(meteoraOorTick, 5 * 60 * 1000);
     liqTimeout(meteoraOorTick, 45000);
@@ -22675,7 +21733,6 @@ app.listen(PORT, () => {
             { command: "buyleaders", description: "Live buy-competition standings" },
             { command: "hatchery", description: "Create a token, guided" },
             { command: "firepit", description: "Burn junk tokens, reclaim your SOL rent" },
-            { command: "bags", description: "Live Bags.fm launches" },
             { command: "tools", description: "All the Cluck Norris tools" },
             { command: "liquidity", description: "Live AMM depth & positions" },
             { command: "commands", description: "List every command + what it does" },

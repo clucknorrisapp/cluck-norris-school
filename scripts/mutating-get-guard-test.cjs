@@ -234,12 +234,8 @@ function raw(method, p, headers) {
   ok("GET /api/cuna-stake/payout?bonus= is refused with 405", r.status === 405);
 
   // ── #9 telegram test routes: 404 (not 403) without the key; post=1 needs POST
-  r = await call("GET", "/api/bags-radar-test", false);
-  ok("GET /api/bags-radar-test without key → 404 (was 403)", r.status === 404, String(r.status));
   r = await call("GET", "/api/market-check-test", false);
   ok("GET /api/market-check-test without key → 404 (was 403)", r.status === 404, String(r.status));
-  r = await call("GET", "/api/bags-radar-test?post=1");
-  ok("GET /api/bags-radar-test?post=1 is refused with 405", r.status === 405);
   r = await call("GET", "/api/market-check-test?post=1");
   ok("GET /api/market-check-test?post=1 is refused with 405", r.status === 405);
 
