@@ -12144,7 +12144,7 @@ app.post("/api/helius-rpc", async (req, res) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req.body || {})
-    });
+    }, { caller: "proxy" });   // fixed label: the client's own JSON-RPC id must not mint one
     const text = await response.text();
     res.status(response.status);
     try { return res.json(JSON.parse(text)); }
@@ -20253,49 +20253,19 @@ function rememberLastSeen(poolAddress, sig) {
   lastSeenByPool.set(poolAddress, sig);
   try { kv.set("buyPollLastSeen", Object.fromEntries(lastSeenByPool)); } catch (_) {}
 }
-let cachedPools = []; // [{ address, dexId, labels }, ...]
-let cachedPoolsAt = 0;
-
-// Pull every Solana CLKN pool from DexScreener — covers Meteora DAMM v2 plus any
-// other DEX where CLKN trades. Cached 10 min so we don't hammer DexScreener.
+// The CLKN pools the buy poller and the reconcile sweep watch. A FIXED list since 2026-12-01
+// (owner: "CLKN should be only one or two" — every watched pool is a getSignaturesForAddress call
+// every 30 s, and the Helius bill is being cut to the free plan): the canonical Meteora chart pool
+// and the owner's Orca CLKN/USDC position. DexScreener discovery and the two retired Liquidity Engine
+// pools (CLKN_ORCA_POOL H1r9ut…, CLKN_ORCA_BTC_POOL 5T9kV…, both dust since the engines stopped) are
+// no longer polled; add a pool back here, not by discovery, if one ever carries real volume again.
+const CLKN_ORCA_USDC_POSITION_POOL = "CxCyJZG51YXxSRLrH4yFTiKweL2km6GC1RmiYPnTKwG4"; // Orca Whirlpool CLKN/USDC 0.05%
+const CLKN_WATCHED_POOLS = Object.freeze([
+  Object.freeze({ address: CLKN_POOL_ADDRESS, dexId: "meteora", labels: ["DAMM v2"] }),
+  Object.freeze({ address: CLKN_ORCA_USDC_POSITION_POOL, dexId: "orca", labels: ["Whirlpool"] }),
+]);
 async function getClknPools() {
-  const now = Date.now();
-  if (cachedPools.length && now - cachedPoolsAt < 10 * 60 * 1000) return cachedPools;
-  try {
-    const res = await fetch(`https://api.dexscreener.com/token-pairs/v1/solana/${CLKN_MINT_ADDR}`);
-    const data = await res.json();
-    if (Array.isArray(data)) {
-      const pools = data
-        .filter(p => (p.chainId === "solana" || !p.chainId) && p.pairAddress)
-        .map(p => ({
-          address: p.pairAddress,
-          dexId: (p.dexId || "").toLowerCase(),
-          labels: Array.isArray(p.labels) ? p.labels : [],
-        }));
-      if (pools.length) {
-        cachedPools = pools;
-        cachedPoolsAt = now;
-        console.log(`[TELEGRAM] Refreshed pool list: ${pools.length} pool(s) [${pools.map(p => `${p.address.slice(0,6)}/${p.dexId}`).join(", ")}]`);
-      }
-    }
-  } catch (e) {
-    console.warn("[TELEGRAM] Pool list fetch failed:", e.message);
-  }
-  // Always include the main Meteora pool as a hard fallback even if DexScreener fails
-  if (!cachedPools.find(p => p.address === CLKN_POOL_ADDRESS)) {
-    cachedPools.push({ address: CLKN_POOL_ADDRESS, dexId: "meteora", labels: ["DAMM v2"] });
-  }
-  // And our own Orca Whirlpool (the Liquidity Engine pool) so buys that fill against
-  // our market-maker depth get announced too — DexScreener can lag on a fresh pool.
-  if (!cachedPools.find(p => p.address === CLKN_ORCA_POOL)) {
-    cachedPools.push({ address: CLKN_ORCA_POOL, dexId: "orca", labels: ["Whirlpool"] });
-  }
-  // And the new CLKN/cbBTC Orca pool, so BTC-quoted buys/sells are watched immediately
-  // (DexScreener lags on a fresh pool, but we want it covered from the first block).
-  if (!cachedPools.find(p => p.address === CLKN_ORCA_BTC_POOL)) {
-    cachedPools.push({ address: CLKN_ORCA_BTC_POOL, dexId: "orca", labels: ["Whirlpool"] });
-  }
-  return cachedPools;
+  return CLKN_WATCHED_POOLS;
 }
 
 // DexScreener dexId → display name. Anything missing falls through to a Title-cased dexId.
@@ -21964,17 +21934,22 @@ app.listen(PORT, () => {
   } else if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
     console.log(`[TELEGRAM] Bot configured · chat ${process.env.TELEGRAM_CHAT_ID} · trade poller starting in 5s`);
     // Brief delay before first poll so server is fully ready
+    // 60s cadence since 2026-12-01 (was 30s; owner: "can decrease frequency in CLKN as well" — the
+    // Helius plan is going to the free tier). Two watched pools (getClknPools) = 2 calls a minute.
+    // CLKN_BUY_POLL_MS tunes it, floored at 10s.
     setTimeout(() => {
       pollClknBuys();
-      setInterval(pollClknBuys, 30000);
+      setInterval(pollClknBuys, Math.max(10000, parseInt(process.env.CLKN_BUY_POLL_MS || "60000", 10)));
     }, 5000);
     // ROSE buy bot — dormant until armed + a ROSE chat resolves (see pollRoseBuys). 10s cadence
     // (ROSE_POLL_MS to tune; floored at 5s to stay gentle on Helius). Pool-direct = ~2 calls/cycle.
     setInterval(pollRoseBuys, Math.max(5000, parseInt(process.env.ROSE_POLL_MS || "10000", 10)));
     // Generic multi-project buy bot (CUNA + future projects) — each config dormant until
-    // armed via /api/buybot. Same 10s cadence; iterates only ARMED configs, so it's a no-op
-    // until a project is turned on.
-    setInterval(() => { pollProjectBuyBots().catch(e => console.warn("[BUYBOT] cycle:", e.message)); }, Math.max(5000, parseInt(process.env.BUYBOT_POLL_MS || "10000", 10)));
+    // armed via /api/buybot; iterates only ARMED configs, so it's a no-op until a project is
+    // turned on. 30s cadence since 2026-12-01 (was 10s; owner: "do the 30 second poll" — one
+    // getSignaturesForAddress per watched pool per cycle was most of the Helius bill). Same
+    // cadence as the CLKN poller; BUYBOT_POLL_MS still tunes it, floored at 5s.
+    setInterval(() => { pollProjectBuyBots().catch(e => console.warn("[BUYBOT] cycle:", e.message)); }, Math.max(5000, parseInt(process.env.BUYBOT_POLL_MS || "30000", 10)));
     // Helius usage spike monitor + daily digest (silent, operator chat only). Every 10 min; a no-op
     // with HELIUS_SPIKE_ALERT_OFF=1. See lib/helius-monitor.js and docs/helius-usage-log.md.
     heliusMonitor.start();

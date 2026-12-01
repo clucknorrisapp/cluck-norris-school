@@ -29,6 +29,8 @@ _Each new reading: Δcredits ÷ Δmin = current background rate. Compare to the 
 
 ## Monitoring (added 2026-11-30)
 
+**Fixes 2026-12-01.** (1) The daily and hourly caller maps now fold into "other" independently against their own caps (the full day map had relabelled every new hourly entry "other" for the rest of the day). (2) Calls forwarded for clients by the public `/api/helius-rpc` proxy are labelled with the fixed caller `proxy` (`rpcFetch(url, init, { caller })`), never the client's JSON-RPC id; server-side callers keep their id-derived labels. (3) The caller alert needs 6 non-zero prior hours of the label's own history (see the rule table).
+
 Owner ask: "monitor helius usage, to monitor for big spikes like when key got leaked". The readings above
 were taken by hand from the Helius dashboard; since 2026-11-30 the server counts its own calls and watches them.
 
@@ -53,7 +55,7 @@ days, per-hour detail 48 hours, per-hour totals 8 days, every map bounded.
 | Condition | Fires when |
 |---|---|
 | Hourly total | the last FULL hour is above `max(HELIUS_SPIKE_MIN_PER_HOUR, 600)` AND above `HELIUS_SPIKE_FACTOR` (3) x the median hourly total of the previous 7 days (hours available; from 6 to 23 hours of baseline the limit is `max(3 x the floor, factor x the median of the hours seen)`; under 6 hours nothing alerts) |
-| One caller | a caller label is above 3x its own median hour (48 h of history) and above `HELIUS_SPIKE_CALLER_MIN_PER_HOUR` (600) |
+| One caller | a caller label is above 3x its own median hour and above `HELIUS_SPIKE_CALLER_MIN_PER_HOUR` (600). The median runs from the label's first non-zero hour in the 48 h window onward (later silent hours count as 0); a label whose span is under 6 hours has no history and is judged only against `HELIUS_SPIKE_NEW_CALLER_MIN_PER_HOUR` (5000, above the known steady bots at ~3,240/h; owner to tune). A steady new caller used to look infinite against a zero-filled median and sent false alerts on 2026-12-01. The hourly-total rule also still catches a heavy new caller, but only above its own limit, i.e. (factor - 1) x the hourly median |
 | One proxy IP | a public-proxy IP made more than `HELIUS_PROXY_IP_ALERT_PER_HOUR` (2,000) REQUESTS in the last hour (requests, not billed calls: one open /bags tab sends about 20 signatures a request every minute; the billed calls are shown in the message, and the IP message says to rate-limit, not to rotate the key) |
 | Daily pace | today's running total is on pace for more than `HELIUS_SPIKE_DAILY_FACTOR` (2) x the 7-day daily median and above `HELIUS_SPIKE_MIN_PER_DAY` (7200); not before 6 h into the day, not with fewer than 3 prior COMPARABLE days (days counted before the full-coverage build, `countingSince` in the usage blob, and the switch day itself are left out; the digest says "no comparable baseline yet" until then) |
 
