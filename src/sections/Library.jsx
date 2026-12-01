@@ -1111,9 +1111,8 @@ const LIBRARY_RESOURCES = [
   {
     category: "🌊 Liquidity & Trading",
     links: [
-      ...(STORE ? [] : [   // trade venues + a referral link: token promotion, never in the store edition
+      ...(STORE ? [] : [   // trade venues: token promotion, never in the store edition
       { name: "Meteora", url: "https://app.meteora.ag", desc: "Where CLKN trades — DAMM V2 pools" },
-      { name: "Bags.fm", url: "https://bags.fm?ref=firechicken007", desc: "Token launch & fee sharing platform" },
       { name: "Jupiter", url: "https://jup.ag", desc: "Best swap rates on Solana" },
       ]),
       { name: "DexScreener", url: "https://dexscreener.com", desc: "Real-time pool & price data" },
@@ -1141,7 +1140,6 @@ const LIBRARY_RESOURCES = [
   {
     category: "📚 Learn More",
     links: [
-      { name: "Bags.fm Docs", url: "https://docs.bags.fm", desc: "Official Bags.fm documentation" },
       { name: "Meteora Docs", url: "https://docs.meteora.ag", desc: "Learn about DAMM V2 and liquidity" },
       { name: "Solana Docs", url: "https://solana.com/docs", desc: "Official Solana developer documentation" },
     ]

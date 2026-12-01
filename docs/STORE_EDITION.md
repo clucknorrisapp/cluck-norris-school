@@ -28,7 +28,7 @@ the excluded flows are **compiled out**, not hidden. It is bundled INTO the app 
 | Owners Snapshot | OUT v1 | The crawl is holder-gated server-side (a wallet is needed to start one). |
 | Ultimate Challenge, Survival Simulator, Cluck Score | n/a | Removed from the product before this manifest (CLAUDE.md "Removed"); nothing to ship. |
 | `/learn` chain pages, Classroom, Transcript lookup | OUT v1 | Server-rendered or wallet-address based; not in the bundle. |
-| Hatchery, Firepit, Project Burn, Token Lock, Locker Room, LP Rescue, Airdrop, Buy Special, Liquidity Engine, Buy CLKN / Jupiter widget, token price + reinvestment feed, Bags feed, Investors | OUT | Compiled out; the concierge only links to what the bundle carries. |
+| Hatchery, Firepit, Project Burn, Token Lock, Locker Room, LP Rescue, Airdrop, Buy Special, Liquidity Engine, Buy CLKN / Jupiter widget, token price + reinvestment feed, Investors | OUT | Compiled out; the concierge only links to what the bundle carries. |
 | Google Analytics, the Jupiter plugin script, the site-wide nav pill | OUT | Stripped from the store `index.html`. |
 
 ## How it is built

@@ -335,7 +335,7 @@
    silently broke all three, which is why only the genuinely Launches-only rules went. Renaming
    the prefix is a separate, safe change — do it in one pass across those panes, not here. */
 
-/* ── 2b. Launches (Bags feed) ───────────────────────────────────────────────────────────────── */
+/* ── 2b. Shared tabs / bars ───────────────────────────────────────────────────────────────── */
 .seeker-launch-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
 
 

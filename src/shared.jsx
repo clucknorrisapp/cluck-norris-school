@@ -104,7 +104,6 @@ export function JupiterSwapButton({ label, style }) {
 }
 
 
-export const CLKN_TRADE_LINK = "https://bags.fm/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS?ref=firechicken007";
 export const JUPITER_TRADE_LINK = "https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS";
 export const TELEGRAM_LINK = "https://t.me/FireChicken007";
 
