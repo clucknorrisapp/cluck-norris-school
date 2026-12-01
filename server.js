@@ -1916,7 +1916,13 @@ const LESSON_BUMP_HOOKS = [
   "The hard-knocks lesson of the day 👆 What's yours? 👇",
   "New to crypto? Start with this 👆 then tell us what clicked 👇",
 ];
+// Lesson bumps stay OFF unless LESSON_BUMPS_ON=1 (2026-12-01). They are a sanctioned X-pause carve-out,
+// but on production they had been held off for months by a stale "X hackathon blitz" kv flag
+// (xBlitz.active, read 2026-12-01: active, 10/19 posted). The blitz code went with the Bags removal;
+// this flag keeps that status quo instead of quietly turning two forced X replies a day back on.
+const LESSON_BUMPS_ENABLED = process.env.LESSON_BUMPS_ON === "1";
 async function lessonBumpTick() {
+  if (!LESSON_BUMPS_ENABLED) return;
   if (!EDU_POST_ENABLED || !xConfigured()) return;
   const now = new Date(), h = now.getUTCHours(), today = now.toISOString().slice(0, 10);
   if (now.getUTCMinutes() >= 2) return;
@@ -20906,7 +20912,7 @@ async function schoolGradTick({ dryRun = false } = {}) {
 // ── Data-source health monitor ───────────────────────────────────────────────
 // Probe the critical external feeds and report each as ok / down / not-configured.
 // Cheap calls only. Used by the tick (alert on state change) + the gated endpoint.
-const HEALTH_LABELS = { solanaTracker: "Solana Tracker", helius: "Helius RPC", telegram: "Telegram", anthropic: "Claude API" };
+const HEALTH_LABELS = { solanaTracker: "Solana Tracker", helius: "Helius RPC", bags: "Bags API (creator check)", telegram: "Telegram", anthropic: "Claude API" };
 async function checkSourceHealth() {
   const out = {};
   // 1) Solana Tracker — cheapest baseline call; distinguish "out of credits".
@@ -20932,6 +20938,18 @@ async function checkSourceHealth() {
                  : { ok: false, status: r.status, reason: (j.error && j.error.message) || "http-" + r.status };
     } catch (e) { out.helius = { ok: false, reason: e.message }; }
   } else out.helius = { ok: null, reason: "not configured" };
+  // 3) Bags API — the forensic creator check (creator/v3), NOT the retired launch feed. Kept after the
+  // 2026-12-01 Bags removal because lib/bags-context.js never throws: an outage or a revoked
+  // BAGS_API_KEY returns no creator wallets, and the Holders "exclude Bags-verified creator wallets"
+  // filter then silently excludes nobody. This probe is the only thing that says so.
+  if (process.env.BAGS_API_KEY) {
+    try {
+      const r = await fetch(`https://public-api-v2.bags.fm/api/v1/token-launch/creator/v3?tokenMint=${CLKN_MINT}`, { headers: { "x-api-key": process.env.BAGS_API_KEY }, signal: AbortSignal.timeout(8000) });
+      const j = await r.json().catch(() => ({}));
+      const list = (Array.isArray(j && j.response) && j.response) || (Array.isArray(j && j.response && j.response.creators) && j.response.creators) || (Array.isArray(j && j.creators) && j.creators) || [];
+      out.bags = (r.ok && list.length > 0) ? { ok: true } : { ok: false, status: r.status, reason: r.ok ? "no creators returned" : "http-" + r.status };
+    } catch (e) { out.bags = { ok: false, reason: e.message }; }
+  } else out.bags = { ok: null, reason: "not configured" };
   // 4) Telegram bot — getMe.
   if (process.env.TELEGRAM_BOT_TOKEN) {
     try {

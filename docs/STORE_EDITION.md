@@ -62,7 +62,7 @@ Markers in shared pages: `<!-- STORE:OUT … --> … <!-- /STORE:OUT -->` and `/
 
 v1.0.0 passed its verifier and still carried three things the manifest forbids, all INSIDE allowed
 pages: the LP Lab's "See CLKN's live price impact on Jupiter" link (a `jup.ag/swap/…` buy funnel
-carrying the CLKN mint), the Library's Meteora / Jupiter venue links plus
+carrying the CLKN mint), the Library's Meteora / Bags.fm (referral) / Jupiter venue links plus
 three sentences naming CLKN's pool and creator fee, and inert residue of the wallet checkup's
 connect/revoke flow (CSS rules, a comment, a try/catch call to a compiled-out function — no
 signing code shipped; `signAndSend` was absent). All are now compiled out for the store
