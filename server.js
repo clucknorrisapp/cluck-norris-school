@@ -44,6 +44,7 @@ const orderbook = require("./lib/orderbook-scanner"); // Cluck Order Book — mu
 const { fetchBagsContext } = require("./lib/bags-context");
 const analytics = require("./lib/analytics");
 const traction = require("./lib/traction"); // Colosseum W9: product OUTCOME counters, derived from durable stores — see the file header
+const freePlanGuards = require("./lib/helius-free-plan-guards"); // Helius free-plan guards: holders cache, tx cache, poller horizon, lock-read verdict
 const heliusUsage = require("./lib/helius-usage"); // Helius call attribution (which subsystem/IP burns credits)
 // Spike monitor + daily digest over the hourly buckets (lib/helius-monitor.js). Alerts go SILENT to the
 // private operator chat through tgSend (the audited sender) — never a public room, X or the OnlyRose
@@ -635,6 +636,11 @@ async function lockWatchTick() {
   if (built.data.partial) { console.warn("[LOCK-WATCH] partial read — skipping tick"); return; }
   const total = built.data.totalLocked;
   const base = kv.get("lockWatchTotal", null);
+  // Free-plan guard: a throttled/zeroed/implausibly low read must not move the baseline, or the next
+  // real lock is announced with an inflated size (the "recovery" reads as a +XM lock). Skip the tick.
+  const readVerdict = freePlanGuards.lockReadVerdict({ prev: base, total, partial: built.data.partial, success: built.data.success, pendingDrop: kv.get("lockWatchDropPending", null), minDelta: LOCK_WATCH_MIN_DELTA });
+  if (readVerdict.pendingDrop !== undefined && JSON.stringify(readVerdict.pendingDrop) !== JSON.stringify(kv.get("lockWatchDropPending", null))) kv.set("lockWatchDropPending", readVerdict.pendingDrop);
+  if (readVerdict.action === "skip") { console.warn("[LOCK-WATCH] " + readVerdict.reason + " — baseline unchanged, skipping tick"); return; }
   const seenHigh = kv.get("lockWatchHigh", null); // durable high-water mark of what we've announced
   // Per-platform subtotals for the two-vault celebration image (owner ask 2026-07-04). Kept in
   // sync with lockWatchTotal in every path below, so at announce time we can tell WHICH vault
@@ -12055,18 +12061,11 @@ app.get("/api/token-context", async (req, res) => {
   }
 });
 
-app.get("/api/holders", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.setHeader("Pragma", "no-cache");
-  const { mint } = req.query;
-  const HELIUS_KEY = process.env.HELIUS_API_KEY;
-  console.log("-> Holders request for mint:", mint);
-  console.log("-> Helius key present:", !!HELIUS_KEY);
-  if (!SOL_ADDR_RE.test(String(mint || ""))) return res.status(400).json({ success: false, error: "Invalid mint" });
-  if (!HELIUS_KEY) return res.status(500).json({ success: false, error: "Missing HELIUS_API_KEY" });
-  const HELIUS_URL = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
-  try {
+// /api/holders crawl (free-plan guard): every page is checked, and anything short of a clean crawl
+// THROWS so the cache layer never stores it (an empty first page or an error body is not "0 holders").
+const holdersService = freePlanGuards.createHoldersService({
+  async crawl(mint) {
+    const HELIUS_URL = `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`;
     let page = 1;
     const owners = new Set();
     while (true) {
@@ -12081,15 +12080,34 @@ app.get("/api/holders", async (req, res) => {
         })
       });
       const data = await response.json();
-      console.log(`<- Helius holders page ${page} status:`, response.status, "accounts:", data.result?.token_accounts?.length);
-      if (!data.result?.token_accounts?.length) break;
-      data.result.token_accounts.forEach(a => { if (parseInt(a.amount) > 0) owners.add(a.owner); });
-      if (data.result.token_accounts.length < 1000) break;
+      const accts = data && data.result && data.result.token_accounts;
+      console.log(`<- Helius holders page ${page} status:`, response.status, "accounts:", accts?.length);
+      if (!response.ok || !data || data.error || !Array.isArray(accts)) throw new Error("holders crawl failed on page " + page);
+      if (!accts.length) { if (page === 1) throw new Error("holders crawl: empty first page"); break; }
+      accts.forEach(a => { if (parseInt(a.amount) > 0) owners.add(a.owner); });
+      if (accts.length < 1000) break;
       page++;
       if (page > 20) break;
     }
-    console.log("Total holders:", owners.size);
-    return res.status(200).json({ success: true, holderCount: owners.size });
+    return owners.size;
+  },
+});
+
+app.get("/api/holders", async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  const { mint } = req.query;
+  const HELIUS_KEY = process.env.HELIUS_API_KEY;
+  console.log("-> Holders request for mint:", mint);
+  console.log("-> Helius key present:", !!HELIUS_KEY);
+  if (!SOL_ADDR_RE.test(String(mint || ""))) return res.status(400).json({ success: false, error: "Invalid mint" });
+  if (!HELIUS_KEY) return res.status(500).json({ success: false, error: "Missing HELIUS_API_KEY" });
+  try {
+    const out = await holdersService.get(String(mint));
+    const body = { success: true, holderCount: out.holderCount };
+    if (out.stale) body.stale = true;
+    return res.status(200).json(body);
   } catch (err) {
     console.error("Holders error:", err.message);
     return res.status(500).json({ success: false, error: publicErrMsg(err) });
@@ -12155,6 +12173,7 @@ app.post("/api/helius-rpc", async (req, res) => {
 });
 
 // -- Helius Enhanced Transactions Proxy -- POST array of signatures, returns parsed txns --
+const heliusTxCache = freePlanGuards.createTxCache({ max: 5000 }); // sig -> parsed enhanced tx (7-day TTL)
 app.post("/api/helius-tx", async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -12182,30 +12201,42 @@ app.post("/api/helius-tx", async (req, res) => {
     const _ip = clientIp(req);
     heliusUsage.noteProxy(_ip, "helius-tx", _sigs.length);
   } catch {}
-  let lastErr;
-  for (let i = 0; i < keys.length; i++) {
-    const isLast = i === keys.length - 1;
-    try {
-      const response = await heliusUsage.fetchAs("helius-tx")(`https://api.helius.xyz/v0/transactions?api-key=${keys[i]}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transactions: _sigs })
-      });
-      if (rpc.isRetriableStatus(response.status) && !isLast) {
-        try { await response.body?.cancel?.(); } catch {}
-        continue;
+  // Free-plan guard: a confirmed transaction never changes, so parsed txns are cached per signature
+  // and only the signatures not already cached go upstream (100 credits a call). All cached = no
+  // Helius call. Errors / null / unindexed parses are never cached (see lib/helius-free-plan-guards).
+  try {
+    const r = await freePlanGuards.resolveTxs(heliusTxCache, _sigs, async (list) => {
+      let lastErr;
+      for (let i = 0; i < keys.length; i++) {
+        const isLast = i === keys.length - 1;
+        try {
+          const response = await heliusUsage.fetchAs("helius-tx")(`https://api.helius.xyz/v0/transactions?api-key=${keys[i]}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ transactions: list })
+          });
+          if (rpc.isRetriableStatus(response.status) && !isLast) {
+            try { await response.body?.cancel?.(); } catch {}
+            continue;
+          }
+          return { status: response.status, text: await response.text() };
+        } catch (err) {
+          lastErr = err;
+          if (!isLast) continue;
+          throw err;
+        }
       }
-      const text = await response.text();
-      res.status(response.status);
-      try { return res.json(JSON.parse(text)); }
-      catch (e) { return res.send(text); }
-    } catch (err) {
-      lastErr = err;
-      if (!isLast) continue;
-      return res.status(500).json({ error: publicErrMsg(err) });
+      throw lastErr || new Error("helius-tx failed");
+    });
+    if (r.passthrough) {
+      res.status(r.passthrough.status);
+      try { return res.json(JSON.parse(r.passthrough.text)); }
+      catch (e) { return res.send(r.passthrough.text); }
     }
+    return res.status(200).json(r.body);
+  } catch (err) {
+    return res.status(500).json({ error: publicErrMsg(err, "helius-tx failed") });
   }
-  return res.status(500).json({ error: publicErrMsg(lastErr, "helius-tx failed") });
 });
 
 // A Helius JSON-RPC caller: rpcCall(id, method, params) — forwards params as given
@@ -12485,6 +12516,8 @@ async function getLockedSupply(mint, rpcCall) {
     let r;
     try { r = await rpcCall(`locks-tas-${p}`, "getTokenAccounts", { page: p, limit: 1000, mint, displayOptions: { showZeroBalance: false } }); }
     catch (_) { partial = true; break; }
+    // A throttled call (429 body) resolves with {error}, not a throw: that is a failed page, not an empty one.
+    if (!r || r.error || !r.result) { partial = true; break; }
     const a = r?.result?.token_accounts || [];
     if (!a.length) break;
     accts.push(...a);
@@ -21487,12 +21520,18 @@ async function pollSinglePool(pool, HELIUS_KEY) {
 
     // Find sigs newer than the last seen for this pool
     const newSigs = [];
+    const staleSigs = freePlanGuards.staleSigSet(sigs, lastSeen, { maxAgeS: BUYBOT_REPLAY_MAX_AGE_S });
+    let staleSkipped = 0;
     for (const s of sigs) {
       if (s.signature === lastSeen) break;
       if (s.err) continue;
       if (recentlyNotifiedSigs.has(s.signature)) continue; // already handled via another pool
+      // Replay horizon (free-plan outage guard): after a pause the cursor is far behind the head, and
+      // a buy older than BUYBOT_REPLAY_MAX_AGE_S must not be posted as if fresh — mark it seen, step over it.
+      if (staleSigs.has(s.signature)) { rememberSig(s.signature); staleSkipped++; continue; }
       newSigs.push(s.signature);
     }
+    if (staleSkipped) console.warn(`[TELEGRAM] resume after a pause: ${staleSkipped} txns older than ${BUYBOT_REPLAY_MAX_AGE_S}s stepped over on ${poolAddress.slice(0, 6)}, not posted`);
     if (!newSigs.length) {
       rememberLastSeen(poolAddress, sigs[0].signature);
       return;
