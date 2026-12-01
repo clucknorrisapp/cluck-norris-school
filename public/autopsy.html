@@ -226,9 +226,6 @@
   .bags-about-body p { font-family: var(--mono); font-size: 12px; line-height: 1.65; color: #D1D5DB; margin-bottom: 10px; }
   .bags-about-body p strong { color: var(--orange); font-weight: 700; }
   .bags-about-body em { color: var(--accent); font-style: normal; }
-  .bags-about-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-  .bags-about-link { padding: 8px 14px; background: rgba(217,119,6,0.10); border: 1px solid rgba(217,119,6,0.35); border-radius: 8px; font-family: var(--disp); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--orange); text-decoration: none; }
-  .bags-about-link:hover { background: rgba(217,119,6,0.18); color: var(--accent); }
   /* Pump.fun Launchpad panel */
   .pump-card { background: rgba(16,185,129,0.10); border-color: rgba(16,185,129,0.35); }
   .pump-status { font-family: var(--disp); font-size: 13px; color: var(--green); letter-spacing: 2px; margin-bottom: 12px; font-weight: 700; }
@@ -495,15 +492,9 @@ body{background:transparent;font-family:var(--body);}
     </div>
 
     <div class="card bags-about-card" id="bagsAboutCard">
-      <div class="card-title">🟠 ABOUT BAGS.FM — READ BEFORE INTERPRETING THIS REPORT</div>
+      <div class="card-title">🟠 READ BEFORE INTERPRETING THIS REPORT</div>
       <div class="bags-about-body">
-        <p><strong>Bags.fm</strong> is a Solana-native token launch platform that runs new tokens through a bonding-curve mint before graduating them to a public liquidity pool (DAMM v2). The team behind a Bags token registers their wallet and social handle on-chain through Bags, which is how this autopsy can verify the project's official creator wallet, fee royalty share, and lifetime fee claims — all via Bags's public API rather than guesswork.</p>
         <p><strong>The quirk you should know about:</strong> on Solana, the wallet that pays for the genesis transaction is what most tools (DexScreener, Solscan, etc.) call "the dev." For Bags tokens, that's the Bags platform's shared launcher wallet — the same address that has signed thousands of unrelated launches. We pull the actual team wallet from the Bags API instead, and Solana Tracker's indexer independently classifies the same wallet as the token's <em>creator</em> and <em>pool deployer</em>, so the verified-creator label here is backed by two sources, not one.</p>
-        <p><strong>Where Cluck Norris stands:</strong> CLKN launched on Bags. We're fond of the platform, we operate inside it, and we built this autopsy partly to bring honest education and recognition to Bags as the platform grows. The deeper the autopsy gets at correctly reading Bags tokens, the better the signal for everyone using them — buyers, creators, and the platform.</p>
-        <div class="bags-about-links">
-          <a class="bags-about-link" href="/bags" target="_blank" rel="noreferrer">🟠 LEARN MORE ABOUT BAGS</a>
-          <a class="bags-about-link" href="https://bags.fm" target="_blank" rel="noreferrer">↗ VISIT BAGS.FM</a>
-        </div>
       </div>
     </div>
 
