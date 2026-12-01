@@ -733,3 +733,5 @@ The Ultimate Challenge and Survival Simulator (zero diplomas issued in their ent
 answer key was publicly readable), Cluck Score (gave good scores to tokens that then rugged), the
 Coop Spinner slots (nobody played), `/curriculum` (laid out every lesson and quiz question on one
 page), and Token Vitals. Git has them all.
+
+**The Bags page and every Bags surface (owner, 2026-12-01: "ditch the bags page completely and drop bags from any of our stuff").** Gone: /bags (+ /launches, /bags-launches, now 301 → /tools), its feeds (/api/bags-proxy, -feed-prices, -near-grad, -graduated, /api/helius-tx), the launch radar, graduation watcher + lib/grad-tracker, the content engine, the Bags-hackathon X blitz, every @BagsApp tag, the /bags bot command, Bags trade/referral links. KEPT on purpose: the Bags API as a forensic CREATOR-CONFIRMATION source (lib/bags-context, autopsy, Holders/Trace "Bags-verified" labels, BAGS_API_KEY), CLKN's own fee facts (/api/fees, /api/reinvestment), factual launch history, and school lessons naming Bags as a launchpad example. Don't re-add a Bags link, feed or tag.

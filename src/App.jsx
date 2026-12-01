@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
-import { CLKN_MINT, CLKN_TRADE_LINK, JUPITER_TRADE_LINK, LOGO_B64, COL, READ, MintAddress, JupiterSwapButton, AskCluck, LP_LESSONS_COUNT, RootCrakBadge, ROOTCRAK } from "./shared.jsx";
+import { CLKN_MINT, JUPITER_TRADE_LINK, LOGO_B64, COL, READ, MintAddress, JupiterSwapButton, AskCluck, LP_LESSONS_COUNT, RootCrakBadge, ROOTCRAK } from "./shared.jsx";
 import { STORE, api, STORE_PAGES } from "./edition.js";
 import { revealQuizResult, revealUnderClear } from "./shared/scrollReveal.js";
 import WebLessonStepper from "./shared/WebLessonStepper.jsx";
@@ -77,7 +77,6 @@ const LESSON_TOOLS = STORE ? {} : {
   dex:         {href:"/lp-lab",          label:"How the pools behind a DEX work"},
   onchain:     {href:"/wallet-xray",     label:"Run X-Ray on any wallet"},
   staking:     {href:"/locker-room",     label:"See real locks on Jupiter Lock"},
-  bags:        {href:"/bags",            label:"Watch live launches and graduations"},
   memecoins:   {href:"/listing-checkup", label:"Check a meme token's listings against the chain"},
   signing:     {href:"/wallet-checkup",  label:"Find approvals you already signed, and revoke them"},
   fakeseeker:  {href:"/wallet-checkup",  label:"Check a wallet for approvals a claim page left behind"},
@@ -1957,7 +1956,6 @@ function CompleteFull({onRestart}){
                   You finished the Hard Knocks but don't hold CLKN yet. Pick some up and become a full member of the flock. 🐔
                 </p>
                 <div style={{display:"flex",gap:8,marginTop:10,justifyContent:"center"}}>
-                  <a href={CLKN_TRADE_LINK} target="_blank" rel="noreferrer" style={{background:"rgba(255,122,24,0.15)",border:"1px solid rgba(255,122,24,0.4)",borderRadius:8,padding:"6px 12px",textDecoration:"none",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#FF7A18",letterSpacing:1}}>🔥 BAGS.FM</a>
                   <a href={JUPITER_TRADE_LINK} target="_blank" rel="noreferrer" style={{background:"rgba(74,222,128,0.1)",border:"1px solid rgba(74,222,128,0.3)",borderRadius:8,padding:"6px 12px",textDecoration:"none",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#4ADE80",letterSpacing:1}}>⚡ JUPITER</a>
                 </div>
               </div>
@@ -1995,7 +1993,7 @@ function CompleteFull({onRestart}){
       )}
 
       <div style={{display:"flex",gap:10,marginBottom:16}}>
-        <a href={CLKN_TRADE_LINK} target="_blank" rel="noreferrer" style={{flex:1,background:"#FF7A18",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",letterSpacing:2,textDecoration:"none",textAlign:"center",boxShadow:"0 0 20px rgba(255,122,24,0.4)"}}>
+        <a href={JUPITER_TRADE_LINK} target="_blank" rel="noreferrer" style={{flex:1,background:"#FF7A18",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",letterSpacing:2,textDecoration:"none",textAlign:"center",boxShadow:"0 0 20px rgba(255,122,24,0.4)"}}>
           🔥 TRADE CLKN
         </a>
         <button onClick={onRestart} style={{flex:1,background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,color:"#D1D5DB",cursor:"pointer",letterSpacing:2}}>
@@ -2057,7 +2055,6 @@ function StartHere({ onGo }){
         {!STORE && <Act label="🔍 Trace" onClick={goIn("/trace")}/>}
         <Act label="🔒 Wallet Checkup" onClick={goIn("/wallet-checkup")}/>
         {STORE && <Act label="📋 Listing Checkup" onClick={goIn("/listing-checkup")}/>}
-        {!STORE && <Act label="🎒 Bags feed" onClick={goIn("/bags")}/>}
         {!STORE && <Act label="🛠 All tools" onClick={goIn("/tools")}/>}
         {STORE && <WebPointer/>}
       </>)},

@@ -37,12 +37,12 @@
   }
   var p = (location.pathname || "").replace(/\/+$/, "");
   // pages that belong to the Tools hub — get an "All Tools" back-link
-  // Every route each tool answers on, aliases included — /snapshot, /bags, /launches, /clkn and
+  // Every route each tool answers on, aliases included — /snapshot, /clkn and
   // /alpha were missing, so those pages were nav dead-ends (2026-08-18 sweep). This list gates
   // only the "ALL TOOLS" back-chip on the page itself; it does NOT publicise a page anywhere.
   var TOOL_PAGES = ["/wallet-xray","/trace","/holders","/snapshot","/owners-snapshot","/owners",
     "/wallet-checkup","/security-coop","/hatchery","/airdrop","/firepit","/lp-scanner",
-    "/bags","/launches","/bags-launches","/clkn","/alpha",
+    "/clkn","/alpha",
     "/buyspecial","/locker-room","/rose","/liquidity","/liquidity-engine","/premium","/pool-monitor"];
   // Pages with their OWN header/nav — don't inject the floating bar there (the i18n
   // + read-aloud loaders above already ran, so the language switch & Listen button
