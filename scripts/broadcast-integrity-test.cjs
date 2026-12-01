@@ -138,10 +138,18 @@ ok('and the tick itself still refuses to fire when the flag is off',
 // What retiring the DAILY post must NOT take with it. Each of these is a different thing: an
 // event-driven celebration that only fires on a real lock, an on-demand command someone typed,
 // and the operator's one-off lever. Retiring a schedule is not retiring the feature.
-ok('the new-lock watcher is untouched (it is the Locker Room\'s social proof)',
-   /const LOCK_WATCH_ENABLED = true;/.test(server) &&
-   /setInterval\(\(\) => lockWatchTick\(\)/.test(server),
-   'the lock-change watcher was disabled along with the daily report');
+// The new-lock watcher was turned OFF on 2026-12-01 (owner: "we don't need the lock watcher anymore").
+// Off means BOTH: the flag defaults to off (env LOCK_WATCH_ON=1 is the only way back) and the
+// scheduler only registers behind it — so neither the detection nor the 6-hour text-only fallback
+// post can run on a plain boot.
+ok('the new-lock watcher is off unless LOCK_WATCH_ON=1 is set in the env',
+   /const LOCK_WATCH_ENABLED = process\.env\.LOCK_WATCH_ON === "1";/.test(server) &&
+   /if \(LOCK_WATCH_ENABLED\) \{\s*\n\s*setInterval\(\(\) => lockWatchTick\(\)/.test(server) &&
+   !/^\s*setInterval\(\(\) => lockWatchTick\(\)[^\n]*\n\s*setTimeout\(\(\) => lockWatchTick/m.test(server.replace(/if \(LOCK_WATCH_ENABLED\) \{[\s\S]*?\n\s*\}/, "")),
+   'the lock-change watcher still registers unguarded or defaults on');
+ok('and the tick itself still refuses to run when the flag is off',
+   /async function lockWatchTick\(\) \{\s*\n\s*if \(!LOCK_WATCH_ENABLED\) return;/.test(server),
+   'lockWatchTick lost its own flag check');
 ok('the /lock command still answers on demand',
    /command: "lock", description: "Current locked supply/.test(server));
 ok('the operator can still fire one by hand',

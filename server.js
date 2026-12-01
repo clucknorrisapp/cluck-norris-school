@@ -586,7 +586,10 @@ function lockReportTick() {
 // positive delta that merely restores a prior high-water mark (lockWatchHigh) is treated
 // as an RPC recovery, not a new lock. When it posts, it syncs lockSnapshot so the daily
 // report won't re-announce the same lock.
-const LOCK_WATCH_ENABLED = true;
+// OFF since 2026-12-01 (owner: "we don't need the lock watcher anymore"). LOCK_WATCH_ON=1 in the env
+// brings it back; with it off the scheduler never registers and lockWatchTick() returns at once, so
+// neither the detection nor the 6-hour text-only fallback post runs.
+const LOCK_WATCH_ENABLED = process.env.LOCK_WATCH_ON === "1";
 const LOCK_WATCH_MIN_DELTA = 10_000; // CLKN — low floor so community locks get seen (owner's call 2026-07-03: social proof drives more locking; was 500K); still filters read-noise dust
 // Text + image go out TOGETHER as one post (owner ask 2026-07-03: no announcement-then-image
 // doubles). Detection no longer posts — it stores ready-to-post copy in lockCelebrationPending
@@ -12063,7 +12066,11 @@ app.get("/api/token-context", async (req, res) => {
 
 // /api/holders crawl (free-plan guard): every page is checked, and anything short of a clean crawl
 // THROWS so the cache layer never stores it (an empty first page or an error body is not "0 holders").
+// Holder counts refresh ONCE A DAY (owner, 2026-12-01: "holder count once a day for website"); a failed
+// crawl is retried after 30 minutes, serving the last good count (stale) meanwhile.
 const holdersService = freePlanGuards.createHoldersService({
+  ttlMs: 24 * 60 * 60 * 1000,
+  failBackoffMs: 30 * 60 * 1000,
   async crawl(mint) {
     const HELIUS_URL = `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`;
     let page = 1;
@@ -22120,13 +22127,18 @@ app.listen(PORT, () => {
     // Daily Flow Recap — checked each minute, fires once per day at 00:00 UTC.
     if (RECAP_ENABLED) setInterval(recapTick, 60 * 1000);
     // Daily locked-supply report — RETIRED (owner, 2026-09-20); the scheduler only registers
-    // if LOCK_REPORT_ON=1 is set in the env. The new-lock watcher below is unaffected.
+    // if LOCK_REPORT_ON=1 is set in the env. The new-lock watcher below is off too since 2026-12-01.
     if (LOCK_REPORT_ENABLED) setInterval(lockReportTick, 60 * 1000);
     // Lock-change watcher — every 30 min (Helius plan upgraded 2026-07-01; was 2h),
     // auto-post when the locked total increases. First check 90s after boot — with the
     // durable kv baseline this ALSO announces any lock that landed during the deploy gap.
-    setInterval(() => lockWatchTick().catch(e => console.warn("[LOCK-WATCH] tick:", e.message)), 30 * 60 * 1000);
-    setTimeout(() => lockWatchTick().catch(e => console.warn("[LOCK-WATCH] tick:", e.message)), 90000);
+    // OFF by default since 2026-12-01 — registers only with LOCK_WATCH_ON=1 (see LOCK_WATCH_ENABLED).
+    if (LOCK_WATCH_ENABLED) {
+      setInterval(() => lockWatchTick().catch(e => console.warn("[LOCK-WATCH] tick:", e.message)), 30 * 60 * 1000);
+      setTimeout(() => lockWatchTick().catch(e => console.warn("[LOCK-WATCH] tick:", e.message)), 90000);
+    } else {
+      console.log("[LOCK-WATCH] off (LOCK_WATCH_ON is not set) — no new-lock detection or fallback posts");
+    }
     // School credential watcher — ~4x/day (every 6h): DM the operator on NEW course-completion
     // claims (a learner submitted a Solana address) + NEW graduation diploma cNFTs minted.
     setInterval(() => { schoolGradTick().catch(e => console.warn("[school-grad] tick:", e.message)); }, 6 * 60 * 60 * 1000);
