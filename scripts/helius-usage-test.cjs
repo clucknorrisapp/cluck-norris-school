@@ -214,6 +214,45 @@ t("a call through rpc.rpcFetch is counted exactly once, with its key", async () 
   } finally { global.fetch = realFetch; usageLib.reset(); }
 });
 
+// ── 2026-12-01 fixes ─────────────────────────────────────────────────────────────────────────────
+t("a full DAY caller map does not turn the hour map's label into 'other'", () => {
+  const r = rig();
+  // 400 one-off labels spread over earlier hours of the SAME UTC day fill the day map (each hour map stays small)
+  for (let h = 1; h <= 10; h++) { const c = {}; for (let i = 0; i < 40; i++) c["junk-" + h + "-" + i] = 1; seedHour(r, h, c); }
+  for (let i = 0; i < 5; i++) r.usage.note("getBalance", "project-buybot", "mainnet.helius-rpc.com", "k1");
+  const hr = r.usage.hourDetail("2026-11-30T12");
+  assert.strictEqual(hr.callers["project-buybot"], 5, JSON.stringify(hr.callers).slice(0, 200));
+  assert.strictEqual(r.usage.summary().total, 405);
+  assert.strictEqual(Object.keys(r.usage.hourDetail("2026-11-30T12").callers).length, 1);
+});
+t("a public-proxy call with a UUID id is 'proxy'; a server-side rpcFetch call keeps its id label", async () => {
+  process.env.HELIUS_API_KEY = "KEY-ONE-secret"; delete process.env.HELIUS_API_KEY_2; delete process.env.FALLBACK_RPC_URL;
+  const rpc = require("../lib/rpc");
+  const realFetch = global.fetch;
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => ({}) });
+  try {
+    usageLib.reset();
+    const url = "https://mainnet.helius-rpc.com/?api-key=KEY-ONE-secret";
+    const body = (id) => JSON.stringify({ jsonrpc: "2.0", id, method: "getSlot", params: [] });
+    await rpc.rpcFetch(url, { method: "POST", body: body("a17f2d77-e875-41dc-98de") }, { caller: "proxy" });
+    await rpc.rpcFetch(url, { method: "POST", body: body("premium") });
+    const callers = Object.fromEntries(usageLib.summary().topCallers.map((c) => [c.k, c.v]));
+    assert.deepStrictEqual(callers, { proxy: 1, premium: 1 });
+  } finally { global.fetch = realFetch; usageLib.reset(); }
+});
+t("a fresh caller at 3,240/hour with only zero history raises no caller finding; a warm one 3x its median still does", async () => {
+  const r = rig();
+  seedBaseline(r, 48, { a: 100 });                  // 'a' is warm; 'fresh' has never been seen
+  seedHour(r, 1, { a: 100, fresh: 3240 });
+  let f = r.mon.evaluate();
+  assert.ok(!f.some((x) => x.key === "caller:fresh"), "fresh caller must not alert: " + JSON.stringify(f.map((x) => x.key)));
+  const r2 = rig();
+  seedBaseline(r2, 48, { a: 100 });
+  seedHour(r2, 1, { a: 3240 });
+  f = r2.mon.evaluate();
+  assert.ok(f.some((x) => x.key === "caller:a"), "warm caller 3x its median above the floor still alerts");
+});
+
 // ── the spike monitor ────────────────────────────────────────────────────────────────────────────
 const nextHourAt = (r, min) => { r.clock.t = Math.floor(r.clock.t / H) * H + H + min * 60 * 1000; };
 
@@ -286,7 +325,8 @@ t("an ordinary visitor never trips the IP alert: one open /bags tab is 60 reques
 t("a huge alert still fits in one Telegram message: capped lists, a count of the rest, total and pace first", async () => {
   const r = rig({ t0: Date.UTC(2026, 10, 30, 18, 5, 0), env: { HELIUS_DIGEST_HOUR_UTC: "23" } });
   seedBaseline(r, 96, { a: 60, b: 40 }, 19);
-  for (let h = 18; h >= 2; h--) seedHour(r, h, { a: 500 });
+  // the workers need 6+ non-zero prior hours of their own (a brand-new caller cannot alert on the caller test)
+  for (let h = 18; h >= 2; h--) { const c = { a: 500 }; if (h <= 9) for (let i = 0; i < 40; i++) c["worker-" + i] = 10; seedHour(r, h, c); }
   const ips = {}; for (let i = 0; i < 80; i++) ips["203.0.113." + i] = 2400 + i;
   const callers = { a: 1500 }; for (let i = 0; i < 40; i++) callers["worker-" + i] = 700 + i;
   seedHour(r, 1, callers, ips);

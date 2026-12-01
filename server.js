@@ -12144,7 +12144,7 @@ app.post("/api/helius-rpc", async (req, res) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req.body || {})
-    });
+    }, { caller: "proxy" });   // fixed label: the client's own JSON-RPC id must not mint one
     const text = await response.text();
     res.status(response.status);
     try { return res.json(JSON.parse(text)); }
