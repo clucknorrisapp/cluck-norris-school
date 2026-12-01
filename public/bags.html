@@ -349,7 +349,9 @@ function lfLoadFail(){
   const el=document.getElementById('lfFeed');
   if(el) el.innerHTML='<div class="lf-status">Couldn’t load launches — refresh to retry.</div>';
 }
+var lfTxTried={};
 async function lfLoad(){
+  if(document.hidden && lfLast) return; // a forgotten background tab must not keep spending server credits
   try{
     const r=await fetch('/api/bags-proxy?endpoint=token-launch/feed'); const d=await r.json();
     if(!d.success||!d.response){ lfLoadFail(); return; }
@@ -365,7 +367,8 @@ async function lfLoad(){
         for(const pr of (dd.pairs||[])){ const m=pr.baseToken?.address; if(!m) continue; const liq=pr.liquidity?.usd||0;
           if(!lfPrices[m]||(lfPrices[m]._liq||0)<liq) lfPrices[m]={priceUsd:pr.priceUsd,marketCap:pr.marketCap,change24h:pr.priceChange?.h24,volume24h:pr.volume?.h24,image:pr.info?.imageUrl||null,_liq:liq}; } }catch(e){} }
     }
-    const sigs=toks.map(t=>t.launchSignature).filter(Boolean);
+    // Only ask for signatures we have no age for, and give each at most 3 tries (an unindexed launch must not be re-sent every minute).
+    const sigs=toks.filter(t=>t.launchSignature&&!lfAges[t.tokenMint]&&(lfTxTried[t.launchSignature]||0)<3).map(t=>{lfTxTried[t.launchSignature]=(lfTxTried[t.launchSignature]||0)+1;return t.launchSignature;});
     if(sigs.length){ try{ const tr=await fetch('/api/helius-tx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transactions:sigs,commitment:'confirmed'})});
       if(tr.ok){ const tx=await tr.json(); const by={}; if(Array.isArray(tx)) for(const t of tx){ if(t?.signature&&t?.timestamp) by[t.signature]=t.timestamp; }
         for(const t of toks){ const ts=by[t.launchSignature]; if(ts) lfAges[t.tokenMint]=ts; } } }catch(e){} }
@@ -481,7 +484,7 @@ document.getElementById('lfFeed').addEventListener('click', function(e){
   const tool=e.target.closest('.lf-tool');
   if(tool&&tool.dataset.mint){ lfOpenTool(e, '/autopsy?mint='+encodeURIComponent(tool.dataset.mint)); }
 });
-lfLoad(); setInterval(lfLoad,60000);
+lfLoad(); setInterval(lfLoad,60000); document.addEventListener("visibilitychange",function(){ if(!document.hidden && Date.now()-lfLast>60000) lfLoad(); });
 </script>
 <script defer src="/cluck-nav.js"></script>
 </body>
