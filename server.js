@@ -12088,6 +12088,7 @@ const holdersService = freePlanGuards.createHoldersService({
       if (accts.length < 1000) break;
       page++;
       if (page > 20) break;
+      await new Promise((r) => setTimeout(r, 500)); // DAS free plan is 2 req/s: space the pages
     }
     return owners.size;
   },
@@ -12173,7 +12174,8 @@ app.post("/api/helius-rpc", async (req, res) => {
 });
 
 // -- Helius Enhanced Transactions Proxy -- POST array of signatures, returns parsed txns --
-const heliusTxCache = freePlanGuards.createTxCache({ max: 5000 }); // sig -> parsed enhanced tx (7-day TTL)
+const heliusTxCache = freePlanGuards.createTxCache({ max: 2000, maxBytes: 20 * 1024 * 1024 }); // sig -> serialized enhanced tx (7-day TTL, 20 MB)
+const heliusTxBudget = freePlanGuards.createUpstreamBudget({ perKey: 10, global: 60 }); // Enhanced calls (100 credits each) per 10 min
 app.post("/api/helius-tx", async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -12201,6 +12203,7 @@ app.post("/api/helius-tx", async (req, res) => {
     const _ip = clientIp(req);
     heliusUsage.noteProxy(_ip, "helius-tx", _sigs.length);
   } catch {}
+  let _budgetIp = "?"; try { _budgetIp = clientIp(req) || "?"; } catch {}
   // Free-plan guard: a confirmed transaction never changes, so parsed txns are cached per signature
   // and only the signatures not already cached go upstream (100 credits a call). All cached = no
   // Helius call. Errors / null / unindexed parses are never cached (see lib/helius-free-plan-guards).
@@ -12227,7 +12230,7 @@ app.post("/api/helius-tx", async (req, res) => {
         }
       }
       throw lastErr || new Error("helius-tx failed");
-    });
+    }, { canFetch: () => heliusTxBudget.take(_budgetIp) });
     if (r.passthrough) {
       res.status(r.passthrough.status);
       try { return res.json(JSON.parse(r.passthrough.text)); }
@@ -12530,6 +12533,7 @@ async function getLockedSupply(mint, rpcCall) {
   let cls;
   try { cls = await classifyAddressTypes(holders.map(h => h.authority), rpcCall); }
   catch (_) { partial = true; cls = new Map(); }
+  if (cls && cls.failed) partial = true;
   // Collect locked holders, then ATTRIBUTE the self-owned ones to their platform. Streamflow
   // escrows are self-owned → they classify as "Self-owned lock"; a creation-tx trace relabels
   // them "Streamflow" (or legacy "Jupiter Lock"). Counting is identical; only the label changes.
@@ -16465,7 +16469,9 @@ async function classifyAddressTypes(addresses, rpcCall) {
     try {
       const info = await rpcCall(`premium-classify-${i}`, "getMultipleAccounts", [batch, { encoding: "base64", dataSlice: { offset: 0, length: 0 } }]);
       values = (info && info.result && info.result.value) || [];
-    } catch (_) { values = []; }
+      // A 429/error body, a missing value or a short array is a FAILED read, not "every PDA is a pool".
+      if (!info || info.error || !Array.isArray(info.result && info.result.value) || values.length !== batch.length) { out.failed = true; values = []; }
+    } catch (_) { values = []; out.failed = true; }
     batch.forEach((a, j) => {
       const acc = values[j];
       // off-curve + null/System-owned = an AMM pool authority PDA
@@ -21424,7 +21430,7 @@ function hasTokenBalanceData(tx) {
 // hasn't indexed yet across poll cycles WITHOUT advancing lastSeen past it, while
 // capping retries so a genuinely-unparseable sig can't wedge the poller forever.
 const pollParseAttempts = new Map();
-const MAX_PARSE_ATTEMPTS = 40; // ~20 min at the 30s poll cadence
+const MAX_PARSE_ATTEMPTS = 40; // ~40 min at the 60s poll cadence
 
 // Raw getTransaction → enhanced-like shape. The enhanced (parsed) API lags by
 // minutes on Jupiter-routed swaps; raw RPC has the tx almost immediately. We
@@ -21528,7 +21534,8 @@ async function pollSinglePool(pool, HELIUS_KEY) {
       if (recentlyNotifiedSigs.has(s.signature)) continue; // already handled via another pool
       // Replay horizon (free-plan outage guard): after a pause the cursor is far behind the head, and
       // a buy older than BUYBOT_REPLAY_MAX_AGE_S must not be posted as if fresh — mark it seen, step over it.
-      if (staleSigs.has(s.signature)) { rememberSig(s.signature); staleSkipped++; continue; }
+      // A sig that already has a retry entry was seen FRESH and is still waiting for indexing: never stale-skip it.
+      if (staleSigs.has(s.signature) && !pollParseAttempts.has(s.signature)) { rememberSig(s.signature); staleSkipped++; continue; }
       newSigs.push(s.signature);
     }
     if (staleSkipped) console.warn(`[TELEGRAM] resume after a pause: ${staleSkipped} txns older than ${BUYBOT_REPLAY_MAX_AGE_S}s stepped over on ${poolAddress.slice(0, 6)}, not posted`);
