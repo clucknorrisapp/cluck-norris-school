@@ -252,6 +252,35 @@ t("a fresh caller at 3,240/hour with only zero history raises no caller finding;
   f = r2.mon.evaluate();
   assert.ok(f.some((x) => x.key === "caller:a"), "warm caller 3x its median above the floor still alerts");
 });
+t("a steady new caller at 3,240/hour never alerts at 6, 12 or 23 hours of history in a full window", async () => {
+  for (const k of [6, 12, 23]) {
+    const r = rig();
+    seedBaseline(r, 47, { a: 100 });
+    for (let h = 2; h <= k + 1; h++) seedHour(r, h, { steady: 3240 });
+    seedHour(r, 1, { a: 100, steady: 3240 });
+    const f = r.mon.evaluate();
+    assert.ok(!f.some((x) => x.key === "caller:steady"), k + " h: steady caller must not alert: " + JSON.stringify(f.map((x) => x.key)));
+  }
+});
+t("a new caller that runs away (above the new-caller floor) alerts in its first hour; a warm runaway still alerts", async () => {
+  const r = rig();
+  seedBaseline(r, 47, { a: 100 });
+  seedHour(r, 1, { a: 100, runaway: 9000 });
+  assert.ok(r.mon.evaluate().some((x) => x.key === "caller:runaway"));
+  const r2 = rig();
+  seedBaseline(r2, 47, { a: 100, w: 3240 });
+  seedHour(r2, 1, { a: 100, w: 12000 });
+  assert.ok(r2.mon.evaluate().some((x) => x.key === "caller:w"));
+});
+t("replay of the 2026-12-01 shape: other ~3,750/h until midnight, then two steady bots, sends no caller alert at 01:02 or 07:02", async () => {
+  const r = rig();
+  r.clock.t = Date.UTC(2026, 11, 1, 7, 2);
+  for (let h = 8; h <= 14; h++) seedHour(r, h, { other: 3750 });   // 17:00-23:00 on 11-30
+  for (let h = 2; h <= 7; h++) seedHour(r, h, { "project-buybot": 3240, "clkn-buybot": 480 });
+  seedHour(r, 1, { "project-buybot": 3240, "clkn-buybot": 480 });
+  const f = r.mon.evaluate();
+  assert.ok(!f.some((x) => x.kind === "caller"), JSON.stringify(f.map((x) => x.key)));
+});
 
 // ── the spike monitor ────────────────────────────────────────────────────────────────────────────
 const nextHourAt = (r, min) => { r.clock.t = Math.floor(r.clock.t / H) * H + H + min * 60 * 1000; };
