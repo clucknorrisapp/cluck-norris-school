@@ -97,6 +97,41 @@ expectAsync(11);
   process.exitCode = fail ? 1 : 0;
 })();
 
+// ---- Send-answer classification (what makes a retry safe), run against the page's own helpers.
+{
+  const clsSrc = html.slice(html.indexOf("//clsStart"), html.indexOf("//clsEnd"));
+  ok(clsSrc.length > 200, "classification block is present");
+  const cx = { Error, Promise }; vm.createContext(cx);
+  vm.runInContext(clsSrc + "\nthis.classifySend=classifySend;this.readSend=readSend;this.createSafe=createSafe;", cx);
+  const cls = (o) => { try { return { sig: cx.classifySend(o) }; } catch (e) { return { e }; } };
+  const SG = SIG(500);
+  ok(cls({ ok: true, st: 200, j: { result: SG } }).sig === SG, "200 {result} yields the signature");
+  const r200e = cls({ ok: true, st: 200, j: { error: { message: "nope" } } });
+  ok(r200e.e && r200e.e.refused && createSafeOf(r200e.e, true), "200 {error} is a refusal: safe to retry");
+  const r429 = cls({ ok: false, st: 429, j: { error: "Rate limit exceeded" } });
+  ok(r429.e && r429.e.refused && /Rate limit/.test(r429.e.message) && createSafeOf(r429.e, true), "429 {error} is a refusal: safe to retry");
+  const r500 = cls({ ok: false, st: 500, j: { error: "write threw" } });
+  ok(r500.e && !r500.e.refused && !createSafeOf(r500.e, true), "500 {error} (may have been broadcast) is AMBIGUOUS after the send started");
+  const r502 = cls({ ok: false, st: 502, j: null });
+  ok(r502.e && !r502.e.refused && !createSafeOf(r502.e, true), "502 non-JSON is AMBIGUOUS");
+  const r200t = cls({ ok: true, st: 200, j: null });
+  ok(r200t.e && !r200t.e.refused && !createSafeOf(r200t.e, true), "200 non-JSON is AMBIGUOUS");
+  ok(cls({ ok: true, st: 200, j: {} }).e && !createSafeOf(cls({ ok: true, st: 200, j: {} }).e, true), "200 with neither result nor error is AMBIGUOUS");
+  ok(cls({ ok: true, st: 200, j: { result: 7 } }).e, "a non-string result is not accepted as a signature");
+  ok(!createSafeOf(new Error("Failed to fetch"), true), "network error after the send started is AMBIGUOUS");
+  ok(createSafeOf(new Error("User rejected"), false), "wallet declined before the send is safe");
+  const ef = Object.assign(new Error("failed"), { failed: true });
+  const et = Object.assign(new Error("slow"), { timeout: true, sig: SG });
+  const em = Object.assign(new Error("bad"), { timeout: true, malformed: true });
+  ok(createSafeOf(ef, true), "confirm came back failed on-chain: safe");
+  ok(!createSafeOf(et, true) && !createSafeOf(em, true), "confirm timeout and malformed signature are AMBIGUOUS");
+  ok(!createSafeOf(Object.assign(new Error("x"), { refused: true, timeout: true }), true), "timeout always wins over refused");
+  expectAsync(2);
+  cx.readSend({ ok: false, status: 502, json: () => Promise.reject(new Error("bad json")) }).then((o) => okA(o.j === null && o.st === 502, "readSend turns an unreadable body into j:null, not a rejection"));
+  cx.readSend({ ok: true, status: 200, json: () => Promise.resolve({ result: SG }) }).then((o) => okA(o.ok && o.j.result === SG, "readSend passes a readable body through"));
+  function createSafeOf(e, started) { return cx.createSafe(started, e); }
+}
+
 // ---- Source assertions for the claim UI.
 const claimUi = html.slice(html.indexOf("function doClaim"), html.indexOf("updJupLink();"));
 ok(/j\.error\.message\|\|j\.error/.test(claimUi), "send surfaces the limiter's string error");
@@ -112,9 +147,14 @@ ok(/function createOpen\(\)\{ return createState==='idle'\|\|createState==='fail
 ok(/btn\.disabled=!createOpen\(\)\|\|!ready/.test(html), "gate() respects the create state on every input event");
 ok(!/\$\('#cCreate'\)\.disabled=false/.test(html), "connect and disconnect never force the Create button on");
 ok(createUi.length > 500 && /btn\.disabled=false/.test(createUi) === false, "create handler never re-enables the button directly");
-ok(/setCreate\('ambiguous','Reload page to retry'\)/.test(createUi) && /setCreate\('confirmed'/.test(createUi) && /setCreate\('sent'\)/.test(createUi) && /setCreate\('awaiting-signature'\)/.test(createUi), "ambiguous / confirmed / sent / awaiting-signature states are all entered");
+ok(/setCreate\('ambiguous','Check Solscan, then reload'\)/.test(createUi) && /setCreate\('confirmed'/.test(createUi) && /setCreate\('sent'\)/.test(createUi) && /setCreate\('awaiting-signature'\)/.test(createUi), "ambiguous / confirmed / sent / awaiting-signature states are all entered");
 ok(/if\(!createOpen\(\)\) return;/.test(createUi), "a click while not open is ignored");
-ok(/sendStarted/.test(createUi) && /e\.refused\|\|e\.failed/.test(createUi), "after the send starts only a refusal or an on-chain failure is safe; a network error / 5xx stays ambiguous");
+ok(/createSafe\(sendStarted,e\)/.test(createUi) && /\.then\(readSend\)\.then\(classifySend\)/.test(createUi), "the create handler classifies through the vm-tested helpers");
+ok(/getElementById|id="cAmbig"/.test(html) && /\$\('#cAmbig'\)/.test(createUi), "ambiguous notice lives in its own element");
+{ // the notice element must never be written by gate / connect / disconnect
+  const writers = html.slice(html.indexOf("function gate()"), html.indexOf("function b64ToBytes"));
+  ok(!/cAmbig/.test(writers), "gate/connect/disconnect never touch #cAmbig");
+}
 ok(/solscan\.io\/tx\/'\+encodeURIComponent\(sg\)/.test(createUi) && /m\.appendChild\(a\)/.test(createUi) && /a\.textContent=/.test(createUi), "timed-out lock shows its signature (encoded href, textContent link)");
 
 // ---- Claim races.
