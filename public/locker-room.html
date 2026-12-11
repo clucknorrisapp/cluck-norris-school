@@ -753,27 +753,42 @@
   function b64ToBytes(b64){ var bin=atob(b64), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
   function bytesToB64(u8){ var s=''; for(var i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]); return btoa(s); }
   // We send with skipPreflight (the server already simulated the lock), so we confirm landing here.
-  function confirmSig(sig){
-    return new Promise(function(resolve,reject){
-      var tries=0;
-      (function poll(){
-        tries++;
-        fetch('/api/helius-rpc',{method:'POST',headers:{'content-type':'application/json'},
-          body:JSON.stringify({ jsonrpc:'2.0', id:'lock-cs', method:'getSignatureStatuses', params:[[sig],{ searchTransactionHistory:true }] })})
-          .then(function(r){return r.json();}).then(function(j){
-            var st=j&&j.result&&j.result.value&&j.result.value[0];
-            // st.err = provably failed → nothing locked → a naive retry is SAFE.
-            if(st&&st.err){ var ef=new Error('The lock transaction failed on-chain — nothing was locked. Please try again.'); ef.failed=true; return reject(ef); }
-            if(st&&(st.confirmationStatus==='confirmed'||st.confirmationStatus==='finalized')) return resolve();
-            // Timeout = AMBIGUOUS: the lock may well have landed and just be slow to confirm
-            // (congestion routinely exceeds 45s). A blind one-click retry here would create a
-            // SECOND lock and lock double the tokens — so flag it as unconfirmed, NOT safe-to-retry.
-            if(tries>=30){ var et=new Error('Couldn’t confirm within ~45s — but your lock may still have landed. Check the signature on Solscan BEFORE trying again, or a retry could lock your tokens twice.'); et.timeout=true; return reject(et); }
-            setTimeout(poll,1500);
-          }).catch(function(e){ if(e&&(e.failed||e.timeout)) return reject(e); if(tries>=30){ var ec=new Error('Confirmation check failed — check the signature on Solscan before retrying.'); ec.timeout=true; return reject(ec); } setTimeout(poll,1500); });
-      })();
-    });
+  // ONE shared poller for every in-flight transaction: a single getSignatureStatuses call per tick
+  // carries all pending signatures (the method takes an array), so claiming 13 locks in a minute
+  // costs ~one RPC call per tick, not 13 — each call counts against BOTH the global /api budget and
+  // the helius-rpc route's own 90/min budget.
+  //csPollStart
+  var csPending={}, csTimer=null, CS_FIRST_MS=1200, CS_MS=2500, CS_MAX=18;   // 18 ticks x 2.5 s ~ 45 s
+  function csKick(ms){ if(csTimer||!Object.keys(csPending).length) return; csTimer=setTimeout(csTick,ms); }
+  function csFail(sig,e){ var c=csPending[sig]; delete csPending[sig]; if(c) c.reject(e); }
+  function csTick(){
+    csTimer=null;
+    var sigs=Object.keys(csPending); if(!sigs.length) return;
+    fetch('/api/helius-rpc',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({ jsonrpc:'2.0', id:'lock-cs', method:'getSignatureStatuses', params:[sigs,{ searchTransactionHistory:true }] })})
+      .then(function(r){return r.json();}).then(function(j){
+        var vals=j&&j.result&&j.result.value;
+        // A limiter / RPC error is a missed tick, not an answer: keep waiting, count the tick.
+        if(!Array.isArray(vals)) vals=[];
+        sigs.forEach(function(sig,k){
+          var c=csPending[sig]; if(!c) return;
+          var st=vals[k]; c.tries++;
+          // st.err = provably failed → nothing landed → a naive retry is SAFE.
+          if(st&&st.err){ var ef=new Error('The transaction failed on-chain — nothing happened. Please try again.'); ef.failed=true; return csFail(sig,ef); }
+          if(st&&(st.confirmationStatus==='confirmed'||st.confirmationStatus==='finalized')){ delete csPending[sig]; return c.resolve(); }
+          // Timeout = AMBIGUOUS: it may well have landed and just be slow to confirm. Flag it as
+          // unconfirmed (with the signature), NOT safe-to-retry.
+          if(c.tries>=CS_MAX){ var et=new Error('Couldn’t confirm within ~45s — but your transaction may still have landed. Check the signature on Solscan BEFORE trying again.'); et.timeout=true; et.sig=sig; return csFail(sig,et); }
+        });
+      }).catch(function(){
+        sigs.forEach(function(sig){ var c=csPending[sig]; if(!c) return; c.tries++;
+          if(c.tries>=CS_MAX){ var ec=new Error('Confirmation check failed — check the signature on Solscan before retrying.'); ec.timeout=true; ec.sig=sig; csFail(sig,ec); } });
+      }).then(function(){ csKick(CS_MS); });
   }
+  function confirmSig(sig){
+    return new Promise(function(resolve,reject){ csPending[sig]={resolve:resolve,reject:reject,tries:0}; csKick(CS_FIRST_MS); });
+  }
+  //csPollEnd
   $('#cCreate').addEventListener('click',function(){
     var m=(C.mint.value||'').trim(), amt=(C.amt.value||'').trim();
     if(!m||!amt){ $('#cMsg').className='msg err'; $('#cMsg').textContent='Enter a token mint and an amount first.'; return; }
@@ -828,7 +843,7 @@
           // Record this lock so it appears in the "recently locked" feed instantly + tagged 🐔.
           fetch('/api/lock/record',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sig:sig})})
             .then(function(){ setTimeout(loadRecent, 500); }).catch(function(){});
-        }).catch(function(e){ $('#cMsg').className='msg err'; $('#cMsg').textContent=(e&&e.message)?e.message:'Wallet cancelled or the transaction failed.';
+        }).catch(function(e){ $('#cMsg').className='msg err'; $('#cMsg').textContent=(e&&e.message)?e.message+(e.timeout?' A retry could lock your tokens twice.':''):'Wallet cancelled or the transaction failed.';
           // On an ambiguous confirm-timeout the lock may have landed — DON'T re-enable the button
           // (a one-click retry would double-lock). Force a conscious reload after verifying on Solscan.
           if(e&&e.timeout){ btn.textContent='Reload page to retry'; } else { btn.disabled=false; } });
@@ -908,14 +923,67 @@
     $('#clMsg').className='msg'; $('#clMsg').textContent='Disconnected.';
   });
   function fmtAmt(raw,dec){ var s=String(raw||'0'); dec=dec||0; if(dec<=0)return s.replace(/\B(?=(\d{3})+(?!\d))/g,','); while(s.length<=dec)s='0'+s; var i=s.slice(0,s.length-dec).replace(/\B(?=(\d{3})+(?!\d))/g,','), f=s.slice(s.length-dec).replace(/0+$/,''); return f?i+'.'+f.slice(0,4):i; }
-  function loadClaimable(){
-    var body=$('#clList'); body.innerHTML='<div class="card"><p class="muted">Reading your locks on-chain…</p></div>';
+  var ovCache={};   // mint -> Promise of its /api/token-overview result (one request per mint per page load)
+  var clMsgs={};    // escrow -> {cls,html}: the last TERMINAL message of a claim (claimed / error / timeout), re-applied after any re-render
+  var clBefore={};  // escrow -> claimedRaw as last rendered (what the chain said before the claim)
+  var clStale={};   // escrow -> quiet re-reads already spent waiting for a lagging RPC to show the claim
+  var clInflight=0; // claims between "Building…" and a terminal message; the list is not re-rendered under them
+  function applyOverview(body,mint,t){
+    // textContent already makes a hostile symbol inert, but a token can still name itself
+    // "<img src=x onerror=…>" and render that as literal junk across the card. Same posture
+    // as the burn broadcaster: keep it to sane display characters and a sane length, and
+    // fall back to the short mint if nothing legible survives.
+    var sym=String(t.symbol||t.name||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,14);
+    if(sym){
+      body.querySelectorAll('[data-sym="'+CSS.escape(mint)+'"]').forEach(function(el){ el.textContent=sym; });
+      var ini=String(sym).slice(0,1).toUpperCase();
+      body.querySelectorAll('[data-av="'+CSS.escape(mint)+'"]').forEach(function(el){ el.childNodes[0].nodeValue=ini; });
+    }
+    // USD values. A missing symbol must not suppress the price, nor the reverse.
+    var px=Number(t.priceUsd);
+    if(!isFinite(px)||px<=0) return;   // no price → leave it blank rather than imply zero
+    body.querySelectorAll('[data-px="'+CSS.escape(mint)+'"]').forEach(function(el){
+      var dec=parseInt(el.getAttribute('data-dec'),10)||0;
+      // Raw amounts are u64 and overflow a JS number at ~9e15 — 175,000,000 tokens at 9
+      // decimals is 1.75e17, so Number() here would quietly lose precision on exactly the
+      // locks this page exists to show. BigInt for the integer part, remainder for the rest.
+      var usd;
+      try {
+        var raw=BigInt(el.getAttribute('data-raw')||'0');
+        var scale=BigInt(10)**BigInt(dec);
+        usd=(Number(raw/scale)+Number(raw%scale)/Number(scale))*px;
+      } catch(e){ return; }
+      var txt=CluckUtil.fmtUsd(usd);
+      if(txt) el.textContent=' ≈ '+txt;
+    });
+  }
+  var clRefreshTimer=null;
+  function scheduleClaimRefresh(){   // several claims in a row -> one list refresh
+    clearTimeout(clRefreshTimer);
+    clRefreshTimer=setTimeout(function(){
+      if(!connected) return;
+      if(clInflight>0) return;   // a re-render would swap out the card of a claim still confirming; its own end reschedules
+      loadClaimable(true);
+    },4000);
+  }
+  function loadClaimable(quiet){
+    var body=$('#clList'); if(!quiet) body.innerHTML='<div class="card"><p class="muted">Reading your locks on-chain…</p></div>';
     fetch('/api/lock/claimable?recipient='+encodeURIComponent(connected)).then(function(r){return r.json();}).then(function(d){
       if(!d.ok){ body.innerHTML='<div class="card"><p class="msg err">'+esc(d.error||'Could not read your locks.')+'</p></div>'; return; }
       if(!d.locks.length){ body.innerHTML='<div class="card"><p class="muted">No locks found paying out to this wallet. Tokens go to the <b>recipient</b> wallet chosen when the lock was created — connect that one.</p></div>'; return; }
+      var staleAgain=false;
+      d.locks.forEach(function(l){ if(!(l.escrow in clBefore)) clBefore[l.escrow]=l.claimedRaw||'0'; });
       body.innerHTML=d.locks.map(function(l,i){
         var claimable=fmtAmt(l.claimableRaw,l.decimals), total=fmtAmt(l.totalRaw,l.decimals), claimed=fmtAmt(l.claimedRaw,l.decimals);
         var can=l.claimableRaw && l.claimableRaw!=='0';
+        // Claimed here but this read still shows the old state (a failover node a few slots behind):
+        // keep the button off and read again, instead of offering a second claim at the old amount.
+        var done=clMsgs[l.escrow]&&clMsgs[l.escrow].done, stale=false;
+        if(done){ try{ stale=BigInt(l.claimedRaw||'0')<=BigInt(clBefore[l.escrow]||'0'); }catch(_){} }
+        if(stale&&(clStale[l.escrow]||0)<4){ clStale[l.escrow]=(clStale[l.escrow]||0)+1; staleAgain=true; }
+        else if(stale) stale=false;   // gave up waiting; let the user act on what the chain says
+        if(!stale){ clBefore[l.escrow]=l.claimedRaw||'0'; if(done){ clMsgs[l.escrow].done=false; clStale[l.escrow]=0; } }
+        if(stale) can=false;
         var when=l.fullyVested?'fully vested':(l.startsClaimingAt*1000>Date.now()?('unlocks from '+new Date(l.startsClaimingAt*1000).toLocaleDateString()):'vesting');
         // Cancel rights, read straight off this escrow's on-chain account (cancelMode). 0 is the
         // only value meaning "nobody can cancel" — anything else, or anything unreadable, must NOT
@@ -935,75 +1003,64 @@
           // Filled in once the price lands. Empty until then, and stays empty if there is no
           // price — an unpriced token must not render as "$0.00".
           '<span class="clusd" data-px="'+esc(l.mint)+'" data-raw="'+esc(String(l.claimableRaw||'0'))+'" data-dec="'+esc(String(l.decimals||0))+'"></span></div>'+
-          '<button class="btn'+(can?'':' alt')+'" data-esc="'+esc(l.escrow)+'" data-i="'+i+'"'+(can?'':' disabled')+'>'+(can?'💰 Claim':'Nothing yet')+'</button></div>'+
+          '<button class="btn'+(can?'':' alt')+'" data-esc="'+esc(l.escrow)+'" data-i="'+i+'"'+(can?'':' disabled')+'>'+(can?'💰 Claim':(stale?'Updating…':'Nothing yet'))+'</button></div>'+
           '<div class="clmeta">total '+total+'<span class="clusd" data-px="'+esc(l.mint)+'" data-raw="'+esc(String(l.totalRaw||'0'))+'" data-dec="'+esc(String(l.decimals||0))+'"></span> · claimed '+claimed+' · '+when+rightsTxt+'</div>'+
           '<div class="msg" id="clm'+i+'"></div></div>';
       }).join('');
-      // One lookup per DISTINCT mint (a wallet often holds several locks of the same token), then
-      // fill every card that shares it. textContent, so a hostile symbol is inert text.
-      var seen={};
+      // ONE token-overview lookup per DISTINCT mint (a wallet often holds several locks of the same
+      // token), cached page-wide so a refresh after a claim never asks again. The one result fills
+      // both the symbol/avatar and the USD values of every card sharing the mint.
       d.locks.forEach(function(l){
-        if(!l.mint||seen[l.mint]) return; seen[l.mint]=1;
-        fetch('/api/token-overview?mint='+encodeURIComponent(l.mint)).then(function(r){return r.json();}).then(function(t){
-          if(!t||!t.success) return;
-          // textContent already makes a hostile symbol inert, but a token can still name itself
-          // "<img src=x onerror=…>" and render that as literal junk across the card. Same posture
-          // as the burn broadcaster: keep it to sane display characters and a sane length, and
-          // fall back to the short mint if nothing legible survives.
-          var sym=String(t.symbol||t.name||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,14);
-          if(!sym) return;
-          body.querySelectorAll('[data-sym="'+CSS.escape(l.mint)+'"]').forEach(function(el){ el.textContent=sym; });
-          var ini=String(sym).slice(0,1).toUpperCase();
-          body.querySelectorAll('[data-av="'+CSS.escape(l.mint)+'"]').forEach(function(el){ el.childNodes[0].nodeValue=ini; });
-        }).catch(function(){});
+        if(!l.mint) return;
+        if(!ovCache[l.mint]) ovCache[l.mint]=fetch('/api/token-overview?mint='+encodeURIComponent(l.mint)).then(function(r){return r.json();}).catch(function(){ return null; });
+        ovCache[l.mint].then(function(t){ if(t&&t.success) applyOverview(body,l.mint,t); });
       });
-      // USD values, from the same per-mint overview call. Kept in its own pass so a token with no
-      // symbol still gets priced, and vice versa — one missing field must not suppress the other.
-      var seenPx={};
-      d.locks.forEach(function(l){
-        if(!l.mint||seenPx[l.mint]) return; seenPx[l.mint]=1;
-        fetch('/api/token-overview?mint='+encodeURIComponent(l.mint)).then(function(r){return r.json();}).then(function(t){
-          var px=t&&t.success?Number(t.priceUsd):0;
-          if(!isFinite(px)||px<=0) return;   // no price → leave it blank rather than imply zero
-          body.querySelectorAll('[data-px="'+CSS.escape(l.mint)+'"]').forEach(function(el){
-            var dec=parseInt(el.getAttribute('data-dec'),10)||0;
-            // Raw amounts are u64 and overflow a JS number at ~9e15 — 175,000,000 tokens at 9
-            // decimals is 1.75e17, so Number() here would quietly lose precision on exactly the
-            // locks this page exists to show. BigInt for the integer part, remainder for the rest.
-            var usd;
-            try {
-              var raw=BigInt(el.getAttribute('data-raw')||'0');
-              var scale=BigInt(10)**BigInt(dec);
-              usd=(Number(raw/scale)+Number(raw%scale)/Number(scale))*px;
-            } catch(e){ return; }
-            var txt=CluckUtil.fmtUsd(usd);
-            if(txt) el.textContent=' ≈ '+txt;
-          });
-        }).catch(function(){});
-      });
+      // Keep the "Claimed" confirmation on a card that was just claimed, across the refresh.
+      d.locks.forEach(function(l,i){ var t=clMsgs[l.escrow]; if(t){ var m=$('#clm'+i); if(m){ m.className='msg '+t.cls; m.innerHTML=t.html; } } });
+      if(staleAgain) scheduleClaimRefresh();
       body.querySelectorAll('button[data-esc]').forEach(function(btn){ btn.addEventListener('click',function(){ doClaim(btn.getAttribute('data-esc'), btn.getAttribute('data-i'), btn); }); });
     }).catch(function(){ body.innerHTML='<div class="card"><p class="msg err">Network error reading your locks.</p></div>'; });
   }
   function doClaim(escrow,i,btn){
     var msg=$('#clm'+i); msg.className='msg'; msg.textContent='Building your claim…'; btn.disabled=true;
+    delete clMsgs[escrow];
     if(!window.solanaWeb3){ msg.className='msg err'; msg.textContent='Solana library still loading — try again.'; btn.disabled=false; return; }
     var p=activeProvider;
     if(!p||!p.signTransaction){ msg.className='msg err'; msg.textContent='This wallet can’t sign here — try another wallet.'; btn.disabled=false; return; }
+    clInflight++;
+    // Every exit settles through finish(): the terminal message is remembered per escrow (so a
+    // re-render re-applies it), the in-flight count drops, and the list refreshes once all are done.
+    function finish(cls,html,done){
+      if(!clMsgs[escrow]||clMsgs[escrow].fin!==true){   // settle each claim once
+        clInflight=Math.max(0,clInflight-1);
+        clMsgs[escrow]={cls:cls,html:html,done:!!done,fin:true};
+        if(msg.isConnected){ msg.className='msg '+cls; msg.innerHTML=html; }
+        if(clInflight===0) scheduleClaimRefresh();
+      }
+    }
+    function fail(text,reenable){ finish('err',esc(text)); if(reenable!==false) btn.disabled=false; }
     fetch('/api/lock/claim-tx',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({recipient:connected,escrow:escrow})})
       .then(function(r){return r.json();}).then(function(res){
-        if(!res.ok){ msg.className='msg err'; msg.textContent=res.error||'Could not build the claim.'; btn.disabled=false; return; }
-        if(res.simError){ msg.className='msg err'; msg.textContent=res.simError; btn.disabled=false; return; }
-        var tx; try{ tx=window.solanaWeb3.Transaction.from(b64ToBytes(res.txBase64)); }catch(e){ msg.className='msg err'; msg.textContent='Bad transaction from server.'; btn.disabled=false; return; }
+        if(!res.ok){ fail(res.error||'Could not build the claim.'); return; }
+        if(res.simError){ fail(res.simError); return; }
+        var tx; try{ tx=window.solanaWeb3.Transaction.from(b64ToBytes(res.txBase64)); }catch(e){ fail('Bad transaction from server.'); return; }
         msg.className='msg'; msg.textContent='Approve the claim in your wallet…';
-        fetch('/api/helius-rpc',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:'cl-bh',method:'getLatestBlockhash',params:[{commitment:'confirmed'}]})})
+        return fetch('/api/helius-rpc',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:'cl-bh',method:'getLatestBlockhash',params:[{commitment:'confirmed'}]})})
           .then(function(r){return r.json();}).then(function(j){ var bh=j&&j.result&&j.result.value&&j.result.value.blockhash; if(bh) tx.recentBlockhash=bh; return p.signTransaction(tx); })
           .then(function(signed){ var raw=CluckWallet.asTransaction(signed,tx).serialize();
             return fetch('/api/helius-rpc',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:'cl-send',method:'sendTransaction',params:[bytesToB64(raw),{encoding:'base64',skipPreflight:true,preflightCommitment:'confirmed',maxRetries:5}]})})
-              .then(function(r){return r.json();}).then(function(j){ if(j.error) throw new Error(j.error.message||'Send failed'); return j.result; }); })
+              // The route's own limiter answers {error:"Rate limit exceeded…"} (a string), the RPC {error:{message}}.
+              .then(function(r){return r.json();}).then(function(j){ if(j.error) throw new Error(j.error.message||j.error||'Send failed'); return j.result; }); })
           .then(function(sig){ msg.className='msg'; msg.textContent='Confirming on-chain…'; return confirmSig(sig).then(function(){ return sig; }); })
-          .then(function(sig){ msg.className='msg ok'; msg.innerHTML='✅ Claimed! <a href="https://solscan.io/tx/'+encodeURIComponent(sig)+'" target="_blank" rel="noopener">View on Solscan →</a>'; setTimeout(loadClaimable,4000); })
-          .catch(function(e){ msg.className='msg err'; msg.textContent=(e&&e.message)?e.message:'Wallet cancelled or the claim failed.'; btn.disabled=false; });
-      }).catch(function(){ msg.className='msg err'; msg.textContent='Network error building the claim.'; btn.disabled=false; });
+          .then(function(sig){ finish('ok','✅ Claimed! <a href="https://solscan.io/tx/'+encodeURIComponent(sig)+'" target="_blank" rel="noopener">View on Solscan →</a>',true); })
+          .catch(function(e){
+            if(e&&e.timeout&&e.sig){   // ambiguous: it may have landed — show the signature, and leave the button OFF until a refresh says
+              finish('err',esc(e.message)+' <a href="https://solscan.io/tx/'+encodeURIComponent(e.sig)+'" target="_blank" rel="noopener">View on Solscan →</a>');
+              return;
+            }
+            fail((e&&e.message)?String(e.message):'Wallet cancelled or the claim failed.');
+          });
+      }).catch(function(){ fail('Network error building the claim.'); });
   }
   updJupLink();
 

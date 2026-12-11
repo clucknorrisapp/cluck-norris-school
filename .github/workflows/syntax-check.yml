@@ -95,6 +95,9 @@ jobs:
       # verdicts, chain facts from the DAS row, the how-to table covering every source, the runner.
       - name: Listing Checkup checks (fixtures)
         run: node scripts/listing-checkup-checks-test.cjs
+      # Locker Room claim tab must not drain the shared /api per-IP budget (token-icon bucket, one overview per mint).
+      - name: Locker claim rate-limit budget
+        run: node scripts/locker-claim-ratelimit-test.cjs
       - name: CUNA staking split + qualification
         run: node scripts/cuna-staking-test.cjs
       # The firstSeenAt ledger the qualification horizon is measured against. Every case is a way
