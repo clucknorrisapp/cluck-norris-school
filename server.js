@@ -3879,7 +3879,12 @@ app.use((req, res, next) => {
 // a handful of calls per action, so 150/min/IP never bites legitimately but
 // stops a scripted hammer. A tighter cap guards the AI endpoint (most costly
 // per call); the on-chain payment check is also throttled to deter brute force.
-app.use("/api/", rateLimit("api", { windowMs: 60000, max: 150 }));
+// /api/token-icon is an image proxy (cached bytes, immutable headers) and a page with N locks asks for
+// N of them at once, so it must not drain the shared budget — but it CAN fetch a remote icon on a
+// cache miss, so it gets its own generous bucket rather than none.
+const _apiLimiter = rateLimit("api", { windowMs: 60000, max: 150 });
+const _tokenIconLimiter = rateLimit("tokenicon", { windowMs: 60000, max: 300 });
+app.use("/api/", (req, res, next) => (req.path === "/token-icon" ? _tokenIconLimiter : _apiLimiter)(req, res, next));
 // The two PUBLIC Helius proxies forward to a PAID upstream (RPC billed per call, Enhanced API billed
 // per parsed tx), so they get a tighter per-IP cap than the generic /api surface. A human tool flow
 // (a lock, an airdrop, a scan) bursts a few dozen calls at most; these caps sit well above that but
