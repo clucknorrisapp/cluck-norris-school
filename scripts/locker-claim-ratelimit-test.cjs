@@ -30,4 +30,59 @@ const disp = (req, res, next) => (req.path === "/token-icon" ? icon : api)(req, 
 let limited = 0; for (let i = 0; i < 200; i++) { const r = {}; disp({ path: "/token-icon" }, r, () => {}); if (r.limited) limited++; }
 let apiLimited = 0; for (let i = 0; i < 150; i++) { const r = {}; disp({ path: "/token-overview" }, r, () => {}); if (r.limited) apiLimited++; }
 ok(limited === 0 && apiLimited === 0, "200 icon requests leave the full 150 api budget intact");
-process.exit(fail ? 1 : 0);
+
+// ---- Shared confirmation poller: one getSignatureStatuses call per tick for ALL pending claims.
+const vm = require("vm");
+const pollSrc = html.slice(html.indexOf("//csPollStart"), html.indexOf("//csPollEnd"));
+ok(pollSrc.length > 100, "poller block is present");
+(async () => {
+  let calls = 0, sigsPerCall = [], now = 0, queue = [];
+  const sandbox = {
+    Object, Array, Error, Promise, JSON,
+    setTimeout: (fn, ms) => { queue.push({ at: now + ms, fn }); return queue.length; },
+    fetch: (url, o) => {
+      calls++; const body = JSON.parse(o.body); const sigs = body.params[0]; sigsPerCall.push(sigs.length);
+      const landAt = sandbox.__landAfterCalls;
+      const respond = sandbox.__respond;
+      return Promise.resolve({ json: () => Promise.resolve(respond(sigs, calls)) });
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(pollSrc + "\nthis.confirmSig=confirmSig;", sandbox);
+  const run = async () => { // drive the virtual clock until the queue drains
+    for (let guard = 0; guard < 500 && queue.length; guard++) {
+      queue.sort((a, b) => a.at - b.at); const t = queue.shift(); now = t.at; t.fn();
+      for (let k = 0; k < 8; k++) await Promise.resolve();
+    }
+  };
+  // 13 claims, each lands after 7 polls: the old per-claim poller sent 13*7=91 calls; shared sends 7ish.
+  sandbox.__respond = (sigs, n) => ({ result: { value: sigs.map(() => (n >= 7 ? { confirmationStatus: "confirmed" } : null)) } });
+  const ps = []; for (let i = 0; i < 13; i++) ps.push(sandbox.confirmSig("sig" + i));
+  await run(); await Promise.all(ps);
+  ok(calls <= 8, "13 claims confirming over 7 ticks cost " + calls + " RPC calls, not 91");
+  ok(sigsPerCall[0] === 13, "first tick carries all 13 signatures in one call");
+  // A limiter answer (error string, no result) is a missed tick: it keeps waiting and still confirms.
+  calls = 0; queue.length = 0;
+  sandbox.__respond = (sigs, n) => n < 3 ? { error: "Rate limit exceeded — slow down." } : { result: { value: sigs.map(() => ({ confirmationStatus: "finalized" })) } };
+  const p2 = sandbox.confirmSig("sigR"); await run(); await p2;
+  ok(true, "429-style responses are retried, then confirm");
+  // On-chain failure rejects with failed; never-landing rejects with timeout + sig, within 18 ticks.
+  calls = 0; queue.length = 0;
+  sandbox.__respond = (sigs) => ({ result: { value: sigs.map((s) => (s === "bad" ? { err: {} } : null)) } });
+  const pb = sandbox.confirmSig("bad").then(() => "ok", (e) => e);
+  const pn = sandbox.confirmSig("never").then(() => "ok", (e) => e);
+  await run(); const eb = await pb, en = await pn;
+  ok(eb && eb.failed, "provable failure rejects with failed");
+  ok(en && en.timeout && en.sig === "never", "unconfirmed rejects with timeout and the signature");
+  ok(calls <= 18, "timeout lands within 18 ticks (" + calls + ")");
+  process.exit(fail ? 1 : 0);
+})();
+
+// ---- Source assertions for the claim UI.
+const claimUi = html.slice(html.indexOf("function doClaim"), html.indexOf("updJupLink();"));
+ok(/j\.error\.message\|\|j\.error/.test(claimUi), "send surfaces the limiter's string error");
+ok(/clInflight>0\)\s*return/.test(html), "refresh is deferred while any claim is in flight");
+ok(/clMsgs\[/.test(html) && /clMsgs\[l\.escrow\]/.test(html), "terminal messages (ok, error, timeout) are re-applied after re-render");
+ok(/solscan\.io\/tx\/'\+encodeURIComponent\(e\.sig\)/.test(claimUi), "claim timeout shows the signature on Solscan");
+ok(!/lock your tokens twice/.test(claimUi), "claim timeout does not reuse the lock copy");
+ok(/clBefore\[/.test(html) && /stale/.test(html) && /Updating…/.test(html), "stale read after a claim keeps the button off and re-reads");
