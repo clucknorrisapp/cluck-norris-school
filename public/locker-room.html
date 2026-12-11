@@ -322,6 +322,7 @@
       </div>
       <button class="btn" id="cCreate" style="display:none">🔒 Create lock on-chain</button>
       <div class="msg" id="cMsg"></div>
+      <div class="msg err" id="cAmbig" style="display:none" role="alert"></div>
       <div class="verifycard" id="cVerify" style="display:none">
         <div class="vhead">✅ Your lock is on-chain — verify it anywhere</div>
         <div class="muted" id="vRights" style="font-size:12.5px;margin-bottom:9px"></div>
@@ -682,6 +683,19 @@
   // page reload, so a stray keystroke, disconnect/connect or a flaky send can never fire a second lock.
   var createState='idle';   // idle|building|awaiting-signature|sent|confirmed|failed-safe|ambiguous
   var CREATE_LABEL='🔒 Create lock on-chain';
+  //clsStart
+  // Pure classification of the send answer and of the failure that follows it (vm-tested).
+  // o = {ok,st,j}: only a well-formed 2xx (or 429) answer carrying an error proves nothing was broadcast.
+  // A network error, a 5xx (lib/rpc.js: "may have been broadcast") or an unreadable body is AMBIGUOUS.
+  function classifySend(o){
+    var j=(o&&o.j)||{};
+    if(o&&(o.ok||o.st===429)&&j.error){ var es=new Error((j.error&&j.error.message)||(typeof j.error==='string'?j.error:'')||'Send failed'); es.refused=true; throw es; }
+    if(!o||!o.ok||!j.result||typeof j.result!=='string') throw new Error('unclear send');
+    return j.result;
+  }
+  function readSend(r){ var ok=r.ok, st=r.status; return r.json().then(function(j){ return {ok:ok,st:st,j:j}; },function(){ return {ok:ok,st:st,j:null}; }); }
+  function createSafe(sendStarted,e){ return !sendStarted||!!(e&&(e.refused||e.failed)&&!e.timeout); }
+  //clsEnd
   function createOpen(){ return createState==='idle'||createState==='failed-safe'; }
   function setCreate(s,label){ createState=s; var b=$('#cCreate'); if(b&&label) b.textContent=label; else if(b&&createOpen()) b.textContent=CREATE_LABEL; gate(); }
   function gate(){
@@ -850,11 +864,7 @@
             body:JSON.stringify({ jsonrpc:'2.0', id:'lock-send', method:'sendTransaction', params:[bytesToB64(raw),{ encoding:'base64', skipPreflight:true, preflightCommitment:'confirmed', maxRetries:5 }] })})
             // Only a well-formed 2xx answer that carries an RPC/limiter refusal proves nothing was broadcast.
             // A network error, a 5xx (lib/rpc.js: "may have been broadcast") or an unreadable body is AMBIGUOUS.
-            .then(function(r){ var ok=r.ok, st=r.status; return r.json().then(function(j){ return {ok:ok,st:st,j:j}; }); })
-            .then(function(o){ var j=o.j||{};
-              if((o.ok||o.st===429)&&j.error){ var es=new Error((j.error&&j.error.message)||(typeof j.error==='string'?j.error:'')||'Send failed'); es.refused=true; throw es; }
-              if(!o.ok||!j.result) throw new Error('unclear send');
-              return j.result; });
+            .then(readSend).then(classifySend);
         }).then(function(sig){
           setCreate('sent'); lockSig=sig;
           $('#cMsg').className='msg'; $('#cMsg').textContent='Sent — confirming on-chain…';
@@ -872,17 +882,19 @@
           // before the send, the node/limiter plainly refused it, or the chain reports the tx failed.
           // Everything else once the bytes left (timeout, network error, 5xx, odd answer) is ambiguous.
           if(createState==='confirmed') return;   // a post-confirmation UI error must not undo a landed lock
-          var safe=!sendStarted||(e&&(e.refused||e.failed))&&!(e&&e.timeout);
+          var safe=createSafe(sendStarted,e);
           var m=$('#cMsg'); m.className='msg err';
           if(safe){
             m.textContent=(e&&e.message)?e.message:'Wallet cancelled or the transaction failed.';
             setCreate('failed-safe'); return;
           }
-          m.textContent=(e&&e.timeout&&e.message)?e.message:'We couldn’t tell whether your lock was sent — it may have landed. A retry could lock your tokens twice — check before trying again.';
+          // The ambiguous notice lives in its OWN element: gate(), connect and disconnect all write #cMsg.
+          m.textContent=''; var am=$('#cAmbig'); am.textContent=''; am.style.display='block';
+          am.appendChild(document.createTextNode(((e&&e.timeout&&e.message)?e.message:'We couldn’t tell whether your lock was sent — it may have landed.')+' A retry could lock your tokens twice — check before trying again.'));
           var sg=(e&&e.sig)||lockSig;
-          if(sg&&typeof sg==='string'){ m.appendChild(document.createTextNode(' ')); var a=document.createElement('a'); a.href='https://solscan.io/tx/'+encodeURIComponent(sg); a.target='_blank'; a.rel='noopener'; a.textContent='View on Solscan →'; m.appendChild(a); }
-          else m.appendChild(document.createTextNode(' Check your wallet’s recent activity.'));
-          setCreate('ambiguous','Reload page to retry'); });
+          if(sg&&typeof sg==='string'){ am.appendChild(document.createTextNode(' ')); var a=document.createElement('a'); a.href='https://solscan.io/tx/'+encodeURIComponent(sg); a.target='_blank'; a.rel='noopener'; a.textContent='View on Solscan →'; am.appendChild(a); }
+          else am.appendChild(document.createTextNode(' Check your wallet’s recent activity.'));
+          setCreate('ambiguous','Check Solscan, then reload'); });
       }).catch(function(){ $('#cMsg').className='msg err'; $('#cMsg').textContent='Network error building the lock.'; setCreate('failed-safe'); });
   });
 
