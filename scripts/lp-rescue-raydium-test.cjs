@@ -502,6 +502,35 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     } finally { rpc.connection = realConn; }
   });
 
+  await t("scan: a failed read is never 'no positions' (Token-2022 list, pool, mint) — transient is retried, persistent is RPC_SCAN_FAILED", async () => {
+    const w = world({ feeA: 7, feeB: 9, mintA: kp(), nftProgram: TOKEN22 });
+    const nftRow = { pubkey: w.nftAcct, account: { owner: TOKEN22, data: { parsed: { info: { mint: w.nftMint.toBase58(), owner: owner.toBase58(), tokenAmount: { amount: "1", decimals: 0 } } } } } };
+    const mk = (over) => ({ ...w.connection,
+      async getParsedTokenAccountsByOwner(o, f) { return f.programId.equals(TOKEN22) ? { value: [nftRow] } : { value: [] }; }, ...over });
+    const deps = (c) => ({ connection: c, retryDelayMs: 0 });
+    // Token-2022 read fails persistently (the NFT lives there) -> throws, NOT []
+    const t22Down = mk({ async getParsedTokenAccountsByOwner(o, f) { if (f.programId.equals(TOKEN22)) throw new Error("429 Too Many Requests"); return { value: [] }; } });
+    await rejectsWith("RPC_SCAN_FAILED", () => ray.scanWalletRaydiumClmm(owner.toBase58(), deps(t22Down)));
+    // legacy read fails persistently -> throws
+    const legDown = mk({ async getParsedTokenAccountsByOwner(o, f) { if (f.programId.equals(TOKEN)) throw new Error("timeout"); return { value: [nftRow] }; } });
+    await rejectsWith("RPC_SCAN_FAILED", () => ray.scanWalletRaydiumClmm(owner.toBase58(), deps(legDown)));
+    // transient Token-2022 failure is retried and the position is found
+    let n = 0;
+    const flaky = mk({ async getParsedTokenAccountsByOwner(o, f) { if (f.programId.equals(TOKEN22) && n++ < 2) throw new Error("429"); return f.programId.equals(TOKEN22) ? { value: [nftRow] } : { value: [] }; } });
+    const found = await ray.scanWalletRaydiumClmm(owner.toBase58(), deps(flaky));
+    assert.strictEqual(found.length, 1); assert.strictEqual(found[0].withdrawable, true); assert.strictEqual(n, 3);
+    // pool account / mint read failure -> RPC_SCAN_FAILED, never the "could not be safely decoded" card
+    const poolKey = w.poolId.toBase58();
+    const poolDown = mk({ async getAccountInfo(k) { if (k.toBase58() === poolKey) throw new Error("503"); return w.connection.getAccountInfo(k); } });
+    await rejectsWith("RPC_SCAN_FAILED", () => ray.scanWalletRaydiumClmm(owner.toBase58(), deps(poolDown)));
+    const mintKey = w.mintA.toBase58();
+    const mintDown = mk({ async getAccountInfo(k) { if (k.toBase58() === mintKey) throw new Error("503"); return w.connection.getAccountInfo(k); } });
+    await rejectsWith("RPC_SCAN_FAILED", () => ray.scanWalletRaydiumClmm(owner.toBase58(), deps(mintDown)));
+    // pool+wallet mode surfaces the failure instead of "no positions in this pool"
+    const prev = rpc.connection; rpc.connection = () => t22Down;
+    try { await rejectsWith("RPC_SCAN_FAILED", () => ray.scanPoolRaydiumClmm(w.poolId.toBase58(), owner.toBase58())); } finally { rpc.connection = prev; }
+  });
+
   await t("scanPositionRaydiumClmm: owner given -> that wallet's position; none -> the NFT holder; wrong wallet -> empty with a note; locked -> says so", async () => {
     const w = world();
     const pos = { positionAddress: w.posPk.toBase58(), poolAddress: w.poolId.toBase58(), tokenX: {}, tokenY: {} };
