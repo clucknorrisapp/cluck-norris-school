@@ -127,13 +127,14 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     assert.throws(() => orca.assertOnlyOwnerSigns(fp, owner), (e) => e.code === "EXTRA_SIGNER");
   });
 
-  await t("allowlist: Whirlpool (and the Raydium CLMM program, covered by its own test) added, nothing broad, every other entry unchanged", () => {
+  await t("allowlist: Whirlpool (and the Raydium CLMM and DAMM v2 programs, covered by their own tests) added, nothing broad, every other entry unchanged", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
     const block = src.slice(src.indexOf("const LP_RESCUE_ALLOWED_PROGRAMS = new Set(["));
     const body = block.slice(0, block.indexOf("]);"));
-    const entries = [...body.matchAll(/^\s+(lpRescue\.[A-Z_]+|"[1-9A-HJ-NP-Za-km-z]+"),/gm)].map((m) => m[1]);
+    const entries = [...body.matchAll(/^\s+(lpRescue\.[A-Z0-9_]+|"[1-9A-HJ-NP-Za-km-z]+"),/gm)].map((m) => m[1]);
+    assert.strictEqual(entries.length, (body.match(/,\s*(\/\/[^\n]*)?\n/g) || []).length, "every allowlist line is an entry the pattern reads");
     assert.deepStrictEqual(entries, [
-      "lpRescue.DLMM_PROGRAM_ID", "lpRescue.ORCA_PROGRAM_ID", "lpRescue.RAYDIUM_CLMM_PROGRAM_ID",
+      "lpRescue.DLMM_PROGRAM_ID", "lpRescue.ORCA_PROGRAM_ID", "lpRescue.RAYDIUM_CLMM_PROGRAM_ID", "lpRescue.DAMM_V2_PROGRAM_ID",
       '"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"', '"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"',
       '"ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"', '"11111111111111111111111111111111"',
       '"ComputeBudget111111111111111111111111111111"', '"MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"',
@@ -213,7 +214,9 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const html = fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
     assert(/pv\.simulateUpFront \|\| 1/.test(html), "up-front simulation count comes from the preview");
     assert(/for \(var si=0; si<upFront; si\+\+\)/.test(html), "up-front loop is bounded by upFront, not the full list");
-    assert(/i > 0 && activeWithdraw\.meta\.preview\.protocol === "orca-whirlpool"/.test(html), "later Orca transactions are simulated just before signing");
+    assert(/i > 0 && isAmmProto\(activeWithdraw\.meta\.preview\.protocol\)/.test(html), "later Orca transactions are simulated just before signing");
+    const iA = html.indexOf("function isAmmProto("), isAmm = require("vm").runInNewContext(html.slice(iA, html.indexOf("\n", iA)) + "\nisAmmProto", {});
+    assert(isAmm("orca-whirlpool") && isAmm("raydium-clmm") && isAmm("meteora-damm-v2") && !isAmm("meteora-dlmm"), "the per-transaction check covers Orca");
     const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
     assert(/simulateUpFront: 1/.test(src), "builder declares that only the first transaction is simulated up front");
     // Simulate the page's loop decision for a 3-transaction build: only index 0 is checked up front.
@@ -511,6 +514,7 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const dex = vm.runInNewContext(grabFn("dexSiteFor") + "\n({ dexSiteFor })", {});
     assert.strictEqual(dex.dexSiteFor({ protocol: "raydium-clmm" }), "raydium.io/portfolio");
     assert.strictEqual(dex.dexSiteFor({ protocol: "orca-whirlpool" }), "orca.so/portfolio");
+    assert.strictEqual(dex.dexSiteFor({ protocol: "meteora-damm-v2" }), "app.meteora.ag");
     assert(/Close it on " \+ dexSite \+ " to reclaim/.test(grabFn("refreshRebuild")) && !/orca\.so/.test(grabFn("refreshRebuild")), "refresh message names the protocol's own site");
     // errors go through textContent: no pre-escaped strings handed to setStatus
     assert(!/setStatus\([^\n]*\besc\(/.test(pageHtml), "setStatus is never given esc()'d text (it uses textContent)");
@@ -614,6 +618,13 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const ataIx = (payer, a, wallet, mint, d = Buffer.from([1])) => new TransactionInstruction({ programId: ATAP, data: d, keys: [payer, a, wallet, mint, SysP.programId, TOKEN].map((p, i) => ({ pubkey: p, isSigner: i === 0, isWritable: i < 2 })) });
     const wsolRes = orca.inspectBuiltInstructions(program, [txOf(ataIx(wlt, ata(WSOL), wlt, WSOL), dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([9]), keys: [ata(WSOL), wlt, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) }))], opts(5));   // wSOL ATA create + close to the owner
     assert.strictEqual(wsolRes.closesWsol, true, "closing the owner's wSOL account is reported so the preview can disclose it (unwrapsWsol)");
+    // every owner account a decrease / collect pays into (or an ATA instruction creates) is reported with its mint, so the
+    // builder reads each one (delegate, close authority, owner, frozen) before returning the transactions
+    assert.deepStrictEqual([...wsolRes.destinations.keys()].sort(), [ata(WSOL), ata(mA), ata(mB)].map((k) => k.toBase58()).sort());
+    assert(wsolRes.destinations.get(ata(mA).toBase58()).equals(mA) && wsolRes.destinations.get(ata(WSOL).toBase58()).equals(WSOL));
+    const legacyRes = orca.inspectBuiltInstructions(program, [txOf(fees(), close())], opts(0));
+    assert.deepStrictEqual([...legacyRes.destinations.keys()].sort(), [ata(mA), ata(mB)].map((k) => k.toBase58()).sort());
+    assert(/await destChecks\.readAndAssertDestinations\(connection, \[\.\.\.inspected\.destinations\]/.test(fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8")), "the Orca builder checks them");
     assert.strictEqual(orca.inspectBuiltInstructions(program, [txOf(dec(5), close())], opts(5)).closesWsol, false);
     assert(/unwrapsWsol: inspected\.closesWsol === true/.test(fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8")), "Orca previews carry unwrapsWsol from the inspected transactions");
     bad(txOf(ataIx(wlt, ata(mA, stranger), stranger, mA), dec(5), close()), 5, /someone other than the owner/);
