@@ -150,6 +150,7 @@ var Transaction = solanaWeb3.Transaction;
 var ALLOWED_PROGRAMS = {
   "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo": 1, // Meteora DLMM
   "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc": 1, // Orca Whirlpool
+  "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK": 1, // Raydium CLMM
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA": 1, // SPL Token
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": 1, // Token-2022
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL": 1, // ATA
@@ -338,10 +339,12 @@ function renderActions(){
   (lastScan.positions || []).forEach(function(p, i){
     var el = $("act-" + i);
     if (!el) return;
-    // Fallback link (Orca keeps one next to the in-app button; Raydium and
-    // empty positions have only the link). manageUrl is a server constant, escaped anyway.
+    // Fallback link (Orca and Raydium keep one next to the in-app button; empty or locked
+    // positions have only the link). manageUrl is a server constant, escaped anyway.
     var isOrca = (p.protocol || "").indexOf("orca") === 0;
-    var manageLink = p.manageUrl ? '<a class="hint" style="text-decoration:underline" href="' + esc(p.manageUrl) + '" target="_blank" rel="noopener">' + (p.withdrawable ? 'or manage it on ' + (isOrca ? 'orca.so' : 'the DEX') : 'MANAGE ON ' + (isOrca ? 'ORCA' : 'RAYDIUM') + ' →') + '</a>' : "";
+    var isRay = (p.protocol || "").indexOf("raydium") === 0;
+    var isAmm = isOrca || isRay;   // in-app withdraw & close (one flow)
+    var manageLink = p.manageUrl ? '<a class="hint" style="text-decoration:underline" href="' + esc(p.manageUrl) + '" target="_blank" rel="noopener">' + (p.withdrawable ? 'or manage it on ' + (isOrca ? 'orca.so' : isRay ? 'raydium.io' : 'the DEX') : 'MANAGE ON ' + (isOrca ? 'ORCA' : 'RAYDIUM') + ' →') + '</a>' : "";
     if (!p.withdrawable){
       el.innerHTML = p.manageUrl ? '<a class="btn ghost sm" style="text-decoration:none" href="' + esc(p.manageUrl) + '" target="_blank" rel="noopener">MANAGE ON ' + esc(isOrca ? "ORCA" : "RAYDIUM") + ' →</a>' : "";
       return;
@@ -352,8 +355,8 @@ function renderActions(){
       fillPicker(el);
     } else if (wPubkey === p.ownerAddress){
       el.innerHTML = '<div class="hint" style="color:#86efac">✓ OWNER VERIFIED — connected wallet controls this position.</div>'
-        + '<button class="btn warn sm" style="margin-top:8px" data-i="' + i + '">' + (isOrca ? 'WITHDRAW &amp; CLOSE POSITION' : 'WITHDRAW LIQUIDITY') + '</button>'
-        + (isOrca ? ' ' + manageLink : "");
+        + '<button class="btn warn sm" style="margin-top:8px" data-i="' + i + '">' + (isAmm ? 'WITHDRAW &amp; CLOSE POSITION' : 'WITHDRAW LIQUIDITY') + '</button>'
+        + (isAmm ? ' ' + manageLink : "");
       el.querySelector("button").addEventListener("click", function(){ openWithdraw(p); });
     } else {
       el.innerHTML = '<div class="hint" style="color:#fda4af">Connected wallet does not control this position (owner is ' + esc(shortAddr(p.ownerAddress)) + '). Withdrawal disabled.</div>';
@@ -385,8 +388,8 @@ async function openWithdraw(p){
         if (!ALLOWED_PROGRAMS[pid]) throw new Error("unexpected program in built transaction: " + pid + " — refusing to sign");
       }
     }
-    // Orca: the owner's wallet is the ONLY signer any transaction may need.
-    if (d.preview.protocol === "orca-whirlpool"){
+    // Orca / Raydium CLMM: the owner's wallet is the ONLY signer any transaction may need.
+    if (d.preview.protocol === "orca-whirlpool" || d.preview.protocol === "raydium-clmm"){
       for (var oi=0; oi<txs.length; oi++){
         for (var oj=0; oj<txs[oi].instructions.length; oj++){
           txs[oi].instructions[oj].keys.forEach(function(k){
@@ -395,15 +398,17 @@ async function openWithdraw(p){
         }
       }
     }
-    var pv = d.preview, isOrcaPv = pv.protocol === "orca-whirlpool";
+    var pv = d.preview, isOrcaPv = pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm";   // one withdraw-and-close flow
+    var pvName = pv.protocol === "raydium-clmm" ? "Raydium CLMM" : "Orca Whirlpools";
     var symX = esc(pv.claimingFeeXSymbol || "token X"), symY = esc(pv.claimingFeeYSymbol || "token Y");
     $("m-preview").innerHTML = isOrcaPv ?
       '<div class="kv">'
-      + '<div class="k">PROTOCOL</div><div class="v">Orca Whirlpools</div>'
+      + '<div class="k">PROTOCOL</div><div class="v">' + esc(pvName) + '</div>'
       + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
       + '<div class="k">POSITION</div><div class="v">' + esc(shortAddr(pv.position)) + '</div>'
       + '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
-      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + esc(String(pv.slippageBps / 100)) + '% price-move protection — the withdrawal fails rather than pay less if the pool price moves more than this before it lands</span></div>'
+      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + esc(String((pv.slippageNarrowed ? pv.slippageBpsEffective : pv.slippageBps) / 100)) + '% price-move protection — the withdrawal fails rather than pay less if the pool price moves more than this before it lands'
+        + (pv.slippageNarrowed ? ' (narrowed from ' + esc(String(pv.slippageBps / 100)) + '% because this position\'s whole price range is narrower than that)' : '') + '</span></div>'
       + '<div class="k">CLAIMING</div><div class="v">' + fmtAmt(pv.claimingFeeX) + ' ' + symX + ' + ' + fmtAmt(pv.claimingFeeY) + ' ' + symY + ' in fees'
       + (pv.rewards && pv.rewards.length ? '<br>+ ' + pv.rewards.map(function(r){ return fmtAmt(r.ui) + ' of reward ' + esc(shortAddr(r.mint)); }).join(', ') : '') + '</div>'
       + '<div class="k">POSITION</div><div class="v">will CLOSE after successful withdrawal (position NFT burned, rent returned to you)</div>'
@@ -454,8 +459,9 @@ function refreshRebuild(){
   var p = activeWithdraw.position;
   $("m-refresh").disabled = true;
   setStatus($("m-status"), "Re-reading the position on-chain…");
-  // Orca positions re-read through the pool+wallet scan (the position= hint routes to Meteora).
-  var isOrcaP = (p.protocol || "") === "orca-whirlpool";
+  // Orca and Raydium positions re-read through the pool+wallet scan (the position= hint routes by program,
+  // and a Meteora-style position hint would not find them).
+  var isOrcaP = (p.protocol || "") === "orca-whirlpool" || (p.protocol || "") === "raydium-clmm";
   fetch("/api/lp-rescue/scan?pool=" + encodeURIComponent(p.poolAddress) + "&owner=" + encodeURIComponent(p.ownerAddress) + (isOrcaP ? "" : "&position=" + encodeURIComponent(p.positionAddress)))
     .then(function(r){ return r.json(); })
     .then(function(d){
@@ -498,7 +504,7 @@ async function runWithdraw(){
   }
   for (var i=0; i<n; i++){
     try {
-      if (i > 0 && activeWithdraw.meta.preview.protocol === "orca-whirlpool"){
+      if ((i > 0 && activeWithdraw.meta.preview.protocol === "orca-whirlpool") || (i > 0 && activeWithdraw.meta.preview.protocol === "raydium-clmm")){
         setTx(i, "sign", "CHECKING");
         var sim2 = await rpc("simulateTransaction", [activeWithdraw.meta.transactions[i].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
         if (sim2 && sim2.value && sim2.value.err) throw new Error("simulation before signing failed: " + JSON.stringify(sim2.value.err));
@@ -550,7 +556,7 @@ async function runWithdraw(){
     var still = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress && (q.tokenX.rawAmount !== "0" || q.tokenY.rawAmount !== "0"); });
     if (!still){
       var pv = activeWithdraw.meta.preview;
-      if (pv.protocol === "orca-whirlpool") setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. You should have received about " + pv.estimatedX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.estimatedY + " " + (pv.claimingFeeYSymbol || "token Y") + " plus fees and rewards (at least " + pv.minimumX + " + " + pv.minimumY + " from the liquidity). Check your wallet.", "ok");
+      if (pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm") setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. You should have received about " + pv.estimatedX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.estimatedY + " " + (pv.claimingFeeYSymbol || "token Y") + " plus fees and rewards (at least " + pv.minimumX + " + " + pv.minimumY + " from the liquidity). Check your wallet.", "ok");
       else setStatus($("m-status"), "✓ RECOVERY COMPLETE. Received " + fmtAmt(pv.removingX) + " " + (pv.claimingFeeXSymbol || "token X") + " + " + fmtAmt(pv.removingY) + " " + (pv.claimingFeeYSymbol || "token Y") + " plus claimed fees. Position closed.", "ok");
     } else {
       setStatus($("m-status"), "Transactions confirmed, but the position still shows a balance — rescan to see the live state before doing anything else.", "err");

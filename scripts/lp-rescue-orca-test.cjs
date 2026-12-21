@@ -109,13 +109,13 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     assert.throws(() => orca.assertOnlyOwnerSigns(fp, owner), (e) => e.code === "EXTRA_SIGNER");
   });
 
-  await t("allowlist: Whirlpool added, nothing broad, every other entry unchanged", () => {
+  await t("allowlist: Whirlpool (and the Raydium CLMM program, covered by its own test) added, nothing broad, every other entry unchanged", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
     const block = src.slice(src.indexOf("const LP_RESCUE_ALLOWED_PROGRAMS = new Set(["));
     const body = block.slice(0, block.indexOf("]);"));
     const entries = [...body.matchAll(/^\s+(lpRescue\.[A-Z_]+|"[1-9A-HJ-NP-Za-km-z]+"),/gm)].map((m) => m[1]);
     assert.deepStrictEqual(entries, [
-      "lpRescue.DLMM_PROGRAM_ID", "lpRescue.ORCA_PROGRAM_ID",
+      "lpRescue.DLMM_PROGRAM_ID", "lpRescue.ORCA_PROGRAM_ID", "lpRescue.RAYDIUM_CLMM_PROGRAM_ID",
       '"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"', '"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"',
       '"ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"', '"11111111111111111111111111111111"',
       '"ComputeBudget111111111111111111111111111111"', '"MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"',
