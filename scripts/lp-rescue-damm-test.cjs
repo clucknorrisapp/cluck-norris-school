@@ -12,6 +12,7 @@ const BN = require("bn.js");
 const S = require("@meteora-ag/cp-amm-sdk");
 
 const damm = require("../lib/lp-rescue/meteora-damm-v2");
+const dest = require("../lib/lp-rescue/destinations");
 const ray = require("../lib/lp-rescue/raydium-clmm");
 const orca = require("../lib/lp-rescue/orca-whirlpool");
 const meteora = require("../lib/lp-rescue/meteora-dlmm");
@@ -107,6 +108,15 @@ function tokenAccountData(mint, holder, amount, { delegate = null, state = 1 } =
   b[108] = state; return b;
 }
 function clockData(slot, unix) { const b = Buffer.alloc(40); w64(b, 0, slot); b.writeBigInt64LE(BigInt(unix), 32); return b; }
+// The Rent sysvar as mainnet holds it now (read 2026-12-21): 2575 lamports per byte-year, threshold 1.0, burn 50%.
+function rentData(lpby = 2575n, threshold = 1) { const b = Buffer.alloc(17); b.writeBigUInt64LE(lpby, 0); b.writeDoubleLE(threshold, 8); b[16] = 50; return b; }
+const SYSVAR_OWNER = new PublicKey("Sysvar1111111111111111111111111111111111111");
+// A Token-2022 mint carrying the given extensions (type -> value length), zero-filled values.
+function extMintData(decimals, exts) {
+  const b = Buffer.alloc(166 + exts.reduce((n, [, l]) => n + 4 + l, 0)); b[44] = decimals; b[45] = 1; b[165] = 1;
+  let o = 166; for (const [t, l] of exts) { b.writeUInt16LE(t, o); b.writeUInt16LE(l, o + 2); o += 4 + l; }
+  return b;
+}
 
 // A stub chain. `nfts` are the Token-2022 NFT accounts per holder (what getParsedTokenAccountsByOwner returns).
 function chain() {
@@ -156,7 +166,7 @@ function world(o = {}) {
     collectFeeMode = 1, activationType = 1, activationPoint = 0n,
     sqrtPrice = Q64, sqrtMin = MIN_SQRT, sqrtMax = MAX_SQRT, poolLiquidity = L1 * 10n,
     tokenAAmount = 0n, tokenBAmount = 0n,
-    reward = null,   // { pending, vaultFrozen, tokenFlag }
+    reward = null,   // { pending, vaultFrozen, tokenFlag, rate }
     poolKey = kp(),
   } = o;
   const mintA = o.mintA || kp();
@@ -179,7 +189,7 @@ function world(o = {}) {
     rewardMint = reward.mint || kp(); rewardVault = kp();
     if (!c.get(rewardMint)) c.put(rewardMint, TOKEN, mintData(6));
     c.put(rewardVault, TOKEN, tokenAccountData(rewardMint, kp(), 10n ** 12n, { state: reward.vaultFrozen ? 2 : 1 }));
-    poolRewards[0] = { mint: rewardMint, vault: rewardVault, tokenFlag: 0, rate: 0n, durationEnd: NOW + 1000n, lastUpdate: NOW };
+    poolRewards[0] = { mint: rewardMint, vault: rewardVault, tokenFlag: 0, rate: reward.rate || 0n, durationEnd: NOW + 1000n, lastUpdate: NOW };
     posRewards[0] = { pending: reward.pending || 0n };
   }
   // pool + position
@@ -197,6 +207,7 @@ function world(o = {}) {
   if (holderProgram) c.put(holder, holderProgram, Buffer.alloc(64));
   else if (fundOwner && !c.get(holder)) c.put(holder, SystemProgram.programId, Buffer.alloc(0), 5000000000);
   if (!c.get(SYSVAR_CLOCK_PUBKEY)) c.put(SYSVAR_CLOCK_PUBKEY, new PublicKey("Sysvar1111111111111111111111111111111111111"), clockData(SLOT, NOW));
+  if (!o.noRent && !c.get(dest.RENT_SYSVAR)) c.put(dest.RENT_SYSVAR, SYSVAR_OWNER, rentData(), 1009200);
   return { ...c, chain: c, nftMint, positionPk, poolKey, mintA, mintB, vaultA, vaultB, nftAccount, vestingKeys, rewardMint, rewardVault, pool, pos, holder };
 }
 const build = (w, extra = {}) => damm.buildFullWithdrawalDammV2({ position: w.positionPk.toBase58(), owner: (extra.owner || owner).toBase58(), pool: extra.pool, slippageBps: extra.slippageBps }, w.deps);
@@ -319,6 +330,12 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     assert.strictEqual(damm.vestingNextPoint(v, 125n), 130n);
     assert.strictEqual(damm.vestingEndPoint(v), 140n);
     assert.strictEqual(damm.vestingNextPoint({ ...v, totalReleasedLiquidity: 70n }, 125n), null, "fully released: nothing left to unlock");
+    // a cliff that unlocks nothing is not an unlock: the first unlock is one period after it (program: 0 periods at the cliff)
+    const z = { ...v, cliffUnlockLiquidity: 0n };
+    assert.strictEqual(damm.vestingMaxUnlocked(z, 100n), 0n); assert.strictEqual(damm.vestingMaxUnlocked(z, 110n), 5n);
+    assert.strictEqual(damm.vestingNextPoint(z, 50n), 110n, "next unlock is cliff + one period, not the cliff");
+    assert.strictEqual(damm.vestingNextPoint(z, 100n), 110n);
+    assert.strictEqual(damm.vestingNextPoint({ ...z, periodFrequency: 0n, cliffUnlockLiquidity: 7n, liquidityPerPeriod: 0n }, 50n), 100n, "a cliff-only schedule still unlocks at the cliff");
     const sdkAvail = S.getAvailableVestingLiquidity({ innerVesting: { cliffPoint: new BN(100), periodFrequency: new BN(10), cliffUnlockLiquidity: new BN(50), liquidityPerPeriod: new BN(5), numberOfPeriod: 4, totalReleasedLiquidity: new BN(0) } }, new BN(125));
     assert.strictEqual(sdkAvail.toString(), "60");
   });
@@ -365,6 +382,8 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     row({ liquidityNow: 5n, removable: true, rewardBlocked: true }, "claim", { canClose: false, withdrawsLiquidity: true });
     row({ held: false, liquidityNow: 5n, removable: true }, "none", { withdrawable: false });
     row({ blocked: "hook", hasClaims: true }, "none");
+    row({ rewardBlocked: true }, "none", { withdrawable: false });                     // only a frozen-vault reward: nothing to do
+    row({ permanent: 1n, rewardBlocked: true }, "none", { withdrawable: false, locked: true });
   });
 
   // ======================= builder: action types =======================
@@ -472,9 +491,20 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     // the vesting scan is filtered (asserted in the stub) and runs only when needed
     const plain = world(); await build(plain);
     assert.strictEqual(plain.calls.getProgramAccounts || 0, 0, "no vesting scan without external vesting");
-    // a failed vesting read is a failed read, never 'no vesting'
-    const wx = world({ unlocked: 0n, vested: L1, externals: [done] }); wx.fail.add("getProgramAccounts");
-    await rejectsWith("RPC_SCAN_FAILED", () => build(wx), /vesting accounts/);
+    // a failed vesting read is never 'no vesting': the vesting part stays locked (no refresh, no close, no withdrawal of
+    // it) and the preview says the read failed — but a fee claim, which does not need those accounts, still builds
+    const wx = world({ unlocked: 0n, vested: L1, externals: [done], feeBPending: 77n }); wx.fail.add("getProgramAccounts");
+    const x = await build(wx);
+    assert.deepStrictEqual(kinds(x.transactions), [["ata", "ata", "claimPositionFee", "unwrap"]], "fees only: nothing of the vesting part leaves");
+    assert(x.preview.vestingLeftAlone && x.preview.vestingReadFailed && x.preview.claimOnly && x.preview.positionRemains && !x.preview.refreshesVesting);
+    assert.strictEqual(x.preview.claimingFeeYRaw, "77");
+    // ...and with no fees there is nothing to do: refused as locked, never a smaller 'full' recovery
+    const wy = world({ unlocked: 0n, vested: L1, externals: [done] }); wy.fail.add("getProgramAccounts");
+    await rejectsWith("POSITION_LOCKED", () => build(wy), /still vesting/);
+    // the scan says the same thing in a note
+    const wz = world({ unlocked: 0n, vested: L1, externals: [done], feeBPending: 77n }); wz.fail.add("getProgramAccounts");
+    const [cz] = await damm.scanWalletDammV2(owner.toBase58(), wz.deps);
+    assert(cz.claimOnly && cz.status === "LOCKED" && cz.diagnostics.some((d) => /Couldn't read this position's vesting accounts/.test(d)));
   });
 
   await t("empty position: close only (no claims, no token accounts); zero liquidity with fees: claim + close", async () => {
@@ -861,11 +891,14 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     assert(p.isAmmProto("meteora-damm-v2"));
     const d = (x) => ({ protocol: "meteora-damm-v2", ...x });
     assert.strictEqual(p.actionLabel(d({ claimOnly: true })), "CLAIM FEES");
-    assert.strictEqual(p.actionLabel(d({ claimOnly: true, withdrawsLiquidity: true })), "WITHDRAW UNLOCKED + CLAIM FEES");
+    assert.strictEqual(p.actionLabel(d({ claimOnly: true, withdrawsLiquidity: true, locked: true })), "WITHDRAW UNLOCKED + CLAIM FEES");
+    assert.strictEqual(p.actionLabel(d({ claimOnly: true, withdrawsLiquidity: true })), "WITHDRAW + CLAIM FEES", "nothing locked (a frozen reward keeps it open): no 'unlocked'");
     assert.strictEqual(p.actionLabel(d({ closeOnly: true })), "CLOSE EMPTY POSITION (RECLAIM RENT)");
     assert.strictEqual(p.actionLabel(d({})), "WITHDRAW &amp; CLOSE POSITION");
     assert.strictEqual(p.goLabel(d({ claimOnly: true })), "CLAIM FEES");
-    assert.strictEqual(p.goLabel(d({ claimOnly: true, hasLiquidity: true })), "WITHDRAW UNLOCKED + CLAIM FEES");
+    assert.strictEqual(p.goLabel(d({ claimOnly: true, hasLiquidity: true, permanentlyLocked: true })), "WITHDRAW UNLOCKED + CLAIM FEES");
+    assert.strictEqual(p.goLabel(d({ claimOnly: true, hasLiquidity: true, vesting: true })), "WITHDRAW UNLOCKED + CLAIM FEES");
+    assert.strictEqual(p.goLabel(d({ claimOnly: true, hasLiquidity: true })), "WITHDRAW + CLAIM FEES");
     assert.strictEqual(p.goLabel(d({})), "WITHDRAW ALL + CLAIM + CLOSE");
     assert.strictEqual(p.actionLabel({ protocol: "orca-whirlpool", closeOnly: true }), "CLOSE EMPTY POSITION (RECLAIM RENT)", "Orca unchanged");
     assert.strictEqual(p.actionLabel({ protocol: "meteora-dlmm" }), "WITHDRAW LIQUIDITY", "DLMM unchanged");
@@ -894,7 +927,8 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     const left = p.dammPreviewHtml({ ...pv, vestingLeftAlone: true, rewardLeftUnclaimed: true }, 1, "AAA", "BBB");
     assert(/could not be matched/.test(left) && /left in the position and the position is not closed/.test(left));
     const narrowed = p.minimumCopy({ protocol: "meteora-damm-v2", slippageBps: 100, slippageNarrowed: true }, "AAA", "BBB", "");
-    assert(/narrowed from the default 1%/.test(narrowed));
+    assert(/narrowed from the requested 1%/.test(narrowed), "DAMM v2 has the selector, so the band is the one requested");
+    assert(/narrowed from the default 1%/.test(p.minimumCopy({ protocol: "raydium-clmm", slippageBps: 100, slippageNarrowed: true }, "AAA", "BBB", "")), "Raydium unchanged");
     const split = p.lockSplitHtml({ protocol: "meteora-damm-v2", locked: true, withdrawableXUi: "1", withdrawableYUi: "2", lockedXUi: "3", lockedYUi: "4", tokenX: {}, tokenY: {} });
     assert(/withdrawable now: 1 TOK \+ 2 TOK · locked: 3 TOK \+ 4 TOK/.test(split));
     assert.strictEqual(p.lockSplitHtml({ protocol: "orca-whirlpool", locked: true }), "");
@@ -907,11 +941,12 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     assert(/!stillHasBalance && fresh && isDammP\)\{[\s\S]{0,300}nothing on it can be claimed, withdrawn or closed from here right now/.test(rr));
     assert(rr.indexOf("!stillHasBalance && fresh && isDammP)") < rr.indexOf("!stillHasBalance && fresh)"), "the DAMM branch runs before the 'no liquidity left' one");
     const inner = fnSrc("runWithdrawInner");
-    assert(/pv\.protocol === "meteora-damm-v2" && pv\.positionRemains/.test(inner) && /The position stays open in your wallet with its locked liquidity in it/.test(inner));
+    assert(/pv\.protocol === "meteora-damm-v2" && pv\.positionRemains/.test(inner) && /The position stays open in your wallet" \+ \(pv\.stayReason \? " — " \+ pv\.stayReason : ""\)/.test(inner), "the finish message names the preview's own reason");
+    assert(!/with its locked liquidity in it/.test(inner), "never 'locked liquidity' for a position that is open for another reason");
     assert(/i > 0 && isAmmProto\(activeWithdraw\.meta\.preview\.protocol\)/.test(inner), "a second DAMM transaction is simulated just before it is signed");
     assert(/isAmmProto\(pv\.protocol\) \? Math\.min\(d\.transactions\.length, pv\.simulateUpFront \|\| 1\)/.test(HTML));
     // a wallet with no SOL (seen live: InvalidAccountForFee on an unfunded owner) is named as such, not as moved chain state
-    const sc = {}; vm.createContext(sc); vm.runInContext(fnSrc("noFeeSol") + "\n" + fnSrc("simFailText"), sc);
+    const sc = {}; vm.createContext(sc); vm.runInContext(fnSrc("noFeeSol") + "\n" + fnSrc("dammSlippageErr") + "\n" + fnSrc("simFailText"), sc);
     for (const e of ["InvalidAccountForFee", "AccountNotFound", "InsufficientFundsForFee"]) assert(/no SOL \(or too little\) to pay the network fee/.test(sc.simFailText(e)) && !/chain state may have moved/.test(sc.simFailText(e)));
     assert(/chain state may have moved/.test(sc.simFailText({ InstructionError: [0, { Custom: 1 }] })));
   });
@@ -932,9 +967,210 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     assert(/METEORA DAMM V2/.test(out) && /HELD BY A PROGRAM/.test(out));
   });
 
+  // ======================= review fixes: destinations, blocked rewards, statuses =======================
+  await t("destinations: the owner's existing token accounts are read before anything is paid in — a live delegate, a foreign close authority, a changed owner or a frozen account is refused", async () => {
+    const ataOf = (m, prog = TOKEN) => getAssociatedTokenAddressSync(m, owner, false, prog);
+    const withAllowance = (data, amount) => { data.writeBigUInt64LE(BigInt(amount), 121); return data; };
+    // the drainer setup: an Approve to a third party for u64::MAX on the owner's existing token-A account
+    const w = world({ feeAPending: 10n ** 9n });
+    w.put(ataOf(w.mintA), TOKEN, withAllowance(tokenAccountData(w.mintA, owner, 0n, { delegate: attacker }), U64), 2039280);
+    const e = await rejectsWith("DESTINATION_UNSAFE", () => build(w), /approval \(SPL delegate\)/);
+    assert(e.message.includes(attacker.toBase58()) && e.message.includes(w.mintA.toBase58()) && /any amount/.test(e.message) && /revoke/i.test(e.message) && /Nothing was built or sent/.test(e.message));
+    // a delegate whose allowance is spent cannot move anything: fine
+    const w0 = world({ feeAPending: 1n }); w0.put(ataOf(w0.mintA), TOKEN, tokenAccountData(w0.mintA, owner, 5n, { delegate: attacker }), 2039280);
+    assert.strictEqual((await build(w0)).preview.action, "full");
+    // the wrapped-SOL account (it also holds wSOL between the two halves of a split recovery): the same rule
+    const ws = world({ feeBPending: 1n }); ws.put(ataOf(WSOL), TOKEN, withAllowance(tokenAccountData(WSOL, owner, 0n, { delegate: attacker }), 1n), 2039280);
+    await rejectsWith("DESTINATION_UNSAFE", () => build(ws), /wrapped-SOL \(wSOL\) account .* move 1 raw units/);
+    // a close authority that is not the owner, an owner changed away from the wallet, a frozen account
+    const wc = world({ feeAPending: 1n }); const cd = tokenAccountData(wc.mintA, owner, 0n); cd.writeUInt32LE(1, 129); attacker.toBuffer().copy(cd, 133); wc.put(ataOf(wc.mintA), TOKEN, cd, 2039280);
+    await rejectsWith("DESTINATION_UNSAFE", () => build(wc), /can be closed by another address/);
+    const wo = world({ feeAPending: 1n }); wo.put(ataOf(wo.mintA), TOKEN, tokenAccountData(wo.mintA, attacker, 0n), 2039280);
+    await rejectsWith("DESTINATION_UNSAFE", () => build(wo), /no longer owned by your wallet/);
+    const wf = world({ feeAPending: 1n }); wf.put(ataOf(wf.mintA), TOKEN, tokenAccountData(wf.mintA, owner, 0n, { state: 2 }), 2039280);
+    await rejectsWith("DESTINATION_UNSAFE", () => build(wf), /is frozen/);
+    // a reward's destination is checked too (the full plan claims every reward before the close)
+    const wr = world({ reward: { pending: 5n }, mintB: kp() }); wr.put(ataOf(wr.rewardMint), TOKEN, withAllowance(tokenAccountData(wr.rewardMint, owner, 0n, { delegate: attacker }), 9n), 2039280);
+    await rejectsWith("DESTINATION_UNSAFE", () => build(wr), /9 raw units/);
+    // a close-only recovery pays into nothing: no destination can refuse it
+    const we = world({ unlocked: 0n }); we.put(ataOf(we.mintA), TOKEN, withAllowance(tokenAccountData(we.mintA, owner, 0n, { delegate: attacker }), U64), 2039280);
+    assert.strictEqual((await build(we)).preview.action, "close");
+    // the check rides in the builder's existing mint read: no extra RPC call
+    const wq = world({ feeAPending: 1n }); await build(wq);
+    assert.strictEqual(wq.calls.getMultipleAccountsInfo, 2, "position pool/clock/NFT read + mints/vaults/destinations read");
+    // the shared rule, directly: a Token-2022 account (extensions after byte 165) decodes the same; lamports already at the address lower the rent
+    const t22 = Buffer.concat([withAllowance(tokenAccountData(w.mintA, owner, 0n, { delegate: attacker }), 3n), Buffer.from([2, 7, 0, 0, 0])]);
+    const r1 = dest.inspectDestinations([{ address: kp(), mint: w.mintA, program: TOKEN22, acc: { owner: TOKEN22, data: t22, lamports: 1 } }], owner);
+    assert.strictEqual(r1.problems.length, 1); assert(/move 3 raw units/.test(r1.problems[0]));
+    const r2 = dest.inspectDestinations([{ address: kp(), mint: w.mintA, program: TOKEN, acc: { owner: SystemProgram.programId, data: Buffer.alloc(0), lamports: 39280 } }], owner, { lamportsPerByteYear: 2575n, exemptionThreshold: 1 });
+    assert.deepStrictEqual([r2.problems.length, r2.opens[0].rentLamports], [0, 754475 - 39280]);
+    // every in-app builder runs it: Orca and Raydium read their destinations the same way
+    for (const f of ["orca-whirlpool.js", "raydium-clmm.js"]) assert(/readAndAssertDestinations\(connection, /.test(fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", f), "utf8")), f);
+    const srv = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8").match(/const status = \[([^\]]+)\]\.includes\(code\) \? 400 : 500;/);
+    assert(srv && /"DESTINATION_UNSAFE"/.test(srv[1]), "a refused destination is the user's to fix: a 400, not a server error");
+  });
+
+  await t("opens: the preview lists every token account the recovery creates and its rent — including the side of a B-only pool that pays nothing", async () => {
+    // permanently locked, fees only in B (collect_fee_mode 1, the common locked case): the claim still needs an account for A
+    const w = world({ unlocked: 0n, permanent: L1, feeBPending: 5n, bFee: { bps: 100 } });
+    const { preview } = await build(w);
+    const by = (m) => preview.opensTokenAccounts.find((o) => o.mint === m.toBase58());
+    assert.strictEqual(preview.opensTokenAccounts.length, 2);
+    // the LIVE rent (the world's Rent sysvar holds mainnet's 2575 lamports/byte, threshold 1.0) — not the old 6960 constant
+    assert.strictEqual(by(w.mintA).rentLamports, 754475, "SPL Token account: 165 bytes x mainnet's live rate (754475 = getMinimumBalanceForRentExemption(165) on 2026-12-21)");
+    assert.strictEqual(by(w.mintB).rentLamports, (128 + 182) * 2575, "Token-2022 account for a transfer-fee mint: 182 bytes (fee amount + immutable owner)");
+    assert.strictEqual(preview.opensTokenAccountsRentLamports, 754475 + 310 * 2575);
+    // an account that already exists is not opened and costs nothing
+    w.put(getAssociatedTokenAddressSync(w.mintA, owner, false, TOKEN), TOKEN, tokenAccountData(w.mintA, owner, 3n), 2039280);
+    assert.deepStrictEqual((await build(w)).preview.opensTokenAccounts.map((o) => o.mint), [w.mintB.toBase58()]);
+    assert.deepStrictEqual((await build(world({ unlocked: 0n }))).preview.opensTokenAccounts, [], "a close opens nothing");
+    // the page says it, with the rent and the small-claim warning
+    const h = pageCtx().dammPreviewHtml({ ...preview, owner: "O", tokenXMint: w.mintA.toBase58(), tokenYMint: w.mintB.toBase58() }, 1, "AAA", "BBB");
+    assert(/OPENS/.test(h) && /a AAA token account, a BBB token account in your wallet \(about 0\.001553 SOL of rent in all, paid by your wallet/.test(h), h);
+    assert(/on a small claim the rent can be more than what is claimed/.test(h));
+  });
+
+  await t("opens: an account's size is Token-2022's own rule and its rent is the live Rent sysvar — no constant, no library guess", async () => {
+    // Token-2022's rule (checked by simulating the ATA create on mainnet): an xStock-style mint — metadata pointer, permanent
+    // delegate, default state, scaled UI amount, pausable, confidential transfer, transfer hook — gives a 179-byte ATA
+    // (165 + type byte + ImmutableOwner 4 + TransferHookAccount 5 + PausableAccount 4). The library's
+    // getAccountTypeOfMintType would add the 295-byte ConfidentialTransferAccount (478 bytes, 2.7x the rent).
+    const xs = kp(), xsData = extMintData(8, [[18, 64], [12, 32], [6, 1], [25, 56], [26, 33], [4, 65], [14, 64]]);
+    assert.strictEqual(dest.ataSize(xs, { owner: TOKEN22, data: xsData, lamports: 1, executable: false }, TOKEN22), 179);
+    const md = kp(); // metadata pointer only (a pump-style Token-2022 mint): ImmutableOwner alone, 170 bytes
+    assert.strictEqual(dest.ataSize(md, { owner: TOKEN22, data: extMintData(6, [[18, 64]]), lamports: 1, executable: false }, TOKEN22), 170);
+    const cf = kp(); // confidential transfer FEE config (type 16, unknown to the library): + ConfidentialTransferFeeAmount (64)
+    assert.strictEqual(dest.ataSize(cf, { owner: TOKEN22, data: extMintData(6, [[16, 129]]), lamports: 1, executable: false }, TOKEN22), 166 + 4 + 68);
+    const nt = kp(); // non-transferable: NonTransferableAccount (0) + the ImmutableOwner it requires anyway
+    assert.strictEqual(dest.ataSize(nt, { owner: TOKEN22, data: extMintData(6, [[9, 0]]), lamports: 1, executable: false }, TOKEN22), 166 + 4 + 4);
+    assert.strictEqual(dest.ataSize(kp(), null, TOKEN), 165, "SPL Token: 165");
+    // rent = Rent::minimum_balance on the sysvar's figures
+    const live = { lamportsPerByteYear: 2575n, exemptionThreshold: 1 };
+    assert.strictEqual(dest.rentExemptLamports(179, live), 790525, "what the mainnet simulation of that ATA create charged");
+    assert.strictEqual(dest.rentExemptLamports(170, live), 767350, "what the mainnet simulation charged for the pump-style mint");
+    assert.strictEqual(dest.rentExemptLamports(165, { lamportsPerByteYear: 3480n, exemptionThreshold: 2 }), 2039280, "the pre-change rate still computes");
+    assert.strictEqual(dest.rentExemptLamports(165, null), null, "no rent read, no figure");
+    assert.deepStrictEqual(dest.decodeRent({ owner: SYSVAR_OWNER, data: rentData(), lamports: 1 }), live);
+    assert.strictEqual(dest.decodeRent({ owner: TOKEN, data: rentData(), lamports: 1 }), null, "only the sysvar's own account");
+    assert.strictEqual(dest.decodeRent({ owner: SYSVAR_OWNER, data: rentData(0n), lamports: 1 }), null);
+    // the builder reads the sysvar in the read it already makes (no extra call); unreadable -> the preview gives no number
+    const w = world({ unlocked: 0n, permanent: L1, feeBPending: 5n, noRent: true });
+    const { preview } = await build(w);
+    assert.strictEqual(w.calls.getMultipleAccountsInfo, 2, "rent rides in the mints/vaults/destinations read");
+    assert(preview.opensTokenAccounts.length >= 1 && preview.opensTokenAccounts.every((o) => o.rentLamports === null));
+    assert.strictEqual(preview.opensTokenAccountsRentLamports, null);
+    const h = pageCtx().dammPreviewHtml({ ...preview, owner: "O", tokenXMint: w.mintA.toBase58(), tokenYMint: w.mintB.toBase58() }, 1, "AAA", "BBB");
+    assert(/OPENS/.test(h) && /a small SOL rent deposit, paid by your wallet; it comes back/.test(h) && !/NaN|null SOL/.test(h), h);
+  });
+
+  await t("rewards: one its frozen vault cannot pay is never a claim — no CLAIM button, no empty transaction; a frozen reward still emitting blocks the close with nothing pending yet", async () => {
+    // permanently locked (or empty), no fees, only a frozen-vault reward pending: nothing LP Rescue can do
+    const wl = world({ unlocked: 0n, permanent: L1, reward: { pending: 100n, vaultFrozen: true }, mintB: kp() });
+    const [cl] = await damm.scanWalletDammV2(owner.toBase58(), wl.deps);
+    assert.deepStrictEqual([cl.status, cl.action, cl.withdrawable], ["LOCKED", "none", false]);
+    assert(cl.rewards.length === 1 && cl.rewards[0].blocked === true, "the reward is shown, marked as blocked");
+    await rejectsWith("POSITION_LOCKED", () => build(wl), /reward vault is frozen/);
+    const we = world({ unlocked: 0n, reward: { pending: 100n, vaultFrozen: true }, mintB: kp() });
+    const [ce] = await damm.scanWalletDammV2(owner.toBase58(), we.deps);
+    assert.deepStrictEqual([ce.status, ce.action, ce.withdrawable], ["NOT_YET", "none", false]);
+    await rejectsWith("NOTHING_TO_DO", () => build(we), /reward vault is frozen/);
+    // with fees too: the claim pays the fees and leaves the reward, and says so
+    const wfe = world({ unlocked: 0n, permanent: L1, feeAPending: 9n, reward: { pending: 100n, vaultFrozen: true }, mintB: kp() });
+    const f = await build(wfe);
+    assert.deepStrictEqual(kinds(f.transactions), [["ata", "ata", "claimPositionFee"]]);
+    assert(f.preview.rewardLeftUnclaimed && f.preview.claimingFeeXRaw === "9" && f.preview.rewards.length === 0);
+    // still emitting into a frozen vault, 0 pending at build time: claim_reward would fail once it accrues on landing,
+    // reverting the whole recovery — so the slot is blocked: no claim of it, no close, the liquidity still comes out
+    const wm = world({ reward: { pending: 0n, vaultFrozen: true, rate: 1n << 64n }, mintB: kp() });
+    const m = await build(wm);
+    assert.deepStrictEqual(kinds(m.transactions), [["ata", "ata", "claimPositionFee", "removeAllLiquidity"]]);
+    assert(m.preview.action === "claim" && m.preview.rewardLeftUnclaimed && m.preview.hasLiquidity && /reward vault is frozen/.test(m.preview.stayReason));
+    const [cm] = await damm.scanWalletDammV2(owner.toBase58(), wm.deps);
+    assert(cm.action === "claim" && !cm.canClose && cm.status === "RECOVERABLE" && cm.rewardBlocked);
+    // not emitting (rate 0) with nothing pending: a zero claim moves nothing, the close goes ahead
+    assert.strictEqual((await build(world({ reward: { pending: 0n, vaultFrozen: true }, mintB: kp() }))).preview.action, "full");
+    // the rule itself
+    const pool = { liquidity: L1, rewards: [{ initialized: true, rewardRate: 5n, rewardDurationEnd: NOW + 10n, lastUpdateTime: NOW, rewardPerTokenStored: 0n }] };
+    const pos0 = { unlocked: L1, vested: 0n, permanent: 0n, rewards: [{ checkpoint: 0n, pending: 0n }] };
+    assert.strictEqual(damm.rewardState(pos0, pool, 0, NOW, true).blocked, true, "frozen + emitting + liquidity");
+    assert.strictEqual(damm.rewardState({ ...pos0, unlocked: 0n }, pool, 0, NOW, true).blocked, false, "no liquidity: nothing can accrue");
+    assert.strictEqual(damm.rewardState(pos0, pool, 0, NOW + 10n, true).blocked, false, "emission over");
+    assert.deepStrictEqual(((x) => [x.blocked, x.claimable])(damm.rewardState({ ...pos0, rewards: [{ checkpoint: 0n, pending: 4n }] }, pool, 0, NOW, false)), [false, true]);
+  });
+
+  await t("status: liquidity that cannot leave yet is never EMPTY — NOT WITHDRAWABLE YET before activation, MANAGE ON THE DEX for a hook token; EMPTY only when nothing of value is there", async () => {
+    const scan = async (o) => (await damm.scanWalletDammV2(owner.toBase58(), world(o).deps))[0];
+    const na = await scan({ activationPoint: NOW + 100000n });
+    assert.deepStrictEqual([na.status, na.action, na.withdrawable, na.notActive], ["NOT_YET", "none", false, true]);
+    assert(na.activatesAt && na.tokenX.rawAmount !== "0");
+    const naf = await scan({ activationPoint: NOW + 100000n, feeBPending: 5n });
+    assert.deepStrictEqual([naf.status, naf.action], ["NOT_YET", "claim"]);
+    assert(naf.diagnostics.some((d) => /the position stays open — its liquidity can be withdrawn here once the pool activates/.test(d)), naf.diagnostics.join(" / "));
+    assert(!naf.diagnostics.some((d) => /locked liquidity/.test(d)), "nothing is locked: the copy never says so");
+    const b = await build(world({ activationPoint: NOW + 100000n, feeBPending: 5n }));
+    assert(b.preview.notActive && /once the pool activates/.test(b.preview.stayReason) && b.preview.waitingX !== "0" && !b.preview.permanentlyLocked && !b.preview.vesting);
+    const hk = await scan({ aHook: true });
+    assert.deepStrictEqual([hk.status, hk.action, hk.withdrawable], ["MANAGE_ON_DEX", "none", false]);
+    const dust = await scan({ unlocked: 1n });
+    assert.deepStrictEqual([dust.status, dust.action], ["EMPTY", "none"], "dust that pays no token is empty in practice");
+    const empty = await scan({ unlocked: 0n });
+    assert.deepStrictEqual([empty.status, empty.action], ["EMPTY", "close"]);
+    const fr = await scan({ reward: { pending: 5n, vaultFrozen: true }, mintB: kp() });
+    assert.strictEqual(fr.status, "RECOVERABLE", "the liquidity comes out; only the reward stays");
+    assert(fr.diagnostics.some((d) => /the position stays open — a reward it is owed cannot be paid right now/.test(d)) && !fr.diagnostics.some((d) => /locked liquidity/.test(d)));
+    // the page knows both new badges
+    assert(/NOT_YET:\s+\{ cls: "b-orange", label: "NOT WITHDRAWABLE YET" \}/.test(HTML) && /MANAGE_ON_DEX: \{ cls: "b-yellow", label: "MANAGE ON THE DEX" \}/.test(HTML));
+  });
+
+  await t("compounding pool with an empty reserve: no price, so the minimum is the NET estimate (never the gross of a transfer-fee token)", async () => {
+    const w = world({ collectFeeMode: 2, sqrtMin: 0n, sqrtMax: 0n, sqrtPrice: 0n, tokenAAmount: 0n, tokenBAmount: 10n ** 12n, poolLiquidity: L1 * 10n, bFee: { bps: 100 } });
+    const { preview } = await build(w);
+    assert.strictEqual(preview.minimumYRaw, preview.estimatedYRaw, "minimum = net estimate: the program compares the amount after the fee");
+    assert(BigInt(preview.minimumYRaw) < BigInt(preview.grossEstimatedYRaw));
+    assert.strictEqual(preview.minimumYRaw, "99000000000");
+  });
+
+  await t("vesting-account program scans never go to the primary (paid) RPC: the public node, unless the caller hands in a connection", () => {
+    const stub = { stub: true };
+    assert.deepStrictEqual(damm.gpaConnections({ gpaConnection: stub }), [stub]);
+    const conns = damm.gpaConnections({ connection: stub });
+    assert(conns.length === 1 && conns[0] !== stub && conns[0].rpcEndpoint === rpc.PUBLIC_FALLBACK, "an adapter's own primary connection is not used for program scans");
+    assert.strictEqual(damm.callerGpa({}), null, "production (no caller connection): the public node");
+    assert.strictEqual(damm.callerGpa({ connection: stub }), stub);
+    const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "meteora-damm-v2.js"), "utf8");
+    assert.strictEqual((src.match(/gpaConnection: callerGpa\(deps\)/g) || []).length, 3, "the wallet scan, the position scan and the builder all pass it");
+  });
+
+  await t("page: a claim kept open for a reason other than a lock never says 'locked'; DAMM v2 has the price-move selector and names a slippage failure", () => {
+    const p = pageCtx();
+    const base = { protocol: "meteora-damm-v2", pool: "P", position: "Q", owner: "O", claimOnly: true, positionRemains: true, willClosePosition: false,
+      claimingFeeX: "0", claimingFeeY: "1", rewards: [], stillLockedX: "0", stillLockedY: "0", slippageBps: 100 };
+    const na = p.dammPreviewHtml({ ...base, hasLiquidity: false, notActive: true, activatesAt: "2027-01-01 00:00:00 UTC", waitingX: "10", waitingY: "20" }, 1, "AAA", "BBB");
+    assert(!/STILL LOCKED/.test(na) && !/locked/i.test(na), na);
+    assert(/NOT YET WITHDRAWABLE/.test(na) && /10 AAA/.test(na) && /the pool has not activated yet/.test(na) && /2027-01-01 00:00:00 UTC/.test(na) && /once the pool activates/.test(na));
+    const fr = p.dammPreviewHtml({ ...base, hasLiquidity: true, rewardLeftUnclaimed: true, estimatedX: "1", estimatedY: "2", minimumX: "0.9", minimumY: "1.9" }, 1, "AAA", "BBB");
+    assert(!/STILL LOCKED/.test(fr) && !/locked part stays/.test(fr) && !/locked liquidity/.test(fr), fr);
+    assert(/REWARD LEFT/.test(fr) && /stays OPEN in your wallet — it holds a reward that cannot be paid right now/.test(fr));
+    const lk = p.dammPreviewHtml({ ...base, hasLiquidity: true, vesting: true, estimatedX: "1", estimatedY: "2", minimumX: "0.9", minimumY: "1.9" }, 1, "AAA", "BBB");
+    assert(/STILL LOCKED/.test(lk) && /the locked part stays in the position/.test(lk), "a real lock keeps its copy");
+    const vr = p.dammPreviewHtml({ ...base, hasLiquidity: false, vesting: true, vestingLeftAlone: true, vestingReadFailed: true }, 1, "AAA", "BBB");
+    assert(/could not be read just now/.test(vr) && !/could not be matched/.test(vr));
+    // the selector: sent for DAMM v2, shown when the withdrawal removes liquidity
+    const ow = fnSrc("openWithdraw");
+    assert(/isOrcaOpen \|\| isDammOpen \? \{ pool: p\.poolAddress, position: p\.positionAddress, owner: wPubkey, slippageBps: slippageChoice\(\) \}/.test(ow));
+    assert(/!\(isOrcaOpen \|\| \(isDammOpen && p\.withdrawsLiquidity\)\)/.test(ow));
+    assert(/pv\.protocol === "orca-whirlpool" \|\| pv\.protocol === "meteora-damm-v2"\) \$\("m-slip-wrap"\)\.classList\.toggle\("hidden", !hasLiq\)/.test(ow));
+    // ExceededSlippage (6002) from DAMM v2 is a price move, before signing and at the up-front simulation
+    const sc = {}; vm.createContext(sc); vm.runInContext(fnSrc("noFeeSol") + "\n" + fnSrc("dammSlippageErr") + "\n" + fnSrc("simFailText"), sc);
+    assert(/pool price has moved more than the price-move protection allows/.test(sc.simFailText({ InstructionError: [3, { Custom: 6002 }] }, "meteora-damm-v2")));
+    assert(/chain state may have moved/.test(sc.simFailText({ InstructionError: [3, { Custom: 6002 }] }, "orca-whirlpool")), "6002 is DAMM v2's code only");
+    assert(/simFailText\(sim\.value\.err, pv\.protocol\)/.test(ow));
+    assert(/dammSlippageErr\(sim2\.value\.err, activeWithdraw\.meta\.preview\.protocol\)/.test(fnSrc("runWithdrawInner")));
+  });
+
   // ======================= nothing here signs or sends =======================
   await t("source: the adapter never signs, sends or makes keys, and never reads chain state through the SDK", () => {
-    for (const f of ["meteora-damm-v2.js", "index.js"]) {
+    for (const f of ["meteora-damm-v2.js", "index.js", "destinations.js"]) {
       const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", f), "utf8").replace(/\/\/.*$/gm, "");
       for (const bad of [/sendTransaction/, /sendRawTransaction/, /signTransaction/, /signAllTransactions/, /\.sign\(/, /partialSign/, /Keypair/, /secretKey/, /fromSecretKey/, /getBlockTime/, /cp-amm-sdk/]) {
         assert(!bad.test(src), f + " must not contain " + bad);

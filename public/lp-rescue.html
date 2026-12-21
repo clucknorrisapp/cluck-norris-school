@@ -184,6 +184,8 @@ var STATUS_META = {
   LOCKED:        { cls: "b-orange", label: "LOCKED" },
   WRONG_WALLET:  { cls: "b-red",    label: "WRONG WALLET" },
   EMPTY:         { cls: "b-gray",   label: "EMPTY" },
+  NOT_YET:       { cls: "b-orange", label: "NOT WITHDRAWABLE YET" },
+  MANAGE_ON_DEX: { cls: "b-yellow", label: "MANAGE ON THE DEX" },
   NOT_FOUND:     { cls: "b-gray",   label: "NOT FOUND" },
   RPC_ERROR:     { cls: "b-yellow", label: "SCAN INCOMPLETE" },
   HELD_BY_PROGRAM:{ cls: "b-gray",  label: "HELD BY A PROGRAM" },
@@ -285,7 +287,9 @@ function renderResults(d, requestedOwner){
       + (p.transferFeeX || p.transferFeeY ? '<div class="hint">A token here withholds a transfer fee when it moves: the amounts above are what the position holds; what arrives in your wallet is shown, after the fee, when you build the withdrawal.</div>' : "")
       + lockSplitHtml(p)
       + (hasFees ? '<div class="hint">Unclaimed fees: ' + fmtAmt(p.feeXUi) + ' ' + tokLabel(p.tokenX) + ' + ' + fmtAmt(p.feeYUi) + ' ' + tokLabel(p.tokenY) + '</div>' : "")
-      + (p.protocol === "meteora-damm-v2" && p.rewards && p.rewards.length ? '<div class="hint">Unclaimed rewards in ' + p.rewards.length + ' reward token' + (p.rewards.length === 1 ? '' : 's') + ' — the amounts are shown when you build the transaction.</div>' : "")
+      + (p.protocol === "meteora-damm-v2" && p.rewards && p.rewards.length ? '<div class="hint">Unclaimed rewards in ' + p.rewards.length + ' reward token' + (p.rewards.length === 1 ? '' : 's') + ' — the amounts are shown when you build the transaction.'
+        + (p.rewards.some(function(r){ return r.blocked; }) ? ' ' + (p.rewards.length === 1 ? 'It' : 'One') + ' cannot be paid right now: its reward vault is frozen, so it stays in the position.' : '') + '</div>' : "")
+      + (p.protocol === "meteora-damm-v2" && p.notActive ? '<div class="hint" style="color:#fdba74">This pool has not activated yet' + (p.activatesAt ? ' (it activates at ' + esc(p.activatesAt) + ')' : '') + ' — the liquidity can be withdrawn once it does.</div>' : "")
       + (p.lockNote ? '<div class="hint" style="color:#fdba74">' + esc(p.lockNote) + '</div>' : "")
       + (p.lockReleasePoint ? '<div class="hint" style="color:#fdba74">Locked until release point ' + esc(String(p.lockReleasePoint)) + ' — withdrawal is not attempted while a lock is active.</div>' : "")
       + '<ul class="diag">' + p.diagnostics.map(function(x){ return '<li' + (/DIFFERENT|NOT list|locked|no liquidity/i.test(x) ? ' class="warn"' : '') + '>' + esc(x) + '</li>'; }).join("") + '</ul>'
@@ -295,7 +299,7 @@ function renderResults(d, requestedOwner){
     out.push(card);
   });
   if ((d.positions || []).length){
-    out.unshift('<div class="card"><div class="card-title">STEP 2 — DIAGNOSIS</div><div class="hint">' + d.positions.length + ' position' + (d.positions.length>1?'s':'') + ' found on-chain. A card with something LP Rescue can do in-app shows its button below once the owner wallet is connected: withdraw and close, claim the fees of a locked position, or close an empty one — or it points to the DEX\'s own site where the card says so. A card with no button (locked with nothing to claim, held by another wallet or a program, or an incomplete scan) has no in-app path.</div><div id="picker" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="walletbar" id="walletbar"><span id="waddr"></span> <button class="btn ghost sm" id="wdisc">disconnect</button></div></div>');
+    out.unshift('<div class="card"><div class="card-title">STEP 2 — DIAGNOSIS</div><div class="hint">' + d.positions.length + ' position' + (d.positions.length>1?'s':'') + ' found on-chain. A card with something LP Rescue can do in-app shows its button below once the owner wallet is connected: withdraw and close, claim the fees of a locked position, or close an empty one — or it points to the DEX\'s own site where the card says so. A card with no button (locked with nothing to claim, a pool not activated yet, held by another wallet or a program, or an incomplete scan) has no in-app path.</div><div id="picker" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="walletbar" id="walletbar"><span id="waddr"></span> <button class="btn ghost sm" id="wdisc">disconnect</button></div></div>');
   }
   $("results").innerHTML = out.join("");
   $("results").querySelectorAll(".copybtn").forEach(function(b){ b.addEventListener("click", function(){ copyText(b.getAttribute("data-copy")); b.textContent = "copied"; setTimeout(function(){ b.textContent = "copy"; }, 1200); }); });
@@ -364,7 +368,7 @@ function isAmmProto(pr){ return pr === "orca-whirlpool" || pr === "raydium-clmm"
 function actionLabel(p){
   if (p.protocol === "meteora-damm-v2"){
     if (p.closeOnly) return 'CLOSE EMPTY POSITION (RECLAIM RENT)';
-    if (p.claimOnly) return p.withdrawsLiquidity ? 'WITHDRAW UNLOCKED + CLAIM FEES' : 'CLAIM FEES';
+    if (p.claimOnly) return p.withdrawsLiquidity ? (p.locked ? 'WITHDRAW UNLOCKED + CLAIM FEES' : 'WITHDRAW + CLAIM FEES') : 'CLAIM FEES';
     return 'WITHDRAW &amp; CLOSE POSITION';
   }
   if (isAmmProto(p.protocol)) return p.closeOnly ? 'CLOSE EMPTY POSITION (RECLAIM RENT)' : 'WITHDRAW &amp; CLOSE POSITION';
@@ -373,7 +377,7 @@ function actionLabel(p){
 // The confirm button in the recovery window, from the card (p) or the built preview (pv).
 function goLabel(x){
   if (x.closeOnly) return "CLOSE EMPTY POSITION";
-  if (x.protocol === "meteora-damm-v2" && x.claimOnly) return (x.withdrawsLiquidity || x.hasLiquidity) ? "WITHDRAW UNLOCKED + CLAIM FEES" : "CLAIM FEES";
+  if (x.protocol === "meteora-damm-v2" && x.claimOnly) return (x.withdrawsLiquidity || x.hasLiquidity) ? ((x.locked || x.permanentlyLocked || x.vesting) ? "WITHDRAW UNLOCKED + CLAIM FEES" : "WITHDRAW + CLAIM FEES") : "CLAIM FEES";
   return "WITHDRAW ALL + CLAIM + CLOSE";
 }
 // DAMM v2 card: with part of the liquidity locked, the amounts above are the whole position, so say what can leave now.
@@ -431,7 +435,7 @@ function minimumCopy(pv, symX, symY, autoNote){
   }
   out += 'The amounts marked minimum are enforced by the chain: if the pool price moves far enough that you would receive less than them, the withdrawal fails instead of paying less.';
   // Raydium narrows the band instead of spanning the range; say so only when the build did (and nothing about a failure threshold).
-  if (pv.slippageNarrowed) out += ' The price is close to the edge of this position\'s range, so the price-move band behind the minimums was narrowed from the ' + (pv.protocol === 'raydium-clmm' || pv.protocol === 'meteora-damm-v2' ? 'default ' : 'requested ') + esc(String(pv.slippageBps / 100)) + '% to keep a minimum on the side that holds value. A narrower band lets the withdrawal fail on a smaller price move; if it fails nothing is sent and you can rebuild it.';
+  if (pv.slippageNarrowed) out += ' The price is close to the edge of this position\'s range, so the price-move band behind the minimums was narrowed from the ' + (pv.protocol === 'raydium-clmm' ? 'default ' : 'requested ') + esc(String(pv.slippageBps / 100)) + '% to keep a minimum on the side that holds value. A narrower band lets the withdrawal fail on a smaller price move; if it fails nothing is sent and you can rebuild it.';
   // State only the fact: why a side has no floor depends on the position, and the chain simply accepts any amount of it.
   if (pv.noMinimumX) out += ' No minimum on ' + symX + ' for this withdrawal: the chain will accept any amount of it, including 0.';
   if (pv.noMinimumY) out += ' No minimum on ' + symY + ' for this withdrawal: the chain will accept any amount of it, including 0.';
@@ -458,6 +462,8 @@ function pickFloorSelector(pv){
 // (plus whatever liquidity is unlocked now) and leave it open; or close an empty one. Every line is read from the
 // built preview, which the server derives from the instructions it actually built.
 function dammPreviewHtml(pv, n, symX, symY){
+  var lockedNow = !!(pv.permanentlyLocked || pv.vesting);   // "locked" copy only for liquidity that really is locked
+  var symOf = function(mint){ return mint === pv.tokenXMint ? symX : mint === pv.tokenYMint ? symY : 'reward ' + esc(shortAddr(mint)); };
   var rows = '<div class="kv">'
     + '<div class="k">PROTOCOL</div><div class="v">Meteora DAMM v2</div>'
     + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
@@ -466,29 +472,50 @@ function dammPreviewHtml(pv, n, symX, symY){
     rows += '<div class="k">ESTIMATED OUT</div><div class="v">nothing — the liquidity, fees and rewards are already out; only the empty position is still open. Closing it returns its rent (' + rentText(pv) + ') to you.</div>';
   } else if (pv.hasLiquidity){
     rows += '<div class="k">' + (pv.claimOnly ? 'WITHDRAWING NOW' : 'ESTIMATED OUT') + '</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY
-      + (pv.claimOnly ? '<br><span class="hint">the liquidity that is unlocked now — the locked part stays in the position</span>' : '') + '</div>'
+      + (pv.claimOnly && lockedNow ? '<br><span class="hint">the liquidity that is unlocked now — the locked part stays in the position</span>' : '') + '</div>'
       + feeNote(pv, symX, symY)
       + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + minimumCopy(pv, symX, symY, "") + '</span></div>';
   } else {
-    rows += '<div class="k">ESTIMATED OUT</div><div class="v">' + (pv.claimOnly
-      ? 'nothing from liquidity — none of this position\'s liquidity can be withdrawn right now. Only its fees' + (pv.rewards && pv.rewards.length ? ' and rewards' : '') + ' (below) are claimed.'
-      : 'nothing from liquidity — this position holds none. Only its fees and rewards (below) are collected, then the position is closed.') + '</div>';
+    var only = 'Only its fees' + (pv.rewards && pv.rewards.length ? ' and rewards' : '') + ' (below) are claimed.';
+    rows += '<div class="k">ESTIMATED OUT</div><div class="v">' + (!pv.claimOnly
+      ? 'nothing from liquidity — this position holds none. Only its fees and rewards (below) are collected, then the position is closed.'
+      : lockedNow ? 'nothing from liquidity — none of this position\'s liquidity can be withdrawn right now. ' + only
+      : pv.notActive ? 'nothing from liquidity — the pool has not activated yet, so its liquidity cannot be withdrawn until it does. ' + only
+      : pv.dustLeft ? 'nothing from liquidity — what is left is dust, too small to pay out any token. ' + only
+      : 'nothing from liquidity — this position holds none. ' + only) + '</div>';
   }
-  if (pv.claimOnly){
+  if (pv.claimOnly && lockedNow){
     rows += '<div class="k">STILL LOCKED</div><div class="v">' + fmtAmt(pv.stillLockedX) + ' ' + symX + '<br>' + fmtAmt(pv.stillLockedY) + ' ' + symY + '<br><span class="hint">stays in the position'
       + (pv.lockNote ? ' — ' + esc(pv.lockNote) : '') + '</span></div>';
   }
-  if (pv.vestingLeftAlone) rows += '<div class="k">VESTING</div><div class="v">This position\'s vesting accounts could not be matched to its vesting liquidity, so this withdrawal does not touch them: that part stays locked. Manage it on app.meteora.ag.</div>';
+  if (pv.claimOnly && pv.notActive){
+    rows += '<div class="k">NOT YET WITHDRAWABLE</div><div class="v">' + fmtAmt(pv.waitingX) + ' ' + symX + '<br>' + fmtAmt(pv.waitingY) + ' ' + symY + '<br><span class="hint">stays in the position until the pool activates' + (pv.activatesAt ? ' (' + esc(pv.activatesAt) + ')' : '') + ' — then it can be withdrawn here</span></div>';
+  }
+  if (pv.vestingLeftAlone) rows += '<div class="k">VESTING</div><div class="v">' + (pv.vestingReadFailed
+    ? 'This position\'s vesting accounts could not be read just now, so this withdrawal does not touch them: that part stays locked. Refresh to try again, or manage it on app.meteora.ag.'
+    : 'This position\'s vesting accounts could not be matched to its vesting liquidity, so this withdrawal does not touch them: that part stays locked. Manage it on app.meteora.ag.') + '</div>';
   if (pv.refreshesVesting) rows += '<div class="k">VESTING</div><div class="v">This transaction first releases the vested liquidity that has unlocked, then withdraws it.' + (pv.vestingAccountsClosed ? ' ' + pv.vestingAccountsClosed + ' finished vesting account' + (pv.vestingAccountsClosed === 1 ? ' is' : 's are') + ' closed by the program on the way.' : '') + '</div>';
   if (pv.unwrapsWsol) rows += '<div class="k">WRAPPED SOL</div><div class="v">Your wallet\'s wrapped-SOL (wSOL) account is closed in this withdrawal: any wSOL already in it, not only what this position pays, is returned to you as plain SOL.</div>';
   if (!pv.closeOnly){
     rows += '<div class="k">CLAIMING</div><div class="v">' + fmtAmt(pv.claimingFeeX) + ' ' + symX + ' + ' + fmtAmt(pv.claimingFeeY) + ' ' + symY + ' in fees'
       + (pv.rewards && pv.rewards.length ? '<br>+ ' + pv.rewards.map(function(r){ return fmtAmt(r.ui) + ' of reward ' + esc(shortAddr(r.mint)); }).join(', ') : '') + '</div>';
   }
+  if (pv.opensTokenAccounts && pv.opensTokenAccounts.length){
+    // Paying a token needs the wallet's account for it; one that does not exist yet is created, and its rent is the wallet's.
+    rows += '<div class="k">OPENS</div><div class="v">' + pv.opensTokenAccounts.map(function(o){ return 'a ' + symOf(o.mint) + ' token account'; }).join(', ')
+      + ' in your wallet (' + (typeof pv.opensTokenAccountsRentLamports === 'number' && isFinite(pv.opensTokenAccountsRentLamports)
+          ? 'about ' + (pv.opensTokenAccountsRentLamports / 1e9).toFixed(6).replace(/0+$/, '').replace(/\.$/, '') + ' SOL of rent' + (pv.opensTokenAccounts.length > 1 ? ' in all' : '') + ', paid by your wallet'
+          : 'a small SOL rent deposit, paid by your wallet')
+      + '; it comes back if you later close the empty account)'
+      + (pv.claimOnly && !pv.hasLiquidity ? '<br><span class="hint">the claim needs an account for both of the pool\'s tokens, even one that pays nothing now — on a small claim the rent can be more than what is claimed</span>' : '') + '</div>';
+  }
   if (pv.rewardLeftUnclaimed) rows += '<div class="k">REWARD LEFT</div><div class="v">A reward of this pool cannot be paid out right now (its vault is frozen), so it is left in the position' + (pv.willClosePosition ? '' : ' and the position is not closed') + '.</div>';
   rows += '<div class="k">POSITION</div><div class="v">' + (pv.willClosePosition
       ? 'will CLOSE after successful withdrawal (position NFT burned, rent returned to you)'
-      : 'stays OPEN in your wallet' + (pv.permanentlyLocked || pv.vesting ? ' with its locked liquidity — it can\'t be closed while any liquidity is locked or vesting' : '')) + '</div>'
+      : 'stays OPEN in your wallet' + (lockedNow ? ' with its locked liquidity — it can\'t be closed while any liquidity is locked or vesting' : '')
+        + (pv.notActive ? (lockedNow ? '; ' : ' — ') + 'its liquidity can be withdrawn here once the pool activates' : '')
+        + (pv.dustLeft ? ((lockedNow || pv.notActive) ? '; ' : ' — ') + 'the dust left in it cannot be withdrawn, so it cannot be closed' : '')
+        + (pv.rewardLeftUnclaimed ? ((lockedNow || pv.notActive || pv.dustLeft) ? '; ' : ' — ') + 'it holds a reward that cannot be paid right now' : '')) + '</div>'
     + '<div class="k">DESTINATION</div><div class="v">your connected wallet (' + esc(shortAddr(pv.owner)) + ')</div>'
     + '<div class="k">SIGNATURES</div><div class="v">' + n + ' transaction' + (n>1?'s':'') + ' — sign them in order; your wallet shows each one</div>'
     + '</div>';
@@ -498,8 +525,14 @@ function dammPreviewHtml(pv, n, symX, symY){
 // A wallet with no SOL cannot pay the network fee: the chain reports it as an error about the fee payer, which is
 // a fact about the wallet, not about the position or the pool — say that, not "the chain state may have moved".
 function noFeeSol(err){ return err === "AccountNotFound" || err === "InvalidAccountForFee" || err === "InsufficientFundsForFee"; }
-function simFailText(err){
+// Meteora DAMM v2's ExceededSlippage (custom error 6002): the pool price moved past the band behind the minimums.
+function dammSlippageErr(err, proto){
+  var ie = proto === "meteora-damm-v2" && err && err.InstructionError;
+  return !!(ie && ie[1] && ie[1].Custom === 6002);
+}
+function simFailText(err, proto){
   if (noFeeSol(err)) return "Simulation failed — no transaction has been submitted. The connected wallet has no SOL (or too little) to pay the network fee. Add a little SOL to it, then click Refresh below.";
+  if (dammSlippageErr(err, proto)) return "Simulation failed — no transaction has been submitted. The pool price has moved more than the price-move protection allows since this was built. Click Refresh below to rebuild at the current price, or pick a wider setting above.";
   return "Simulation failed — no transaction has been submitted. (" + JSON.stringify(err) + "). The chain state may have moved since this was built.";
 }
 
@@ -527,7 +560,9 @@ async function openWithdraw(p){
   var mySeq = ++buildSeq;
   activeWithdraw = null; lastOpenPosition = p;
   var isOrcaOpen = (p.protocol || "") === "orca-whirlpool";
-  $("m-slip-wrap").classList.toggle("hidden", !isOrcaOpen);
+  var isDammOpen = (p.protocol || "") === "meteora-damm-v2";
+  // The price-move selector: Orca always; DAMM v2 when the withdrawal removes liquidity (re-checked from the preview below).
+  $("m-slip-wrap").classList.toggle("hidden", !(isOrcaOpen || (isDammOpen && p.withdrawsLiquidity)));
   $("m-go").textContent = goLabel(p);
   $("m-preview").innerHTML = '<div class="hint">Refreshing chain state and building the recovery…</div>';
   $("m-txs").innerHTML = ""; setStatus($("m-sim"), ""); setStatus($("m-status"), "");
@@ -537,7 +572,7 @@ async function openWithdraw(p){
   try {
     var r = await fetch("/api/lp-rescue/build-withdraw", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(isOrcaOpen ? { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey, slippageBps: slippageChoice() } : { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey })
+      body: JSON.stringify(isOrcaOpen || isDammOpen ? { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey, slippageBps: slippageChoice() } : { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey })
     });
     var d = await r.json();
     if (mySeq !== buildSeq) return;   // a newer build superseded this one
@@ -576,7 +611,7 @@ async function openWithdraw(p){
     }
     if (pv.bandSpansRange) autoSlipNote = "";
     var hasLiq = pv.hasLiquidity !== false;   // Raydium previews carry no flag: they always remove liquidity
-    if (pv.protocol === "orca-whirlpool") $("m-slip-wrap").classList.toggle("hidden", !hasLiq);   // no liquidity -> no price-move band to choose
+    if (pv.protocol === "orca-whirlpool" || pv.protocol === "meteora-damm-v2") $("m-slip-wrap").classList.toggle("hidden", !hasLiq);   // no liquidity -> no price-move band to choose
     $("m-go").textContent = pv.closeOnly ? "CLOSE EMPTY POSITION" : goLabel(pv);
     var symXRaw = pv.claimingFeeXSymbol || "token X", symYRaw = pv.claimingFeeYSymbol || "token Y";
     var symX = esc(symXRaw), symY = esc(symYRaw);
@@ -619,7 +654,7 @@ async function openWithdraw(p){
       var sim = await rpc("simulateTransaction", [d.transactions[si].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
       if (mySeq !== buildSeq) return;
       if (sim && sim.value && sim.value.err){
-        setStatus($("m-sim"), simFailText(sim.value.err), "err");
+        setStatus($("m-sim"), simFailText(sim.value.err, pv.protocol), "err");
         $("m-refresh-wrap").classList.remove("hidden");
         return;
       }
@@ -735,7 +770,7 @@ async function runWithdrawInner(){
       if (i > 0 && isAmmProto(activeWithdraw.meta.preview.protocol)){
         setTx(i, "sign", "CHECKING");
         var sim2 = await rpc("simulateTransaction", [activeWithdraw.meta.transactions[i].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
-        if (sim2 && sim2.value && sim2.value.err) throw new Error(noFeeSol(sim2.value.err) ? "the connected wallet has no SOL to pay the network fee — add a little SOL to it" : "simulation before signing failed: " + JSON.stringify(sim2.value.err));
+        if (sim2 && sim2.value && sim2.value.err) throw new Error(noFeeSol(sim2.value.err) ? "the connected wallet has no SOL to pay the network fee — add a little SOL to it" : dammSlippageErr(sim2.value.err, activeWithdraw.meta.preview.protocol) ? "the pool price has moved more than the price-move protection allows — Refresh to rebuild at the current price, or pick a wider setting" : "simulation before signing failed: " + JSON.stringify(sim2.value.err));
       }
       setTx(i, "sign", "SIGNING");
       setStatus($("m-status"), "Review and approve transaction " + (i+1) + " of " + n + " in your wallet…");
@@ -792,10 +827,11 @@ async function runWithdrawInner(){
     var pv = activeWithdraw.meta.preview;
     var still = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress && (pv.closeOnly || q.tokenX.rawAmount !== "0" || q.tokenY.rawAmount !== "0"); });
     if (pv.protocol === "meteora-damm-v2" && pv.positionRemains){
-      // Claim on a locked position: the position is MEANT to stay, with its locked liquidity in it.
+      // A claim: the position is MEANT to stay (locked or vesting liquidity, a pool not active yet, dust, or a reward its
+      // frozen vault cannot pay) — the reason is the preview's own stayReason.
       var kept = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress; });
       var sx = pv.claimingFeeXSymbol || "token X", sy = pv.claimingFeeYSymbol || "token Y";
-      if (kept) setStatus($("m-status"), "✓ DONE. " + (pv.hasLiquidity ? "The unlocked liquidity (about " + pv.estimatedX + " " + sx + " + " + pv.estimatedY + " " + sy + ", minimum " + pv.minimumX + " + " + pv.minimumY + ") and the" : "The") + " fees (" + pv.claimingFeeX + " " + sx + " + " + pv.claimingFeeY + " " + sy + ")" + (pv.rewards && pv.rewards.length ? " and rewards" : "") + " went to your wallet. The position stays open in your wallet with its locked liquidity in it; fees it earns later can be claimed here the same way." + (pv.vesting ? " Liquidity still vesting can be withdrawn here once it unlocks" + (pv.vestingEndsAt ? " (fully unlocked at " + pv.vestingEndsAt + ")" : "") + "." : ""), "ok");
+      if (kept) setStatus($("m-status"), "✓ DONE. " + (pv.hasLiquidity ? ((pv.permanentlyLocked || pv.vesting) ? "The unlocked liquidity (about " : "The liquidity (about ") + pv.estimatedX + " " + sx + " + " + pv.estimatedY + " " + sy + ", minimum " + pv.minimumX + " + " + pv.minimumY + ") and the" : "The") + " fees (" + pv.claimingFeeX + " " + sx + " + " + pv.claimingFeeY + " " + sy + ")" + (pv.rewards && pv.rewards.length ? " and rewards" : "") + " went to your wallet. The position stays open in your wallet" + (pv.stayReason ? " — " + pv.stayReason : "") + "; fees it earns later can be claimed here the same way." + (pv.vesting ? " Liquidity still vesting can be withdrawn here once it unlocks" + (pv.vestingEndsAt ? " (fully unlocked at " + pv.vestingEndsAt + ")" : "") + "." : ""), "ok");
       else setStatus($("m-status"), "Transactions confirmed, but this position no longer shows in this wallet — rescan Step 1 to see the live state before doing anything else.", "err");
     } else if (!still){
       if (pv.closeOnly) setStatus($("m-status"), "✓ POSITION CLOSED. Its rent (" + rentText(pv) + ") was returned to your wallet.", "ok");

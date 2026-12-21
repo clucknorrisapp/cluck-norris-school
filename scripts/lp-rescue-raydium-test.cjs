@@ -353,6 +353,30 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     await rejectsWith("NOT_POSITION_OWNER", () => ray.buildFullWithdrawalRaydiumClmm({ position: w.posPk.toBase58(), owner: stranger.toBase58() }, { connection: w.connection }));
   });
 
+  await t("destinations: a live SPL delegate on the owner's token account (the drainer setup) is refused before anything is built; a spent one is fine; a bare close reads none", async () => {
+    const acct = (w, mint, delegate, allowance) => {
+      const b = Buffer.alloc(165); mint.toBuffer().copy(b, 0); owner.toBuffer().copy(b, 32);
+      b.writeUInt32LE(1, 72); delegate.toBuffer().copy(b, 76); b[108] = 1; b.writeBigUInt64LE(allowance, 121);
+      return { owner: TOKEN, data: b, lamports: 2039280, executable: false };
+    };
+    const w = world({ feeA: 1234, feeB: 5678 });
+    const ataB = getAssociatedTokenAddressSync(w.mintB, owner);
+    const run = (x) => ray.buildFullWithdrawalRaydiumClmm({ position: x.posPk.toBase58(), owner: owner.toBase58() }, { connection: x.connection });
+    w.accounts.set(ataB.toBase58(), acct(w, w.mintB, attacker, (1n << 64n) - 1n));
+    await assert.rejects(run(w), (e) => e.code === "DESTINATION_UNSAFE" && e.message.includes(attacker.toBase58()) && e.message.includes(w.mintB.toBase58()) && /any amount/.test(e.message));
+    // the reward destination and the wSOL account are covered too
+    const wr = world({ rewardOwed: 9 }); wr.accounts.set(getAssociatedTokenAddressSync(wr.rewardMint, owner).toBase58(), acct(wr, wr.rewardMint, attacker, 5n));
+    await assert.rejects(run(wr), (e) => e.code === "DESTINATION_UNSAFE" && /move 5 raw units/.test(e.message));
+    const ws = world({ feeA: 1 }); ws.accounts.set(getAssociatedTokenAddressSync(WSOL, owner).toBase58(), acct(ws, WSOL, attacker, 1n));
+    await assert.rejects(run(ws), (e) => e.code === "DESTINATION_UNSAFE" && /wrapped-SOL/.test(e.message));
+    // a delegate whose allowance is spent cannot move anything
+    w.accounts.set(ataB.toBase58(), acct(w, w.mintB, attacker, 0n));
+    assert.strictEqual((await run(w)).preview.protocol, "raydium-clmm");
+    // an empty position is a bare close: it pays into nothing, so nothing there can refuse it
+    const we = world({ liquidity: new BN(0) }); we.accounts.set(getAssociatedTokenAddressSync(we.mintB, owner).toBase58(), acct(we, we.mintB, attacker, 7n));
+    assert.strictEqual((await run(we)).transactions.length, 1);
+  });
+
   await t("build: a locked position and a wrong pool hint are refused", async () => {
     const w = world({ lockHolder: true });
     await rejectsWith("POSITION_LOCKED", () => ray.buildFullWithdrawalRaydiumClmm({ position: w.posPk.toBase58(), owner: owner.toBase58() }, { connection: w.connection }));

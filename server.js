@@ -17588,7 +17588,7 @@ app.post("/api/lp-rescue/build-withdraw", async (req, res) => {
     return res.json({ success: true, preview, lastValidBlockHeight, transactions: txsB64 });
   } catch (e) {
     const code = (e && e.code) || "BUILD_FAILED";
-    const status = ["NOT_POSITION_OWNER", "POSITION_LOCKED", "BAD_ADDRESS", "BAD_SLIPPAGE", "NOT_ORCA_POSITION", "NOT_RAYDIUM_POSITION", "NOT_DAMM_POSITION", "NOTHING_TO_DO", "POSITION_NOT_FOUND", "POOL_MISMATCH", "NFT_NOT_IN_ATA"].includes(code) ? 400 : 500;
+    const status = ["NOT_POSITION_OWNER", "POSITION_LOCKED", "BAD_ADDRESS", "BAD_SLIPPAGE", "NOT_ORCA_POSITION", "NOT_RAYDIUM_POSITION", "NOT_DAMM_POSITION", "NOTHING_TO_DO", "POSITION_NOT_FOUND", "POOL_MISMATCH", "NFT_NOT_IN_ATA", "DESTINATION_UNSAFE"].includes(code) ? 400 : 500;
     return res.status(status).json({ success: false, code, error: publicErrMsg(e) });
   }
 });

@@ -618,6 +618,13 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const ataIx = (payer, a, wallet, mint, d = Buffer.from([1])) => new TransactionInstruction({ programId: ATAP, data: d, keys: [payer, a, wallet, mint, SysP.programId, TOKEN].map((p, i) => ({ pubkey: p, isSigner: i === 0, isWritable: i < 2 })) });
     const wsolRes = orca.inspectBuiltInstructions(program, [txOf(ataIx(wlt, ata(WSOL), wlt, WSOL), dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([9]), keys: [ata(WSOL), wlt, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) }))], opts(5));   // wSOL ATA create + close to the owner
     assert.strictEqual(wsolRes.closesWsol, true, "closing the owner's wSOL account is reported so the preview can disclose it (unwrapsWsol)");
+    // every owner account a decrease / collect pays into (or an ATA instruction creates) is reported with its mint, so the
+    // builder reads each one (delegate, close authority, owner, frozen) before returning the transactions
+    assert.deepStrictEqual([...wsolRes.destinations.keys()].sort(), [ata(WSOL), ata(mA), ata(mB)].map((k) => k.toBase58()).sort());
+    assert(wsolRes.destinations.get(ata(mA).toBase58()).equals(mA) && wsolRes.destinations.get(ata(WSOL).toBase58()).equals(WSOL));
+    const legacyRes = orca.inspectBuiltInstructions(program, [txOf(fees(), close())], opts(0));
+    assert.deepStrictEqual([...legacyRes.destinations.keys()].sort(), [ata(mA), ata(mB)].map((k) => k.toBase58()).sort());
+    assert(/await destChecks\.readAndAssertDestinations\(connection, \[\.\.\.inspected\.destinations\]/.test(fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8")), "the Orca builder checks them");
     assert.strictEqual(orca.inspectBuiltInstructions(program, [txOf(dec(5), close())], opts(5)).closesWsol, false);
     assert(/unwrapsWsol: inspected\.closesWsol === true/.test(fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8")), "Orca previews carry unwrapsWsol from the inspected transactions");
     bad(txOf(ataIx(wlt, ata(mA, stranger), stranger, mA), dec(5), close()), 5, /someone other than the owner/);
