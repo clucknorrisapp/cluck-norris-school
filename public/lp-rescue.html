@@ -117,6 +117,9 @@
 <div class="modal-bg" id="modal-bg">
   <div class="modal">
     <h3>RECOVERY PREVIEW</h3>
+    <div id="m-slip-wrap" class="hint hidden" style="margin-bottom:8px">Price-move protection:
+      <select id="m-slip" aria-label="Price-move protection"><option value="50">0.5%</option><option value="100" selected>1%</option><option value="200">2%</option></select>
+      — a tighter setting protects more but fails more often in a busy pool. Changing it rebuilds the withdrawal.</div>
     <div id="m-preview"></div>
     <div id="m-sim" class="status"></div>
     <div id="m-txs"></div>
@@ -258,6 +261,7 @@ function renderResults(d, requestedOwner){
       + '<span class="badge ' + meta.cls + '">' + meta.label + '</span>'
       + '<div style="font-family:var(--disp);letter-spacing:1px;font-size:15px;margin-bottom:6px">' + esc(PROTO_LABEL[p.protocol] || p.protocol) + ' · ' + tokLabel(p.tokenX) + ' / ' + tokLabel(p.tokenY) + '</div>'
       + (p.status === "FRONTEND_ISSUE" ? '<div class="hint" style="color:#fde68a">Your liquidity is safe on-chain. This pool is not currently appearing in the app interface — that can happen on any DEX with newer or less-common pools. You can withdraw directly from here whenever you like.</div>' : "")
+      + (p.claimsUnknown ? '<div class="hint" style="color:#fde68a">Couldn\'t read fees — scan again. This position is not withdrawable until its fees and rewards have been read, and it is not shown as empty.</div>' : "")
       + (p.status === "WRONG_WALLET" ? '<div class="hint" style="color:#fda4af">This position is owned by <b>' + esc(p.ownerAddress) + '</b> — not the wallet you searched. Withdrawal is only possible for the owner.</div>' : "")
       + '<div class="kv">'
       + '<div class="k">POSITION</div><div class="v"><a href="' + exp(esc(p.positionAddress)) + '" target="_blank" rel="noopener">' + esc(p.positionAddress) + '</a><button class="copybtn" data-copy="' + esc(p.positionAddress) + '">copy</button></div>'
@@ -355,18 +359,64 @@ function renderActions(){
       fillPicker(el);
     } else if (wPubkey === p.ownerAddress){
       el.innerHTML = '<div class="hint" style="color:#86efac">✓ OWNER VERIFIED — connected wallet controls this position.</div>'
-        + '<button class="btn warn sm" style="margin-top:8px" data-i="' + i + '">' + (isAmm ? 'WITHDRAW &amp; CLOSE POSITION' : 'WITHDRAW LIQUIDITY') + '</button>'
+        + '<button class="btn warn sm" style="margin-top:8px" data-i="' + i + '">' + (isAmm ? (p.closeOnly ? 'CLOSE EMPTY POSITION (RECLAIM RENT)' : 'WITHDRAW &amp; CLOSE POSITION') : 'WITHDRAW LIQUIDITY') + '</button>'
         + (isAmm ? ' ' + manageLink : "");
-      el.querySelector("button").addEventListener("click", function(){ openWithdraw(p); });
+      el.querySelector("button").addEventListener("click", function(){ openWithdrawFresh(p); });
     } else {
       el.innerHTML = '<div class="hint" style="color:#fda4af">Connected wallet does not control this position (owner is ' + esc(shortAddr(p.ownerAddress)) + '). Withdrawal disabled.</div>';
     }
   });
 }
 
+// Every claim here must be true of what the built instruction enforces (pv comes from the server's decode).
+// "A smaller choice restores a floor" is said only when pv.floorBySelector shows one on the selector.
+function minimumCopy(pv, symX, symY, autoNote){
+  var floors = pv.floorBySelector || {}, anyFloor = false, smallerFloor = false;
+  Object.keys(floors).forEach(function(k){ if (floors[k]){ anyFloor = true; if (Number(k) < pv.slippageBps) smallerFloor = true; } });
+  var out = autoNote ? esc(autoNote) + ' ' : '';
+  if (pv.bandSpansRange){
+    out += 'Your range is narrower than the price-move band chosen above, so there is <b>no minimum on either token</b>: you receive whatever the pool pays for your position at the price when it lands, and it can be all of one token.';
+    if (smallerFloor) out += ' Pick a smaller percentage above to get a floor.';
+    else if (!anyFloor) out += ' No choice on the selector gives a floor for a range this narrow, so there is no protection to offer here.';
+    return out;
+  }
+  out += 'The amounts marked minimum are enforced by the chain: if the pool price moves far enough that you would receive less than them, the withdrawal fails instead of paying less.';
+  if (pv.noMinimumX) out += ' No minimum on ' + symX + ': at the edge of your range this side can be 0.';
+  if (pv.noMinimumY) out += ' No minimum on ' + symY + ': at the edge of your range this side can be 0.';
+  return out;
+}
+
+// Largest selector value (of 2% / 1% / 0.5%) that leaves a minimum for this range, or 0 when none does.
+function pickFloorSelector(pv){
+  var fl = pv.floorBySelector || {};
+  return [200, 100, 50].filter(function(v){ return fl[v]; })[0] || 0;
+}
+
 // ── STEP 4-5: build, preview, simulate, sign ──
+var lastOpenPosition = null, slipTouched = false, autoSlipTried = false, autoSlipNote = "", signingLock = false, buildSeq = 0;
+// While a withdrawal is being signed nothing may rebuild it: a rebuild re-enables WITHDRAW with different transactions.
+function setSigningLock(on){
+  signingLock = on;
+  var sel = $("m-slip"); if (sel) sel.disabled = on;
+  $("m-refresh").disabled = on;
+}
+function slippageChoice(){ var el = $("m-slip"); var v = el ? parseInt(el.value, 10) : 100; return (v === 50 || v === 100 || v === 200) ? v : 100; }
+document.addEventListener("change", function(ev){
+  if (ev.target && ev.target.id === "m-slip" && lastOpenPosition && !signingLock){ slipTouched = true; autoSlipNote = ""; openWithdraw(lastOpenPosition); }
+});
+// A fresh open from a position card: forget any earlier choice.
+function openWithdrawFresh(p){
+  slipTouched = false; autoSlipTried = false; autoSlipNote = ""; signingLock = false;
+  var sel = $("m-slip"); if (sel){ sel.disabled = false; sel.value = "100"; }
+  openWithdraw(p);
+}
 async function openWithdraw(p){
-  activeWithdraw = null;
+  if (signingLock) return;
+  var mySeq = ++buildSeq;
+  activeWithdraw = null; lastOpenPosition = p;
+  var isOrcaOpen = (p.protocol || "") === "orca-whirlpool";
+  $("m-slip-wrap").classList.toggle("hidden", !isOrcaOpen);
+  $("m-go").textContent = p.closeOnly ? "CLOSE EMPTY POSITION" : "WITHDRAW ALL + CLAIM + CLOSE";
   $("m-preview").innerHTML = '<div class="hint">Refreshing chain state and building the recovery…</div>';
   $("m-txs").innerHTML = ""; setStatus($("m-sim"), ""); setStatus($("m-status"), "");
   $("m-go").disabled = true;
@@ -375,9 +425,10 @@ async function openWithdraw(p){
   try {
     var r = await fetch("/api/lp-rescue/build-withdraw", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pool: p.poolAddress, position: p.positionAddress, owner: wPubkey })
+      body: JSON.stringify(isOrcaOpen ? { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey, slippageBps: slippageChoice() } : { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey })
     });
     var d = await r.json();
+    if (mySeq !== buildSeq) return;   // a newer build superseded this one
     if (!d.success) throw new Error(d.error || d.code || "build failed");
 
     // Independent client-side guardrail: deserialize and re-check every program.
@@ -400,6 +451,17 @@ async function openWithdraw(p){
     }
     var pv = d.preview, isOrcaPv = pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm";   // one withdraw-and-close flow
     var pvName = pv.protocol === "raydium-clmm" ? "Raydium CLMM" : "Orca Whirlpools";
+    // Orca narrow range: the default band spans it, so there is no floor. Unless the user chose, step down to the
+    // largest selector value that leaves a floor (once), and say so.
+    if (pv.protocol === "orca-whirlpool" && !pv.closeOnly && pv.bandSpansRange && !slipTouched && !autoSlipTried){
+      autoSlipTried = true;
+      var pick = pickFloorSelector(pv);
+      if (pick && pick !== pv.slippageBps){
+        $("m-slip").value = String(pick);
+        autoSlipNote = "Your range is narrow, so price-move protection was set to " + (pick / 100) + "% — the largest choice that still leaves a minimum.";
+        return openWithdraw(p);
+      }
+    }
     var symXRaw = pv.claimingFeeXSymbol || "token X", symYRaw = pv.claimingFeeYSymbol || "token Y";
     var symX = esc(symXRaw), symY = esc(symYRaw);
     $("m-preview").innerHTML = isOrcaPv ?
@@ -407,13 +469,14 @@ async function openWithdraw(p){
       + '<div class="k">PROTOCOL</div><div class="v">' + esc(pvName) + '</div>'
       + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
       + '<div class="k">POSITION</div><div class="v">' + esc(shortAddr(pv.position)) + '</div>'
-      + '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
-      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + (pv.protocol === "raydium-clmm" && pv.slippageUpBps !== undefined
-          ? 'The withdrawal fails rather than pay out less than this if the pool price moves up by more than ' + esc(String(pv.slippageUpBps / 100)) + '% (protects the first token) or down by more than ' + esc(String(pv.slippageDownBps / 100)) + '% (protects the second) before it lands. It is a floor on what the pool pays out, not a promise of the estimate.'
-          : 'The withdrawal fails rather than pay less than this if the pool price moves more than ' + esc(String((pv.slippageNarrowed ? pv.slippageBpsEffective : pv.slippageBps) / 100)) + '% before it lands.')
-        + (pv.slippageNarrowed ? ' You asked for ' + esc(String(pv.slippageBps / 100)) + '%; the band is narrower in the direction shown because this position\'s price range is close to that edge, and a narrow band can fail more often.' : '')
-        + (pv.unprotectedX || pv.unprotectedY ? ' ' + esc((pv.unprotectedX ? symXRaw : symYRaw)) + ' is a very small part of this position and has no minimum.' : '')
-        + '</span></div>'
+      + (pv.closeOnly
+        ? '<div class="k">ESTIMATED OUT</div><div class="v">nothing — the liquidity, fees and rewards are already out; only the empty position is still open. Closing it returns its rent (about 0.002 SOL) to you.</div>'
+        : '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
+          + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + (pv.protocol === "raydium-clmm" && pv.slippageUpBps !== undefined
+              ? 'The withdrawal fails rather than pay out less than this if the pool price moves up by more than ' + esc(String(pv.slippageUpBps / 100)) + '% (protects the first token) or down by more than ' + esc(String(pv.slippageDownBps / 100)) + '% (protects the second) before it lands. It is a floor on what the pool pays out, not a promise of the estimate.'
+                + (pv.slippageNarrowed ? ' You asked for ' + esc(String(pv.slippageBps / 100)) + '%; the band is narrower in the direction shown because this position\'s price range is close to that edge, and a narrow band can fail more often.' : '')
+                + (pv.unprotectedX || pv.unprotectedY ? ' ' + esc((pv.unprotectedX ? symXRaw : symYRaw)) + ' is a very small part of this position and has no minimum.' : '')
+              : minimumCopy(pv, symX, symY, autoSlipNote)) + '</span></div>')
       + (pv.unwrapsWsol ? '<div class="k">WRAPPED SOL</div><div class="v">Your wallet\'s wrapped-SOL (wSOL) account is closed in this withdrawal: any wSOL already in it, not only what this position pays, is returned to you as plain SOL.</div>' : '')
       + '<div class="k">CLAIMING</div><div class="v">' + fmtAmt(pv.claimingFeeX) + ' ' + symX + ' + ' + fmtAmt(pv.claimingFeeY) + ' ' + symY + ' in fees'
       + (pv.rewards && pv.rewards.length ? '<br>+ ' + pv.rewards.map(function(r){ return fmtAmt(r.ui) + ' of reward ' + esc(shortAddr(r.mint)); }).join(', ') : '') + '</div>'
@@ -439,6 +502,7 @@ async function openWithdraw(p){
     var upFront = isOrcaPv ? Math.min(d.transactions.length, pv.simulateUpFront || 1) : d.transactions.length;
     for (var si=0; si<upFront; si++){
       var sim = await rpc("simulateTransaction", [d.transactions[si].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
+      if (mySeq !== buildSeq) return;
       if (sim && sim.value && sim.value.err){
         setStatus($("m-sim"), "Simulation failed — no transaction has been submitted. (" + esc(JSON.stringify(sim.value.err)) + "). The chain state may have moved since this was built.", "err");
         $("m-refresh-wrap").classList.remove("hidden");
@@ -449,6 +513,7 @@ async function openWithdraw(p){
     activeWithdraw = { position: p, txs: txs, meta: d };
     $("m-go").disabled = false;
   } catch(e){
+    if (mySeq !== buildSeq) return;
     $("m-preview").innerHTML = "";
     setStatus($("m-status"), "Could not build the withdrawal: " + esc(e.message || e), "err");
     $("m-refresh-wrap").classList.remove("hidden");
@@ -461,7 +526,7 @@ async function openWithdraw(p){
 // recovery this naturally rebuilds only the steps still outstanding, with no separate "partial"
 // code path to keep in sync with the real one.
 function refreshRebuild(){
-  if (!activeWithdraw) return;
+  if (!activeWithdraw || signingLock) return;
   var p = activeWithdraw.position;
   $("m-refresh").disabled = true;
   setStatus($("m-status"), "Re-reading the position on-chain…");
@@ -481,6 +546,24 @@ function refreshRebuild(){
       }
       var fresh = (d.positions || []).find(function(q){ return q.positionAddress === p.positionAddress; });
       var stillHasBalance = fresh && (fresh.tokenX.rawAmount !== "0" || fresh.tokenY.rawAmount !== "0" || (isOrcaP && fresh.status === "RECOVERABLE"));
+      if (fresh && isOrcaP && fresh.claimsUnknown){
+        setStatus($("m-status"), "Couldn't read this position's fees and rewards — the network read failed, so it can't be called empty. Scan again in a moment.", "err");
+        $("m-refresh").disabled = false;
+        return;
+      }
+      if (!stillHasBalance && fresh && isOrcaP){
+        // Liquidity and fees are out but the position account still exists (a multi-transaction close that
+        // stopped before close_position). Offer the owner-only close instead of "nothing left".
+        if (fresh.withdrawable && fresh.closeOnly){
+          setStatus($("m-status"), "The liquidity and fees are already out, but the empty position is still open. Rebuilding just the close (returns its ~0.002 SOL rent to you)…", "ok");
+          $("m-refresh").disabled = false;
+          openWithdraw(fresh);
+          return;
+        }
+        setStatus($("m-status"), "The position is empty but still open on-chain. LP Rescue cannot close it from here right now (" + ((fresh.diagnostics || []).slice(-1)[0] || "see the position card") + "). Close it on orca.so/portfolio to reclaim its ~0.002 SOL rent.", "ok");
+        $("m-refresh").disabled = false;
+        return;
+      }
       if (!stillHasBalance){
         setStatus($("m-status"), "✓ Nothing left to recover — this position is already empty on-chain (an earlier attempt likely went through). Close this window and rescan Step 1 to see the final state.", "ok");
         $("m-refresh").disabled = false;
@@ -499,7 +582,12 @@ $("m-cancel").addEventListener("click", function(){ $("modal-bg").classList.remo
 $("m-go").addEventListener("click", runWithdraw);
 
 async function runWithdraw(){
-  if (!activeWithdraw || !wProvider) return;
+  if (!activeWithdraw || !wProvider || signingLock) return;
+  setSigningLock(true);
+  try { var ok = await runWithdrawInner(); if (!ok) setSigningLock(false); }   // on full success the position is closed: the selector stays locked
+  catch(e){ setSigningLock(false); throw e; }
+}
+async function runWithdrawInner(){
   var txs = activeWithdraw.txs, n = txs.length, sigs = [];
   $("m-go").disabled = true; $("m-cancel").disabled = true;
   var rows = txs.map(function(_, i){ return '<div class="txrow"><span class="st st-wait" id="txst-' + i + '">WAITING</span><span id="txsig-' + i + '">transaction ' + (i+1) + ' of ' + n + '</span></div>'; });
@@ -551,7 +639,7 @@ async function runWithdraw(){
       }
       $("m-refresh-wrap").classList.remove("hidden");
       $("m-cancel").disabled = false;
-      return;
+      return false;
     }
   }
   setStatus($("m-status"), "✓ RECOVERY COMPLETE — verifying on-chain…", "ok");
@@ -569,6 +657,7 @@ async function runWithdraw(){
     }
   } catch(_){ /* verification best-effort; sigs are linked above */ }
   $("m-cancel").disabled = false; $("m-cancel").textContent = "DONE";
+  return true;
 }
 
 try { CluckWallet.watch(renderPicker); } catch(_){ }
