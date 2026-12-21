@@ -178,14 +178,16 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
 
   await t("scan flags: same rules as the builder (lock, lock-unknown, non-ATA, close-only)", () => {
     const f = orca.orcaWithdrawFlags;
-    const base = { withdrawable: true, canClose: true, closeOnly: false, locked: false, lockUnknown: false, nftNotInAta: false };
+    const base = { withdrawable: true, canClose: true, closeOnly: false, claimsUnknown: false, locked: false, lockUnknown: false, nftNotInAta: false };
     assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: false, lock: null }), base);
     assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: true, lock: null }), base);
     // empty but open: the only action is the owner-only close
     assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: false, lock: null }), { ...base, closeOnly: true });
-    // fee read failed on an empty position: still closable, but not CLAIMED empty
-    assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: false, lock: null, claimsKnown: false }), base);
-    const none = { withdrawable: false, canClose: false, closeOnly: false };
+    // fee read failed on a position with no liquidity: NOT empty, NOT offered until the read succeeds
+    assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: false, lock: null, claimsKnown: false }), { ...base, withdrawable: false, canClose: false, claimsUnknown: true });
+    // ...but with liquidity the builder re-quotes everything itself, so the fee read failing does not block it
+    assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: false, lock: null, claimsKnown: false }), base);
+    const none = { withdrawable: false, canClose: false, closeOnly: false, claimsUnknown: false };
     assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: true, lock: { lockType: "permanent" } }), { ...none, locked: true, lockUnknown: false, nftNotInAta: false });
     assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: true, lock: null, lockUnknown: true }), { ...none, locked: false, lockUnknown: true, nftNotInAta: false });
     assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: true, lock: null, nftInAta: false }), { ...none, locked: false, lockUnknown: false, nftNotInAta: true });
@@ -433,9 +435,15 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
   });
 
   await t("partial close: an EMPTY position that still exists is offered a close-only action", async () => {
-    // fee read failed: still closable, but not CLAIMED to be empty
+    // fee read failed on a zero-liquidity position: never EMPTY / "nothing left", not withdrawable until read
     const unk = (await orca.scanWalletOrca(wlt.toBase58(), scanMocks({ getPosition: () => posData() }).deps))[0];
-    assert.strictEqual(unk.withdrawable, true); assert.strictEqual(unk.closeOnly, false);
+    assert.strictEqual(unk.withdrawable, false); assert.strictEqual(unk.closeOnly, false); assert.strictEqual(unk.claimsUnknown, true);
+    assert.notStrictEqual(unk.status, "EMPTY"); assert.strictEqual(unk.status, "RPC_ERROR");
+    assert(unk.diagnostics.some((d) => /Couldn't read/.test(d) && /Scan again/.test(d)));
+    assert(!unk.diagnostics.some((d) => /Nothing left to withdraw/.test(d)), "no false 'nothing left'");
+    // with liquidity, a failed fee read does not hide the position (the builder re-quotes everything)
+    const liqUnk = (await orca.scanWalletOrca(wlt.toBase58(), scanMocks({ getPosition: () => posData({ liquidity: new BN(7) }) }).deps))[0];
+    assert.strictEqual(liqUnk.withdrawable, true); assert.strictEqual(liqUnk.status, "RECOVERABLE");
     const m = scanMocks({ ticks: true, getPosition: () => posData({ feeGrowthCheckpointA: new BN(0), feeGrowthCheckpointB: new BN(0), rewardInfos: [0, 1, 2].map(() => ({ growthInsideCheckpoint: new BN(0), amountOwed: new BN(0) })) }) });  // no liquidity, no fees, no lock, NFT in the ATA
     const [p] = await orca.scanWalletOrca(wlt.toBase58(), m.deps);
     assert.strictEqual(p.status, "EMPTY");
@@ -449,14 +457,126 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     assert(/closeOnly,/.test(src) && /pool\.closePosition\(positionPk/.test(src));
   });
 
-  await t("copy: the page states only what the minimums enforce (price-move wording, per-token 'no minimum', slippage selector)", () => {
-    const html = fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
-    assert(!/fails rather than pay less/.test(html), "the unconditional claim is gone");
-    assert(/fails if the pool price moves more than/.test(html) && /No minimum on/.test(html) && /no minimum on either token/.test(html));
-    assert(/id="m-slip"/.test(html) && /slippageBps: slippageChoice\(\)/.test(html));
-    assert(/value="50"/.test(html) && /value="100" selected/.test(html) && /value="200"/.test(html));
-    // the page-side selector values are all accepted by the server-side parser
-    for (const v of [50, 100, 200]) orca.parseSlippageBps(v);
+  // ---- page code under test: pull the real functions out of the page and run them ----
+  const vm = require("vm");
+  const pageHtml = fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
+  const grabFn = (name) => { const i = pageHtml.indexOf("function " + name + "("); assert(i >= 0, name + " exists on the page"); let d = 0, j = pageHtml.indexOf("{", i); for (let k = j; k < pageHtml.length; k++) { if (pageHtml[k] === "{") d++; else if (pageHtml[k] === "}" && --d === 0) return pageHtml.slice(i, k + 1); } };
+  const page = vm.runInNewContext(grabFn("minimumCopy") + "\n" + grabFn("pickFloorSelector") + "\n({ minimumCopy, pickFloorSelector })", { esc: (x) => String(x) });
+  const baseCopyPv = { slippageBps: 100, bandSpansRange: false, noMinimumX: false, noMinimumY: false, floorBySelector: { 50: true, 100: true, 200: true } };
+
+  await t("copy: true by construction in every case (in range, out of range one way, one side at 0, band spans range)", () => {
+    for (const pv of [baseCopyPv, { ...baseCopyPv, noMinimumX: true }, { ...baseCopyPv, noMinimumY: true }, { ...baseCopyPv, noMinimumX: true, noMinimumY: true },
+      { ...baseCopyPv, bandSpansRange: true, floorBySelector: { 50: true, 100: false, 200: false } }, { ...baseCopyPv, bandSpansRange: true, floorBySelector: { 50: false, 100: false, 200: false } }]) {
+      const c = page.minimumCopy(pv, "AAA", "BBB", "");
+      assert(!/up or down/.test(c) && !/moves more than/.test(c) && !/\d%/.test(c.replace(/Pick a smaller percentage/, "")), "no claim about a percentage move: " + c);
+    }
+    const inRange = page.minimumCopy(baseCopyPv, "AAA", "BBB", "");
+    assert(/enforced by the chain: if the pool price moves far enough that you would receive less than them, the withdrawal fails instead of paying less/.test(inRange));
+    assert(!/No minimum on/.test(inRange));
+    const oneSide = page.minimumCopy({ ...baseCopyPv, noMinimumY: true }, "AAA", "BBB", "");
+    assert(/No minimum on BBB/.test(oneSide) && !/No minimum on AAA/.test(oneSide));
+    // band spans the range: no "enforced" claim at all, and "smaller percentage" only if a smaller choice has a floor
+    const spansFloor = page.minimumCopy({ ...baseCopyPv, bandSpansRange: true, floorBySelector: { 50: true, 100: false, 200: false } }, "A", "B", "");
+    assert(/no minimum on either token/.test(spansFloor) && /Pick a smaller percentage/.test(spansFloor) && !/enforced by the chain/.test(spansFloor));
+    const spansNone = page.minimumCopy({ ...baseCopyPv, bandSpansRange: true, floorBySelector: { 50: false, 100: false, 200: false } }, "A", "B", "");
+    assert(!/Pick a smaller percentage/.test(spansNone) && /No choice on the selector gives a floor/.test(spansNone) && /whatever the pool pays/.test(spansNone));
+    // already at the smallest value: nothing smaller to pick
+    const spansSmallest = page.minimumCopy({ ...baseCopyPv, slippageBps: 50, bandSpansRange: true, floorBySelector: { 50: false, 100: false, 200: false } }, "A", "B", "");
+    assert(!/Pick a smaller percentage/.test(spansSmallest));
+    assert(/set to 0.5%/.test(page.minimumCopy(baseCopyPv, "A", "B", "price-move protection was set to 0.5%")));
+  });
+
+  await t("narrow range: the server reports which selector values leave a floor; the page defaults to the largest that does", () => {
+    // a range the 1% band spans but 0.5% does not
+    const pd = poolAt(0);
+    let found = null;
+    for (const half of [60, 70, 80, 90, 100, 120, 140]) {
+      const fl = {}; for (const v of orca.SELECTOR_BPS) fl[v] = !orca.bandSpansRange(pd, -half, half, Percentage.fromFraction(v, 10000));
+      if (!fl[100] && fl[50]) { found = { half, fl }; break; }
+    }
+    assert(found, "test range exists where 1% spans and 0.5% does not");
+    assert.strictEqual(page.pickFloorSelector({ floorBySelector: found.fl }), 50);
+    assert.strictEqual(page.pickFloorSelector({ floorBySelector: { 50: true, 100: true, 200: false } }), 100, "largest value with a floor");
+    assert.strictEqual(page.pickFloorSelector({ floorBySelector: { 50: false, 100: false, 200: false } }), 0, "none gives a floor");
+    assert.strictEqual(page.pickFloorSelector({}), 0);
+    // a range so narrow that even 0.5% spans it
+    assert(orca.bandSpansRange(pd, -5, 5, Percentage.fromFraction(50, 10000)));
+    // wiring: the build reports it, the page uses it only once and never overrides a user's own choice
+    const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
+    assert(/floorBySelector\[v\] = !bandSpansRange\(usedPool/.test(src) && /bandSpansRange: spans, floorBySelector/.test(src));
+    assert(/!slipTouched && !autoSlipTried/.test(pageHtml) && /slipTouched = true; autoSlipNote = ""/.test(pageHtml));
+  });
+
+  await t("selector lock: the slippage selector and every rebuild path are disabled from WITHDRAW until the run ends", () => {
+    // execute the page's real lock/guard code against a tiny DOM
+    const els = { "m-slip": { disabled: false, value: "100" }, "m-refresh": { disabled: false } };
+    const ctxv = { $: (id) => els[id], signingLock: false, builds: 0 };
+    vm.runInNewContext(grabFn("setSigningLock") + "\nfunction guardedOpen(){ if (signingLock) return; builds++; }\nfunction guardedRefresh(){ if (signingLock) return; builds++; }\nthis.setSigningLock = setSigningLock; this.guardedOpen = guardedOpen; this.guardedRefresh = guardedRefresh;", ctxv);
+    ctxv.setSigningLock(true);
+    assert.strictEqual(els["m-slip"].disabled, true); assert.strictEqual(els["m-refresh"].disabled, true);
+    ctxv.guardedOpen(); ctxv.guardedRefresh(); assert.strictEqual(ctxv.builds, 0, "no rebuild while locked");
+    ctxv.setSigningLock(false);
+    assert.strictEqual(els["m-slip"].disabled, false); assert.strictEqual(els["m-refresh"].disabled, false);
+    // the page really uses it: lock first thing in runWithdraw, release on every non-success exit, guards on the rebuild paths
+    const rw = grabFn("runWithdraw");
+    assert(/signingLock\) return;\s*setSigningLock\(true\)/.test(rw) && /if \(!ok\) setSigningLock\(false\)/.test(rw) && /catch\(e\)\{ setSigningLock\(false\)/.test(rw));
+    assert(/if \(signingLock\) return;\s*var mySeq/.test(grabFn("openWithdraw")), "openWithdraw refuses while locked");
+    assert(/if \(!activeWithdraw \|\| signingLock\) return;/.test(grabFn("refreshRebuild")));
+    assert(/ev\.target\.id === "m-slip" && lastOpenPosition && !signingLock/.test(pageHtml), "the change handler ignores the selector while locked");
+    const inner = grabFn("runWithdrawInner");
+    assert((inner.match(/return false;/g) || []).length >= 1 && /return true;\s*\}$/.test(inner), "failure/partial return false (unlock), success returns true");
+  });
+
+  await t("copy/wiring: slippage selector offers 0.5/1/2% and every value is accepted server-side", () => {
+    assert(/id="m-slip"/.test(pageHtml) && /slippageBps: slippageChoice\(\)/.test(pageHtml));
+    assert(/value="50"/.test(pageHtml) && /value="100" selected/.test(pageHtml) && /value="200"/.test(pageHtml));
+    for (const v of orca.SELECTOR_BPS) orca.parseSlippageBps(v);
+    assert(!/fails if the pool price moves more than/.test(pageHtml));
+  });
+
+  // ---- built-instruction inspection (decoded from bytes), incl. close-only ----
+  await t("inspect: close-only position — one close to the owner, no decrease; every deviation is refused", () => {
+    const { TransactionInstruction } = require("@solana/web3.js");
+    const ctxI = sdk.WhirlpoolContext.from(new (require("@solana/web3.js").Connection)("http://127.0.0.1:9"), { publicKey: wlt, signTransaction: async () => {}, signAllTransactions: async () => {} });
+    const program = ctxI.program, pid = new PublicKey(ORCA);
+    const mA = Keypair.generate().publicKey, mB = Keypair.generate().publicKey, pos = Keypair.generate().publicKey;
+    const ata = (m, o = wlt, pr = TOKEN) => getAssociatedTokenAddressSync(m, o, false, pr);
+    const mk = (name, accounts, args = {}, signerKey = "position_authority") => {
+      const idl = program.idl.instructions.find((i) => i.name === name);
+      return new TransactionInstruction({ programId: pid, data: program.coder.instruction.encode(name, args),
+        keys: idl.accounts.map((a) => ({ pubkey: accounts[a.name.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase())] || Keypair.generate().publicKey, isSigner: a.name === "positionAuthority", isWritable: true })) });
+    };
+    const txOf = (...ixs) => { const t2 = new Transaction(); ixs.forEach((i) => t2.add(i)); t2.feePayer = wlt; return t2; };
+    const close = (o = {}) => mk("closePosition", { position_authority: wlt, receiver: wlt, position: pos, ...o });
+    const fees = (o = {}) => mk("collectFeesV2", { position_authority: wlt, position: pos, token_mint_a: mA, token_mint_b: mB, token_owner_account_a: ata(mA), token_owner_account_b: ata(mB), token_program_a: TOKEN, token_program_b: TOKEN, ...o }, { remainingAccountsInfo: null });
+    const dec = (n, o = {}) => mk("decreaseLiquidityV2", { position_authority: wlt, position: pos, ...o }, { liquidityAmount: new BN(n), tokenMinA: new BN(0), tokenMinB: new BN(0), remainingAccountsInfo: null });
+    const opts = (liq) => ({ ownerPk: wlt, positionPk: pos, liquidity: new BN(liq), mintA: mA, mintB: mB });
+    const bad = (tx, liq, re) => assert.throws(() => orca.inspectBuiltInstructions(program, [tx], opts(liq)), (e) => e.code === "BUILD_FAILED" && re.test(e.message), "expected refusal " + re);
+    // close-only: fees collected to the owner + one close is fine; a lone close is fine
+    let r = orca.inspectBuiltInstructions(program, [txOf(fees(), close())], opts(0)); assert.strictEqual(r.closes, 1); assert.strictEqual(r.decreases.length, 0);
+    orca.inspectBuiltInstructions(program, [txOf(close())], opts(0));
+    // Token-2022 mint -> its own program's ATA is the owner's
+    orca.inspectBuiltInstructions(program, [txOf(fees({ token_owner_account_a: ata(mA, wlt, TOKEN22), token_program_a: TOKEN22 }), close())], opts(0));
+    // deviations
+    bad(txOf(dec(5), close()), 0, /no liquidity but a decrease/);                        // decrease with nonzero liquidity on a "nothing left" position
+    bad(txOf(fees(), close(), close()), 0, /exactly one close/);                           // two closes
+    bad(txOf(fees()), 0, /exactly one close/);                                              // no close
+    bad(txOf(fees({ token_owner_account_a: ata(mA, stranger) }), close()), 0, /not the owner's/); // fees to someone else
+    bad(txOf(fees({ token_owner_account_b: Keypair.generate().publicKey }), close()), 0, /not the owner's/);
+    bad(txOf(fees({ token_owner_account_a: ata(mA, wlt, TOKEN22) }), close()), 0, /not the owner's/);  // owner's ATA under the WRONG program
+    bad(txOf(close({ receiver: stranger })), 0, /rent would go to someone other/);        // rent elsewhere
+    bad(txOf(close({ position: Keypair.generate().publicKey })), 0, /different position/);
+    bad(txOf(close({ position_authority: stranger })), 0, /not authorised by the owner/);
+    bad(txOf(mk("increaseLiquidityV2", { position_authority: wlt, position: pos }, { liquidityAmount: new BN(1), tokenMaxA: new BN(1), tokenMaxB: new BN(1), remainingAccountsInfo: null }), close()), 0, /does not use/);
+    // with liquidity: exactly one decrease of exactly 100%
+    r = orca.inspectBuiltInstructions(program, [txOf(dec(9), fees()), txOf(close())], opts(9)); assert.strictEqual(r.decreases.length, 1);
+    bad(txOf(dec(8), close()), 9, /not 100%/);
+    bad(txOf(fees(), close()), 9, /exactly one decrease/);
+    bad(txOf(dec(9), dec(9), close()), 9, /exactly one decrease/);
+    // and the builder runs it for the close-only path too (no `if liquidity` around the call)
+    const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
+    const call = src.indexOf("inspectBuiltInstructions(ctx.program"), liqIf = src.indexOf("if (pd.liquidity.gtn(0)) {\n    if (decoded.length");
+    assert(call > 0 && liqIf > call, "inspection runs before, and regardless of, the liquidity branch");
   });
 
   await t("builder never signs or sends", () => {
