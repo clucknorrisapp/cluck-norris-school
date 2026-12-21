@@ -269,8 +269,9 @@ function renderResults(d, requestedOwner){
       + '<div class="k">OWNER</div><div class="v"><a href="' + exp(esc(p.ownerAddress)) + '" target="_blank" rel="noopener">' + esc(p.ownerAddress) + '</a></div>'
       + '<div class="k">BIN RANGE</div><div class="v">' + esc(String(p.lowerBinId)) + ' → ' + esc(String(p.upperBinId)) + (p.inRange ? ' · in range' : ' · out of range') + '</div>'
       + '</div>'
-      + '<div class="amt"><b>' + fmtAmt(p.tokenX.uiAmount) + '</b> ' + tokLabel(p.tokenX) + '</div>'
-      + '<div class="amt"><b>' + fmtAmt(p.tokenY.uiAmount) + '</b> ' + tokLabel(p.tokenY) + '</div>'
+      + '<div class="amt"><b>' + fmtAmt(p.tokenX.uiAmount) + '</b> ' + tokLabel(p.tokenX) + (p.transferFeeX ? ' <span class="hint">(before this token\'s transfer fee)</span>' : '') + '</div>'
+      + '<div class="amt"><b>' + fmtAmt(p.tokenY.uiAmount) + '</b> ' + tokLabel(p.tokenY) + (p.transferFeeY ? ' <span class="hint">(before this token\'s transfer fee)</span>' : '') + '</div>'
+      + (p.transferFeeX || p.transferFeeY ? '<div class="hint">A token here withholds a transfer fee when it moves: the amounts above are what the position holds; what arrives in your wallet is shown, after the fee, when you build the withdrawal.</div>' : "")
       + (hasFees ? '<div class="hint">Unclaimed fees: ' + fmtAmt(p.feeXUi) + ' ' + tokLabel(p.tokenX) + ' + ' + fmtAmt(p.feeYUi) + ' ' + tokLabel(p.tokenY) + '</div>' : "")
       + (p.lockReleasePoint ? '<div class="hint" style="color:#fdba74">Locked until release point ' + esc(String(p.lockReleasePoint)) + ' — withdrawal is not attempted while a lock is active.</div>' : "")
       + '<ul class="diag">' + p.diagnostics.map(function(x){ return '<li' + (/DIFFERENT|NOT list|locked|no liquidity/i.test(x) ? ' class="warn"' : '') + '>' + esc(x) + '</li>'; }).join("") + '</ul>'
@@ -280,7 +281,7 @@ function renderResults(d, requestedOwner){
     out.push(card);
   });
   if ((d.positions || []).length){
-    out.unshift('<div class="card"><div class="card-title">STEP 2 — DIAGNOSIS</div><div class="hint">' + d.positions.length + ' position' + (d.positions.length>1?'s':'') + ' found on-chain. Recoverable positions show a withdraw path below once the owner wallet is connected.</div><div id="picker" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="walletbar" id="walletbar"><span id="waddr"></span> <button class="btn ghost sm" id="wdisc">disconnect</button></div></div>');
+    out.unshift('<div class="card"><div class="card-title">STEP 2 — DIAGNOSIS</div><div class="hint">' + d.positions.length + ' position' + (d.positions.length>1?'s':'') + ' found on-chain. Cards marked RECOVERABLE show a withdraw path below: in-app once the owner wallet is connected, or on the DEX\'s own site where the card says so. LOCKED, EMPTY and incomplete-scan cards do not.</div><div id="picker" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="walletbar" id="walletbar"><span id="waddr"></span> <button class="btn ghost sm" id="wdisc">disconnect</button></div></div>');
   }
   $("results").innerHTML = out.join("");
   $("results").querySelectorAll(".copybtn").forEach(function(b){ b.addEventListener("click", function(){ copyText(b.getAttribute("data-copy")); b.textContent = "copied"; setTimeout(function(){ b.textContent = "copy"; }, 1200); }); });
@@ -370,10 +371,15 @@ function renderActions(){
 
 // Every claim here must be true of what the built instruction enforces (pv comes from the server's decode).
 // "A smaller choice restores a floor" is said only when pv.floorBySelector shows one on the selector.
+// What closing returns, from the preview's own sum of the accounts being closed; a few thousandths when it could not be read.
+function rentText(pv){
+  var l = pv && pv.rentLamports;
+  return (typeof l === "number" && l > 0) ? (l / 1e9).toFixed(9).replace(/0+$/, "") + " SOL" : "a few thousandths of a SOL";
+}
 function minimumCopy(pv, symX, symY, autoNote){
   var floors = pv.floorBySelector || {}, anyFloor = false, smallerFloor = false;
   Object.keys(floors).forEach(function(k){ if (floors[k]){ anyFloor = true; if (Number(k) < pv.slippageBps) smallerFloor = true; } });
-  var out = autoNote ? esc(autoNote) + ' ' : '';
+  var out = (autoNote && !pv.bandSpansRange) ? esc(autoNote) + ' ' : '';   // the note explains a choice that worked: only while the band no longer spans the range
   if (pv.bandSpansRange){
     out += 'Your range is narrower than the price-move band chosen above, so there is <b>no minimum on either token</b>: you receive whatever the pool pays for your position at the price when it lands, and it can be all of one token.';
     if (smallerFloor) out += ' Pick a smaller percentage above to get a floor.';
@@ -381,9 +387,21 @@ function minimumCopy(pv, symX, symY, autoNote){
     return out;
   }
   out += 'The amounts marked minimum are enforced by the chain: if the pool price moves far enough that you would receive less than them, the withdrawal fails instead of paying less.';
-  if (pv.noMinimumX) out += ' No minimum on ' + symX + ': at the edge of your range this side can be 0.';
-  if (pv.noMinimumY) out += ' No minimum on ' + symY + ': at the edge of your range this side can be 0.';
+  // Raydium narrows the band instead of spanning the range; say so only when the build did (and nothing about a failure threshold).
+  if (pv.slippageNarrowed) out += ' The price is close to the edge of this position\'s range, so the price-move band behind the minimums was narrowed from the ' + esc(String(pv.slippageBps / 100)) + '% you chose to keep a minimum on the side that holds value. A narrower band lets the withdrawal fail on a smaller price move; if it fails nothing is sent and you can rebuild it.';
+  if (pv.noMinimumX) out += ' No minimum on ' + symX + ': this side can arrive as 0 (it is a very small part of the position, or the price is at the edge of its range).';
+  if (pv.noMinimumY) out += ' No minimum on ' + symY + ': this side can arrive as 0 (it is a very small part of the position, or the price is at the edge of its range).';
   return out;
+}
+
+// Token-2022 transfer fee: the amounts above are what arrives, so the figure before the fee is shown beside them.
+function feeNote(pv, symX, symY){
+  if (!pv.transferFee) return "";
+  var parts = [];
+  if (pv.transferFeeX) parts.push(fmtAmt(pv.grossEstimatedX) + ' ' + symX);
+  if (pv.transferFeeY) parts.push(fmtAmt(pv.grossEstimatedY) + ' ' + symY);
+  var which = (pv.transferFeeX && pv.transferFeeY) ? 'Both tokens withhold' : 'This pool\'s ' + (pv.transferFeeX ? symX : symY) + ' withholds';
+  return '<div class="k">TRANSFER FEE</div><div class="v">' + which + ' a transfer fee: the amounts shown are what arrives, after the fee (before the fee: ' + parts.join(' + ') + ').</div>';
 }
 
 // Largest selector value (of 2% / 1% / 0.5%) that leaves a minimum for this range, or 0 when none does.
@@ -406,7 +424,8 @@ document.addEventListener("change", function(ev){
 });
 // A fresh open from a position card: forget any earlier choice.
 function openWithdrawFresh(p){
-  slipTouched = false; autoSlipTried = false; autoSlipNote = ""; signingLock = false;
+  if (signingLock) return;   // a withdrawal is being signed, or has just finished and its window is still open: nothing may replace it
+  slipTouched = false; autoSlipTried = false; autoSlipNote = "";
   var sel = $("m-slip"); if (sel){ sel.disabled = false; sel.value = "100"; }
   openWithdraw(p);
 }
@@ -462,6 +481,10 @@ async function openWithdraw(p){
         return openWithdraw(p);
       }
     }
+    if (pv.bandSpansRange) autoSlipNote = "";
+    var hasLiq = pv.hasLiquidity !== false;   // Raydium previews carry no flag: they always remove liquidity
+    if (pv.protocol === "orca-whirlpool") $("m-slip-wrap").classList.toggle("hidden", !hasLiq);   // no liquidity -> no price-move band to choose
+    $("m-go").textContent = pv.closeOnly ? "CLOSE EMPTY POSITION" : "WITHDRAW ALL + CLAIM + CLOSE";
     var symXRaw = pv.claimingFeeXSymbol || "token X", symYRaw = pv.claimingFeeYSymbol || "token Y";
     var symX = esc(symXRaw), symY = esc(symYRaw);
     $("m-preview").innerHTML = isOrcaPv ?
@@ -470,13 +493,12 @@ async function openWithdraw(p){
       + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
       + '<div class="k">POSITION</div><div class="v">' + esc(shortAddr(pv.position)) + '</div>'
       + (pv.closeOnly
-        ? '<div class="k">ESTIMATED OUT</div><div class="v">nothing — the liquidity, fees and rewards are already out; only the empty position is still open. Closing it returns its rent (about 0.002 SOL) to you.</div>'
-        : '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
-          + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + (pv.protocol === "raydium-clmm" && pv.slippageUpBps !== undefined
-              ? 'The withdrawal fails rather than pay out less than this if the pool price moves up by more than ' + esc(String(pv.slippageUpBps / 100)) + '% (protects the first token) or down by more than ' + esc(String(pv.slippageDownBps / 100)) + '% (protects the second) before it lands. It is a floor on what the pool pays out, not a promise of the estimate.'
-                + (pv.slippageNarrowed ? ' You asked for ' + esc(String(pv.slippageBps / 100)) + '%; the band is narrower in the direction shown because this position\'s price range is close to that edge, and a narrow band can fail more often.' : '')
-                + (pv.unprotectedX || pv.unprotectedY ? ' ' + esc((pv.unprotectedX ? symXRaw : symYRaw)) + ' is a very small part of this position and has no minimum.' : '')
-              : minimumCopy(pv, symX, symY, autoSlipNote)) + '</span></div>')
+        ? '<div class="k">ESTIMATED OUT</div><div class="v">nothing — the liquidity, fees and rewards are already out; only the empty position is still open. Closing it returns its rent (' + rentText(pv) + ') to you.</div>'
+        : (hasLiq
+            ? '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
+              + feeNote(pv, symX, symY)
+              + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + minimumCopy(pv, symX, symY, autoSlipNote) + '</span></div>'
+            : '<div class="k">ESTIMATED OUT</div><div class="v">nothing from liquidity — this position holds none. Only its fees and rewards (below) are collected, then the position is closed.</div>'))
       + (pv.unwrapsWsol ? '<div class="k">WRAPPED SOL</div><div class="v">Your wallet\'s wrapped-SOL (wSOL) account is closed in this withdrawal: any wSOL already in it, not only what this position pays, is returned to you as plain SOL.</div>' : '')
       + '<div class="k">CLAIMING</div><div class="v">' + fmtAmt(pv.claimingFeeX) + ' ' + symX + ' + ' + fmtAmt(pv.claimingFeeY) + ' ' + symY + ' in fees'
       + (pv.rewards && pv.rewards.length ? '<br>+ ' + pv.rewards.map(function(r){ return fmtAmt(r.ui) + ' of reward ' + esc(shortAddr(r.mint)); }).join(', ') : '') + '</div>'
@@ -555,12 +577,12 @@ function refreshRebuild(){
         // Liquidity and fees are out but the position account still exists (a multi-transaction close that
         // stopped before close_position). Offer the owner-only close instead of "nothing left".
         if (fresh.withdrawable && fresh.closeOnly){
-          setStatus($("m-status"), "The liquidity and fees are already out, but the empty position is still open. Rebuilding just the close (returns its ~0.002 SOL rent to you)…", "ok");
+          setStatus($("m-status"), "The liquidity and fees are already out, but the empty position is still open. Rebuilding just the close (returns its rent to you)…", "ok");
           $("m-refresh").disabled = false;
           openWithdraw(fresh);
           return;
         }
-        setStatus($("m-status"), "The position is empty but still open on-chain. LP Rescue cannot close it from here right now (" + ((fresh.diagnostics || []).slice(-1)[0] || "see the position card") + "). Close it on orca.so/portfolio to reclaim its ~0.002 SOL rent.", "ok");
+        setStatus($("m-status"), "The position is empty but still open on-chain. LP Rescue cannot close it from here right now (" + ((fresh.diagnostics || []).slice(-1)[0] || "see the position card") + "). Close it on orca.so/portfolio to reclaim its rent.", "ok");
         $("m-refresh").disabled = false;
         return;
       }
@@ -578,7 +600,7 @@ function refreshRebuild(){
 }
 $("m-refresh").addEventListener("click", refreshRebuild);
 
-$("m-cancel").addEventListener("click", function(){ $("modal-bg").classList.remove("show"); });
+$("m-cancel").addEventListener("click", function(){ $("modal-bg").classList.remove("show"); if (!$("m-cancel").disabled) setSigningLock(false); });   // the window is closed: the next position may open
 $("m-go").addEventListener("click", runWithdraw);
 
 async function runWithdraw(){
@@ -593,8 +615,9 @@ async function runWithdrawInner(){
   var rows = txs.map(function(_, i){ return '<div class="txrow"><span class="st st-wait" id="txst-' + i + '">WAITING</span><span id="txsig-' + i + '">transaction ' + (i+1) + ' of ' + n + '</span></div>'; });
   $("m-txs").innerHTML = rows.join("");
   function setTx(i, cls, label, sig){
-    var el = $("txst-" + i); el.className = "st st-" + cls; el.textContent = label;
-    if (sig) $("txsig-" + i).innerHTML = '<a href="' + expTx(esc(sig)) + '" target="_blank" rel="noopener" style="color:#67e8f9">' + esc(shortAddr(sig)) + '</a>';
+    var el = $("txst-" + i); if (!el) return;   // the rows are gone if the window was rebuilt underneath this run
+    el.className = "st st-" + cls; el.textContent = label;
+    if (sig && $("txsig-" + i)) $("txsig-" + i).innerHTML = '<a href="' + expTx(esc(sig)) + '" target="_blank" rel="noopener" style="color:#67e8f9">' + esc(shortAddr(sig)) + '</a>';
   }
   for (var i=0; i<n; i++){
     try {
@@ -647,10 +670,12 @@ async function runWithdrawInner(){
   try {
     var pr = await fetch("/api/lp-rescue/scan?pool=" + encodeURIComponent(activeWithdraw.position.poolAddress) + "&owner=" + encodeURIComponent(wPubkey));
     var pd = await pr.json();
-    var still = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress && (q.tokenX.rawAmount !== "0" || q.tokenY.rawAmount !== "0"); });
+    var pv = activeWithdraw.meta.preview;
+    var still = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress && (pv.closeOnly || q.tokenX.rawAmount !== "0" || q.tokenY.rawAmount !== "0"); });
     if (!still){
-      var pv = activeWithdraw.meta.preview;
-      if (pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm") setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. You should have received about " + pv.estimatedX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.estimatedY + " " + (pv.claimingFeeYSymbol || "token Y") + " plus fees and rewards (the withdrawal's minimum was " + pv.minimumX + " + " + pv.minimumY + " from the liquidity; what arrived depends on the pool price when it landed). Check your wallet.", "ok");
+      if (pv.closeOnly) setStatus($("m-status"), "✓ POSITION CLOSED. Its rent (" + rentText(pv) + ") was returned to your wallet.", "ok");
+      else if ((pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm") && pv.hasLiquidity === false) setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. This position held no liquidity: its fees and rewards (" + pv.claimingFeeX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.claimingFeeY + " " + (pv.claimingFeeYSymbol || "token Y") + ") and its rent went to your wallet. Check your wallet.", "ok");
+      else if (pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm") setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. You should have received about " + pv.estimatedX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.estimatedY + " " + (pv.claimingFeeYSymbol || "token Y") + " plus fees and rewards (the withdrawal's minimum was " + pv.minimumX + " + " + pv.minimumY + " from the liquidity; what arrived depends on the pool price when it landed). Check your wallet.", "ok");
       else setStatus($("m-status"), "✓ RECOVERY COMPLETE. Received " + fmtAmt(pv.removingX) + " " + (pv.claimingFeeXSymbol || "token X") + " + " + fmtAmt(pv.removingY) + " " + (pv.claimingFeeYSymbol || "token Y") + " plus claimed fees. Position closed.", "ok");
     } else {
       setStatus($("m-status"), "Transactions confirmed, but the position still shows a balance — rescan to see the live state before doing anything else.", "err");

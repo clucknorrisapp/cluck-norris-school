@@ -316,6 +316,7 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
   const posData = (o = {}) => ({ whirlpool: poolPk, positionMint: nftMint, liquidity: new BN(0), tickLowerIndex: -64, tickUpperIndex: 64, feeOwedA: new BN(0), feeOwedB: new BN(0), ...o });
   const wd = { feeGrowthGlobalA: new BN(0), feeGrowthGlobalB: new BN(0), rewardInfos: [0, 1, 2].map(() => ({ mint: PublicKey.default, vault: PublicKey.default, growthGlobalX64: new BN(0), emissionsPerSecondX64: new BN(0) })), sqrtPrice: sdk.PriceMath.tickIndexToSqrtPriceX64(0), tickCurrentIndex: 0, tickSpacing: 64 };
   const mkPoolObj = () => ({ getData: () => wd, getTokenAInfo: () => ({ mint: Keypair.generate().publicKey, decimals: 9 }), getTokenBInfo: () => ({ mint: Keypair.generate().publicKey, decimals: 6 }) });
+  const pageHtml0 = () => fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
   function scanMocks({ ticks = false, tokens = [acct(nftMint, ataOf(nftMint, wlt))], t22 = [], getPosition, getPool, lockAcct } = {}) {
     const calls = { getPosition: 0, getPool: 0 };
     return { calls, deps: {
@@ -431,7 +432,11 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     assert(p.diagnostics.some((d) => /Scan again in a moment/.test(d)));
     const lockedAcct = { owner: new PublicKey(ORCA), data: Buffer.concat([Buffer.alloc(112), Buffer.from([0])]) };
     const l = scanMocks({ lockAcct: lockedAcct, getPosition: () => posData({ liquidity: new BN(7) }) });
-    assert.strictEqual((await orca.scanWalletOrca(wlt.toBase58(), l.deps))[0].withdrawable, false);
+    const lp0 = (await orca.scanWalletOrca(wlt.toBase58(), l.deps))[0];
+    assert.strictEqual(lp0.withdrawable, false);
+    assert.strictEqual(lp0.status, "LOCKED", "a locked position with liquidity is LOCKED, never RECOVERABLE");
+    assert.strictEqual(p.status, "RPC_ERROR", "an unreadable lock is SCAN INCOMPLETE, never RECOVERABLE");
+    assert(!/Recoverable positions show a withdraw path/.test(pageHtml0()), "the Step 2 hint no longer calls every card recoverable");
   });
 
   await t("partial close: an EMPTY position that still exists is offered a close-only action", async () => {
@@ -484,6 +489,33 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const spansSmallest = page.minimumCopy({ ...baseCopyPv, slippageBps: 50, bandSpansRange: true, floorBySelector: { 50: false, 100: false, 200: false } }, "A", "B", "");
     assert(!/Pick a smaller percentage/.test(spansSmallest));
     assert(/set to 0.5%/.test(page.minimumCopy(baseCopyPv, "A", "B", "price-move protection was set to 0.5%")));
+  });
+
+  await t("page copy: rent is the preview's own figure, the auto-selection note follows the band, transfer fees are disclosed, Raydium shares the Orca wording", () => {
+    const pg = vm.runInNewContext(grabFn("rentText") + "\n" + grabFn("feeNote") + "\n" + grabFn("minimumCopy") + "\n({ rentText, feeNote, minimumCopy })", { esc: (x) => String(x), fmtAmt: (x) => String(x) });
+    assert.strictEqual(pg.rentText({ rentLamports: 5_616_720 }), "0.00561672 SOL");
+    assert(/a few thousandths of a SOL/.test(pg.rentText({ rentLamports: null })) && /a few thousandths/.test(pg.rentText({})));
+    assert(!/0\.002/.test(pageHtml0()), "no hard-coded rent figure on the page");
+    const spans = pg.minimumCopy({ ...baseCopyPv, bandSpansRange: true, floorBySelector: { 50: true, 100: false, 200: false } }, "A", "B", "price-move protection was set to 0.5%");
+    assert(!/set to 0.5%/.test(spans), "the auto note is dropped while the band spans the range");
+    assert(/narrowed from the 1% you chose/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")) && /close to the edge of this position's range/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")));
+    assert(!/range is (too )?narrow|narrower range/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")));
+    const rayCopy = pg.minimumCopy({ ...baseCopyPv, protocol: "raydium-clmm", noMinimumY: true }, "A", "B", "");
+    assert(/enforced by the chain/.test(rayCopy) && /No minimum on B/.test(rayCopy) && !/moves (up|more)/.test(rayCopy), "Raydium uses the same wording");
+    assert.strictEqual(pg.feeNote({ transferFee: false }, "A", "B"), "");
+    const fn = pg.feeNote({ transferFee: true, transferFeeY: true, grossEstimatedY: "100" }, "AAA", "BBB");
+    assert(/withholds a transfer fee/.test(fn) && /what arrives, after the fee \(before the fee: 100 BBB\)/.test(fn) && !/AAA/.test(fn));
+    assert(/transfer fee when it moves/.test(pageHtml0()) && /before this token\\'s transfer fee/.test(pageHtml0()));
+  });
+
+  await t("signing lock: a fresh open cannot replace a window being signed; the lock ends only when the window closes; setTx tolerates a missing row; no-liquidity previews hide the selector", () => {
+    const src = grabFn("openWithdrawFresh");
+    assert(/if \(signingLock\) return;/.test(src) && !/signingLock = false/.test(src), "openWithdrawFresh returns early and never clears the lock");
+    assert(/\$\("m-cancel"\)\.addEventListener\("click", function\(\)\{[^}]*setSigningLock\(false\)/.test(pageHtml), "closing the finished window releases the lock");
+    assert(/var el = \$\("txst-" \+ i\); if \(!el\) return;/.test(pageHtml));
+    assert(/pv\.hasLiquidity !== false/.test(pageHtml) && /\$\("m-slip-wrap"\)\.classList\.toggle\("hidden", !hasLiq\)/.test(pageHtml) && /pv\.closeOnly \? "CLOSE EMPTY POSITION"/.test(pageHtml));
+    assert(/POSITION CLOSED\. Its rent/.test(pageHtml), "close-only has its own completion message");
+    assert(/hasLiquidity: hasLiq, rentLamports/.test(fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8")));
   });
 
   await t("narrow range: the server reports which selector values leave a floor; the page defaults to the largest that does", () => {
@@ -549,7 +581,7 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const txOf = (...ixs) => { const t2 = new Transaction(); ixs.forEach((i) => t2.add(i)); t2.feePayer = wlt; return t2; };
     const close = (o = {}) => mk("closePosition", { position_authority: wlt, receiver: wlt, position: pos, ...o });
     const fees = (o = {}) => mk("collectFeesV2", { position_authority: wlt, position: pos, token_mint_a: mA, token_mint_b: mB, token_owner_account_a: ata(mA), token_owner_account_b: ata(mB), token_program_a: TOKEN, token_program_b: TOKEN, ...o }, { remainingAccountsInfo: null });
-    const dec = (n, o = {}) => mk("decreaseLiquidityV2", { position_authority: wlt, position: pos, ...o }, { liquidityAmount: new BN(n), tokenMinA: new BN(0), tokenMinB: new BN(0), remainingAccountsInfo: null });
+    const dec = (n, o = {}) => mk("decreaseLiquidityV2", { position_authority: wlt, position: pos, token_mint_a: mA, token_mint_b: mB, token_owner_account_a: ata(mA), token_owner_account_b: ata(mB), token_program_a: TOKEN, token_program_b: TOKEN, ...o }, { liquidityAmount: new BN(n), tokenMinA: new BN(0), tokenMinB: new BN(0), remainingAccountsInfo: null });
     const opts = (liq) => ({ ownerPk: wlt, positionPk: pos, liquidity: new BN(liq), mintA: mA, mintB: mB });
     const bad = (tx, liq, re) => assert.throws(() => orca.inspectBuiltInstructions(program, [tx], opts(liq)), (e) => e.code === "BUILD_FAILED" && re.test(e.message), "expected refusal " + re);
     // close-only: fees collected to the owner + one close is fine; a lone close is fine
@@ -558,6 +590,20 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     // Token-2022 mint -> its own program's ATA is the owner's
     orca.inspectBuiltInstructions(program, [txOf(fees({ token_owner_account_a: ata(mA, wlt, TOKEN22), token_program_a: TOKEN22 }), close())], opts(0));
     // deviations
+    // the liquidity itself must be paid to the owner's accounts, and nothing but a short list of other shapes may ride along
+    orca.inspectBuiltInstructions(program, [txOf(dec(5), close())], opts(5));
+    bad(txOf(dec(5, { token_owner_account_a: ata(mA, stranger), token_owner_account_b: ata(mB, stranger) }), close()), 5, /not the owner's/);
+    bad(txOf(dec(5, { token_owner_account_b: Keypair.generate().publicKey }), close()), 5, /not the owner's/);
+    const { SystemProgram: SysP } = require("@solana/web3.js");
+    bad(txOf(dec(5), close(), SysP.transfer({ fromPubkey: wlt, toPubkey: stranger, lamports: 1000 })), 5, /program this tool does not use/);
+    const WSOL = new PublicKey("So11111111111111111111111111111111111111112"), ATAP = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+    const ataIx = (payer, a, wallet, mint, d = Buffer.from([1])) => new TransactionInstruction({ programId: ATAP, data: d, keys: [payer, a, wallet, mint, SysP.programId, TOKEN].map((p, i) => ({ pubkey: p, isSigner: i === 0, isWritable: i < 2 })) });
+    orca.inspectBuiltInstructions(program, [txOf(ataIx(wlt, ata(WSOL), wlt, WSOL), dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([9]), keys: [ata(WSOL), wlt, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) }))], opts(5));   // wSOL ATA create + close to the owner
+    bad(txOf(ataIx(wlt, ata(mA, stranger), stranger, mA), dec(5), close()), 5, /someone other than the owner/);
+    bad(txOf(ataIx(stranger, ata(mA), wlt, mA), dec(5), close()), 5, /someone other than the owner/);
+    bad(txOf(dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([9]), keys: [ata(WSOL), stranger, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) })), 5, /not the owner's wrapped-SOL/);
+    bad(txOf(dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([4, 1, 0, 0, 0, 0, 0, 0, 0]), keys: [ata(mA), stranger, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) })), 5, /token instruction this tool does not use/);   // approve
+    orca.inspectBuiltInstructions(program, [txOf(new TransactionInstruction({ programId: new PublicKey("ComputeBudget111111111111111111111111111111"), data: Buffer.from([2, 1, 0, 0, 0]), keys: [] }), dec(5), close())], opts(5));
     bad(txOf(dec(5), close()), 0, /no liquidity but a decrease/);                        // decrease with nonzero liquidity on a "nothing left" position
     bad(txOf(fees(), close(), close()), 0, /exactly one close/);                           // two closes
     bad(txOf(fees()), 0, /exactly one close/);                                              // no close

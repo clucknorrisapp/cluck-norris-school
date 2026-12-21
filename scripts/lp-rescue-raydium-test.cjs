@@ -204,6 +204,16 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     assert.strictEqual(n.now(new BN(1000000)).toString(), "970000", "300 bps now");
     assert.strictEqual(n.worst(new BN(1000000)).toString(), "950000", "next epoch is 1000 bps, capped at 50000 raw: the worst is the larger fee");
     assert.strictEqual(n.now(new BN(10)).toString(), "9", "fee rounds up (ceil) like the program");
+    // the next epoch's fee only counts when the epoch ends inside the transaction's validity window
+    const netsAt = async (slotIndex, slotsInEpoch) => (await ray.transferFeeNets({ async getEpochInfo() { return { epoch: 500, slotIndex, slotsInEpoch }; } }, new Map([[mintKey.toBase58(), { key: mintKey, acc }]]), [mintKey])).get(mintKey.toBase58());
+    const mid = await netsAt(100000, 432000);
+    assert.strictEqual(mid.worst(new BN(1000000)).toString(), "970000", "mid-epoch: only the current epoch's fee applies");
+    const edge = await netsAt(432000 - 100, 432000);
+    assert.strictEqual(edge.worst(new BN(1000000)).toString(), "950000", "100 slots before the boundary: the next epoch's fee applies");
+    const justOut = await netsAt(432000 - ray.EPOCH_BOUNDARY_WINDOW_SLOTS - 1, 432000);
+    assert.strictEqual(justOut.worst(new BN(1000000)).toString(), "970000", "just outside the window");
+    const justIn = await netsAt(432000 - ray.EPOCH_BOUNDARY_WINDOW_SLOTS, 432000);
+    assert.strictEqual(justIn.worst(new BN(1000000)).toString(), "950000", "at the window edge: still protected");
     // legacy mint and a Token-2022 mint with no fee extension: no entry
     const legacy = { owner: TOKEN, data: mintData(6), lamports: 1 };
     assert.strictEqual((await ray.transferFeeNets({}, new Map([[mintKey.toBase58(), { key: mintKey, acc: legacy }]]), [mintKey])).size, 0);
@@ -224,7 +234,7 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
         assert(minB.gtn(0) || tickCurrent === -6000);
       }
       if (tickCurrent === 6000) assert.strictEqual(est.toString(), gross.sub(gross.muln(300).addn(9999).divn(10000)).toString(), "all-B position: net = gross - ceil fee");
-      assert.strictEqual(preview.transferFee, true);
+      assert.strictEqual(preview.transferFee, true); assert.strictEqual(preview.transferFeeY, true); assert.strictEqual(preview.transferFeeX, false); assert.strictEqual(preview.hasLiquidity, true); assert(preview.grossEstimatedY !== undefined);
     }
     const plain = await build({ tickCurrent: 6000 });
     assert.strictEqual(plain.preview.transferFee, false);
