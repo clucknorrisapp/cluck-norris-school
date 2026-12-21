@@ -210,7 +210,7 @@ async function doScan(){
       if (d.code === "RPC_SCAN_FAILED"){
         setStatus($("scan-status"), "We could not complete the blockchain scan. This does NOT mean your liquidity is gone — the network read failed. Try again in a moment.", "err");
       } else {
-        setStatus($("scan-status"), esc(d.error || "scan failed"), "err");
+        setStatus($("scan-status"), String(d.error || "scan failed"), "err");
       }
       $("scan-btn").disabled = false; return;
     }
@@ -339,6 +339,9 @@ function disconnectWallet(){
   renderPicker(); renderActions();
 }
 
+// The protocol's own site, for every "do it on the DEX" sentence.
+function dexSiteFor(p){ var pr = (p && p.protocol) || ""; return pr.indexOf("raydium") === 0 ? "raydium.io/portfolio" : pr.indexOf("orca") === 0 ? "orca.so/portfolio" : "the DEX's own site"; }
+
 function renderActions(){
   if (!lastScan) return;
   (lastScan.positions || []).forEach(function(p, i){
@@ -388,15 +391,16 @@ function minimumCopy(pv, symX, symY, autoNote){
   }
   out += 'The amounts marked minimum are enforced by the chain: if the pool price moves far enough that you would receive less than them, the withdrawal fails instead of paying less.';
   // Raydium narrows the band instead of spanning the range; say so only when the build did (and nothing about a failure threshold).
-  if (pv.slippageNarrowed) out += ' The price is close to the edge of this position\'s range, so the price-move band behind the minimums was narrowed from the ' + esc(String(pv.slippageBps / 100)) + '% you chose to keep a minimum on the side that holds value. A narrower band lets the withdrawal fail on a smaller price move; if it fails nothing is sent and you can rebuild it.';
-  if (pv.noMinimumX) out += ' No minimum on ' + symX + ': this side can arrive as 0 (it is a very small part of the position, or the price is at the edge of its range).';
-  if (pv.noMinimumY) out += ' No minimum on ' + symY + ': this side can arrive as 0 (it is a very small part of the position, or the price is at the edge of its range).';
+  if (pv.slippageNarrowed) out += ' The price is close to the edge of this position\'s range, so the price-move band behind the minimums was narrowed from the ' + (pv.protocol === 'raydium-clmm' ? 'default ' : 'requested ') + esc(String(pv.slippageBps / 100)) + '% to keep a minimum on the side that holds value. A narrower band lets the withdrawal fail on a smaller price move; if it fails nothing is sent and you can rebuild it.';
+  // State only the fact: why a side has no floor depends on the position, and the chain simply accepts any amount of it.
+  if (pv.noMinimumX) out += ' No minimum on ' + symX + ' for this withdrawal: the chain will accept any amount of it, including 0.';
+  if (pv.noMinimumY) out += ' No minimum on ' + symY + ' for this withdrawal: the chain will accept any amount of it, including 0.';
   return out;
 }
 
 // Token-2022 transfer fee: the amounts above are what arrives, so the figure before the fee is shown beside them.
 function feeNote(pv, symX, symY){
-  if (!pv.transferFee) return "";
+  if (!pv.transferFee || !(pv.transferFeeX || pv.transferFeeY)) return "";   // only a fee this withdrawal actually withholds
   var parts = [];
   if (pv.transferFeeX) parts.push(fmtAmt(pv.grossEstimatedX) + ' ' + symX);
   if (pv.transferFeeY) parts.push(fmtAmt(pv.grossEstimatedY) + ' ' + symY);
@@ -526,7 +530,7 @@ async function openWithdraw(p){
       var sim = await rpc("simulateTransaction", [d.transactions[si].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
       if (mySeq !== buildSeq) return;
       if (sim && sim.value && sim.value.err){
-        setStatus($("m-sim"), "Simulation failed — no transaction has been submitted. (" + esc(JSON.stringify(sim.value.err)) + "). The chain state may have moved since this was built.", "err");
+        setStatus($("m-sim"), "Simulation failed — no transaction has been submitted. (" + JSON.stringify(sim.value.err) + "). The chain state may have moved since this was built.", "err");
         $("m-refresh-wrap").classList.remove("hidden");
         return;
       }
@@ -537,7 +541,7 @@ async function openWithdraw(p){
   } catch(e){
     if (mySeq !== buildSeq) return;
     $("m-preview").innerHTML = "";
-    setStatus($("m-status"), "Could not build the withdrawal: " + esc(e.message || e), "err");
+    setStatus($("m-status"), "Could not build the withdrawal: " + String(e.message || e), "err");
     $("m-refresh-wrap").classList.remove("hidden");
   }
 }
@@ -548,13 +552,15 @@ async function openWithdraw(p){
 // recovery this naturally rebuilds only the steps still outstanding, with no separate "partial"
 // code path to keep in sync with the real one.
 function refreshRebuild(){
-  if (!activeWithdraw || signingLock) return;
-  var p = activeWithdraw.position;
+  // After a failed build or simulation there is no active withdrawal, only the position that was being opened: retry from it.
+  var p = activeWithdraw ? activeWithdraw.position : lastOpenPosition;
+  if (!p || signingLock) return;
   $("m-refresh").disabled = true;
   setStatus($("m-status"), "Re-reading the position on-chain…");
   // Orca and Raydium positions re-read through the pool+wallet scan (the position= hint routes by program,
   // and a Meteora-style position hint would not find them).
   var isOrcaP = (p.protocol || "") === "orca-whirlpool" || (p.protocol || "") === "raydium-clmm";
+  var dexSite = dexSiteFor(p);
   fetch("/api/lp-rescue/scan?pool=" + encodeURIComponent(p.poolAddress) + "&owner=" + encodeURIComponent(p.ownerAddress) + (isOrcaP ? "" : "&position=" + encodeURIComponent(p.positionAddress)))
     .then(function(r){ return r.json(); })
     .then(function(d){
@@ -562,7 +568,7 @@ function refreshRebuild(){
         // Same honest distinction as Step 1: a failed re-read is not "nothing left".
         setStatus($("m-status"), d.code === "RPC_SCAN_FAILED"
           ? "Could not re-read the position — the network read failed. This does NOT mean anything is wrong; try Refresh again in a moment."
-          : "Could not re-read the position: " + esc(d.error || "scan failed") + ".", "err");
+          : "Could not re-read the position: " + String(d.error || "scan failed") + ".", "err");
         $("m-refresh").disabled = false;
         return;
       }
@@ -582,7 +588,7 @@ function refreshRebuild(){
           openWithdraw(fresh);
           return;
         }
-        setStatus($("m-status"), "The position is empty but still open on-chain. LP Rescue cannot close it from here right now (" + ((fresh.diagnostics || []).slice(-1)[0] || "see the position card") + "). Close it on orca.so/portfolio to reclaim its rent.", "ok");
+        setStatus($("m-status"), "The position is empty but still open on-chain. LP Rescue cannot close it from here right now (" + ((fresh.diagnostics || []).slice(-1)[0] || "see the position card") + "). Close it on " + dexSite + " to reclaim its rent.", "ok");
         $("m-refresh").disabled = false;
         return;
       }
@@ -658,7 +664,7 @@ async function runWithdrawInner(){
         // Partial recovery: chain state has moved — NEVER blindly restart.
         setStatus($("m-status"), "PARTIAL RECOVERY — transactions 1 to " + i + " of " + n + " are confirmed on-chain and final (their signatures are listed above), then transaction " + (i+1) + " failed (" + (e.message || e) + "). Nothing after it was sent. The blockchain state has changed — click Refresh below (or rescan Step 1) and the tool will rebuild a withdrawal for whatever remains.", "err");
       } else {
-        setStatus($("m-status"), "Withdrawal not completed: " + esc(e.message || e) + ". Nothing further was submitted — click Refresh below to rebuild and retry.", "err");
+        setStatus($("m-status"), "Withdrawal not completed: " + String(e.message || e) + ". Nothing further was submitted — click Refresh below to rebuild and retry.", "err");
       }
       $("m-refresh-wrap").classList.remove("hidden");
       $("m-cancel").disabled = false;

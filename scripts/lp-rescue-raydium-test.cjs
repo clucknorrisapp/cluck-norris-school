@@ -236,6 +236,9 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
       if (tickCurrent === 6000) assert.strictEqual(est.toString(), gross.sub(gross.muln(300).addn(9999).divn(10000)).toString(), "all-B position: net = gross - ceil fee");
       assert.strictEqual(preview.transferFee, true); assert.strictEqual(preview.transferFeeY, true); assert.strictEqual(preview.transferFeeX, false); assert.strictEqual(preview.hasLiquidity, true); assert(preview.grossEstimatedY !== undefined);
     }
+    // a Token-2022 mint with a TransferFeeConfig of 0 bps (PYUSD) withholds nothing: no fee flags, no card label
+    const zero = await build({ mintBFee: { bps: 0, newerBps: 0, maxFee: 0n }, tickCurrent: 6000, feeB: 1000 });
+    assert.strictEqual(zero.preview.transferFee, false); assert.strictEqual(zero.preview.transferFeeY, false); assert.strictEqual(zero.preview.estimatedYRaw, zero.preview.grossEstimatedYRaw);
     const plain = await build({ tickCurrent: 6000 });
     assert.strictEqual(plain.preview.transferFee, false);
     assert.strictEqual(plain.preview.estimatedYRaw, plain.preview.grossEstimatedYRaw);

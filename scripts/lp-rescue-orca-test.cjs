@@ -498,11 +498,25 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     assert(!/0\.002/.test(pageHtml0()), "no hard-coded rent figure on the page");
     const spans = pg.minimumCopy({ ...baseCopyPv, bandSpansRange: true, floorBySelector: { 50: true, 100: false, 200: false } }, "A", "B", "price-move protection was set to 0.5%");
     assert(!/set to 0.5%/.test(spans), "the auto note is dropped while the band spans the range");
-    assert(/narrowed from the 1% you chose/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")) && /close to the edge of this position's range/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")));
+    assert(/narrowed from the requested 1% to keep/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")) && /narrowed from the default 1% to keep/.test(pg.minimumCopy({ ...baseCopyPv, protocol: "raydium-clmm", slippageNarrowed: true }, "A", "B", "")) && !/you chose/.test(pg.minimumCopy({ ...baseCopyPv, protocol: "raydium-clmm", slippageNarrowed: true }, "A", "B", "")) && /close to the edge of this position's range/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")));
     assert(!/range is (too )?narrow|narrower range/.test(pg.minimumCopy({ ...baseCopyPv, slippageNarrowed: true }, "A", "B", "")));
     const rayCopy = pg.minimumCopy({ ...baseCopyPv, protocol: "raydium-clmm", noMinimumY: true }, "A", "B", "");
     assert(/enforced by the chain/.test(rayCopy) && /No minimum on B/.test(rayCopy) && !/moves (up|more)/.test(rayCopy), "Raydium uses the same wording");
     assert.strictEqual(pg.feeNote({ transferFee: false }, "A", "B"), "");
+    assert.strictEqual(pg.feeNote({ transferFee: true, transferFeeX: false, transferFeeY: false, grossEstimatedY: "100" }, "A", "B"), "", "no TRANSFER FEE row unless a side really withholds");
+    // no-minimum copy: the fact for each side, never the old "very small part" claim (false for a large side)
+    const nm = pg.minimumCopy({ ...baseCopyPv, noMinimumX: true, noMinimumY: true }, "AAA", "BBB", "");
+    assert(/No minimum on AAA for this withdrawal/.test(nm) && /No minimum on BBB for this withdrawal/.test(nm) && !/very small part|at the edge of its range/.test(nm));
+    // DEX sites: each protocol points at its own
+    const dex = vm.runInNewContext(grabFn("dexSiteFor") + "\n({ dexSiteFor })", {});
+    assert.strictEqual(dex.dexSiteFor({ protocol: "raydium-clmm" }), "raydium.io/portfolio");
+    assert.strictEqual(dex.dexSiteFor({ protocol: "orca-whirlpool" }), "orca.so/portfolio");
+    assert(/Close it on " \+ dexSite \+ " to reclaim/.test(grabFn("refreshRebuild")) && !/orca\.so/.test(grabFn("refreshRebuild")), "refresh message names the protocol's own site");
+    // errors go through textContent: no pre-escaped strings handed to setStatus
+    assert(!/setStatus\([^\n]*\besc\(/.test(pageHtml), "setStatus is never given esc()'d text (it uses textContent)");
+    const stat = { textContent: "", className: "" };
+    vm.runInNewContext(grabFn("setStatus") + "\nsetStatus(el, 'a & b <c>', 'err')", { el: stat });
+    assert.strictEqual(stat.textContent, "a & b <c>");
     const fn = pg.feeNote({ transferFee: true, transferFeeY: true, grossEstimatedY: "100" }, "AAA", "BBB");
     assert(/withholds a transfer fee/.test(fn) && /what arrives, after the fee \(before the fee: 100 BBB\)/.test(fn) && !/AAA/.test(fn));
     assert(/transfer fee when it moves/.test(pageHtml0()) && /before this token\\'s transfer fee/.test(pageHtml0()));
@@ -553,7 +567,7 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const rw = grabFn("runWithdraw");
     assert(/signingLock\) return;\s*setSigningLock\(true\)/.test(rw) && /if \(!ok\) setSigningLock\(false\)/.test(rw) && /catch\(e\)\{ setSigningLock\(false\)/.test(rw));
     assert(/if \(signingLock\) return;\s*var mySeq/.test(grabFn("openWithdraw")), "openWithdraw refuses while locked");
-    assert(/if \(!activeWithdraw \|\| signingLock\) return;/.test(grabFn("refreshRebuild")));
+    assert(/if \(!p \|\| signingLock\) return;/.test(grabFn("refreshRebuild")) && /activeWithdraw \? activeWithdraw.position : lastOpenPosition/.test(grabFn("refreshRebuild")), "Refresh retries from the position being opened after a failed build");
     assert(/ev\.target\.id === "m-slip" && lastOpenPosition && !signingLock/.test(pageHtml), "the change handler ignores the selector while locked");
     const inner = grabFn("runWithdrawInner");
     assert((inner.match(/return false;/g) || []).length >= 1 && /return true;\s*\}$/.test(inner), "failure/partial return false (unlock), success returns true");
@@ -598,12 +612,28 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     bad(txOf(dec(5), close(), SysP.transfer({ fromPubkey: wlt, toPubkey: stranger, lamports: 1000 })), 5, /program this tool does not use/);
     const WSOL = new PublicKey("So11111111111111111111111111111111111111112"), ATAP = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
     const ataIx = (payer, a, wallet, mint, d = Buffer.from([1])) => new TransactionInstruction({ programId: ATAP, data: d, keys: [payer, a, wallet, mint, SysP.programId, TOKEN].map((p, i) => ({ pubkey: p, isSigner: i === 0, isWritable: i < 2 })) });
-    orca.inspectBuiltInstructions(program, [txOf(ataIx(wlt, ata(WSOL), wlt, WSOL), dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([9]), keys: [ata(WSOL), wlt, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) }))], opts(5));   // wSOL ATA create + close to the owner
+    const wsolRes = orca.inspectBuiltInstructions(program, [txOf(ataIx(wlt, ata(WSOL), wlt, WSOL), dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([9]), keys: [ata(WSOL), wlt, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) }))], opts(5));   // wSOL ATA create + close to the owner
+    assert.strictEqual(wsolRes.closesWsol, true, "closing the owner's wSOL account is reported so the preview can disclose it (unwrapsWsol)");
+    assert.strictEqual(orca.inspectBuiltInstructions(program, [txOf(dec(5), close())], opts(5)).closesWsol, false);
+    assert(/unwrapsWsol: inspected\.closesWsol === true/.test(fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8")), "Orca previews carry unwrapsWsol from the inspected transactions");
     bad(txOf(ataIx(wlt, ata(mA, stranger), stranger, mA), dec(5), close()), 5, /someone other than the owner/);
     bad(txOf(ataIx(stranger, ata(mA), wlt, mA), dec(5), close()), 5, /someone other than the owner/);
     bad(txOf(dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([9]), keys: [ata(WSOL), stranger, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) })), 5, /not the owner's wrapped-SOL/);
     bad(txOf(dec(5), close(), new TransactionInstruction({ programId: TOKEN, data: Buffer.from([4, 1, 0, 0, 0, 0, 0, 0, 0]), keys: [ata(mA), stranger, wlt].map((p) => ({ pubkey: p, isSigner: false, isWritable: true })) })), 5, /token instruction this tool does not use/);   // approve
     orca.inspectBuiltInstructions(program, [txOf(new TransactionInstruction({ programId: new PublicKey("ComputeBudget111111111111111111111111111111"), data: Buffer.from([2, 1, 0, 0, 0]), keys: [] }), dec(5), close())], opts(5));
+    {   // compute budget: only a bounded unit limit and unit price
+      const CB = new PublicKey("ComputeBudget111111111111111111111111111111");
+      const cb = (bytes) => new TransactionInstruction({ programId: CB, data: Buffer.from(bytes), keys: [] });
+      const u64 = (n) => { const b = Buffer.alloc(9); b[0] = 3; b.writeBigUInt64LE(BigInt(n), 1); return b; };
+      const u32 = (n) => { const b = Buffer.alloc(5); b[0] = 2; b.writeUInt32LE(n, 1); return b; };
+      orca.inspectBuiltInstructions(program, [txOf(cb(u32(1400000)), cb(u64(1000000)), dec(5), close())], opts(5));
+      bad(txOf(cb(u32(1400001)), dec(5), close()), 5, /compute-budget/);
+      bad(txOf(cb(u64(1000001)), dec(5), close()), 5, /compute-budget/);
+      bad(txOf(cb(u64("18446744073709551615")), dec(5), close()), 5, /compute-budget/);
+      bad(txOf(cb([1, 0, 0, 0, 0, 0, 0, 0, 0]), dec(5), close()), 5, /compute-budget/);   // heap request
+      bad(txOf(cb([4, 1, 0, 0, 0]), dec(5), close()), 5, /compute-budget/);               // loaded-accounts limit
+      bad(txOf(cb([3, 1, 0]), dec(5), close()), 5, /compute-budget/);                      // malformed
+    }
     bad(txOf(dec(5), close()), 0, /no liquidity but a decrease/);                        // decrease with nonzero liquidity on a "nothing left" position
     bad(txOf(fees(), close(), close()), 0, /exactly one close/);                           // two closes
     bad(txOf(fees()), 0, /exactly one close/);                                              // no close
