@@ -101,6 +101,10 @@ jobs:
       # LP Rescue Orca withdrawal: ownership refusal, allowlist, owner-only signing, slippage, dispatch, scan flags.
       - name: LP Rescue Orca withdrawal
         run: node scripts/lp-rescue-orca-test.cjs
+      # LP Rescue Raydium CLMM withdrawal: ownership + lock refusal, owner-only signing, destination/shape guard,
+      # price-band minimums, allowlist, dispatch, scan flags. Synthetic accounts in the SDK's own layouts, offline.
+      - name: LP Rescue Raydium CLMM withdrawal
+        run: node scripts/lp-rescue-raydium-test.cjs
       - name: CUNA staking split + qualification
         run: node scripts/cuna-staking-test.cjs
       # The firstSeenAt ledger the qualification horizon is measured against. Every case is a way
