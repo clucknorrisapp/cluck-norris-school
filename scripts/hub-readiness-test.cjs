@@ -288,6 +288,13 @@ t("planBudget is decimals-agnostic — it works in raw units regardless of the m
   }
 
   console.log("\n11/12/13. the mounted routes on memoryKv (operator-gated read, the arm refusal, the public body, the desk section)");
+  // These routes run against the REAL clock (the server's readiness/plan read Date.now()), so the
+  // escrows they scan must be dated from now too. With the fixture's fixed TODAY (2026-09-18) the
+  // 180-day cliff fell under the 90-day minimum term once the calendar passed mid-December and every
+  // route assertion here broke on a date, not on code. The pure sections above keep their fixed NOW.
+  const WALL = Math.floor(Date.now() / 1000);
+  const rawEscrowLive = (n, mint, o) => { const e = rawEscrow(n, mint, o); const shift = WALL - NOW; e.account.vestingStartTime += shift; e.account.cliffTime += shift; return e; };
+  const normalizedLive = (e) => normalized(e, WALL - 10 * DAY);
 
   // ── a minimal Express host for lib/hub/routes.js, no chain, no secrets ───────────────────────
   const KEY = "readiness-test-key";
@@ -336,8 +343,8 @@ t("planBudget is decimals-agnostic — it works in raw units regardless of the m
     // test 11: fully funded program is ready via the real route.
     const pFull = registerProject({ id: "route-full", label: "Full", symbol: "FULL", mint: W.MINT1, fundingWallet: W.FUND, operatorWallets: [W.OP], accessTier: "comped", accessNote: "ci fixture" }, { decimals: 9, tokenProgram: TOK, extensions: [] });
     const vFull = publishVersion(pFull);
-    scans[W.MINT1] = [rawEscrow(1, W.MINT1, { amount: TOKENS(100) })];
-    const planned = rdy.planBudget({ programVersion: vFull, locks: [normalized(rawEscrow(1, W.MINT1, { amount: TOKENS(100) }))], periods: 1 });
+    scans[W.MINT1] = [rawEscrowLive(1, W.MINT1, { amount: TOKENS(100) })];
+    const planned = rdy.planBudget({ programVersion: vFull, locks: [normalizedLive(rawEscrowLive(1, W.MINT1, { amount: TOKENS(100) }))], periods: 1 });
     balances[W.FUND] = planned.periods[0].obligationRaw;
     let r = await getJson("/api/hub/route-full/readiness", ownerHdr);
     ok("GET /readiness (owner) 200s for a fully funded program", r.status === 200 && r.body.ok === true, JSON.stringify(r.body));
@@ -348,8 +355,8 @@ t("planBudget is decimals-agnostic — it works in raw units regardless of the m
     // test 12: a shortfall blocks arming via &arm=1&confirm=go-live and names the item.
     const pShort = registerProject({ id: "route-short", label: "Short", symbol: "SHORT", mint: W.MINT2, fundingWallet: W.FUND, operatorWallets: [W.OP], accessTier: "comped", accessNote: "ci fixture" }, { decimals: 9, tokenProgram: TOK, extensions: [] });
     const vShort = publishVersion(pShort, {}, TODAY);
-    scans[W.MINT2] = [rawEscrow(1, W.MINT2, { amount: TOKENS(100) })];
-    const plannedShort = rdy.planBudget({ programVersion: vShort, locks: [normalized(rawEscrow(1, W.MINT2, { amount: TOKENS(100) }))], periods: 1 });
+    scans[W.MINT2] = [rawEscrowLive(1, W.MINT2, { amount: TOKENS(100) })];
+    const plannedShort = rdy.planBudget({ programVersion: vShort, locks: [normalizedLive(rawEscrowLive(1, W.MINT2, { amount: TOKENS(100) }))], periods: 1 });
     balances[W.FUND] = (BigInt(plannedShort.periods[0].obligationRaw) / 2n).toString();   // half of what is owed
     r = await postJson("/api/hub/route-short/admin?arm=1&confirm=go-live", ownerHdr);
     ok("POST .../admin?arm=1&confirm=go-live is refused (409) when the checklist has a block item", r.status === 409, JSON.stringify(r.body));
@@ -362,8 +369,8 @@ t("planBudget is decimals-agnostic — it works in raw units regardless of the m
     // test 13a: a dry-run project always blocks arming, whatever else is green.
     const pDry = registerProject({ id: "route-dry", label: "Dry", symbol: "DRYP", mint: W.MINT3, fundingWallet: W.FUND, operatorWallets: [W.OP], accessTier: "comped", accessNote: "dry run — staging rehearsal" }, { decimals: 9, tokenProgram: TOK, extensions: [] });
     const vDry = publishVersion(pDry);
-    scans[W.MINT3] = [rawEscrow(1, W.MINT3, { amount: TOKENS(100) })];
-    const plannedDry = rdy.planBudget({ programVersion: vDry, locks: [normalized(rawEscrow(1, W.MINT3, { amount: TOKENS(100) }))], periods: 1 });
+    scans[W.MINT3] = [rawEscrowLive(1, W.MINT3, { amount: TOKENS(100) })];
+    const plannedDry = rdy.planBudget({ programVersion: vDry, locks: [normalizedLive(rawEscrowLive(1, W.MINT3, { amount: TOKENS(100) }))], periods: 1 });
     balances[W.FUND] = plannedDry.periods[0].obligationRaw;   // fully funded — only the dry-run label should block
     r = await postJson("/api/hub/route-dry/admin?arm=1&confirm=go-live", ownerHdr);
     ok("a dry-run project is refused arming even when fully funded", r.status === 409 && r.body.items.some((i) => i.key === "dry_run"), JSON.stringify(r.body));
