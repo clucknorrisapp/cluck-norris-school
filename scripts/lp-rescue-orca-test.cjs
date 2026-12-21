@@ -32,10 +32,27 @@ const posPk = Keypair.generate().publicKey;
 const mint = Keypair.generate().publicKey;
 const poolPk = Keypair.generate().publicKey;
 
+// Real on-chain encoding of a Whirlpool position, so every read goes through the SDK's own decoder.
+const { BorshAccountsCoder } = require("@coral-xyz/anchor");
+const sdkIdl = require("@orca-so/whirlpools-sdk");
+const posCoder = new BorshAccountsCoder(sdkIdl.WHIRLPOOL_IDL);
+async function encodePosition(o = {}) {
+  const z = () => new BN(0);
+  const f = { whirlpool: poolPk, positionMint: mint, liquidity: new BN(5), tickLowerIndex: -64, tickUpperIndex: 64,
+    feeGrowthCheckpointA: z(), feeOwedA: z(), feeGrowthCheckpointB: z(), feeOwedB: z(),
+    rewardInfos: [0, 1, 2].map(() => ({ growthInsideCheckpoint: z(), amountOwed: z() })), ...o };
+  // the IDL's field names are snake_case; an unknown key would silently encode as zeros
+  return posCoder.encode("Position", { whirlpool: f.whirlpool, position_mint: f.positionMint, liquidity: f.liquidity,
+    tick_lower_index: f.tickLowerIndex, tick_upper_index: f.tickUpperIndex,
+    fee_growth_checkpoint_a: f.feeGrowthCheckpointA, fee_owed_a: f.feeOwedA, fee_growth_checkpoint_b: f.feeGrowthCheckpointB, fee_owed_b: f.feeOwedB,
+    reward_infos: f.rewardInfos.map((r) => ({ growth_inside_checkpoint: r.growthInsideCheckpoint, amount_owed: r.amountOwed })) });
+}
+let POSBUF;
+
 function mockConn({ posOwner = ORCA, held = [], lock = null } = {}) {
   return {
     async getAccountInfo(k) {
-      if (k.equals(posPk)) return posOwner ? { owner: new PublicKey(posOwner), data: Buffer.alloc(10) } : null;
+      if (k.equals(posPk)) return posOwner ? { owner: new PublicKey(posOwner), data: POSBUF || Buffer.alloc(10) } : null;
       if (lock) return { owner: new PublicKey(ORCA), data: Buffer.concat([Buffer.alloc(112), Buffer.from([lock.type ?? 0])]) };
       return null;
     },
@@ -50,6 +67,7 @@ function mockConn({ posOwner = ORCA, held = [], lock = null } = {}) {
 const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: poolPk, liquidity: new BN(5) }; } };
 
 (async () => {
+  POSBUF = await encodePosition();
   await t("slippage: default 1%, bounded, integers only", () => {
     assert.strictEqual(orca.parseSlippageBps(undefined), 100);
     assert.strictEqual(orca.parseSlippageBps(""), 100);
@@ -61,31 +79,31 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
   });
 
   await t("ownership: position account must be owned by the Whirlpool program", async () => {
-    await rejectsWith("NOT_ORCA_POSITION", () => orca.verifyPositionOwnership(mockConn({ posOwner: "11111111111111111111111111111111" }), posPk, owner, fetcher));
-    await rejectsWith("POSITION_NOT_FOUND", () => orca.verifyPositionOwnership(mockConn({ posOwner: null }), posPk, owner, fetcher));
+    await rejectsWith("NOT_ORCA_POSITION", () => orca.verifyPositionOwnership(mockConn({ posOwner: "11111111111111111111111111111111" }), posPk, owner));
+    await rejectsWith("POSITION_NOT_FOUND", () => orca.verifyPositionOwnership(mockConn({ posOwner: null }), posPk, owner));
   });
 
   await t("ownership: NFT must be held (amount 1) by the requesting owner", async () => {
     const ataStranger = getAssociatedTokenAddressSync(mint, stranger, false, TOKEN);
     const conn = mockConn({ held: [{ owner: stranger, pubkey: ataStranger, program: TOKEN }] });
-    await rejectsWith("NOT_POSITION_OWNER", () => orca.verifyPositionOwnership(conn, posPk, owner, fetcher));
+    await rejectsWith("NOT_POSITION_OWNER", () => orca.verifyPositionOwnership(conn, posPk, owner));
     // owner holds an empty (amount 0) account only
     const ataOwner = getAssociatedTokenAddressSync(mint, owner, false, TOKEN);
     const conn0 = mockConn({ held: [{ owner, pubkey: ataOwner, program: TOKEN, amount: "0" }] });
-    await rejectsWith("NOT_POSITION_OWNER", () => orca.verifyPositionOwnership(conn0, posPk, owner, fetcher));
+    await rejectsWith("NOT_POSITION_OWNER", () => orca.verifyPositionOwnership(conn0, posPk, owner));
   });
 
   await t("ownership: legacy and Token-2022 position NFTs both verify", async () => {
     for (const program of [TOKEN, TOKEN22]) {
       const ata = getAssociatedTokenAddressSync(mint, owner, false, program);
-      const r = await orca.verifyPositionOwnership(mockConn({ held: [{ owner, pubkey: ata, program }] }), posPk, owner, fetcher);
+      const r = await orca.verifyPositionOwnership(mockConn({ held: [{ owner, pubkey: ata, program }] }), posPk, owner);
       assert(r.mint.equals(mint) && r.tokenAccount.equals(ata));
     }
   });
 
   await t("ownership: NFT outside the owner's ATA is refused (the SDK signs for the ATA)", async () => {
     const odd = Keypair.generate().publicKey;
-    await rejectsWith("NFT_NOT_IN_ATA", () => orca.verifyPositionOwnership(mockConn({ held: [{ owner, pubkey: odd, program: TOKEN }] }), posPk, owner, fetcher));
+    await rejectsWith("NFT_NOT_IN_ATA", () => orca.verifyPositionOwnership(mockConn({ held: [{ owner, pubkey: odd, program: TOKEN }] }), posPk, owner));
   });
 
   await t("lock: a LockConfig account means locked; none means free", async () => {
@@ -155,7 +173,7 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
   await t("builder: a non-owner is refused with NOT_POSITION_OWNER before anything is built (mocked chain)", async () => {
     const ataOwner = getAssociatedTokenAddressSync(mint, owner, false, TOKEN);
     const connection = mockConn({ held: [{ owner, pubkey: ataOwner, program: TOKEN }] });
-    await rejectsWith("NOT_POSITION_OWNER", () => orca.buildFullWithdrawalOrca({ position: posPk.toBase58(), owner: stranger.toBase58() }, { connection, fetcher }));
+    await rejectsWith("NOT_POSITION_OWNER", () => orca.buildFullWithdrawalOrca({ position: posPk.toBase58(), owner: stranger.toBase58() }, { connection }));
   });
 
   await t("scan flags: same rules as the builder (lock, lock-unknown, non-ATA, close-only)", () => {
@@ -222,16 +240,17 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const scanned = [];
     const scanWallet = async (w) => { scanned.push(w); return w === owner.toBase58() ? [pos, { positionAddress: "other" }] : []; };
     const conn = {
+      async getAccountInfo() { return { owner: new PublicKey(ORCA), data: POSBUF }; },
       async getTokenLargestAccounts() { return { value: [{ address: posPk, amount: "1" }] }; },
       async getParsedAccountInfo() { return { value: { data: { parsed: { info: { owner: owner.toBase58() } } } } }; },
     };
-    let r = await orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    let r = await orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: conn, scanWallet });
     assert.strictEqual(r.positions.length, 1); assert.strictEqual(r.positions[0].positionAddress, posPk.toBase58());
-    r = await orca.scanPositionOrca({ position: posPk.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    r = await orca.scanPositionOrca({ position: posPk.toBase58() }, { connection: conn, scanWallet });
     assert.strictEqual(r.positions.length, 1, "holder derived from the NFT"); assert.strictEqual(scanned[1], owner.toBase58());
-    r = await orca.scanPositionOrca({ position: posPk.toBase58(), owner: stranger.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    r = await orca.scanPositionOrca({ position: posPk.toBase58(), owner: stranger.toBase58() }, { connection: conn, scanWallet });
     assert.strictEqual(r.positions.length, 0); assert(/does not hold/.test(r.note));
-    r = await orca.scanPositionOrca({ position: posPk.toBase58(), pool: Keypair.generate().publicKey.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    r = await orca.scanPositionOrca({ position: posPk.toBase58(), pool: Keypair.generate().publicKey.toBase58() }, { connection: conn, scanWallet });
     assert.strictEqual(r.positions.length, 0); assert(/not the pool supplied/.test(r.note));
   });
 
@@ -302,9 +321,19 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
       ctx: {
         connection: {
           async getParsedTokenAccountsByOwner(o, f) { if (f.programId.equals(TOKEN22)) { if (t22 instanceof Error) throw t22; return { value: t22 }; } return { value: tokens }; },
-          async getAccountInfo() { if (lockAcct instanceof Error) throw lockAcct; return lockAcct || null; },
+          async getAccountInfo(k) {
+            if (k.equals(pdaOf)) {
+              calls.getPosition++;
+              const fields = getPosition ? getPosition(calls.getPosition) : posData();
+              if (fields === null) return null;
+              return { owner: new PublicKey(ORCA), data: await encodePosition(fields) };
+            }
+            if (lockAcct instanceof Error) throw lockAcct; return lockAcct || null;
+          },
         },
-        fetcher: { async getPosition() { calls.getPosition++; return getPosition ? getPosition(calls.getPosition) : posData(); }, async getTickArray(pda) {
+        // The REAL SDK fetcher swallows RPC errors into null. Any position read that went through it would
+        // read as "not an Orca NFT"; so here it always answers null, and the scan must not depend on it.
+        fetcher: { async getPosition() { return null; }, async getTickArray(pda) {
           if (!ticks) throw new Error("no tick arrays in the mock");
           const start = [-5632, 0].find((st) => sdk.PDAUtil.getTickArray(sdk.ORCA_WHIRLPOOL_PROGRAM_ID, poolPk, st).publicKey.equals(pda));
           return { startTickIndex: start, ticks: Array.from({ length: 88 }, () => ({ initialized: true, liquidityNet: new BN(0), liquidityGross: new BN(0), feeGrowthOutsideA: new BN(0), feeGrowthOutsideB: new BN(0), rewardGrowthsOutside: [new BN(0), new BN(0), new BN(0)] })) };
@@ -325,6 +354,28 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     await rejectsWith("RPC_SCAN_FAILED", () => orca.scanWalletOrca(wlt.toBase58(), m.deps));       // Token-2022 list failure is not "no NFTs"
   });
 
+  await t("RPC honesty (REAL WhirlpoolContext + SDK fetcher): a 429 at the connection layer is RPC_SCAN_FAILED, never 'not an Orca NFT'", async () => {
+    const { Connection } = require("@solana/web3.js");
+    const conn = new Connection("http://127.0.0.1:9");
+    let reads = 0;
+    conn.getParsedTokenAccountsByOwner = async (o, f) => ({ value: f.programId.equals(TOKEN) ? [acct(nftMint, ataOf(nftMint, wlt))] : [] });
+    conn.getAccountInfo = async () => { reads++; throw e429; };
+    const ctx = sdk.WhirlpoolContext.from(conn, { publicKey: wlt, signTransaction: async () => {}, signAllTransactions: async () => {} });
+    // sanity: the SDK's own fetcher swallows the error into null — the bug this guards against
+    assert.strictEqual(await ctx.fetcher.getPosition(pdaOf, sdk.IGNORE_CACHE), null, "the real fetcher hides RPC errors as null");
+    reads = 0;
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanWalletOrca(wlt.toBase58(), { ctx, retryDelayMs: 0 }));
+    assert.strictEqual(reads, 3, "retried, then reported");
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanPositionOrca({ position: pdaOf.toBase58(), owner: wlt.toBase58() }, { connection: conn, retryDelayMs: 0 }));
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.verifyPositionOwnership(conn, pdaOf, wlt));
+    // a clean "no such account" through the same real context is the only "not Orca": empty, not an error
+    conn.getAccountInfo = async () => null;
+    assert.deepStrictEqual(await orca.scanWalletOrca(wlt.toBase58(), { ctx, retryDelayMs: 0 }), []);
+    // an account owned by another program is also a successful "not an Orca position"
+    conn.getAccountInfo = async () => ({ owner: Keypair.generate().publicKey, data: POSBUF });
+    assert.deepStrictEqual(await orca.scanWalletOrca(wlt.toBase58(), { ctx, retryDelayMs: 0 }), []);
+  });
+
   await t("RPC honesty: one transient 429 is retried; a successful read of 'no position account' is the only 'not Orca'", async () => {
     let m = scanMocks({ getPosition: (n) => { if (n === 1) throw e429; return posData(); } });
     assert.strictEqual((await orca.scanWalletOrca(wlt.toBase58(), m.deps)).length, 1, "recovered after one 429");
@@ -333,11 +384,14 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
   });
 
   await t("RPC honesty: position-address scan propagates a failed wallet scan instead of 'wallet does not hold the NFT'", async () => {
-    const f = { async getPosition() { return { positionMint: mint, whirlpool: poolPk, liquidity: new BN(5) }; } };
+    const okConn = { async getAccountInfo() { return { owner: new PublicKey(ORCA), data: POSBUF }; } };
     const scanWallet = async () => { throw new meteora.RescueError("RPC_SCAN_FAILED", "429"); };
-    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: {}, fetcher: f, scanWallet }));
-    const fFail = { async getPosition() { throw e429; } };
-    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: {}, fetcher: fFail, scanWallet, retryDelayMs: 0 }));
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: okConn, scanWallet }));
+    const failConn = { async getAccountInfo() { throw e429; } };
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: failConn, scanWallet: async () => [], retryDelayMs: 0 }));
+    // a successful read of a missing account is the ONLY "not an Orca position"
+    const r = await orca.scanPositionOrca({ position: posPk.toBase58() }, { connection: { async getAccountInfo() { return null; } }, scanWallet: async () => [], retryDelayMs: 0 });
+    assert.deepStrictEqual(r.positions, []);
   });
 
   await t("RPC honesty: a failed position read in the dispatcher is RPC_SCAN_FAILED, not a Meteora route", async () => {
@@ -360,8 +414,9 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     const [p] = await orca.scanWalletOrca(wlt.toBase58(), m.deps);
     assert.strictEqual(p.withdrawable, false); assert.strictEqual(p.nftNotInAta, true);
     assert(p.diagnostics.some((d) => /associated\) token account/.test(d)), "clear note to move the NFT or use orca.so");
-    const heldConn = { async getAccountInfo() { return { owner: new PublicKey(ORCA), data: Buffer.alloc(8) }; }, async getParsedTokenAccountsByOwner() { return { value: [{ pubkey: odd, account: { owner: TOKEN, data: { parsed: { info: { mint: nftMint.toBase58(), owner: wlt.toBase58(), tokenAmount: { amount: "1" } } } } } }] }; } };
-    await rejectsWith("NFT_NOT_IN_ATA", () => orca.verifyPositionOwnership(heldConn, pdaOf, wlt, { async getPosition() { return { positionMint: nftMint, whirlpool: poolPk, liquidity: new BN(7) }; } }));
+    const nftBuf = await encodePosition({ positionMint: nftMint, liquidity: new BN(7) });
+    const heldConn = { async getAccountInfo() { return { owner: new PublicKey(ORCA), data: nftBuf }; }, async getParsedTokenAccountsByOwner() { return { value: [{ pubkey: odd, account: { owner: TOKEN, data: { parsed: { info: { mint: nftMint.toBase58(), owner: wlt.toBase58(), tokenAmount: { amount: "1" } } } } } }] }; } };
+    await rejectsWith("NFT_NOT_IN_ATA", () => orca.verifyPositionOwnership(heldConn, pdaOf, wlt));
     // and the normal ATA case is offered
     const ok = scanMocks({ getPosition: () => posData({ liquidity: new BN(7) }) });
     assert.strictEqual((await orca.scanWalletOrca(wlt.toBase58(), ok.deps))[0].withdrawable, true);
