@@ -169,6 +169,65 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     assert(/manageUrl:\s*"https:\/\/www\.orca\.so\/portfolio"/.test(src), "manageUrl stays as the fallback link");
   });
 
+  await t("slippage: price-band minimums — builder uses usePriceSlippage and the guard refuses unprotected minimums", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
+    assert(/closePosition\(positionPk, slippage, ownerPk, ownerPk, ownerPk, true\)/.test(src), "closePosition must pass usePriceSlippage=true");
+    assert(/decreaseLiquidityQuoteByLiquidityWithParamsUsingPriceSlippage\(\{/.test(src), "preview must quote with price slippage");
+    assert(!/decreaseLiquidityQuoteByLiquidityWithParams\(/.test(src), "flat token-amount quote must not be used");
+    const q = { tokenEstA: new BN(5000), tokenEstB: new BN(4000), tokenMinA: new BN(3000), tokenMinB: new BN(0) };
+    orca.assertMinimumsMatchQuote(q, new BN(3000), new BN(0));        // zero where the quote itself is zero: legitimate
+    orca.assertMinimumsMatchQuote(q, new BN(3500), new BN(10));       // tighter than the quote: fine
+    assert.throws(() => orca.assertMinimumsMatchQuote(q, new BN(2999), new BN(0)), (e) => e.code === "BUILD_FAILED"); // below quote
+    assert.throws(() => orca.assertMinimumsMatchQuote({ ...q, tokenMinA: new BN(0) }, new BN(0), new BN(0)), (e) => e.code === "BUILD_FAILED"); // both zero with value
+    orca.assertMinimumsMatchQuote({ tokenEstA: new BN(0), tokenEstB: new BN(0), tokenMinA: new BN(0), tokenMinB: new BN(0) }, new BN(0), new BN(0)); // nothing to withdraw
+  });
+
+  await t("sequential close: page pre-simulates only the first transaction, checks later ones before signing", () => {
+    const html = fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
+    assert(/pv\.simulateUpFront \|\| 1/.test(html), "up-front simulation count comes from the preview");
+    assert(/for \(var si=0; si<upFront; si\+\+\)/.test(html), "up-front loop is bounded by upFront, not the full list");
+    assert(/i > 0 && activeWithdraw\.meta\.preview\.protocol === "orca-whirlpool"/.test(html), "later Orca transactions are simulated just before signing");
+    const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
+    assert(/simulateUpFront: 1/.test(src), "builder declares that only the first transaction is simulated up front");
+    // Simulate the page's loop decision for a 3-transaction build: only index 0 is checked up front.
+    const n = 3, upFront = Math.min(n, 1);
+    assert.strictEqual(upFront, 1);
+  });
+
+  await t("scan: a Whirlpool-owned position address goes to the Orca scan, not Meteora", async () => {
+    const realConn = rpc.connection, realMetScan = meteora.scanRescue, realOrcaPos = orca.scanPositionOrca;
+    const calls = [];
+    orca.scanPositionOrca = async (a) => { calls.push(["orca", a]); return { success: true, mode: "position", positions: [] }; };
+    meteora.scanRescue = async (a) => { calls.push(["meteora", a]); return { success: true, positions: [] }; };
+    try {
+      rpc.connection = () => ({ getAccountInfo: async () => ({ owner: new PublicKey(ORCA) }) });
+      await lp.scanRescue({ position: posPk.toBase58(), owner: owner.toBase58() });
+      await lp.scanRescue({ pool: poolPk.toBase58(), position: posPk.toBase58() });   // pool + position also routes by the position
+      rpc.connection = () => ({ getAccountInfo: async () => ({ owner: new PublicKey(meteora.DLMM_PROGRAM_ID) }) });
+      await lp.scanRescue({ position: posPk.toBase58(), pool: poolPk.toBase58() });
+      assert.deepStrictEqual(calls.map((c) => c[0]), ["orca", "orca", "meteora"]);
+    } finally { rpc.connection = realConn; meteora.scanRescue = realMetScan; orca.scanPositionOrca = realOrcaPos; }
+  });
+
+  await t("scanPositionOrca: owner given -> that wallet's position; none -> the NFT holder; wrong wallet -> empty with a note", async () => {
+    const pos = { positionAddress: posPk.toBase58(), poolAddress: poolPk.toBase58(), tokenX: {}, tokenY: {} };
+    const f = { async getPosition() { return { positionMint: mint, whirlpool: poolPk, liquidity: new BN(5) }; } };
+    const scanned = [];
+    const scanWallet = async (w) => { scanned.push(w); return w === owner.toBase58() ? [pos, { positionAddress: "other" }] : []; };
+    const conn = {
+      async getTokenLargestAccounts() { return { value: [{ address: posPk, amount: "1" }] }; },
+      async getParsedAccountInfo() { return { value: { data: { parsed: { info: { owner: owner.toBase58() } } } } }; },
+    };
+    let r = await orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    assert.strictEqual(r.positions.length, 1); assert.strictEqual(r.positions[0].positionAddress, posPk.toBase58());
+    r = await orca.scanPositionOrca({ position: posPk.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    assert.strictEqual(r.positions.length, 1, "holder derived from the NFT"); assert.strictEqual(scanned[1], owner.toBase58());
+    r = await orca.scanPositionOrca({ position: posPk.toBase58(), owner: stranger.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    assert.strictEqual(r.positions.length, 0); assert(/does not hold/.test(r.note));
+    r = await orca.scanPositionOrca({ position: posPk.toBase58(), pool: Keypair.generate().publicKey.toBase58() }, { connection: conn, fetcher: f, scanWallet });
+    assert.strictEqual(r.positions.length, 0); assert(/not the pool supplied/.test(r.note));
+  });
+
   await t("builder never signs or sends", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
     assert(!/sendTransaction|sendRawTransaction|partialSign|\.sign\(|secretKey/.test(src.replace(/\/\/.*$/gm, "").replace(/\{ signers \}[^\n]*\n/g, "").replace(/s\.secretKey/g, "")), "no signing / sending in the adapter");

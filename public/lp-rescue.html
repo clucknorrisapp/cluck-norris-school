@@ -403,7 +403,7 @@ async function openWithdraw(p){
       + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
       + '<div class="k">POSITION</div><div class="v">' + esc(shortAddr(pv.position)) + '</div>'
       + '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
-      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + esc(String(pv.slippageBps / 100)) + '% slippage protection — the transaction fails rather than pay less</span></div>'
+      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + esc(String(pv.slippageBps / 100)) + '% price-move protection — the withdrawal fails rather than pay less if the pool price moves more than this before it lands</span></div>'
       + '<div class="k">CLAIMING</div><div class="v">' + fmtAmt(pv.claimingFeeX) + ' ' + symX + ' + ' + fmtAmt(pv.claimingFeeY) + ' ' + symY + ' in fees'
       + (pv.rewards && pv.rewards.length ? '<br>+ ' + pv.rewards.map(function(r){ return fmtAmt(r.ui) + ' of reward ' + esc(shortAddr(r.mint)); }).join(', ') : '') + '</div>'
       + '<div class="k">POSITION</div><div class="v">will CLOSE after successful withdrawal (position NFT burned, rent returned to you)</div>'
@@ -421,9 +421,12 @@ async function openWithdraw(p){
       + '<div class="k">SIGNATURES</div><div class="v">' + d.transactions.length + ' transaction' + (d.transactions.length>1?'s':'') + ' — your wallet shows each one</div>'
       + '</div>';
 
-    // Simulate each transaction before ever prompting the wallet.
+    // Simulate before ever prompting the wallet. Orca closes are SEQUENTIAL: the SDK may split them over
+    // several transactions and close_position (last) only succeeds once the withdrawal (first) has landed,
+    // so only the first is simulated now; each later one is simulated right before it is signed.
     setStatus($("m-sim"), "Simulating…");
-    for (var si=0; si<d.transactions.length; si++){
+    var upFront = isOrcaPv ? Math.min(d.transactions.length, pv.simulateUpFront || 1) : d.transactions.length;
+    for (var si=0; si<upFront; si++){
       var sim = await rpc("simulateTransaction", [d.transactions[si].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
       if (sim && sim.value && sim.value.err){
         setStatus($("m-sim"), "Simulation failed — no transaction has been submitted. (" + esc(JSON.stringify(sim.value.err)) + "). The chain state may have moved since this was built.", "err");
@@ -431,7 +434,7 @@ async function openWithdraw(p){
         return;
       }
     }
-    setStatus($("m-sim"), "Simulation: ✓ successful (" + d.transactions.length + "/" + d.transactions.length + ")", "ok");
+    setStatus($("m-sim"), "Simulation: ✓ successful (" + upFront + "/" + d.transactions.length + ")" + (upFront < d.transactions.length ? " — the remaining " + (d.transactions.length - upFront) + " are checked just before you sign each one, after the previous one confirms" : ""), "ok");
     activeWithdraw = { position: p, txs: txs, meta: d };
     $("m-go").disabled = false;
   } catch(e){
@@ -495,6 +498,11 @@ async function runWithdraw(){
   }
   for (var i=0; i<n; i++){
     try {
+      if (i > 0 && activeWithdraw.meta.preview.protocol === "orca-whirlpool"){
+        setTx(i, "sign", "CHECKING");
+        var sim2 = await rpc("simulateTransaction", [activeWithdraw.meta.transactions[i].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
+        if (sim2 && sim2.value && sim2.value.err) throw new Error("simulation before signing failed: " + JSON.stringify(sim2.value.err));
+      }
       setTx(i, "sign", "SIGNING");
       setStatus($("m-status"), "Review and approve transaction " + (i+1) + " of " + n + " in your wallet…");
       // House pattern: wallet signs, WE submit raw (never signAndSendTransaction
