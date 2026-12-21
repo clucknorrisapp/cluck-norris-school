@@ -495,6 +495,14 @@ function dammPreviewHtml(pv, n, symX, symY){
   return rows;
 }
 
+// A wallet with no SOL cannot pay the network fee: the chain reports it as an error about the fee payer, which is
+// a fact about the wallet, not about the position or the pool — say that, not "the chain state may have moved".
+function noFeeSol(err){ return err === "AccountNotFound" || err === "InvalidAccountForFee" || err === "InsufficientFundsForFee"; }
+function simFailText(err){
+  if (noFeeSol(err)) return "Simulation failed — no transaction has been submitted. The connected wallet has no SOL (or too little) to pay the network fee. Add a little SOL to it, then click Refresh below.";
+  return "Simulation failed — no transaction has been submitted. (" + JSON.stringify(err) + "). The chain state may have moved since this was built.";
+}
+
 // ── STEP 4-5: build, preview, simulate, sign ──
 var lastOpenPosition = null, slipTouched = false, autoSlipTried = false, autoSlipNote = "", signingLock = false, buildSeq = 0, anyConfirmedTx = false;   // anyConfirmedTx: a transaction of THIS position's window confirmed
 // While a withdrawal is being signed nothing may rebuild it: a rebuild re-enables WITHDRAW with different transactions.
@@ -611,7 +619,7 @@ async function openWithdraw(p){
       var sim = await rpc("simulateTransaction", [d.transactions[si].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
       if (mySeq !== buildSeq) return;
       if (sim && sim.value && sim.value.err){
-        setStatus($("m-sim"), "Simulation failed — no transaction has been submitted. (" + JSON.stringify(sim.value.err) + "). The chain state may have moved since this was built.", "err");
+        setStatus($("m-sim"), simFailText(sim.value.err), "err");
         $("m-refresh-wrap").classList.remove("hidden");
         return;
       }
@@ -727,7 +735,7 @@ async function runWithdrawInner(){
       if (i > 0 && isAmmProto(activeWithdraw.meta.preview.protocol)){
         setTx(i, "sign", "CHECKING");
         var sim2 = await rpc("simulateTransaction", [activeWithdraw.meta.transactions[i].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
-        if (sim2 && sim2.value && sim2.value.err) throw new Error("simulation before signing failed: " + JSON.stringify(sim2.value.err));
+        if (sim2 && sim2.value && sim2.value.err) throw new Error(noFeeSol(sim2.value.err) ? "the connected wallet has no SOL to pay the network fee — add a little SOL to it" : "simulation before signing failed: " + JSON.stringify(sim2.value.err));
       }
       setTx(i, "sign", "SIGNING");
       setStatus($("m-status"), "Review and approve transaction " + (i+1) + " of " + n + " in your wallet…");

@@ -910,6 +910,10 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     assert(/pv\.protocol === "meteora-damm-v2" && pv\.positionRemains/.test(inner) && /The position stays open in your wallet with its locked liquidity in it/.test(inner));
     assert(/i > 0 && isAmmProto\(activeWithdraw\.meta\.preview\.protocol\)/.test(inner), "a second DAMM transaction is simulated just before it is signed");
     assert(/isAmmProto\(pv\.protocol\) \? Math\.min\(d\.transactions\.length, pv\.simulateUpFront \|\| 1\)/.test(HTML));
+    // a wallet with no SOL (seen live: InvalidAccountForFee on an unfunded owner) is named as such, not as moved chain state
+    const sc = {}; vm.createContext(sc); vm.runInContext(fnSrc("noFeeSol") + "\n" + fnSrc("simFailText"), sc);
+    for (const e of ["InvalidAccountForFee", "AccountNotFound", "InsufficientFundsForFee"]) assert(/no SOL \(or too little\) to pay the network fee/.test(sc.simFailText(e)) && !/chain state may have moved/.test(sc.simFailText(e)));
+    assert(/chain state may have moved/.test(sc.simFailText({ InstructionError: [0, { Custom: 1 }] })));
   });
 
   await t("page: a DAMM v2 card shows the price range, what can leave now, and the lock note; the sweep names the DAMM v2 arm", () => {
