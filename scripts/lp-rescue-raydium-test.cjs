@@ -39,14 +39,24 @@ function zeroDecoded(layout) { return layout.decode(Buffer.alloc(layout.span)); 
 function encode(layout, obj) { const b = Buffer.alloc(layout.span); layout.encode(obj, b); return b; }
 function mintData(decimals) { const b = Buffer.alloc(82); b[44] = decimals; b[45] = 1; return b; }
 
-function world({ nftProgram = TOKEN, mintA = WSOL, mintB = kp(), rewardMint = kp(), tickLower = -600, tickUpper = 600, tickCurrent = 0,
+// Token-2022 mint with a TransferFeeConfig (bps now; newer fee takes effect at epoch 501, current epoch is 500).
+function feeMintData(decimals, bps, newerBps = bps, maxFee = 2n ** 63n) {
+  const b = Buffer.alloc(166 + 4 + 108);
+  b[44] = decimals; b[45] = 1; b[165] = 1;
+  b.writeUInt16LE(1, 166); b.writeUInt16LE(108, 168);
+  let o = 170 + 64 + 8;
+  b.writeBigUInt64LE(0n, o); b.writeBigUInt64LE(maxFee, o + 8); b.writeUInt16LE(bps, o + 16); o += 18;
+  b.writeBigUInt64LE(501n, o); b.writeBigUInt64LE(maxFee, o + 8); b.writeUInt16LE(newerBps, o + 16);
+  return b;
+}
+function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp(), rewardMint = kp(), tickLower = -600, tickUpper = 600, tickCurrent = 0,
                  liquidity = new BN("1000000000000"), feeA = 0, feeB = 0, holder = owner, nftAccountIsAta = true, lockHolder = false,
                  rewardOwed = 0, spacing = 60, withReward = true } = {}) {
   const nftMint = kp(), poolId = kp(), vaultA = kp(), vaultB = kp(), rewardVault = kp();
   const accounts = new Map();
   const put = (k, o, data) => accounts.set(k.toBase58(), { owner: o, data, lamports: 1 });
   put(nftMint, nftProgram, mintData(0));
-  put(mintA, TOKEN, mintData(9)); put(mintB, TOKEN, mintData(6)); put(rewardMint, TOKEN, mintData(6));
+  put(mintA, TOKEN, mintData(9)); if (mintBFee) put(mintB, TOKEN22, feeMintData(6, mintBFee.bps, mintBFee.newerBps, mintBFee.maxFee)); else put(mintB, TOKEN, mintData(6)); put(rewardMint, TOKEN, mintData(6));
   const pool = zeroDecoded(sdk.PoolInfoLayout);
   Object.assign(pool, {
     mintA, mintB, vaultA, vaultB, mintDecimalsA: 9, mintDecimalsB: 6, tickSpacing: spacing, tickCurrent,
@@ -70,6 +80,7 @@ function world({ nftProgram = TOKEN, mintA = WSOL, mintB = kp(), rewardMint = kp
   const nftAcct = nftAccountIsAta ? getAssociatedTokenAddressSync(nftMint, holder, false, nftProgram) : kp();
   const connection = {
     async getAccountInfo(k) { return accounts.get(k.toBase58()) || null; },
+    async getEpochInfo() { return { epoch: 500 }; },
     async getMultipleAccountsInfo(ks) { return ks.map((k) => accounts.get(k.toBase58()) || null); },
     async getParsedTokenAccountsByOwner(o, f) {
       assert(f.mint && f.mint.equals(nftMint), "must filter by the position NFT mint");
@@ -151,10 +162,62 @@ function world({ nftProgram = TOKEN, mintA = WSOL, mintB = kp(), rewardMint = kp
     ray.assertMinimumsMatchQuote(q, q.minA, q.minB);
   });
 
+  await t("price band: ONE material side with a zero minimum narrows the band (USD1/USDC-shaped range -81..98, pool tick -11)", () => {
+    const sp = sdk.TickUtil.getSqrtPriceAtTick(-11);
+    const args = { sqrtPriceX64: sp, sqrtLowerX64: sdk.TickUtil.getSqrtPriceAtTick(-81), sqrtUpperX64: sdk.TickUtil.getSqrtPriceAtTick(98), liquidity: new BN("1000000000000"), slippageBps: 100 };
+    const q = ray.priceBandQuote(args);
+    assert(q.estA.gtn(0) && q.estB.gtn(0));
+    assert.strictEqual(q.narrowed, true, "a 1% band takes the price below the range: B would be zero");
+    assert(q.minA.gtn(0) && q.minB.gtn(0), "both sides protected");
+    assert(q.minA.muln(10).gte(q.estA) && q.minB.muln(10).gte(q.estB));
+    ray.assertMinimumsMatchQuote(q, q.minA, q.minB);
+    assert.throws(() => ray.assertMinimumsMatchQuote(q, q.minA, new BN(0)), (e) => e.code === "BUILD_FAILED");
+    assert.throws(() => ray.assertMinimumsMatchQuote(q, new BN(0), q.minB), (e) => e.code === "BUILD_FAILED");
+    // dust on one side is not material: it does not force a narrowing
+    const dusty = ray.priceBandQuote({ ...args, dustA: new BN("1000000000000000000"), dustB: new BN(1) });
+    assert(!dusty.matA && dusty.matB);
+  });
+
+  await t("transfer fees: net estimate and minimums (worst of this and next epoch), exact against the program's rule", async () => {
+    const mintKey = kp();
+    const acc = { owner: TOKEN22, data: feeMintData(6, 300, 1000, 50000n), lamports: 1 };
+    const nets = await ray.transferFeeNets({ async getEpochInfo() { return { epoch: 500 }; } }, new Map([[mintKey.toBase58(), { key: mintKey, acc }]]), [mintKey]);
+    const n = nets.get(mintKey.toBase58());
+    assert.strictEqual(n.now(new BN(1000000)).toString(), "970000", "300 bps now");
+    assert.strictEqual(n.worst(new BN(1000000)).toString(), "950000", "next epoch is 1000 bps, capped at 50000 raw: the worst is the larger fee");
+    assert.strictEqual(n.now(new BN(10)).toString(), "9", "fee rounds up (ceil) like the program");
+    // legacy mint and a Token-2022 mint with no fee extension: no entry
+    const legacy = { owner: TOKEN, data: mintData(6), lamports: 1 };
+    assert.strictEqual((await ray.transferFeeNets({}, new Map([[mintKey.toBase58(), { key: mintKey, acc: legacy }]]), [mintKey])).size, 0);
+    // an unreadable epoch refuses rather than guessing "no fee"
+    await rejectsWith("RPC_SCAN_FAILED", () => ray.transferFeeNets({ async getEpochInfo() { throw new Error("down"); } }, new Map([[mintKey.toBase58(), { key: mintKey, acc }]]), [mintKey]));
+  });
+
+  await t("build (fee-bearing mint B, 300 bps): minimums and estimates are NET, so the program's (amount - fee) >= min check holds", async () => {
+    for (const tickCurrent of [0, -6000, 6000]) {   // in range, below range (all A), above range (all B)
+      const { transactions, preview } = await build({ mintBFee: { bps: 300, newerBps: 300 }, tickCurrent, feeB: 1000 });
+      const d = transactions[0].instructions.filter((i) => i.programId.toBase58() === CLMM)[0];
+      const minB = new BN(d.data.subarray(32, 40), "le");
+      const gross = new BN(preview.grossEstimatedYRaw), est = new BN(preview.estimatedYRaw);
+      if (gross.gtn(1000)) {
+        assert(est.lt(gross), "estimate is net of the fee");
+        assert(minB.lte(est), "minimum never exceeds what arrives");
+        // the program computes: amountOut - ceil(amountOut*300/10000) >= min, at the band-edge amount (<= gross)
+        assert(minB.gtn(0) || tickCurrent === -6000);
+      }
+      if (tickCurrent === 6000) assert.strictEqual(est.toString(), gross.sub(gross.muln(300).addn(9999).divn(10000)).toString(), "all-B position: net = gross - ceil fee");
+      assert.strictEqual(preview.transferFee, true);
+    }
+    const plain = await build({ tickCurrent: 6000 });
+    assert.strictEqual(plain.preview.transferFee, false);
+    assert.strictEqual(plain.preview.estimatedYRaw, plain.preview.grossEstimatedYRaw);
+  });
+
   await t("minimum guard: below the quote or both zero with value is refused; zero where the quote is zero is fine", () => {
     const q = { estA: new BN(5000), estB: new BN(4000), minA: new BN(3000), minB: new BN(0) };
-    ray.assertMinimumsMatchQuote(q, new BN(3000), new BN(0));
+    assert.throws(() => ray.assertMinimumsMatchQuote(q, new BN(3000), new BN(0)), (e) => e.code === "BUILD_FAILED", "zero on a material side");
     ray.assertMinimumsMatchQuote(q, new BN(3500), new BN(10));
+    ray.assertMinimumsMatchQuote({ ...q, minB: new BN(0), estB: new BN(0) }, new BN(3000), new BN(0));
     assert.throws(() => ray.assertMinimumsMatchQuote(q, new BN(2999), new BN(0)), (e) => e.code === "BUILD_FAILED");
     assert.throws(() => ray.assertMinimumsMatchQuote({ ...q, minA: new BN(0) }, new BN(0), new BN(0)), (e) => e.code === "BUILD_FAILED");
     ray.assertMinimumsMatchQuote({ estA: new BN(0), estB: new BN(0), minA: new BN(0), minB: new BN(0) }, new BN(0), new BN(0));
