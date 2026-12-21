@@ -89,13 +89,13 @@
 
   <div class="card">
     <div class="card-title">STEP 1 — SCAN (no wallet needed)</div>
-    <div class="hint">Fill in whatever you know — any one field is enough. A wallet-only scan covers every Meteora DLMM, Orca Whirlpool and Raydium CLMM position. Wallet + pool is the fastest and most precise.</div>
+    <div class="hint">Fill in whatever you know — a wallet, a pool or a position address on its own is enough (a token mint needs the wallet too). A wallet-only scan covers every Meteora DLMM, Orca Whirlpool and Raydium CLMM position. Wallet + pool is the fastest and most precise.</div>
     <label>YOUR WALLET ADDRESS</label>
     <input type="text" id="in-owner" placeholder="wallet that provided the liquidity" autocomplete="off" spellcheck="false"/>
     <label>POOL ADDRESS (optional)</label>
     <input type="text" id="in-pool" placeholder="the pool, if you know it" autocomplete="off" spellcheck="false"/>
     <label>TOKEN MINT (optional)</label>
-    <input type="text" id="in-mint" placeholder="a token in the pool, if you don't know the pool" autocomplete="off" spellcheck="false"/>
+    <input type="text" id="in-mint" placeholder="the token's mint address (not its ticker), if you don't know the pool" autocomplete="off" spellcheck="false"/>
     <label>POSITION ADDRESS (optional)</label>
     <input type="text" id="in-position" placeholder="a specific position account — pool is auto-detected" autocomplete="off" spellcheck="false"/>
     <div style="margin-top:14px"><button class="btn" id="scan-btn">FIND MY LIQUIDITY</button></div>
@@ -594,6 +594,12 @@ function refreshRebuild(){
           return;
         }
         setStatus($("m-status"), "The position is empty but still open on-chain. LP Rescue cannot close it from here right now (" + ((fresh.diagnostics || []).slice(-1)[0] || "see the position card") + "). Close it on " + dexSite + " to reclaim its rent.", "ok");
+        $("m-refresh").disabled = false;
+        return;
+      }
+      if (!stillHasBalance && fresh){
+        // Still held by this wallet, just nothing left in it to withdraw: never say "no longer held".
+        setStatus($("m-status"), "This position is still held by this wallet but has no liquidity left in it to withdraw. Close this window and rescan Step 1 to see its current state.", "ok");
         $("m-refresh").disabled = false;
         return;
       }

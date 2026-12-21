@@ -594,6 +594,47 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     } finally { meteora.scanRescue = realMet; orca.scanWalletOrca = realOrca; ray.scanWalletRaydiumClmm = realRay; }
   });
 
+  await t("a ticker or a .sol name is BAD_ADDRESS with a plain message, never a failed scan or a false '0 positions'", async () => {
+    const realMet = meteora.scanRescue, realOrca = orca.scanWalletOrca, realRay = ray.scanWalletRaydiumClmm;
+    let touched = 0;
+    meteora.scanRescue = async () => { touched++; return { success: true, positions: [] }; };
+    orca.scanWalletOrca = async () => { touched++; return []; };
+    ray.scanWalletRaydiumClmm = async () => { touched++; return []; };
+    try {
+      const e1 = await lp.scanRescue({ owner: owner.toBase58(), mint: "USDC" }).then(() => null, (e) => e);
+      assert(e1 && e1.code === "BAD_ADDRESS" && /token mint is not a valid Solana address/.test(e1.message) && /not its ticker/.test(e1.message), String(e1 && e1.message));
+      const e2 = await lp.scanRescue({ owner: "myname.sol" }).then(() => null, (e) => e);
+      assert(e2 && e2.code === "BAD_ADDRESS" && /wallet address is not a valid Solana address/.test(e2.message) && /\.sol name/.test(e2.message), String(e2 && e2.message));
+      const e3 = await lp.scanRescue({ owner: "myname.sol", mint: kp().toBase58() }).then(() => null, (e) => e);
+      assert(e3 && e3.code === "BAD_ADDRESS", "wallet + token with a .sol wallet");
+      const e4 = await lp.scanRescue({ owner: "  " + owner.toBase58() + "  ", mint: "So1" }).then(() => null, (e) => e);
+      assert(e4 && e4.code === "BAD_ADDRESS", "a short base58 string is not a mint");
+      assert.strictEqual(touched, 0, "no protocol scan runs on a bad address");
+      // a padded real address still scans
+      await lp.scanRescue({ owner: "  " + owner.toBase58() + " " });
+      assert.strictEqual(touched, 3);
+    } finally { meteora.scanRescue = realMet; orca.scanWalletOrca = realOrca; ray.scanWalletRaydiumClmm = realRay; }
+    const src = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
+    assert(/e && e\.code === "BAD_ADDRESS"/.test(src), "the scan route turns BAD_ADDRESS into a 400 with its message");
+  });
+
+  await t("wallet + token keeps a position whose pool could not be decoded (mint unknown) instead of dropping it", async () => {
+    const MINT = kp().toBase58(), OTHER = kp().toBase58();
+    const realMet = meteora.scanRescue, realOrca = orca.scanWalletOrca, realRay = ray.scanWalletRaydiumClmm;
+    meteora.scanRescue = async () => ({ success: true, positions: [] });
+    orca.scanWalletOrca = async () => [];
+    ray.scanWalletRaydiumClmm = async () => [{ protocol: "raydium-clmm", tokenX: { mint: "unknown" }, tokenY: { mint: "unknown" } }, { protocol: "raydium-clmm", tokenX: { mint: OTHER }, tokenY: { mint: OTHER } }];
+    try {
+      const r = await lp.scanRescue({ owner: owner.toBase58(), mint: MINT });
+      assert.strictEqual(r.positions.length, 1); assert.strictEqual(r.positions[0].tokenX.mint, "unknown");
+    } finally { meteora.scanRescue = realMet; orca.scanWalletOrca = realOrca; ray.scanWalletRaydiumClmm = realRay; }
+  });
+
+  await t("Step 1 copy: a mint needs the wallet; the mint field asks for the address, not the ticker", () => {
+    assert(!/any one field is enough/.test(HTML));
+    assert(/a token mint needs the wallet too/.test(HTML) && /mint address \(not its ticker\)/.test(HTML));
+  });
+
   await t("renderResults: empty sweep says none in all three protocols; a failed protocol is a failure, never none", () => {
     const run = (d) => { const ctx = { out: null, STATUS_META: {}, esc: (x) => String(x), exp: (x) => x, shortAddr: (x) => x, tokLabel: () => "", fmtAmt: (x) => x, dexSiteFor: () => "", $: () => ({}) };
       vm.createContext(ctx); vm.runInContext(fnSrc("renderResults") + "; var __r = renderResults;", ctx);
@@ -623,6 +664,8 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     assert(/no longer held by this wallet — it may have been closed, transferred or locked since the scan/.test(src) && /rescan Step 1/.test(src));
     const unconditional = src.replace(/anyConfirmedTx\s*\?[^:]*:/s, "");
     assert(!/already empty on-chain/.test(src), "the unconditional 'already empty' claim is gone");
+    assert(/!stillHasBalance && fresh\)\{[\s\S]{0,200}still held by this wallet but has no liquidity left/.test(src), "a still-held empty position is never called 'no longer held'");
+    assert(src.indexOf("!stillHasBalance && fresh)") < src.indexOf("no longer held by this wallet"), "the still-held branch runs first");
     assert(/an earlier attempt likely went through/.test(src) && /anyConfirmedTx = true;\s*\n\s*setTx\(i, "ok"/.test(HTML), "the flag is set only where a tx confirms");
     assert(/anyConfirmedTx = false;/.test(HTML.slice(HTML.indexOf("slipTouched = false; autoSlipTried"), HTML.indexOf("async function openWithdraw"))), "reset when a fresh window opens");
   });
