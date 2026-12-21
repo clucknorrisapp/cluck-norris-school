@@ -149,6 +149,7 @@ var Transaction = solanaWeb3.Transaction;
 // wallet any transaction touching an unexpected program (defense in depth).
 var ALLOWED_PROGRAMS = {
   "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo": 1, // Meteora DLMM
+  "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc": 1, // Orca Whirlpool
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA": 1, // SPL Token
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": 1, // Token-2022
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL": 1, // ATA
@@ -337,9 +338,12 @@ function renderActions(){
   (lastScan.positions || []).forEach(function(p, i){
     var el = $("act-" + i);
     if (!el) return;
+    // Fallback link (Orca keeps one next to the in-app button; Raydium and
+    // empty positions have only the link). manageUrl is a server constant, escaped anyway.
+    var isOrca = (p.protocol || "").indexOf("orca") === 0;
+    var manageLink = p.manageUrl ? '<a class="hint" style="text-decoration:underline" href="' + esc(p.manageUrl) + '" target="_blank" rel="noopener">' + (p.withdrawable ? 'or manage it on ' + (isOrca ? 'orca.so' : 'the DEX') : 'MANAGE ON ' + (isOrca ? 'ORCA' : 'RAYDIUM') + ' →') + '</a>' : "";
     if (!p.withdrawable){
-      // Orca / Raydium positions are healthy on their own frontends — link out.
-      el.innerHTML = p.manageUrl ? '<a class="btn ghost sm" style="text-decoration:none" href="' + esc(p.manageUrl) + '" target="_blank" rel="noopener">MANAGE ON ' + esc((p.protocol || "").indexOf("orca") === 0 ? "ORCA" : "RAYDIUM") + ' →</a>' : "";
+      el.innerHTML = p.manageUrl ? '<a class="btn ghost sm" style="text-decoration:none" href="' + esc(p.manageUrl) + '" target="_blank" rel="noopener">MANAGE ON ' + esc(isOrca ? "ORCA" : "RAYDIUM") + ' →</a>' : "";
       return;
     }
     if (!wPubkey){
@@ -348,7 +352,8 @@ function renderActions(){
       fillPicker(el);
     } else if (wPubkey === p.ownerAddress){
       el.innerHTML = '<div class="hint" style="color:#86efac">✓ OWNER VERIFIED — connected wallet controls this position.</div>'
-        + '<button class="btn warn sm" style="margin-top:8px" data-i="' + i + '">WITHDRAW LIQUIDITY</button>';
+        + '<button class="btn warn sm" style="margin-top:8px" data-i="' + i + '">' + (isOrca ? 'WITHDRAW &amp; CLOSE POSITION' : 'WITHDRAW LIQUIDITY') + '</button>'
+        + (isOrca ? ' ' + manageLink : "");
       el.querySelector("button").addEventListener("click", function(){ openWithdraw(p); });
     } else {
       el.innerHTML = '<div class="hint" style="color:#fda4af">Connected wallet does not control this position (owner is ' + esc(shortAddr(p.ownerAddress)) + '). Withdrawal disabled.</div>';
@@ -380,8 +385,31 @@ async function openWithdraw(p){
         if (!ALLOWED_PROGRAMS[pid]) throw new Error("unexpected program in built transaction: " + pid + " — refusing to sign");
       }
     }
-    var pv = d.preview;
-    $("m-preview").innerHTML =
+    // Orca: the owner's wallet is the ONLY signer any transaction may need.
+    if (d.preview.protocol === "orca-whirlpool"){
+      for (var oi=0; oi<txs.length; oi++){
+        for (var oj=0; oj<txs[oi].instructions.length; oj++){
+          txs[oi].instructions[oj].keys.forEach(function(k){
+            if (k.isSigner && k.pubkey.toBase58() !== wPubkey) throw new Error("transaction needs a signer other than your wallet — refusing to sign");
+          });
+        }
+      }
+    }
+    var pv = d.preview, isOrcaPv = pv.protocol === "orca-whirlpool";
+    var symX = esc(pv.claimingFeeXSymbol || "token X"), symY = esc(pv.claimingFeeYSymbol || "token Y");
+    $("m-preview").innerHTML = isOrcaPv ?
+      '<div class="kv">'
+      + '<div class="k">PROTOCOL</div><div class="v">Orca Whirlpools</div>'
+      + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
+      + '<div class="k">POSITION</div><div class="v">' + esc(shortAddr(pv.position)) + '</div>'
+      + '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
+      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + esc(String(pv.slippageBps / 100)) + '% price-move protection — the withdrawal fails rather than pay less if the pool price moves more than this before it lands</span></div>'
+      + '<div class="k">CLAIMING</div><div class="v">' + fmtAmt(pv.claimingFeeX) + ' ' + symX + ' + ' + fmtAmt(pv.claimingFeeY) + ' ' + symY + ' in fees'
+      + (pv.rewards && pv.rewards.length ? '<br>+ ' + pv.rewards.map(function(r){ return fmtAmt(r.ui) + ' of reward ' + esc(shortAddr(r.mint)); }).join(', ') : '') + '</div>'
+      + '<div class="k">POSITION</div><div class="v">will CLOSE after successful withdrawal (position NFT burned, rent returned to you)</div>'
+      + '<div class="k">DESTINATION</div><div class="v">your connected wallet (' + esc(shortAddr(pv.owner)) + ')</div>'
+      + '<div class="k">SIGNATURES</div><div class="v">' + d.transactions.length + ' transaction' + (d.transactions.length>1?'s':'') + ' — sign them in order; your wallet shows each one</div>'
+      + '</div>' :
       '<div class="kv">'
       + '<div class="k">PROTOCOL</div><div class="v">Meteora DLMM</div>'
       + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
@@ -393,9 +421,12 @@ async function openWithdraw(p){
       + '<div class="k">SIGNATURES</div><div class="v">' + d.transactions.length + ' transaction' + (d.transactions.length>1?'s':'') + ' — your wallet shows each one</div>'
       + '</div>';
 
-    // Simulate each transaction before ever prompting the wallet.
+    // Simulate before ever prompting the wallet. Orca closes are SEQUENTIAL: the SDK may split them over
+    // several transactions and close_position (last) only succeeds once the withdrawal (first) has landed,
+    // so only the first is simulated now; each later one is simulated right before it is signed.
     setStatus($("m-sim"), "Simulating…");
-    for (var si=0; si<d.transactions.length; si++){
+    var upFront = isOrcaPv ? Math.min(d.transactions.length, pv.simulateUpFront || 1) : d.transactions.length;
+    for (var si=0; si<upFront; si++){
       var sim = await rpc("simulateTransaction", [d.transactions[si].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
       if (sim && sim.value && sim.value.err){
         setStatus($("m-sim"), "Simulation failed — no transaction has been submitted. (" + esc(JSON.stringify(sim.value.err)) + "). The chain state may have moved since this was built.", "err");
@@ -403,7 +434,7 @@ async function openWithdraw(p){
         return;
       }
     }
-    setStatus($("m-sim"), "Simulation: ✓ successful (" + d.transactions.length + "/" + d.transactions.length + ")", "ok");
+    setStatus($("m-sim"), "Simulation: ✓ successful (" + upFront + "/" + d.transactions.length + ")" + (upFront < d.transactions.length ? " — the remaining " + (d.transactions.length - upFront) + " are checked just before you sign each one, after the previous one confirms" : ""), "ok");
     activeWithdraw = { position: p, txs: txs, meta: d };
     $("m-go").disabled = false;
   } catch(e){
@@ -423,7 +454,9 @@ function refreshRebuild(){
   var p = activeWithdraw.position;
   $("m-refresh").disabled = true;
   setStatus($("m-status"), "Re-reading the position on-chain…");
-  fetch("/api/lp-rescue/scan?pool=" + encodeURIComponent(p.poolAddress) + "&owner=" + encodeURIComponent(p.ownerAddress) + "&position=" + encodeURIComponent(p.positionAddress))
+  // Orca positions re-read through the pool+wallet scan (the position= hint routes to Meteora).
+  var isOrcaP = (p.protocol || "") === "orca-whirlpool";
+  fetch("/api/lp-rescue/scan?pool=" + encodeURIComponent(p.poolAddress) + "&owner=" + encodeURIComponent(p.ownerAddress) + (isOrcaP ? "" : "&position=" + encodeURIComponent(p.positionAddress)))
     .then(function(r){ return r.json(); })
     .then(function(d){
       if (!d.success){
@@ -435,7 +468,7 @@ function refreshRebuild(){
         return;
       }
       var fresh = (d.positions || []).find(function(q){ return q.positionAddress === p.positionAddress; });
-      var stillHasBalance = fresh && (fresh.tokenX.rawAmount !== "0" || fresh.tokenY.rawAmount !== "0");
+      var stillHasBalance = fresh && (fresh.tokenX.rawAmount !== "0" || fresh.tokenY.rawAmount !== "0" || (isOrcaP && fresh.status === "RECOVERABLE"));
       if (!stillHasBalance){
         setStatus($("m-status"), "✓ Nothing left to recover — this position is already empty on-chain (an earlier attempt likely went through). Close this window and rescan Step 1 to see the final state.", "ok");
         $("m-refresh").disabled = false;
@@ -465,6 +498,11 @@ async function runWithdraw(){
   }
   for (var i=0; i<n; i++){
     try {
+      if (i > 0 && activeWithdraw.meta.preview.protocol === "orca-whirlpool"){
+        setTx(i, "sign", "CHECKING");
+        var sim2 = await rpc("simulateTransaction", [activeWithdraw.meta.transactions[i].base64, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
+        if (sim2 && sim2.value && sim2.value.err) throw new Error("simulation before signing failed: " + JSON.stringify(sim2.value.err));
+      }
       setTx(i, "sign", "SIGNING");
       setStatus($("m-status"), "Review and approve transaction " + (i+1) + " of " + n + " in your wallet…");
       // House pattern: wallet signs, WE submit raw (never signAndSendTransaction
@@ -495,7 +533,7 @@ async function runWithdraw(){
       setTx(i, "fail", "FAILED");
       if (i > 0){
         // Partial recovery: chain state has moved — NEVER blindly restart.
-        setStatus($("m-status"), "PARTIAL RECOVERY — " + i + " of " + n + " transactions confirmed, then one failed (" + esc(e.message || e) + "). The blockchain state has changed — click Refresh below (or rescan Step 1) and the tool will rebuild a withdrawal for whatever remains.", "err");
+        setStatus($("m-status"), "PARTIAL RECOVERY — transactions 1 to " + i + " of " + n + " are confirmed on-chain and final (their signatures are listed above), then transaction " + (i+1) + " failed (" + (e.message || e) + "). Nothing after it was sent. The blockchain state has changed — click Refresh below (or rescan Step 1) and the tool will rebuild a withdrawal for whatever remains.", "err");
       } else {
         setStatus($("m-status"), "Withdrawal not completed: " + esc(e.message || e) + ". Nothing further was submitted — click Refresh below to rebuild and retry.", "err");
       }
@@ -512,7 +550,8 @@ async function runWithdraw(){
     var still = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress && (q.tokenX.rawAmount !== "0" || q.tokenY.rawAmount !== "0"); });
     if (!still){
       var pv = activeWithdraw.meta.preview;
-      setStatus($("m-status"), "✓ RECOVERY COMPLETE. Received " + fmtAmt(pv.removingX) + " " + (pv.claimingFeeXSymbol || "token X") + " + " + fmtAmt(pv.removingY) + " " + (pv.claimingFeeYSymbol || "token Y") + " plus claimed fees. Position closed.", "ok");
+      if (pv.protocol === "orca-whirlpool") setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. You should have received about " + pv.estimatedX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.estimatedY + " " + (pv.claimingFeeYSymbol || "token Y") + " plus fees and rewards (at least " + pv.minimumX + " + " + pv.minimumY + " from the liquidity). Check your wallet.", "ok");
+      else setStatus($("m-status"), "✓ RECOVERY COMPLETE. Received " + fmtAmt(pv.removingX) + " " + (pv.claimingFeeXSymbol || "token X") + " + " + fmtAmt(pv.removingY) + " " + (pv.claimingFeeYSymbol || "token Y") + " plus claimed fees. Position closed.", "ok");
     } else {
       setStatus($("m-status"), "Transactions confirmed, but the position still shows a balance — rescan to see the live state before doing anything else.", "err");
     }
