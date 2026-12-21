@@ -169,14 +169,32 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     assert(q.estA.gtn(0) && q.estB.gtn(0));
     assert.strictEqual(q.narrowed, true, "a 1% band takes the price below the range: B would be zero");
     assert(q.minA.gtn(0) && q.minB.gtn(0), "both sides protected");
-    assert(q.minA.muln(10).gte(q.estA) && q.minB.muln(10).gte(q.estB));
+    assert(q.minB.muln(10).gte(q.estB), "the side that would have zeroed keeps a tenth of its estimate");
+    assert.strictEqual(q.bandUpUnits, 100n * ray.BAND_UNITS_PER_BPS, "only the DOWN band (B's) is narrowed; the up band keeps the requested 1%");
+    assert(q.bandDownUnits < q.bandUpUnits);
     ray.assertMinimumsMatchQuote(q, q.minA, q.minB);
     assert.throws(() => ray.assertMinimumsMatchQuote(q, q.minA, new BN(0)), (e) => e.code === "BUILD_FAILED");
     assert.throws(() => ray.assertMinimumsMatchQuote(q, new BN(0), q.minB), (e) => e.code === "BUILD_FAILED");
-    // dust on one side is not material: it does not force a narrowing
-    const dusty = ray.priceBandQuote({ ...args, dustA: new BN("1000000000000000000"), dustB: new BN(1) });
-    assert(!dusty.matA && dusty.matB);
   });
+
+  await t("price band: materiality is by VALUE; a tiny side of a large position near an edge keeps the requested band", () => {
+    const T = sdk.TickUtil;
+    // 25%-wide range (ticks -11000..-8800 around price tick -10990, 10 ticks inside the LOWER edge): nearly all token A, a sliver of B.
+    const args = { sqrtPriceX64: T.getSqrtPriceAtTick(-10990), sqrtLowerX64: T.getSqrtPriceAtTick(-11000), sqrtUpperX64: T.getSqrtPriceAtTick(-8800), liquidity: new BN("1000000000000000"), slippageBps: 100 };
+    const q = ray.priceBandQuote(args);
+    assert(q.estA.gtn(0) && q.estB.gtn(0) && !q.matB && q.matA, "B is a sliver by value");
+    assert.strictEqual(q.narrowed, false, "the sliver does not narrow the band");
+    assert.strictEqual(q.bandUnits, 100n * ray.BAND_UNITS_PER_BPS);
+    assert(q.minA.gtn(0));
+    ray.assertMinimumsMatchQuote(q, q.minA, new BN(0));   // the immaterial side may carry a zero minimum
+    // price 1 tick under the UPPER edge of a wide range: A is the sliver, B material; the down band stays requested
+    const up = ray.priceBandQuote({ sqrtPriceX64: T.getSqrtPriceAtTick(-8801), sqrtLowerX64: T.getSqrtPriceAtTick(-11000), sqrtUpperX64: T.getSqrtPriceAtTick(-8800), liquidity: new BN("1000000000000000"), slippageBps: 500 });
+    assert(up.matB && !up.matA && up.bandDownUnits === 500n * ray.BAND_UNITS_PER_BPS && up.minB.gtn(0));
+    // empty position: nothing material, nothing narrowed
+    const z = ray.priceBandQuote({ ...args, liquidity: new BN(0) });
+    assert(!z.matA && !z.matB && !z.narrowed);
+  });
+
 
   await t("transfer fees: net estimate and minimums (worst of this and next epoch), exact against the program's rule", async () => {
     const mintKey = kp();
@@ -264,6 +282,8 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     assert(prog(last) === TOKEN.toBase58() && last.data[0] === 9 && last.keys[1].pubkey.equals(owner), "wSOL ATA closed to the owner");
     // preview is decoded from the instruction
     assert.strictEqual(preview.protocol, "raydium-clmm");
+    assert.strictEqual(preview.unwrapsWsol, true, "the preview says the owner's wSOL account is closed");
+    assert.strictEqual(preview.unprotectedX, false); assert.strictEqual(preview.unprotectedY, false);
     assert.strictEqual(preview.slippageMode, "price");
     assert.strictEqual(preview.willClosePosition, true);
     assert.strictEqual(preview.transactionCount, 1);
@@ -365,7 +385,7 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     } finally { sdk.ClmmInstrument.decreaseLiquidityV2Instruction = orig; }
   });
 
-  await t("size: a transaction over the limit splits into sequential ones, the close steps last", () => {
+  await t("size: a transaction over the limit splits into sequential ones, only the wrapped-SOL close moves to the second one", () => {
     const ixs = [];
     for (let i = 0; i < 40; i++) ixs.push(SystemProgram.transfer({ fromPubkey: owner, toPubkey: kp(), lamports: 1 }));
     const txs = ray.packTransactions({ ownerPk: owner, pre: ixs.slice(0, 16), main: ixs.slice(16, 18), post: ixs.slice(18, 26) });
@@ -487,7 +507,11 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     assert.strictEqual(r.positions.length, 0); assert(/not the pool supplied/.test(r.note));
     const wl = world({ lockHolder: true });
     r = await ray.scanPositionRaydiumClmm({ position: wl.posPk.toBase58() }, { connection: wl.connection, scanWallet });
-    assert.strictEqual(r.positions.length, 0); assert(/LOCKED/.test(r.note));
+    assert.strictEqual(r.positions.length, 1); assert(/LOCKED/.test(r.note));
+    assert.strictEqual(r.positions[0].status, "LOCKED"); assert.strictEqual(r.positions[0].withdrawable, false); assert.strictEqual(r.positions[0].canClose, false);
+    // the real lock owner (or anyone) naming a wallet gets LOCKED, never "does not hold this NFT"
+    r = await ray.scanPositionRaydiumClmm({ position: wl.posPk.toBase58(), owner: owner.toBase58() }, { connection: wl.connection, scanWallet });
+    assert.strictEqual(r.positions[0].status, "LOCKED"); assert(!/does not hold/.test(r.note));
   });
 
   await t("builder never signs or sends", () => {

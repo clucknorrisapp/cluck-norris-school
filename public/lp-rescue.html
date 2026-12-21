@@ -400,15 +400,21 @@ async function openWithdraw(p){
     }
     var pv = d.preview, isOrcaPv = pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm";   // one withdraw-and-close flow
     var pvName = pv.protocol === "raydium-clmm" ? "Raydium CLMM" : "Orca Whirlpools";
-    var symX = esc(pv.claimingFeeXSymbol || "token X"), symY = esc(pv.claimingFeeYSymbol || "token Y");
+    var symXRaw = pv.claimingFeeXSymbol || "token X", symYRaw = pv.claimingFeeYSymbol || "token Y";
+    var symX = esc(symXRaw), symY = esc(symYRaw);
     $("m-preview").innerHTML = isOrcaPv ?
       '<div class="kv">'
       + '<div class="k">PROTOCOL</div><div class="v">' + esc(pvName) + '</div>'
       + '<div class="k">POOL</div><div class="v">' + esc(shortAddr(pv.pool)) + '</div>'
       + '<div class="k">POSITION</div><div class="v">' + esc(shortAddr(pv.position)) + '</div>'
       + '<div class="k">ESTIMATED OUT</div><div class="v">' + fmtAmt(pv.estimatedX) + ' ' + symX + '<br>' + fmtAmt(pv.estimatedY) + ' ' + symY + '</div>'
-      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + esc(String((pv.slippageNarrowed ? pv.slippageBpsEffective : pv.slippageBps) / 100)) + '% price-move protection — the withdrawal fails rather than pay less if the pool price moves more than this before it lands'
-        + (pv.slippageNarrowed ? ' (narrowed from ' + esc(String(pv.slippageBps / 100)) + '% because this position\'s whole price range is narrower than that)' : '') + '</span></div>'
+      + '<div class="k">MINIMUM OUT</div><div class="v">' + fmtAmt(pv.minimumX) + ' ' + symX + '<br>' + fmtAmt(pv.minimumY) + ' ' + symY + '<br><span class="hint">' + (pv.protocol === "raydium-clmm" && pv.slippageUpBps !== undefined
+          ? 'The withdrawal fails rather than pay out less than this if the pool price moves up by more than ' + esc(String(pv.slippageUpBps / 100)) + '% (protects the first token) or down by more than ' + esc(String(pv.slippageDownBps / 100)) + '% (protects the second) before it lands. It is a floor on what the pool pays out, not a promise of the estimate.'
+          : 'The withdrawal fails rather than pay less than this if the pool price moves more than ' + esc(String((pv.slippageNarrowed ? pv.slippageBpsEffective : pv.slippageBps) / 100)) + '% before it lands.')
+        + (pv.slippageNarrowed ? ' You asked for ' + esc(String(pv.slippageBps / 100)) + '%; the band is narrower in the direction shown because this position\'s price range is close to that edge, and a narrow band can fail more often.' : '')
+        + (pv.unprotectedX || pv.unprotectedY ? ' ' + esc((pv.unprotectedX ? symXRaw : symYRaw)) + ' is a very small part of this position and has no minimum.' : '')
+        + '</span></div>'
+      + (pv.unwrapsWsol ? '<div class="k">WRAPPED SOL</div><div class="v">Your wallet\'s wrapped-SOL (wSOL) account is closed in this withdrawal: any wSOL already in it, not only what this position pays, is returned to you as plain SOL.</div>' : '')
       + '<div class="k">CLAIMING</div><div class="v">' + fmtAmt(pv.claimingFeeX) + ' ' + symX + ' + ' + fmtAmt(pv.claimingFeeY) + ' ' + symY + ' in fees'
       + (pv.rewards && pv.rewards.length ? '<br>+ ' + pv.rewards.map(function(r){ return fmtAmt(r.ui) + ' of reward ' + esc(shortAddr(r.mint)); }).join(', ') : '') + '</div>'
       + '<div class="k">POSITION</div><div class="v">will CLOSE after successful withdrawal (position NFT burned, rent returned to you)</div>'
@@ -556,7 +562,7 @@ async function runWithdraw(){
     var still = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress && (q.tokenX.rawAmount !== "0" || q.tokenY.rawAmount !== "0"); });
     if (!still){
       var pv = activeWithdraw.meta.preview;
-      if (pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm") setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. You should have received about " + pv.estimatedX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.estimatedY + " " + (pv.claimingFeeYSymbol || "token Y") + " plus fees and rewards (at least " + pv.minimumX + " + " + pv.minimumY + " from the liquidity). Check your wallet.", "ok");
+      if (pv.protocol === "orca-whirlpool" || pv.protocol === "raydium-clmm") setStatus($("m-status"), "✓ RECOVERY COMPLETE. Position closed. You should have received about " + pv.estimatedX + " " + (pv.claimingFeeXSymbol || "token X") + " + " + pv.estimatedY + " " + (pv.claimingFeeYSymbol || "token Y") + " plus fees and rewards (the withdrawal's minimum was " + pv.minimumX + " + " + pv.minimumY + " from the liquidity; what arrived depends on the pool price when it landed). Check your wallet.", "ok");
       else setStatus($("m-status"), "✓ RECOVERY COMPLETE. Received " + fmtAmt(pv.removingX) + " " + (pv.claimingFeeXSymbol || "token X") + " + " + fmtAmt(pv.removingY) + " " + (pv.claimingFeeYSymbol || "token Y") + " plus claimed fees. Position closed.", "ok");
     } else {
       setStatus($("m-status"), "Transactions confirmed, but the position still shows a balance — rescan to see the live state before doing anything else.", "err");
