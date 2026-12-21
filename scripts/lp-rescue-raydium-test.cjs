@@ -377,6 +377,50 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     assert.strictEqual((await run(we)).transactions.length, 1);
   });
 
+  await t("destinations: the Meteora DLMM builder refuses a delegated payout account (token, Token-2022 token, reward) before the SDK builds anything; clean or absent accounts build", async () => {
+    const DLMM = require("@meteora-ag/dlmm");
+    const realCreate = DLMM.create, realConn = rpc.connection;
+    const mintX = kp(), mintY = kp(), rewardMint = kp(), poolPk = kp(), posPk = kp();
+    const accounts = new Map();
+    let built = 0, readFails = false;
+    const acct = (mint, prog, delegate, allowance) => {
+      const b = Buffer.alloc(165); mint.toBuffer().copy(b, 0); owner.toBuffer().copy(b, 32);
+      b.writeUInt32LE(1, 72); delegate.toBuffer().copy(b, 76); b[108] = 1; b.writeBigUInt64LE(allowance, 121);
+      return { owner: prog, data: b, lamports: 2039280, executable: false };
+    };
+    rpc.connection = () => ({ getMultipleAccountsInfo: async (keys) => { if (readFails) throw new Error("429"); return keys.map((k) => accounts.get(k.toBase58()) || null); } });
+    DLMM.create = async () => ({
+      refetchStates: async () => {},
+      getPosition: async () => ({ positionData: { owner, lowerBinId: 0, upperBinId: 1, totalXAmount: "10", totalYAmount: "20", feeX: new BN(1), feeY: new BN(2) } }),
+      getLbPairLockInfo: async () => ({ positions: [] }),
+      tokenX: { publicKey: mintX, owner: TOKEN, mint: { decimals: 6 } },
+      tokenY: { publicKey: mintY, owner: TOKEN22, mint: { decimals: 9 } },
+      rewards: [{ publicKey: rewardMint, owner: TOKEN }, null],
+      removeLiquidity: async () => { built++; return [new Transaction()]; },
+    });
+    const run = () => meteora.buildFullWithdrawal({ pool: poolPk.toBase58(), position: posPk.toBase58(), owner: owner.toBase58() });
+    try {
+      // nothing there yet: the recovery creates the accounts, so it builds
+      assert.strictEqual((await run()).preview.protocol, "meteora-dlmm"); assert.strictEqual(built, 1);
+      // a live delegate on the Token-2022 side's ATA (derived under Token-2022, as the SDK derives it)
+      const ataY = getAssociatedTokenAddressSync(mintY, owner, true, TOKEN22);
+      accounts.set(ataY.toBase58(), acct(mintY, TOKEN22, attacker, (1n << 64n) - 1n));
+      await assert.rejects(run(), (e) => e.code === "DESTINATION_UNSAFE" && e.message.includes(attacker.toBase58()) && e.message.includes(mintY.toBase58()));
+      assert.strictEqual(built, 1, "the SDK builder never ran");
+      accounts.delete(ataY.toBase58());
+      // the reward destination is covered too
+      accounts.set(getAssociatedTokenAddressSync(rewardMint, owner, true, TOKEN).toBase58(), acct(rewardMint, TOKEN, attacker, 5n));
+      await assert.rejects(run(), (e) => e.code === "DESTINATION_UNSAFE" && /move 5 raw units/.test(e.message));
+      // a spent allowance cannot move anything
+      accounts.set(getAssociatedTokenAddressSync(rewardMint, owner, true, TOKEN).toBase58(), acct(rewardMint, TOKEN, attacker, 0n));
+      await run(); assert.strictEqual(built, 2);
+      // a failed read is a failed read, never "no account"
+      readFails = true;
+      await rejectsWith("RPC_SCAN_FAILED", run);
+      assert.strictEqual(built, 2);
+    } finally { DLMM.create = realCreate; rpc.connection = realConn; }
+  });
+
   await t("build: a locked position and a wrong pool hint are refused", async () => {
     const w = world({ lockHolder: true });
     await rejectsWith("POSITION_LOCKED", () => ray.buildFullWithdrawalRaydiumClmm({ position: w.posPk.toBase58(), owner: owner.toBase58() }, { connection: w.connection }));
