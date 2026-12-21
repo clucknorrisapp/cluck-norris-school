@@ -158,12 +158,19 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     await rejectsWith("NOT_POSITION_OWNER", () => orca.buildFullWithdrawalOrca({ position: posPk.toBase58(), owner: stranger.toBase58() }, { connection, fetcher }));
   });
 
-  await t("scan flags: liquidity/fees/rewards => withdrawable + canClose; empty or locked => not", () => {
+  await t("scan flags: same rules as the builder (lock, lock-unknown, non-ATA, close-only)", () => {
     const f = orca.orcaWithdrawFlags;
-    assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: false, lock: null }), { withdrawable: true, canClose: true, locked: false });
-    assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: true, lock: null }), { withdrawable: true, canClose: true, locked: false });
-    assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: false, lock: null }), { withdrawable: false, canClose: false, locked: false });
-    assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: true, lock: { lockType: "permanent" } }), { withdrawable: false, canClose: false, locked: true });
+    const base = { withdrawable: true, canClose: true, closeOnly: false, locked: false, lockUnknown: false, nftNotInAta: false };
+    assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: false, lock: null }), base);
+    assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: true, lock: null }), base);
+    // empty but open: the only action is the owner-only close
+    assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: false, lock: null }), { ...base, closeOnly: true });
+    // fee read failed on an empty position: still closable, but not CLAIMED empty
+    assert.deepStrictEqual(f({ hasLiquidity: false, hasClaims: false, lock: null, claimsKnown: false }), base);
+    const none = { withdrawable: false, canClose: false, closeOnly: false };
+    assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: true, lock: { lockType: "permanent" } }), { ...none, locked: true, lockUnknown: false, nftNotInAta: false });
+    assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: true, lock: null, lockUnknown: true }), { ...none, locked: false, lockUnknown: true, nftNotInAta: false });
+    assert.deepStrictEqual(f({ hasLiquidity: true, hasClaims: true, lock: null, nftInAta: false }), { ...none, locked: false, lockUnknown: false, nftNotInAta: true });
     const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
     assert(!/withdrawable:\s*false/.test(src), "scan must not hard-code withdrawable:false any more");
     assert(/manageUrl:\s*"https:\/\/www\.orca\.so\/portfolio"/.test(src), "manageUrl stays as the fallback link");
@@ -226,6 +233,175 @@ const fetcher = { async getPosition() { return { positionMint: mint, whirlpool: 
     assert.strictEqual(r.positions.length, 0); assert(/does not hold/.test(r.note));
     r = await orca.scanPositionOrca({ position: posPk.toBase58(), pool: Keypair.generate().publicKey.toBase58() }, { connection: conn, fetcher: f, scanWallet });
     assert.strictEqual(r.positions.length, 0); assert(/not the pool supplied/.test(r.note));
+  });
+
+  // ---- behavioural: stale-price guard, narrow ranges ----
+  const sdk = require("@orca-so/whirlpools-sdk");
+  const { Percentage } = require("@orca-so/common-sdk");
+  const ext = { ...sdk.NO_TOKEN_EXTENSION_CONTEXT, currentEpoch: 0 };
+  const poolAt = (tick) => ({ sqrtPrice: sdk.PriceMath.tickIndexToSqrtPriceX64(tick), tickCurrentIndex: tick });
+  const q = (poolData, lo, hi, bps = 100) => orca.quoteForPoolData({ poolData, liquidity: new BN("5000000000000"), tickLowerIndex: lo, tickUpperIndex: hi, slippage: Percentage.fromFraction(bps, 10000), extCtx: ext });
+
+  await t("stale price: a guard quoted at the OLD pool price refuses the SDK's NEWER instruction; the same-price quote passes", () => {
+    const lo = -2000, hi = 2000;
+    const older = poolAt(100), newer = poolAt(140);                 // price moved between our read and the SDK's refresh
+    const builtMin = q(newer, lo, hi);                                // what the SDK put on the instruction
+    assert(!q(older, lo, hi).tokenMinA.eq(builtMin.tokenMinA), "the two prices must give different minimums for this test to mean anything");
+    // old behaviour (compared against the pre-refresh quote): refused a healthy withdrawal
+    let refused = 0;
+    for (const [a, b] of [[100, 140], [140, 100], [-300, 250], [0, 60]]) {
+      try { orca.assertMinimumsMatchQuote(q(poolAt(a), lo, hi), q(poolAt(b), lo, hi).tokenMinA, q(poolAt(b), lo, hi).tokenMinB); } catch { refused++; }
+    }
+    assert(refused >= 2, "different-price comparison is the bug being fixed (refused " + refused + "/4)");
+    // new behaviour: like with like, every pair passes
+    for (const tick of [100, 140, -300, 250, 0, 60, -1999, 1999]) {
+      const same = q(poolAt(tick), lo, hi);
+      orca.assertMinimumsMatchQuote(same, same.tokenMinA, same.tokenMinB, { bandSpansRange: orca.bandSpansRange(poolAt(tick), lo, hi, Percentage.fromFraction(100, 10000)) });
+    }
+  });
+
+  await t("stale price: the guard's money intent holds — a minimum below the SAME-price quote is refused", () => {
+    const lo = -2000, hi = 2000, same = q(poolAt(100), lo, hi);
+    assert(same.tokenMinA.gtn(1) && same.tokenMinB.gtn(1));
+    assert.throws(() => orca.assertMinimumsMatchQuote(same, same.tokenMinA.subn(1), same.tokenMinB), (e) => e.code === "BUILD_FAILED");
+    assert.throws(() => orca.assertMinimumsMatchQuote(same, same.tokenMinA, same.tokenMinB.subn(1)), (e) => e.code === "BUILD_FAILED");
+    assert.throws(() => orca.assertMinimumsMatchQuote(same, new BN(0), new BN(0)), (e) => e.code === "BUILD_FAILED");
+    orca.assertMinimumsMatchQuote(same, same.tokenMinA.addn(1), same.tokenMinB);   // tighter is fine
+  });
+
+  await t("narrow range: both minimums 0 is allowed only when the price band spans the whole range", () => {
+    const pct1 = Percentage.fromFraction(100, 10000);
+    const narrow = poolAt(0);                                          // range -20..20 ticks (~0.4%) inside a +/-1% band
+    const nq = q(narrow, -20, 20);
+    assert(nq.tokenEstA.gtn(0) || nq.tokenEstB.gtn(0));
+    assert(nq.tokenMinA.isZero() && nq.tokenMinB.isZero(), "narrow range: both quote minimums are 0");
+    assert.strictEqual(orca.bandSpansRange(narrow, -20, 20, pct1), true);
+    orca.assertMinimumsMatchQuote(nq, new BN(0), new BN(0), { bandSpansRange: true });
+    assert.throws(() => orca.assertMinimumsMatchQuote(nq, new BN(0), new BN(0), { bandSpansRange: false }), (e) => e.code === "BUILD_FAILED"); // not claimed => refused
+    assert.strictEqual(orca.bandSpansRange(narrow, -2000, 2000, pct1), false, "a wide range is not spanned");
+    assert.strictEqual(orca.bandSpansRange(narrow, -20, 2000, pct1), false, "one edge outside the band is not spanned");
+    // tightening the slippage restores a floor on the narrow range
+    const tight = q(narrow, -20, 20, 1);
+    assert.strictEqual(orca.bandSpansRange(narrow, -20, 20, Percentage.fromFraction(1, 10000)), false);
+    assert(tight.tokenMinA.gtn(0) || tight.tokenMinB.gtn(0), "0.01% band leaves a positive minimum");
+  });
+
+  // ---- behavioural: RPC honesty and scan/builder agreement ----
+  const nftMint = Keypair.generate().publicKey;
+  const wlt = Keypair.generate().publicKey;
+  const ataOf = (m, o, prog = TOKEN) => getAssociatedTokenAddressSync(m, o, false, prog);
+  const pdaOf = sdk.PDAUtil.getPosition(sdk.ORCA_WHIRLPOOL_PROGRAM_ID, nftMint).publicKey;
+  const acct = (mintPk, pubkey, prog = TOKEN) => ({ pubkey, account: { owner: prog, data: { parsed: { info: { mint: mintPk.toBase58(), owner: wlt.toBase58(), tokenAmount: { decimals: 0, amount: "1" } } } } } });
+  const posData = (o = {}) => ({ whirlpool: poolPk, positionMint: nftMint, liquidity: new BN(0), tickLowerIndex: -64, tickUpperIndex: 64, feeOwedA: new BN(0), feeOwedB: new BN(0), ...o });
+  const wd = { feeGrowthGlobalA: new BN(0), feeGrowthGlobalB: new BN(0), rewardInfos: [0, 1, 2].map(() => ({ mint: PublicKey.default, vault: PublicKey.default, growthGlobalX64: new BN(0), emissionsPerSecondX64: new BN(0) })), sqrtPrice: sdk.PriceMath.tickIndexToSqrtPriceX64(0), tickCurrentIndex: 0, tickSpacing: 64 };
+  const mkPoolObj = () => ({ getData: () => wd, getTokenAInfo: () => ({ mint: Keypair.generate().publicKey, decimals: 9 }), getTokenBInfo: () => ({ mint: Keypair.generate().publicKey, decimals: 6 }) });
+  function scanMocks({ ticks = false, tokens = [acct(nftMint, ataOf(nftMint, wlt))], t22 = [], getPosition, getPool, lockAcct } = {}) {
+    const calls = { getPosition: 0, getPool: 0 };
+    return { calls, deps: {
+      retryDelayMs: 0,
+      ctx: {
+        connection: {
+          async getParsedTokenAccountsByOwner(o, f) { if (f.programId.equals(TOKEN22)) { if (t22 instanceof Error) throw t22; return { value: t22 }; } return { value: tokens }; },
+          async getAccountInfo() { if (lockAcct instanceof Error) throw lockAcct; return lockAcct || null; },
+        },
+        fetcher: { async getPosition() { calls.getPosition++; return getPosition ? getPosition(calls.getPosition) : posData(); }, async getTickArray(pda) {
+          if (!ticks) throw new Error("no tick arrays in the mock");
+          const start = [-5632, 0].find((st) => sdk.PDAUtil.getTickArray(sdk.ORCA_WHIRLPOOL_PROGRAM_ID, poolPk, st).publicKey.equals(pda));
+          return { startTickIndex: start, ticks: Array.from({ length: 88 }, () => ({ initialized: true, liquidityNet: new BN(0), liquidityGross: new BN(0), feeGrowthOutsideA: new BN(0), feeGrowthOutsideB: new BN(0), rewardGrowthsOutside: [new BN(0), new BN(0), new BN(0)] })) };
+        } },
+      },
+      client: { async getPool() { calls.getPool++; return getPool ? getPool(calls.getPool) : mkPoolObj(); } },
+    } };
+  }
+  const e429 = Object.assign(new Error("429 Too Many Requests"), { code: 429 });
+
+  await t("RPC honesty: a failing position read is RPC_SCAN_FAILED, never a silently dropped position", async () => {
+    let m = scanMocks({ getPosition: () => { throw e429; } });
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanWalletOrca(wlt.toBase58(), m.deps));
+    assert.strictEqual(m.calls.getPosition, 3, "retried before giving up");
+    m = scanMocks({ getPool: () => { throw e429; } });
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanWalletOrca(wlt.toBase58(), m.deps));
+    m = scanMocks({ t22: e429 });
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanWalletOrca(wlt.toBase58(), m.deps));       // Token-2022 list failure is not "no NFTs"
+  });
+
+  await t("RPC honesty: one transient 429 is retried; a successful read of 'no position account' is the only 'not Orca'", async () => {
+    let m = scanMocks({ getPosition: (n) => { if (n === 1) throw e429; return posData(); } });
+    assert.strictEqual((await orca.scanWalletOrca(wlt.toBase58(), m.deps)).length, 1, "recovered after one 429");
+    m = scanMocks({ getPosition: () => null });
+    assert.deepStrictEqual(await orca.scanWalletOrca(wlt.toBase58(), m.deps), [], "a clean null read means: not an Orca NFT");
+  });
+
+  await t("RPC honesty: position-address scan propagates a failed wallet scan instead of 'wallet does not hold the NFT'", async () => {
+    const f = { async getPosition() { return { positionMint: mint, whirlpool: poolPk, liquidity: new BN(5) }; } };
+    const scanWallet = async () => { throw new meteora.RescueError("RPC_SCAN_FAILED", "429"); };
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: {}, fetcher: f, scanWallet }));
+    const fFail = { async getPosition() { throw e429; } };
+    await rejectsWith("RPC_SCAN_FAILED", () => orca.scanPositionOrca({ position: posPk.toBase58(), owner: owner.toBase58() }, { connection: {}, fetcher: fFail, scanWallet, retryDelayMs: 0 }));
+  });
+
+  await t("RPC honesty: a failed position read in the dispatcher is RPC_SCAN_FAILED, not a Meteora route", async () => {
+    const realConn = rpc.connection, realMetScan = meteora.scanRescue;
+    let metCalled = false;
+    meteora.scanRescue = async () => { metCalled = true; return { success: true, positions: [] }; };
+    try {
+      rpc.connection = () => ({ getAccountInfo: async () => { throw e429; } });
+      await rejectsWith("RPC_SCAN_FAILED", () => lp.scanRescue({ position: posPk.toBase58(), owner: owner.toBase58() }));
+      assert.strictEqual(metCalled, false, "an unreadable position must not be handed to Meteora");
+      await rejectsWith("RPC_SCAN_FAILED", () => lp.buildFullWithdrawal({ position: posPk.toBase58(), owner: owner.toBase58() }));
+      await lp.scanRescue({ position: "not-an-address" });                  // a bad address still takes the clean Meteora path
+      assert.strictEqual(metCalled, true);
+    } finally { rpc.connection = realConn; meteora.scanRescue = realMetScan; }
+  });
+
+  await t("scan vs builder agree: NFT outside the ATA -> not withdrawable (builder: NFT_NOT_IN_ATA)", async () => {
+    const odd = Keypair.generate().publicKey;
+    const m = scanMocks({ tokens: [acct(nftMint, odd)], getPosition: () => posData({ liquidity: new BN(7) }) });
+    const [p] = await orca.scanWalletOrca(wlt.toBase58(), m.deps);
+    assert.strictEqual(p.withdrawable, false); assert.strictEqual(p.nftNotInAta, true);
+    assert(p.diagnostics.some((d) => /associated\) token account/.test(d)), "clear note to move the NFT or use orca.so");
+    const heldConn = { async getAccountInfo() { return { owner: new PublicKey(ORCA), data: Buffer.alloc(8) }; }, async getParsedTokenAccountsByOwner() { return { value: [{ pubkey: odd, account: { owner: TOKEN, data: { parsed: { info: { mint: nftMint.toBase58(), owner: wlt.toBase58(), tokenAmount: { amount: "1" } } } } } }] }; } };
+    await rejectsWith("NFT_NOT_IN_ATA", () => orca.verifyPositionOwnership(heldConn, pdaOf, wlt, { async getPosition() { return { positionMint: nftMint, whirlpool: poolPk, liquidity: new BN(7) }; } }));
+    // and the normal ATA case is offered
+    const ok = scanMocks({ getPosition: () => posData({ liquidity: new BN(7) }) });
+    assert.strictEqual((await orca.scanWalletOrca(wlt.toBase58(), ok.deps))[0].withdrawable, true);
+  });
+
+  await t("scan vs builder agree: lock read failed -> unknown, not withdrawable, with a retry note (builder: RPC_SCAN_FAILED)", async () => {
+    const m = scanMocks({ lockAcct: e429, getPosition: () => posData({ liquidity: new BN(7) }) });
+    const [p] = await orca.scanWalletOrca(wlt.toBase58(), m.deps);
+    assert.strictEqual(p.withdrawable, false); assert.strictEqual(p.lockUnknown, true); assert.strictEqual(p.locked, false);
+    assert(p.diagnostics.some((d) => /Scan again in a moment/.test(d)));
+    const lockedAcct = { owner: new PublicKey(ORCA), data: Buffer.concat([Buffer.alloc(112), Buffer.from([0])]) };
+    const l = scanMocks({ lockAcct: lockedAcct, getPosition: () => posData({ liquidity: new BN(7) }) });
+    assert.strictEqual((await orca.scanWalletOrca(wlt.toBase58(), l.deps))[0].withdrawable, false);
+  });
+
+  await t("partial close: an EMPTY position that still exists is offered a close-only action", async () => {
+    // fee read failed: still closable, but not CLAIMED to be empty
+    const unk = (await orca.scanWalletOrca(wlt.toBase58(), scanMocks({ getPosition: () => posData() }).deps))[0];
+    assert.strictEqual(unk.withdrawable, true); assert.strictEqual(unk.closeOnly, false);
+    const m = scanMocks({ ticks: true, getPosition: () => posData({ feeGrowthCheckpointA: new BN(0), feeGrowthCheckpointB: new BN(0), rewardInfos: [0, 1, 2].map(() => ({ growthInsideCheckpoint: new BN(0), amountOwed: new BN(0) })) }) });  // no liquidity, no fees, no lock, NFT in the ATA
+    const [p] = await orca.scanWalletOrca(wlt.toBase58(), m.deps);
+    assert.strictEqual(p.status, "EMPTY");
+    assert.strictEqual(p.closeOnly, true); assert.strictEqual(p.withdrawable, true); assert.strictEqual(p.canClose, true);
+    assert(p.diagnostics.some((d) => /still open/.test(d) && /rent/.test(d)));
+    // the page: close-only button, preview copy and the Refresh path that used to say "Nothing left"
+    const html = fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
+    assert(/CLOSE EMPTY POSITION/.test(html) && /fresh\.closeOnly/.test(html) && /pv\.closeOnly/.test(html));
+    // a Token-2022 position closes through the same SDK path (closePositionWithTokenExtensions), owner-only
+    const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "orca-whirlpool.js"), "utf8");
+    assert(/closeOnly,/.test(src) && /pool\.closePosition\(positionPk/.test(src));
+  });
+
+  await t("copy: the page states only what the minimums enforce (price-move wording, per-token 'no minimum', slippage selector)", () => {
+    const html = fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
+    assert(!/fails rather than pay less/.test(html), "the unconditional claim is gone");
+    assert(/fails if the pool price moves more than/.test(html) && /No minimum on/.test(html) && /no minimum on either token/.test(html));
+    assert(/id="m-slip"/.test(html) && /slippageBps: slippageChoice\(\)/.test(html));
+    assert(/value="50"/.test(html) && /value="100" selected/.test(html) && /value="200"/.test(html));
+    // the page-side selector values are all accepted by the server-side parser
+    for (const v of [50, 100, 200]) orca.parseSlippageBps(v);
   });
 
   await t("builder never signs or sends", () => {
