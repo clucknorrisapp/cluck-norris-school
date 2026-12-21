@@ -89,11 +89,11 @@
 
   <div class="card">
     <div class="card-title">STEP 1 — SCAN (no wallet needed)</div>
-    <div class="hint">Fill in whatever you know — any one field is enough. Wallet only = scan every DLMM pool. Wallet + pool is the fastest and most precise.</div>
+    <div class="hint">Fill in whatever you know — any one field is enough. A wallet-only scan covers every Meteora DLMM, Orca Whirlpool and Raydium CLMM position. Wallet + pool is the fastest and most precise.</div>
     <label>YOUR WALLET ADDRESS</label>
     <input type="text" id="in-owner" placeholder="wallet that provided the liquidity" autocomplete="off" spellcheck="false"/>
     <label>POOL ADDRESS (optional)</label>
-    <input type="text" id="in-pool" placeholder="the DLMM pool, if you know it" autocomplete="off" spellcheck="false"/>
+    <input type="text" id="in-pool" placeholder="the pool, if you know it" autocomplete="off" spellcheck="false"/>
     <label>TOKEN MINT (optional)</label>
     <input type="text" id="in-mint" placeholder="a token in the pool, if you don't know the pool" autocomplete="off" spellcheck="false"/>
     <label>POSITION ADDRESS (optional)</label>
@@ -254,6 +254,11 @@ function renderResults(d, requestedOwner){
     out.push('<div class="card"><div class="card-title">PROTOCOL SWEEP</div>' + rows + '</div>');
   }
   var PROTO_LABEL = { "meteora-dlmm": "METEORA DLMM", "orca-whirlpool": "ORCA WHIRLPOOLS", "raydium-clmm": "RAYDIUM CLMM" };
+  if (d.byProtocol && !(d.positions || []).length){
+    var failedP = Object.keys(d.byProtocol).filter(function(k){ return !d.byProtocol[k].success; });
+    if (!failedP.length) out.push('<div class="card"><span class="badge b-gray">NOT FOUND</span><div class="hint">No positions found for this wallet' + (d.mode === 'wallet+token-multi' ? ' and token' : '') + ' in Meteora DLMM, Orca or Raydium.</div></div>');
+    else out.push('<div class="card"><span class="badge b-gray">INCOMPLETE</span><div class="hint">No positions were found in the protocols that could be checked, but ' + failedP.length + ' scan' + (failedP.length === 1 ? '' : 's') + ' failed — that is NOT the same as none. Scan again.</div></div>');
+  }
   (d.positions || []).forEach(function(p, i){
     var meta = STATUS_META[p.status] || STATUS_META.UNKNOWN;
     var hasFees = (p.feeXUi && p.feeXUi !== "0" && p.feeXUi !== "?") || (p.feeYUi && p.feeYUi !== "0" && p.feeYUi !== "?");
@@ -415,7 +420,7 @@ function pickFloorSelector(pv){
 }
 
 // ── STEP 4-5: build, preview, simulate, sign ──
-var lastOpenPosition = null, slipTouched = false, autoSlipTried = false, autoSlipNote = "", signingLock = false, buildSeq = 0;
+var lastOpenPosition = null, slipTouched = false, autoSlipTried = false, autoSlipNote = "", signingLock = false, buildSeq = 0, anyConfirmedTx = false;   // anyConfirmedTx: a transaction of THIS position's window confirmed
 // While a withdrawal is being signed nothing may rebuild it: a rebuild re-enables WITHDRAW with different transactions.
 function setSigningLock(on){
   signingLock = on;
@@ -429,7 +434,7 @@ document.addEventListener("change", function(ev){
 // A fresh open from a position card: forget any earlier choice.
 function openWithdrawFresh(p){
   if (signingLock) return;   // a withdrawal is being signed, or has just finished and its window is still open: nothing may replace it
-  slipTouched = false; autoSlipTried = false; autoSlipNote = "";
+  slipTouched = false; autoSlipTried = false; autoSlipNote = ""; anyConfirmedTx = false;
   var sel = $("m-slip"); if (sel){ sel.disabled = false; sel.value = "100"; }
   openWithdraw(p);
 }
@@ -593,7 +598,9 @@ function refreshRebuild(){
         return;
       }
       if (!stillHasBalance){
-        setStatus($("m-status"), "✓ Nothing left to recover — this position is already empty on-chain (an earlier attempt likely went through). Close this window and rescan Step 1 to see the final state.", "ok");
+        setStatus($("m-status"), anyConfirmedTx
+          ? "✓ Nothing left to recover — this position is no longer held by this wallet (an earlier attempt likely went through). Close this window and rescan Step 1 to see the final state."
+          : "This position is no longer held by this wallet — it may have been closed, transferred or locked since the scan. Close this window and rescan Step 1 to see where things stand.", "ok");
         $("m-refresh").disabled = false;
         return;
       }
@@ -657,9 +664,17 @@ async function runWithdrawInner(){
         await new Promise(function(r){ setTimeout(r, 2000); });
       }
       if (!confirmed) throw new Error("did not confirm in time");
+      anyConfirmedTx = true;
       setTx(i, "ok", "CONFIRMED", sig);
     } catch(e){
       setTx(i, "fail", "FAILED");
+      var pvF = activeWithdraw.meta.preview;
+      if (pvF.protocol === "raydium-clmm" && pvF.unwrapOnlyTxIndex != null && i === pvF.unwrapOnlyTxIndex){
+        // Only the wSOL unwrap (the last transaction) failed: the withdrawal itself is complete.
+        setStatus($("m-status"), "The position is closed and its tokens are in your wallet — only the wrapped-SOL unwrap did not run (" + (e.message || e) + "). The SOL from this pool is in your wallet as wrapped SOL (wSOL) and can be unwrapped in your wallet. Rescan Step 1 to see the final state.", "err");
+        $("m-cancel").disabled = false;
+        return false;
+      }
       if (i > 0){
         // Partial recovery: chain state has moved — NEVER blindly restart.
         setStatus($("m-status"), "PARTIAL RECOVERY — transactions 1 to " + i + " of " + n + " are confirmed on-chain and final (their signatures are listed above), then transaction " + (i+1) + " failed (" + (e.message || e) + "). Nothing after it was sent. The blockchain state has changed — click Refresh below (or rescan Step 1) and the tool will rebuild a withdrawal for whatever remains.", "err");

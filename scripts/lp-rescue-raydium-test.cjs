@@ -562,5 +562,114 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
     assert(!/sendTransaction|sendRawTransaction|partialSign|\.sign\(|secretKey|Keypair|simulateTransaction/.test(code), "no signing / sending / keys in the adapter");
   });
 
+
+  // ---- follow-ups: wallet+token sweep, refresh wording, fee label, unwrap-only failure, indexer visibility ----
+  const vm = require("vm");
+  const HTML = fs.readFileSync(path.join(__dirname, "..", "public", "lp-rescue.html"), "utf8");
+  const fnSrc = (name) => { const i = HTML.indexOf("function " + name + "("); assert(i >= 0, name + " exists"); let d = 0, j = HTML.indexOf("{", i); for (let k = j; k < HTML.length; k++) { if (HTML[k] === "{") d++; else if (HTML[k] === "}" && --d === 0) return HTML.slice(i, k + 1); } };
+
+  await t("wallet + token scan sweeps Meteora, Orca and Raydium and keeps only positions holding the mint", async () => {
+    const MINT = kp().toBase58(), OTHER = kp().toBase58();
+    const realMet = meteora.scanRescue, realOrca = orca.scanWalletOrca, realRay = ray.scanWalletRaydiumClmm;
+    const seen = [];
+    meteora.scanRescue = async (a) => { seen.push(a); return { success: true, positions: [{ protocol: "meteora-dlmm", tokenX: { mint: MINT }, tokenY: { mint: OTHER } }] }; };
+    orca.scanWalletOrca = async () => [{ protocol: "orca-whirlpool", tokenX: { mint: MINT }, tokenY: { mint: OTHER } }, { protocol: "orca-whirlpool", tokenX: { mint: OTHER }, tokenY: { mint: MINT } }, { protocol: "orca-whirlpool", tokenX: { mint: OTHER }, tokenY: { mint: OTHER } }];
+    ray.scanWalletRaydiumClmm = async () => [{ protocol: "raydium-clmm", tokenX: { mint: OTHER }, tokenY: { mint: OTHER } }];
+    try {
+      const r = await lp.scanRescue({ owner: owner.toBase58(), mint: MINT });
+      assert.deepStrictEqual(seen[0], { owner: owner.toBase58(), mint: MINT });
+      assert.deepStrictEqual(r.positions.map((p) => p.protocol), ["meteora-dlmm", "orca-whirlpool", "orca-whirlpool"]);
+      assert.strictEqual(r.byProtocol["orca-whirlpool"].count, 2); assert.strictEqual(r.byProtocol["raydium-clmm"].count, 0); assert.strictEqual(r.byProtocol["meteora-dlmm"].count, 1);
+      // one protocol failing is a failure entry, never "none"
+      ray.scanWalletRaydiumClmm = async () => { throw new Error("rpc down"); };
+      const r2 = await lp.scanRescue({ owner: owner.toBase58(), mint: MINT });
+      assert.strictEqual(r2.byProtocol["raydium-clmm"].success, false); assert.strictEqual(r2.positions.length, 3);
+      // wallet only stays unfiltered
+      orca.scanWalletOrca = async () => [{ tokenX: { mint: OTHER }, tokenY: { mint: OTHER } }];
+      ray.scanWalletRaydiumClmm = async () => [];
+      assert.strictEqual((await lp.scanRescue({ owner: owner.toBase58() })).positions.length, 2);
+      // pool + owner + mint still goes by the pool, and a mint with no owner still goes to Meteora alone
+      let metOnly = 0; meteora.scanRescue = async () => { metOnly++; return { success: true, positions: [] }; };
+      await lp.scanRescue({ mint: MINT }); assert.strictEqual(metOnly, 1);
+    } finally { meteora.scanRescue = realMet; orca.scanWalletOrca = realOrca; ray.scanWalletRaydiumClmm = realRay; }
+  });
+
+  await t("renderResults: empty sweep says none in all three protocols; a failed protocol is a failure, never none", () => {
+    const run = (d) => { const ctx = { out: null, STATUS_META: {}, esc: (x) => String(x), exp: (x) => x, shortAddr: (x) => x, tokLabel: () => "", fmtAmt: (x) => x, dexSiteFor: () => "", $: () => ({}) };
+      vm.createContext(ctx); vm.runInContext(fnSrc("renderResults") + "; var __r = renderResults;", ctx);
+      // renderResults writes into the DOM; capture via a stubbed element
+      let html = ""; ctx.$ = () => ({ set innerHTML(v) { html = v; }, get innerHTML() { return html; }, classList: { add() {}, remove() {} } });
+      try { ctx.__r(d, "w"); } catch (e) { /* tail DOM calls are not under test */ }
+      return html; };
+    const body = fnSrc("renderResults");
+    assert(/No positions found for this wallet' \+ \(d\.mode === 'wallet\+token-multi' \? ' and token' : ''\) \+ ' in Meteora DLMM, Orca or Raydium/.test(body));
+    const ok = (n) => ({ success: true, count: n });
+    // evaluate the pieces: pull the out[] pushes by running with an `out` capture
+    const cap = (d) => { const ctx = { esc: (x) => String(x), exp: (x) => x, shortAddr: (x) => x, tokLabel: () => "", fmtAmt: (x) => x, dexSiteFor: () => "", STATUS_META: { UNKNOWN: {} }, $: () => ({ innerHTML: "", classList: { add() {}, remove() {} }, style: {} }), document: {}, window: {} };
+      vm.createContext(ctx);
+      vm.runInContext(fnSrc("renderResults").replace("var out = [];", "var out = []; globalThis.__out = out;"), ctx);
+      try { vm.runInContext("renderResults(" + JSON.stringify(d) + ", 'w')", ctx); } catch (e) {}
+      return (ctx.__out || []).join("\n"); };
+    const none = cap({ mode: "wallet+token-multi", positions: [], byProtocol: { "meteora-dlmm": ok(0), "orca-whirlpool": ok(0), "raydium-clmm": ok(0) } });
+    assert(/No positions found for this wallet and token in Meteora DLMM, Orca or Raydium/.test(none), none);
+    const part = cap({ mode: "wallet+token-multi", positions: [], byProtocol: { "meteora-dlmm": ok(0), "orca-whirlpool": ok(0), "raydium-clmm": { success: false } } });
+    assert(!/No positions found for this wallet/.test(part) && /NOT the same as none/.test(part), part);
+    assert(/Meteora DLMM, Orca Whirlpool and Raydium CLMM position/.test(HTML) && /placeholder="the pool, if you know it"/.test(HTML) && !/the DLMM pool, if you know it/.test(HTML));
+  });
+
+  await t("Refresh after a failed build: 'no longer held' unless a transaction of this window confirmed", () => {
+    const src = fnSrc("refreshRebuild");
+    assert(/anyConfirmedTx\s*\?/.test(src));
+    assert(/no longer held by this wallet — it may have been closed, transferred or locked since the scan/.test(src) && /rescan Step 1/.test(src));
+    const unconditional = src.replace(/anyConfirmedTx\s*\?[^:]*:/s, "");
+    assert(!/already empty on-chain/.test(src), "the unconditional 'already empty' claim is gone");
+    assert(/an earlier attempt likely went through/.test(src) && /anyConfirmedTx = true;\s*\n\s*setTx\(i, "ok"/.test(HTML), "the flag is set only where a tx confirms");
+    assert(/anyConfirmedTx = false;/.test(HTML.slice(HTML.indexOf("slipTouched = false; autoSlipTried"), HTML.indexOf("async function openWithdraw"))), "reset when a fresh window opens");
+  });
+
+  await t("Raydium scan card fee label: older 300 / newer 0 past the epoch -> false; 0/0 -> false; 300/300 -> true; max 0 -> false", () => {
+    const cfg = (older, newer, maxO = 2n ** 63n, maxN = 2n ** 63n) => ({ olderTransferFee: { epoch: 0n, maximumFee: maxO, transferFeeBasisPoints: older }, newerTransferFee: { epoch: 501n, maximumFee: maxN, transferFeeBasisPoints: newer } });
+    assert.strictEqual(ray.feeWithholdsAround(cfg(300, 0), 600n), false);   // past the newer entry: 0 bps now and next
+    assert.strictEqual(ray.feeWithholdsAround(cfg(0, 0), 500n), false);
+    assert.strictEqual(ray.feeWithholdsAround(cfg(300, 300), 600n), true);
+    assert.strictEqual(ray.feeWithholdsAround(cfg(300, 300, 0n, 0n), 600n), false);
+    assert.strictEqual(ray.feeWithholdsAround(cfg(300, 0), 500n), true, "newer 0 bps not yet in force and older still charges: next epoch is free but this one is not");
+    assert.strictEqual(ray.feeWithholdsAround(cfg(0, 300), 500n), true, "a fee starting next epoch counts");
+    assert.strictEqual(ray.feeWithholdsAround(cfg(300, 0), null), true, "unknown epoch: the cautious direction");
+  });
+
+  await t("Raydium scan: the fee label follows the live epoch (one getEpochInfo per scan, 0 bps past epoch -> no flag)", async () => {
+    const feeScan = async (mintBFee, epoch) => {
+      const w = world({ feeA: 7, feeB: 9, mintA: kp(), mintBFee });
+      let epochCalls = 0;
+      const connection = { ...w.connection, async getEpochInfo() { epochCalls++; return { epoch }; },
+        async getParsedTokenAccountsByOwner(o, f) { return f.programId.equals(TOKEN) ? { value: [{ pubkey: w.nftAcct, account: { owner: TOKEN, data: { parsed: { info: { mint: w.nftMint.toBase58(), owner: owner.toBase58(), tokenAmount: { amount: "1", decimals: 0 } } } } } }] } : { value: [] }; } };
+      const [p] = await ray.scanWalletRaydiumClmm(owner.toBase58(), { connection });
+      return { p, epochCalls };
+    };
+    let r = await feeScan({ bps: 300, newerBps: 0, maxFee: 2n ** 63n }, 600); assert.strictEqual(r.p.transferFeeY, false); assert.strictEqual(r.epochCalls, 1);
+    r = await feeScan({ bps: 300, newerBps: 300, maxFee: 2n ** 63n }, 600); assert.strictEqual(r.p.transferFeeY, true);
+    r = await feeScan({ bps: 0, newerBps: 0, maxFee: 0n }, 600); assert.strictEqual(r.p.transferFeeY, false);
+    r = await feeScan(null, 600); assert.strictEqual(r.epochCalls, 0, "no TransferFeeConfig: no epoch read"); assert.strictEqual(r.p.transferFeeY, false);
+  });
+
+  await t("wSOL unwrap-only tail: preview names the unwrap-only transaction; its failure does not promise a rebuild", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", "raydium-clmm.js"), "utf8").replace(/\/\/.*$/gm, "");
+    assert(/unwrapOnlyTxIndex:\s*\(wsolAta && claimsToCollect && transactions\.length === 2\)\s*\?\s*1\s*:\s*null/.test(src));
+    const body = fnSrc("runWithdrawInner");
+    assert(/unwrapOnlyTxIndex != null && i === pvF\.unwrapOnlyTxIndex/.test(body));
+    const m = body.match(/unwrapOnlyTxIndex != null[\s\S]*?return false;/)[0];
+    assert(/closed and its tokens are in your wallet/.test(m) && /only the wrapped-SOL unwrap did not run/.test(m) && /as wrapped SOL \(wSOL\) and can be unwrapped in your wallet/.test(m));
+    assert(!/rebuild|Refresh/i.test(m), "no promise of a rebuild");
+    assert(m.indexOf("m-refresh-wrap") < 0, "the Refresh button stays hidden");
+  });
+
+  await t("Orca and Raydium pool scans report indexerVisibility 'unknown', never 'indexed'", () => {
+    for (const f of ["orca-whirlpool.js", "raydium-clmm.js"]) {
+      const src = fs.readFileSync(path.join(__dirname, "..", "lib", "lp-rescue", f), "utf8").replace(/\/\/.*$/gm, "");
+      assert(/indexerVisibility: "unknown"/.test(src) && !/indexerVisibility: "indexed"/.test(src), f);
+    }
+  });
+
   console.log(pass + " passed" + (process.exitCode ? " — WITH FAILURES" : ""));
 })();
