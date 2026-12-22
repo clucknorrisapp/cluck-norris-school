@@ -117,7 +117,7 @@
   .ack input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:var(--hotpink);cursor:pointer;}
   a{color:var(--hotpink);}
 </style></head><body>
-<div class="wrap">
+<main class="wrap" id="main">
 
   <h1>CUNA LOCK TO EARN</h1>
   <p class="sub" id="lede">Lock your CUNA and earn a share of the tokens the vesting schedules release every
@@ -148,7 +148,7 @@
   </div>
 
   <div class="card">
-    <div class="k">THE DEAL</div>
+    <div class="k" role="heading" aria-level="2">THE DEAL</div>
     <div class="row"><span>Lock for at least</span><b id="tDur">&mdash;</b></div>
     <div class="row"><span>Smallest lock that counts</span><b id="tMin">&mdash;</b></div>
     <div class="row"><span>Locks that qualify right now</span><b id="tCount">&mdash;</b></div>
@@ -225,7 +225,7 @@
   </details>
 
   <div class="card">
-    <div class="k">YOUR LOCKS</div>
+    <div class="k" role="heading" aria-level="2">YOUR LOCKS</div>
     <div id="walletBox">
       <p class="muted" style="margin:0 0 12px">Connect to see your locks, what they weigh, and what
       you&rsquo;ve earned. Read-only &mdash; connecting signs nothing.</p>
@@ -235,13 +235,13 @@
   </div>
 
   <div class="card feature" id="buildCard">
-    <div class="k">MAKE A QUALIFYING LOCK</div>
+    <div class="k" role="heading" aria-level="2">MAKE A QUALIFYING LOCK</div>
     <p class="muted" style="margin:0 0 6px">The form only builds locks that meet the terms, so you
     can&rsquo;t commit tokens on terms that earn nothing.</p>
-    <label>Amount of CUNA to lock</label>
+    <label for="amt">Amount of CUNA to lock</label>
     <input id="amt" inputmode="decimal" placeholder="e.g. 5000000" autocomplete="off"/>
     <div id="sliderWrap" hidden>
-      <input type="range" id="amtRange" min="0" max="100" step="0.5" value="0"/>
+      <input type="range" id="amtRange" aria-label="Share of your CUNA balance to lock, from the minimum to all of it" min="0" max="100" step="0.5" value="0"/>
       <div class="pctrow"><span id="pctMin">minimum</span><span>&nbsp;</span><span>all of it</span></div>
     </div>
     <div class="balrow" id="balRow" hidden><span id="balPct">&nbsp;</span><b id="balHave">&nbsp;</b></div>
@@ -250,13 +250,13 @@
       <div class="keep"><span class="lab">Stays in your wallet</span><span class="val" id="splitKeep">&mdash;</span></div>
     </div>
     <div class="muted" id="usdNote" hidden style="margin-top:6px"></div>
-    <div class="muted" id="amtNote" style="margin-top:6px">&nbsp;</div>
-    <label>How long to lock for</label>
+    <div class="muted" id="amtNote" role="status" style="margin-top:6px">&nbsp;</div>
+    <label for="dur">How long to lock for</label>
     <select id="dur"></select>
-    <div class="muted" id="planNote" style="margin:12px 0 0">&nbsp;</div>
+    <div class="muted" id="planNote" role="status" style="margin:12px 0 0">&nbsp;</div>
 
     <div style="margin-top:16px">
-      <div class="k" style="margin-bottom:2px">BEFORE YOU LOCK</div>
+      <div class="k" role="heading" aria-level="3" style="margin-bottom:2px">BEFORE YOU LOCK</div>
       <!-- Three acknowledgements, each naming ONE specific thing that has actually cost people
            money. Not legal boilerplate: the first carries the real unlock date so it cannot be
            skimmed, and the button stays dead until all three are ticked. -->
@@ -286,12 +286,12 @@
     <div id="plan" hidden></div>
   </div>
 
-  <p class="muted" style="text-align:center;margin-top:24px">
+  <footer><p class="muted" style="text-align:center;margin-top:24px">
     Built by <a href="https://clucknorris.app" target="_blank" rel="noopener">Cluck Norris</a> for the
     CUNA community. Locks run on Jupiter&rsquo;s Lock program &mdash; we are not a custodian and we
     take no cut.
-  </p>
-</div>
+  </p></footer>
+</main>
 
 <!-- Solana web3, pinned and SRI-checked, same build the Locker Room uses. Without it
      window.solanaWeb3 is undefined and signing throws on its first line. -->
