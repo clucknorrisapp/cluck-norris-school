@@ -2,7 +2,7 @@
 
 Scope: clucknorris.app and the Seeker app (owner, 2026-12-22). normiequest.app and the CUNA sites are out of scope for this pass.
 
-Owner facts: operator **CLKN LLC**, governing law **Oklahoma**, age rule unchanged (school not directed to children under 13; wallet and crypto features need legal age where the user lives).
+Owner facts: operator **CLKN Productions LLC** (owner, 2026-12-22: "it is CLKN Productions LLC"), governing law **Oklahoma**, age rule unchanged (school not directed to children under 13; wallet and crypto features need legal age where the user lives).
 
 This is an engineering audit, not legal advice. The legal drafts need a lawyer's review before they are relied on.
 
@@ -698,3 +698,11 @@ P0 = a public legal statement that is false against the code; P1 = a missing dis
 - Machine translation: the legal pages are machine-translated live through cluck-nav.js and i18n.js. Decide whether to exclude or label them; the drafts say English controls.
 - Retention: payment signatures and paying wallets are kept permanently for replay protection; transcripts and opt-in lists are kept indefinitely. Consider fixed periods.
 - App stores: keep the Google Play data-safety form, Apple privacy labels and Solana dApp Store publisher requirements consistent with these pages and the /store pages.
+
+## Owner answers (2026-12-22)
+
+- Legal name: **CLKN Productions LLC** (corrects the earlier "CLKN LLC"). Governing law: **Oklahoma**.
+- Google Analytics: **remove it** — the site's own first-party analytics stay; no cookies, no banner.
+- Response times: privacy and data-removal requests within **30 days**; accessibility barrier reports acknowledged within **5 business days**. Contact clucknorrisapp@gmail.com.
+- Age rule unchanged. Fix scope: everything (P0–P3), plus a CI check.
+- Defaults used pending a lawyer: no refunds except where the law requires; liability capped at the greater of 12 months' fees or US$100.
