@@ -18,7 +18,7 @@ import "./solana.css";
 // numbers) if it somehow didn't load — never a fabricated number.
 function RentStages({ names }) {
   const RM = typeof window !== "undefined" ? window.CluckRentMath : null;
-  if (!RM) return <>{names.map((n, i) => <div className="seeker-solana-stagerow" key={i}><div className="seeker-solana-stagename">{t(n)}</div></div>)}</>;
+  if (!RM) return <>{names.map((n, i) => <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}><div className="seeker-solana-stagename">{t(n)}</div></div>)}</>;
   const original = RM.minimumLamports(RM.STAGES[0].lamportsPerByte);
   return (
     <>
@@ -83,7 +83,7 @@ function Section({ block }) {
       {(block.facts || []).map((f, i) => <Fact key={i} f={f} />)}
       {block.rentStages ? <RentStages names={block.rentStages} /> : null}
       {(block.stageRows || []).map((row, i) => (
-        <div className="seeker-solana-stagerow" key={i}>
+        <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}>
           <div className="seeker-solana-stagename">{t(row.name)}</div>
           {row.vals ? (
             <div className="seeker-solana-stagevals">
@@ -118,7 +118,7 @@ function Table({ block }) {
     <div className="seeker-solana-card">
       <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(block.title)}</div>
       {block.rows.map((row, i) => (
-        <div className="seeker-solana-stagerow" key={i}>
+        <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}>
           <div className="seeker-solana-stagename">{t(row.axis)}</div>
           <div className="seeker-solana-stagevals">
             {["a", "b", "c"].map((k) => (
@@ -226,7 +226,7 @@ export function SolanaRoomIndex({ extra }) {
         <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(INDEX.mechanicsLede)}</div>
         {MECHANICS.map((topic) => (
           <div className="seeker-solana-topic" key={topic.id}>
-            <h2>{t(topic.title)}</h2>
+            <h2 aria-level={3}>{t(topic.title)}</h2>
             <p>{t(topic.blurb)}</p>
             <Link className="seeker-solana-topic-link" to={`/solana/${topic.id}`}>{t(INDEX.readIt)}</Link>
           </div>
@@ -237,7 +237,7 @@ export function SolanaRoomIndex({ extra }) {
         <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(INDEX.biggerLede)}</div>
         {BIGGER_PICTURE.map((topic) => (
           <div className="seeker-solana-topic" key={topic.id}>
-            <h2>{t(topic.title)}</h2>
+            <h2 aria-level={3}>{t(topic.title)}</h2>
             <p>{t(topic.blurb)}</p>
             <Link className="seeker-solana-topic-link" to={`/solana/${topic.id}`}>{t(INDEX.readIt)}</Link>
           </div>

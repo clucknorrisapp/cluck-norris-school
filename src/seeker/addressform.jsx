@@ -45,7 +45,7 @@ export function AddressForm({ onSubmit }) {
   return (
     <form className="seeker-edu-addrform" onSubmit={submit}>
       <p className="seeker-tool-note" id="seeker-addr-help">{t("Paste any Solana wallet address to check its approvals and the authorities on what it holds. Read-only — nothing is stored.")}</p>
-      <label className="seeker-sr" htmlFor="seeker-addr-input">{t("Wallet address")}</label>
+      <label className="seeker-sr" htmlFor="seeker-addr-input">{t("Paste a wallet address")}</label>
       <input
         id="seeker-addr-input"
         ref={inputRef}

@@ -117,7 +117,7 @@ function OutcomeCard({ o, onDismiss, onRetry, onCheckStatus, onStopWatching }) {
     <div className={"seeker-burn-outcome seeker-burn-outcome-" + o.status} role={o.status === "failed" || o.status === "unconfirmed" ? "alert" : "status"}>
       {o.status !== "released" ? (
         <p className="seeker-burn-outcome-title">
-          {o.status === "sent" ? "🔥 " : o.status === "failed" ? "⚠️ " : o.status === "unconfirmed" ? "⏳ " : ""}
+          <span aria-hidden="true">{o.status === "sent" ? "🔥 " : o.status === "failed" ? "⚠️ " : o.status === "unconfirmed" ? "⏳ " : ""}</span>
           {t(OUTCOME_LABEL[o.status])}
         </p>
       ) : null}

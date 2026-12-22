@@ -890,9 +890,9 @@ export default function HatcheryPane({ wallet }) {
           <label className="seeker-listing-label" htmlFor="hatch-desc">{t("Description")} <span className="seeker-hatch-optional">({t("optional")})</span></label>
           <input id="hatch-desc" className="seeker-listing-input" value={description} onChange={(e) => setDescription(e.target.value.slice(0, DESC_MAX))} maxLength={DESC_MAX} placeholder={t("A short line about the token")} />
 
-          <label className="seeker-listing-label">{t("Logo")}</label>
+          <div className="seeker-listing-label" id="hatch-logo-label">{t("Logo")}</div>
           {logoPreviewUrl ? <img className="seeker-hatch-logopreview" src={logoPreviewUrl} alt="" /> : null}
-          <input type="file" id="hatch-logo" className="seeker-hatch-fileinput" accept="image/*" onChange={onPickLogo} />
+          <input type="file" id="hatch-logo" className="seeker-hatch-fileinput" accept="image/*" onChange={onPickLogo} aria-labelledby="hatch-logo-label" />
           <label htmlFor="hatch-logo" className="seeker-btn seeker-btn-quiet seeker-hatch-filelabel">
             {logoFile ? t("Change logo") : t("Choose a logo image")}
           </label>
@@ -913,11 +913,11 @@ export default function HatcheryPane({ wallet }) {
             </span>
           </label>
 
-          <label className="seeker-listing-label">{t("Mint fee")}</label>
+          <div className="seeker-listing-label" id="hatch-fee-label">{t("Mint fee")}</div>
           {cfg && !cfg.feeWaived && cfg.solEnabled && cfg.clknEnabled ? (
-            <div className="seeker-hatch-payrow">
-              <button type="button" className={"seeker-launch-tabbtn" + (payWith === "sol" ? " active" : "")} onClick={() => setPayWith("sol")}>{t("Pay in SOL")}</button>
-              <button type="button" className={"seeker-launch-tabbtn" + (payWith === "clkn" ? " active" : "")} onClick={() => setPayWith("clkn")}>{t("Pay in CLKN")}</button>
+            <div className="seeker-hatch-payrow" role="group" aria-labelledby="hatch-fee-label">
+              <button type="button" className={"seeker-launch-tabbtn" + (payWith === "sol" ? " active" : "")} aria-pressed={payWith === "sol"} onClick={() => setPayWith("sol")}>{t("Pay in SOL")}</button>
+              <button type="button" className={"seeker-launch-tabbtn" + (payWith === "clkn" ? " active" : "")} aria-pressed={payWith === "clkn"} onClick={() => setPayWith("clkn")}>{t("Pay in CLKN")}</button>
             </div>
           ) : null}
           <FeeLine cfg={cfg} payWith={payWith} />

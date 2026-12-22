@@ -412,7 +412,7 @@
   font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--red);
+  color: var(--red-text, var(--red-soft));
   margin-bottom: 8px;
 }
 .seeker-school-explain.right .seeker-school-explain-verdict { color: var(--green); }

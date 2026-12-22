@@ -167,7 +167,7 @@ function ViewLocksTab() {
         <>
           {data.lockCount > 0 ? (
             <div className="seeker-listing-card">
-              <div className="seeker-listing-card-title">
+              <div role="heading" aria-level="2" className="seeker-listing-card-title">
                 {data.token && (data.token.name || data.token.symbol)
                   ? (data.token.name && data.token.symbol ? `${data.token.name} · ${data.token.symbol}` : (data.token.name || data.token.symbol))
                   : t("Token")}
@@ -552,7 +552,7 @@ function LockResult({ result, symbol, amount, onDone }) {
   if (result.status === "sent") {
     return (
       <div className="seeker-lock-result seeker-lock-result-ok" role="status">
-        <p className="seeker-tool-notyet-title">🔒 {t("Locked.")}</p>
+        <p className="seeker-tool-notyet-title"><span aria-hidden="true">🔒</span> {t("Locked.")}</p>
         <p>{fmtNum(amount)}{symbol ? ` ${symbol}` : ""} {t("is now held by Jupiter Lock's program on the schedule you approved. Nobody — including us — can move it earlier.")}</p>
         {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View the transaction")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
         {result.recorded === false ? (
@@ -565,7 +565,7 @@ function LockResult({ result, symbol, amount, onDone }) {
   if (result.status === "unconfirmed") {
     return (
       <div className="seeker-lock-result seeker-lock-result-unconfirmed" role="alert">
-        <p className="seeker-tool-notyet-title">⏳ {t("Submitted, but not confirmed")}</p>
+        <p className="seeker-tool-notyet-title"><span aria-hidden="true">⏳</span> {t("Submitted, but not confirmed")}</p>
         {/* ⚠️ NO RETRY BUTTON HERE, ON PURPOSE. This may already have created the lock. Locking
             again would commit the tokens twice, and a lock cannot be undone. */}
         <p>{t("Your wallet signed and the transaction went out, but there was still no on-chain status after 30 seconds. It may yet land. Check the transaction before doing anything else — do NOT lock again, or you could commit the tokens twice.")}</p>
@@ -594,8 +594,8 @@ export default function LockerRoomPane({ wallet }) {
   return (
     <Pane icon="🔒" title="Locker Room">
       <div className="seeker-launch-tabs">
-        <button type="button" className={"seeker-launch-tabbtn" + (tab === "view" ? " active" : "")} onClick={() => setTab("view")}>{t("View Locks")}</button>
-        <button type="button" className={"seeker-launch-tabbtn" + (tab === "create" ? " active" : "")} onClick={() => setTab("create")}>{t("Create a Lock")}</button>
+        <button type="button" className={"seeker-launch-tabbtn" + (tab === "view" ? " active" : "")} aria-pressed={tab === "view"} onClick={() => setTab("view")}>{t("View Locks")}</button>
+        <button type="button" className={"seeker-launch-tabbtn" + (tab === "create" ? " active" : "")} aria-pressed={tab === "create"} onClick={() => setTab("create")}>{t("Create a Lock")}</button>
       </div>
 
       {tab === "view" ? (

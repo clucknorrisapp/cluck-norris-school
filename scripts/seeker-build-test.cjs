@@ -950,7 +950,11 @@ async function renderedCheck(pw, baselineSeekerDir) {
     // Connect the wallet (same fake MWA bridge), then open the checkup pane.
     await pillPage.locator(".seeker-walletbtn").click();
     await pillPage.waitForFunction(() => /disconnect/i.test(document.querySelector(".seeker-walletbtn").textContent), null, { timeout: 15000 }).catch(() => {});
-    await pillPage.locator('.seeker-navbtn[href="#/checkup"]').click();
+    // Wallet Checkup left the bottom bar on 2026-10-04 (81236cd: the bar is for places you go every
+    // day). It is still a real route with a Toolkit card, so reach it the way a person now does:
+    // the Toolkit tab, then the Wallet Checkup card. Same destination, same pane, same assertions.
+    await pillPage.locator('.seeker-navbtn[href="#/tools"]').click();
+    await pillPage.locator('a.seeker-toolcard[href="#/checkup"]').click();
     await pillPage.waitForSelector(".seeker-checkup-issue", { timeout: 15000 });
     const pillBoxCheckup = await pillPage.locator("#clkn-lang-toggle").boundingBox();
     const issueBoxes = await pillPage.locator(".seeker-checkup-issue").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));

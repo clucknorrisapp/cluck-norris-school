@@ -78,7 +78,7 @@ function Section({ block, swapAvailable }) {
       {(block.facts || []).map((f, i) => <Fact key={i} f={f} />)}
       {block.skrDoor ? <SkrDoorFacts swapAvailable={swapAvailable} /> : null}
       {(block.stageRows || []).map((row, i) => (
-        <div className="seeker-solana-stagerow" key={i}>
+        <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}>
           <div className="seeker-solana-stagename">{t(row.name)}</div>
           {row.vals ? (
             <div className="seeker-solana-stagevals">
@@ -142,7 +142,7 @@ export function SeekerWingIndexSection() {
       <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(WING_INDEX.lede)}</div>
       {WING_TOPICS.map((topic) => (
         <div className="seeker-solana-topic" key={topic.id}>
-          <h2>{t(topic.title)}</h2>
+          <h2 aria-level={3}>{t(topic.title)}</h2>
           <p>{t(topic.blurb)}</p>
           <Link className="seeker-solana-topic-link" to={`/solana/seeker/${topic.id}`}>{t("Read it →")}</Link>
         </div>

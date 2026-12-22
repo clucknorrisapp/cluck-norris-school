@@ -732,6 +732,7 @@
   white-space: nowrap;
   border: 0;
 }
+.seeker-hatch-fileinput:focus-visible + .seeker-hatch-filelabel { outline: 3px solid var(--focus, var(--gold)); outline-offset: 2px; }
 .seeker-hatch-filelabel { display: block; width: 100%; margin: 8px 0; text-align: center; cursor: pointer; }
 .seeker-hatch-logopreview {
   display: block;

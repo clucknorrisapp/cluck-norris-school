@@ -219,7 +219,7 @@ function OutcomeCard({ o, onDismiss, onRetry, balPhase }) {
   return (
     <div className={"seeker-burn-outcome seeker-burn-outcome-" + o.status} role={o.status === "failed" || o.status === "expired" ? "alert" : "status"}>
       <p className="seeker-burn-outcome-title">
-        {o.status === "sent" ? "✅ " : o.status === "failed" ? "⚠️ " : o.status === "expired" ? "⏱️ " : ""}
+        <span aria-hidden="true">{o.status === "sent" ? "✅ " : o.status === "failed" ? "⚠️ " : o.status === "expired" ? "⏱️ " : ""}</span>
         {outcomeTitle(o.status)}
       </p>
       {o.status === "sent" ? (
@@ -288,7 +288,7 @@ function PendingCard({ p, onDismiss }) {
   const showEscape = elapsedMs >= PENDING_MANUAL_ESCAPE_MS;
   return (
     <div className="seeker-burn-outcome seeker-burn-outcome-unconfirmed" role="status">
-      <p className="seeker-burn-outcome-title">⏳ {outcomeTitle("unconfirmed")}</p>
+      <p className="seeker-burn-outcome-title"><span aria-hidden="true">⏳</span> {outcomeTitle("unconfirmed")}</p>
       <p>{t("Checking…")} {tf("Submitted {inAmt} {inSym} → {outSym}.", { inAmt: p.inAmt || "—", inSym: p.inSym || "", outSym: p.outSym || "" })}</p>
       {/* Codex on #479, P1: a record with NO signature (the wallet prompt is still open, or a
           send-capable wallet errored after it may have broadcast) locks the form exactly like a

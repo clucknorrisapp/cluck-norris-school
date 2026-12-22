@@ -334,7 +334,7 @@ export function SchoolCourse() {
           return (
             <li key={l.key}>
               <Link className={"seeker-school-lesson" + (finished ? " done" : "")} to={`/school/${course.id}/${l.id}`}>
-                <span className="seeker-school-lesson-n">{finished ? "✓" : i + 1}</span>
+                <span className="seeker-school-lesson-n">{finished ? <><span aria-hidden="true">✓</span><span className="ck-sr-only">{t("Completed")}: </span></> : i + 1}</span>
                 <span className="seeker-school-lesson-text">
                   <span className="seeker-school-lesson-title">{l.title}</span>
                   {l.belt ? <span className="seeker-school-lesson-belt">{l.belt}</span> : null}

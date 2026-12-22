@@ -29,7 +29,7 @@ import React from "react";
 import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Empty, Unavailable, Refused, toolFetch, useOnline } from "../pane.jsx";
 import { shortAddr } from "../addr.js";
-import { useFormError, FormError, fieldErr } from "../a11y.jsx";
+import { useFormError, FormError, announce, focusEl } from "../a11y.jsx";
 import "./tools.css";
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -161,7 +161,7 @@ function ImpersonatorsCard({ data, hosts }) {
       <h2 className="seeker-listing-card-title">{t("Possible impersonators")}</h2>
       <p className="seeker-tool-note">{t("Other Solana mints using this name or symbol. We report that they exist and what the sites show for them — never why.")}</p>
       {data.matches.length === 0 ? (
-        <Empty>{t("No other mints found using this name or symbol.")}</Empty>
+        <Empty quiet>{t("No other mints found using this name or symbol.")}</Empty>
       ) : (
         data.matches.map((m) => {
           const href = safeHref(m.pairUrl, hosts);
@@ -316,6 +316,15 @@ export default function ListingCheckupPane({ linkHosts }) {
     });
   }
 
+  // The report replaces nothing the user is focused on, but it arrives with no focus move: take
+  // focus to its (visually hidden) heading and say the headline numbers (WCAG 2.4.3 / 4.1.3).
+  React.useEffect(() => {
+    if (phase !== "result" || !report) return;
+    focusEl(document.getElementById("lc-results-h"));
+    announce(tf("Checkup finished: {ok} match, {bad} differ, {nf} not listed, {un} unread.",
+      { ok: report.summary.correct || 0, bad: report.summary.incorrect || 0, nf: report.summary["not-found"] || 0, un: report.summary.unread || 0 }));
+  }, [phase]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <Pane icon="📋" title="Listing Checkup">
       <p className="seeker-tool-lede">
@@ -371,6 +380,7 @@ export default function ListingCheckupPane({ linkHosts }) {
 
       {phase === "result" && report ? (
         <div className="seeker-listing-report">
+          <h2 className="ck-sr-only" id="lc-results-h" tabIndex={-1}>{t("Checkup results")}</h2>
           <div className="seeker-listing-summary">
             <span className="seeker-listing-chip seeker-listing-chip-correct">{report.summary.correct || 0} {t("match")}</span>
             <span className="seeker-listing-chip seeker-listing-chip-incorrect">{report.summary.incorrect || 0} {t("differ")}</span>

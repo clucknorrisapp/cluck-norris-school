@@ -61,7 +61,7 @@ import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Unavailable, Confirm, useOnline } from "../pane.jsx";
 import { NeedsWallet } from "../needswallet.jsx";
 import { shortAddr } from "../addr.js";
-import { useFormError, FormError, fieldErr } from "../a11y.jsx";
+import { useFormError, FormError, announce } from "../a11y.jsx";
 import "./tools.css";
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -155,6 +155,17 @@ export default function AirdropperPane({ wallet }) {
   // TRUE in the effect body: StrictMode re-runs the effect on the same instance after its cleanup,
   // so a cleanup-only effect would leave liveRef false and every post-await guard would fire.
   React.useEffect(() => { liveRef.current = true; return () => { liveRef.current = false; stopRef.current = true; }; }, []);
+
+  // The review and the finished drop each change the screen with focus left on the button that was
+  // pressed: say what the user now has to decide on, or what happened (WCAG 4.1.3).
+  React.useEffect(() => {
+    if (phase === "review" && parsed) announce(tf("Review ready: {n} wallets, {total} to send.", { n: parsed.rows.length, total: parsed.total }));
+    else if (phase === "done") {
+      const sent = results.filter((r) => r.status === "sent").length;
+      const failed = results.filter((r) => r.status === "failed").length;
+      announce(tf("Drop finished: {sent} sent, {failed} failed.", { sent, failed }), { assertive: failed > 0 });
+    }
+  }, [phase]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ⚠️ LOSING THE WALLET MID-DROP MUST STOP THE DROP (adversarial review P3-10, 2026-09-21).
   // App.jsx drops the connection outright when the wallet switches accounts — the right call —
@@ -534,7 +545,7 @@ export default function AirdropperPane({ wallet }) {
           ) : null}
           {counts.unconfirmed ? (
             <div className="seeker-drop-unconfirmed" role="alert">
-              <p className="seeker-tool-notyet-title">⏳ {counts.unconfirmed} {t("unconfirmed")}</p>
+              <p className="seeker-tool-notyet-title"><span aria-hidden="true">⏳</span> {counts.unconfirmed} {t("unconfirmed")}</p>
               <p>{t("These were submitted but had no on-chain status after 30 seconds. They may still have landed. Check each signature on Solscan BEFORE resending — resending one that landed pays that wallet twice.")}</p>
             </div>
           ) : null}
@@ -585,9 +596,9 @@ export default function AirdropperPane({ wallet }) {
             ) : null}
 
             <div className="seeker-drop-modes" role="group" aria-label={t("How much each wallet gets")}>
-              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "equal" ? " seeker-drop-mode-on" : "")}
+              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "equal" ? " seeker-drop-mode-on" : "")} aria-pressed={mode === "equal"}
                 onClick={() => { setMode("equal"); setParsed(null); setCost(null); setPhase("form"); }}>{t("Same to everyone")}</button>
-              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "perWallet" ? " seeker-drop-mode-on" : "")}
+              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "perWallet" ? " seeker-drop-mode-on" : "")} aria-pressed={mode === "perWallet"}
                 onClick={() => { setMode("perWallet"); setParsed(null); setCost(null); setPhase("form"); }}>{t("Amount per wallet")}</button>
             </div>
 

@@ -93,7 +93,7 @@ function LabelRow({ l }) {
 
 function TokenRow({ tk }) {
   return (
-    <div className="seeker-forensic-row">
+    <div role="listitem" className="seeker-forensic-row">
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top">
           <span>{tk.symbol || t("Unknown token")}</span>
@@ -110,7 +110,7 @@ function TokenRow({ tk }) {
 
 function TxRow({ r }) {
   return (
-    <div className="seeker-forensic-row">
+    <div role="listitem" className="seeker-forensic-row">
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top"><span>{t(ACTION_LABEL[r.action] || r.action)}</span></div>
         <div className="seeker-forensic-row-sub">
@@ -219,7 +219,7 @@ export default function WalletXrayPane({ wallet }) {
         </button>
         {pass.status === "unsignable" ? (
           <div className="seeker-tool-notyet" role="status">
-            <p className="seeker-tool-notyet-title">🔒 {t("No wallet on this device can sign")}</p>
+            <p className="seeker-tool-notyet-title"><span aria-hidden="true">🔒</span> {t("No wallet on this device can sign")}</p>
             <p>{t("The tools pass needs a signature, and this device has no wallet that can produce one yet. This resolves itself once wallet support lands in the app — nothing you can do here unlocks it early.")}</p>
           </div>
         ) : null}

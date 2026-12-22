@@ -54,6 +54,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Empty, Unavailable, toolFetch, useOnline } from "../pane.jsx";
+import { announce, focusEl } from "../a11y.jsx";
 import { lessonOfDay, questionOfDay, answeredToday, streakCount, recordAnswer } from "../school/daily.js";
 import { INDEX as SOLANA_ROOM_INDEX } from "../solana/content.js";
 import "../solana/solana.css";
@@ -91,6 +92,14 @@ function DailyCheck() {
   const [streak, setStreak] = React.useState(() => streakCount());
   const [done, setDone] = React.useState(() => answeredToday());
 
+  // Said, not only coloured: the verdict and the explanation are announced, and focus goes to the
+  // link that follows so the disabled options do not drop it onto <body> (WCAG 1.4.1 / 4.1.3).
+  React.useEffect(() => {
+    if (!pick || picked === null) return;
+    announce((picked === pick.q.correct ? t("Correct.") : t("Not quite.")) + (pick.q.explanation ? " " + pick.q.explanation : ""));
+    focusEl(document.getElementById("seeker-daily-next"));
+  }, [picked]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!pick) return null;
   const { q, course, lesson } = pick;
   const answered = picked !== null;
@@ -111,16 +120,19 @@ function DailyCheck() {
         <p className="seeker-tool-note">{t("You've already done today's check. Here it is again — it won't change your streak.")}</p>
       ) : null}
 
-      <p className="seeker-school-q seeker-daily-q">{q.q}</p>
+      <p className="seeker-school-q seeker-daily-q" id="seeker-daily-q">{q.q}</p>
 
-      <div className="seeker-school-options">
+      <div className="seeker-school-options" role="group" aria-labelledby="seeker-daily-q">
         {q.options.map((opt, i) => {
           let cls = "seeker-school-option";
           if (answered && i === q.correct) cls += " correct";
           else if (answered && i === picked) cls += " wrong";
           return (
-            <button key={i} type="button" className={cls} onClick={() => choose(i)} disabled={answered}>
+            <button key={i} type="button" className={cls} onClick={() => choose(i)} aria-disabled={answered ? "true" : undefined}>
+              {answered && i === q.correct ? <span aria-hidden="true">✓ </span> : answered && i === picked ? <span aria-hidden="true">✗ </span> : null}
               {opt}
+              {answered && i === q.correct ? <span className="ck-sr-only"> — {t("Correct answer")}</span> : null}
+              {answered && i === picked && i !== q.correct ? <span className="ck-sr-only"> — {t("Your answer, not correct")}</span> : null}
             </button>
           );
         })}
@@ -136,7 +148,7 @@ function DailyCheck() {
           {streak > 1 ? (
             <p className="seeker-daily-streak">{tf("Day {n} in a row.", { n: streak })}</p>
           ) : null}
-          <Link className="seeker-btn" to={`/school/${course.id}/${lesson.id}`}>
+          <Link id="seeker-daily-next" className="seeker-btn" to={`/school/${course.id}/${lesson.id}`}>
             {t("Read the full lesson")}
           </Link>
         </div>

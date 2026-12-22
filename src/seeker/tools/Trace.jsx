@@ -69,7 +69,7 @@ const ACTION_LABEL = {
 
 function CounterpartyRow({ c }) {
   return (
-    <div className="seeker-forensic-row">
+    <div role="listitem" className="seeker-forensic-row">
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top"><span>{c.label || (c.address ? shortAddr(c.address) : t("Market"))}</span></div>
         <div className="seeker-forensic-row-sub">{fmtInt(c.txCount)} {t("transactions")} · {c.type === "contract" ? t("contract") : c.type === "market" ? t("DEX venue") : t("wallet")}</div>
@@ -84,7 +84,7 @@ function CounterpartyRow({ c }) {
 
 function TxRow({ r }) {
   return (
-    <div className="seeker-forensic-row">
+    <div role="listitem" className="seeker-forensic-row">
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top"><span>{t(ACTION_LABEL[r.action] || r.action)}</span></div>
         <div className="seeker-forensic-row-sub">
@@ -199,7 +199,7 @@ export default function TracePane({ wallet }) {
         </button>
         {pass.status === "unsignable" ? (
           <div className="seeker-tool-notyet" role="status">
-            <p className="seeker-tool-notyet-title">🔒 {t("No wallet on this device can sign")}</p>
+            <p className="seeker-tool-notyet-title"><span aria-hidden="true">🔒</span> {t("No wallet on this device can sign")}</p>
             <p>{t("The tools pass needs a signature, and this device has no wallet that can produce one yet. This resolves itself once wallet support lands in the app — nothing you can do here unlocks it early.")}</p>
           </div>
         ) : null}
