@@ -43,40 +43,82 @@
   }
   var lang = detect();
   try { if (!localStorage.getItem("clkn_lang")) localStorage.setItem("clkn_lang", lang); } catch (_) {}
-  try { document.documentElement.setAttribute("lang", (SUPPORTED[lang] || SUPPORTED.en).html); } catch (_) {}
+  // <html lang> says what language the page IS IN, and a screen reader picks its voice from it.
+  // It used to be set to the chosen language right here, before a single string was translated —
+  // so a page whose translation was slow, failed, or hit the daily machine-translation cap read
+  // its English text in a Chinese or Hindi voice (WCAG 3.1.1, audit 2026-12-22). Now: English is
+  // set at once (nothing to wait for); any other language is set only when the first translated
+  // string is actually on the page (markTranslated below), and a string still waiting for, or
+  // denied, a translation carries lang="<source>" on its element (3.1.2).
+  var SRC_LANG = "en";
+  try { SRC_LANG = document.documentElement.getAttribute("lang") || "en"; } catch (_) {}
+  var pageLangSet = false;
+  function markTranslated() {
+    if (pageLangSet) return; pageLangSet = true;
+    try { document.documentElement.setAttribute("lang", (SUPPORTED[lang] || SUPPORTED.en).html); } catch (_) {}
+  }
+  if (lang === "en") markTranslated();
+  // The word "Language" in each picker language — the toggle's accessible name ("Language:
+  // English (EN)"), so the visible "EN" is inside the name (2.5.3) and the purpose is spoken.
+  var LANG_WORD = { en: "Language", zh: "语言", es: "Idioma", it: "Lingua", pt: "Idioma", vi: "Ngôn ngữ",
+    hi: "भाषा", ko: "언어", tr: "Dil", id: "Bahasa" };
 
   function shortOf(c) { return (SUPPORTED[c] || SUPPORTED.en).short; }
+  // Accessibility (2026-12-22): a disclosure button (aria-expanded + aria-controls) followed IN THE
+  // DOM by its list, so Tab goes button → languages (the list used to sit before the button, so it
+  // was only reachable backwards with Shift+Tab). Escape closes and returns focus to the button;
+  // Up/Down move through the list; Tab out closes it. Each language name carries its own lang
+  // attribute so a screen reader says "Español" in Spanish, and the current one is aria-current.
+  // After a pick, focus comes back to the button on the reloaded page.
   function injectToggle() {
     if (document.getElementById("clkn-lang-toggle") || !document.body) return;
+    var cur = SUPPORTED[lang] || SUPPORTED.en, word = LANG_WORD[lang] || LANG_WORD.en;
     var wrap = document.createElement("div");
     wrap.id = "clkn-lang-toggle";
     wrap.setAttribute("data-i18n-skip", "1");
     wrap.setAttribute("translate", "no");
+    // A small labelled landmark: content outside every landmark is invisible to landmark navigation.
+    wrap.setAttribute("role", "region");
+    wrap.setAttribute("aria-label", word);
     wrap.style.cssText = ["position:fixed", "bottom:calc(14px + env(safe-area-inset-bottom,0px))", "right:12px",
       "z-index:2147483600", "font-family:'Chakra Petch',system-ui,sans-serif"].join(";");
     var menu = document.createElement("div");
+    menu.id = "clkn-lang-menu";
     menu.style.cssText = ["position:absolute", "bottom:46px", "right:0", "display:none", "flex-direction:column",
       "gap:3px", "background:#140b06", "border:1px solid rgba(255,122,24,.45)", "border-radius:12px",
       "padding:6px", "box-shadow:0 8px 24px rgba(0,0,0,.55)", "min-width:124px"].join(";");
     LANGS.forEach(function (L) {
       var it = document.createElement("button");
       it.type = "button";
-      it.textContent = L.label + (L.code === lang ? "  ✓" : "");
+      it.textContent = L.label;
+      it.setAttribute("lang", L.html);
+      if (L.code === lang) {
+        it.setAttribute("aria-current", "true");
+        var tick = document.createElement("span");          // the visible tick, silent to AT
+        tick.setAttribute("aria-hidden", "true"); tick.textContent = "  ✓";
+        it.appendChild(tick);
+      }
       it.style.cssText = ["text-align:left", "font:inherit", "font-size:13px", "font-weight:700",
         "color:" + (L.code === lang ? "#FFB627" : "#FFD9A0"), "background:" + (L.code === lang ? "rgba(255,122,24,.14)" : "transparent"),
         "border:0", "border-radius:8px", "padding:8px 12px", "cursor:pointer", "white-space:nowrap"].join(";");
       it.addEventListener("click", function (e) {
         e.stopPropagation();
-        if (L.code === lang) { menu.style.display = "none"; return; }
+        if (L.code === lang) { closeMenu(true); return; }
         try { localStorage.setItem("clkn_lang", L.code); } catch (_) {}
+        try { sessionStorage.setItem("clkn_lang_refocus", "1"); } catch (_) {}
         location.reload();
       });
       menu.appendChild(it);
     });
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = "🌐 " + shortOf(lang);
+    var globe = document.createElement("span");
+    globe.setAttribute("aria-hidden", "true"); globe.textContent = "🌐 ";
+    btn.appendChild(globe); btn.appendChild(document.createTextNode(shortOf(lang)));
     btn.title = "Language · 语言 · Idioma";
+    btn.setAttribute("aria-label", word + ": " + cur.label + (cur.short !== cur.label ? " (" + cur.short + ")" : ""));
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", menu.id);
     btn.style.cssText = ["font:inherit", "font-size:13px", "font-weight:700", "letter-spacing:.5px", "color:#FFD9A0",
       "background:rgba(26,15,8,.96)", "border:1px solid rgba(255,122,24,.55)", "border-radius:999px",
       "padding:8px 13px", "cursor:pointer", "box-shadow:0 4px 16px rgba(0,0,0,.5)", "-webkit-tap-highlight-color:transparent"].join(";");
@@ -97,12 +139,43 @@
       var room = Math.max(80, down ? below : above);
       if (h > room) { menu.style.maxHeight = room + "px"; menu.style.overflowY = "auto"; }
     }
+    function isOpen() { return menu.style.display !== "none"; }
+    function items() { return Array.prototype.slice.call(menu.querySelectorAll("button")); }
+    function openMenu() { menu.style.display = "flex"; placeMenu(); btn.setAttribute("aria-expanded", "true"); }
+    function closeMenu(focusBtn) {
+      menu.style.display = "none"; btn.setAttribute("aria-expanded", "false");
+      if (focusBtn) try { btn.focus(); } catch (_) {}
+    }
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
-      if (menu.style.display === "none") { menu.style.display = "flex"; placeMenu(); } else menu.style.display = "none";
+      if (!isOpen()) openMenu(); else closeMenu(false);
     });
-    document.addEventListener("click", function () { menu.style.display = "none"; });
-    wrap.appendChild(menu); wrap.appendChild(btn);
+    document.addEventListener("click", function () { if (isOpen()) closeMenu(false); });
+    wrap.addEventListener("keydown", function (e) {
+      var k = e.key;
+      if ((k === "Escape" || k === "Esc") && isOpen()) { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
+      if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "Home" && k !== "End") return;
+      var list = items(), at = list.indexOf(document.activeElement);
+      if (!isOpen()) { if (k === "ArrowDown" || k === "ArrowUp") openMenu(); else return; }
+      e.preventDefault();
+      var next = k === "Home" ? 0 : k === "End" ? list.length - 1
+        : at < 0 ? Math.max(0, list.indexOf(menu.querySelector("[aria-current]")))
+        : (at + (k === "ArrowDown" ? 1 : -1) + list.length) % list.length;
+      if (list[next]) list[next].focus();
+    });
+    // Tabbing out of the picker closes it. Only when focus moved to a real element: a click that
+    // focuses nothing (Safari does not focus buttons on click) is handled by the document listener.
+    wrap.addEventListener("focusout", function (e) {
+      if (isOpen() && e.relatedTarget && !wrap.contains(e.relatedTarget)) closeMenu(false);
+    });
+    menu.style.display = "none";
+    wrap.appendChild(btn); wrap.appendChild(menu);
+    try {
+      if (sessionStorage.getItem("clkn_lang_refocus") === "1") {
+        sessionStorage.removeItem("clkn_lang_refocus");
+        setTimeout(function () { if (!document.activeElement || document.activeElement === document.body) try { btn.focus(); } catch (_) {} }, 0);
+      }
+    } catch (_) {}
     window.__clknLangToggleEl = wrap;
     // A shell with a header (the phone app) gives the picker a fixed home there instead of a
     // floating pill: it no longer moves as content scrolls under it (owner, 2026-09-25: "it randomly
@@ -162,7 +235,29 @@
     if (/^[\d.,%\s$+\-x/:#×•·()]+$/.test(key)) return false;        // pure number/symbols
     return true;
   }
-  function setNode(node, value) { node.nodeValue = value; if (seen) seen.add(node); if (setVal) setVal.set(node, value); }
+  function setNode(node, value) { node.nodeValue = value; if (seen) seen.add(node); if (setVal) setVal.set(node, value); markTranslated(); }
+  // An element whose text is still English while the page is (becoming) another language says so:
+  // lang="<source>" on it while its machine translation is pending, removed when the translation
+  // lands, and LEFT in place if it never does (request failed, daily cap reached). Counted per
+  // element, because one element can hold several pending text nodes. An element that already had
+  // its own lang attribute is never touched.
+  var pendingLang = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
+  function holdLang(el) {
+    if (!pendingLang || !el || el.nodeType !== 1) return;
+    var n = pendingLang.get(el);
+    if (n == null) {
+      if (el.hasAttribute("lang") && !el.hasAttribute("data-i18n-lang")) return;
+      el.setAttribute("lang", SRC_LANG); el.setAttribute("data-i18n-lang", "1"); n = 0;
+    }
+    pendingLang.set(el, n + 1);
+  }
+  function releaseLang(el) {
+    if (!pendingLang || !el || el.nodeType !== 1) return;
+    var n = pendingLang.get(el);
+    if (n == null) return;
+    if (n <= 1) { pendingLang.delete(el); if (el.getAttribute("data-i18n-lang")) { el.removeAttribute("lang"); el.removeAttribute("data-i18n-lang"); } }
+    else pendingLang.set(el, n - 1);
+  }
   function ancestorSkipped(node) {
     var p = node.parentNode;
     while (p && p.nodeType === 1) {
@@ -205,12 +300,16 @@
     var lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
     var v = lookup(key);
     if (v != null) { setNode(node, lead + v + trail); return; }
-    if (translatable(key)) queueMT(key, function (tr) { if (node.parentNode) setNode(node, lead + tr + trail); });
+    if (translatable(key)) {
+      var host = node.parentElement; holdLang(host);
+      queueMT(key, function (tr) { if (node.parentNode) setNode(node, lead + tr + trail); releaseLang(host); });
+    }
     if (seen) seen.add(node);
   }
   function applyEl(el, tr) {
     el.textContent = tr; el.setAttribute("data-i18n-t", "1");
     var c = el.firstChild; if (c) { if (seen) seen.add(c); if (setVal) setVal.set(c, tr); }
+    markTranslated();
   }
   function translateEl(el) {
     if (!el.children || el.children.length === 0) return;          // pure text → text-node pass
@@ -220,7 +319,7 @@
     var key = norm(el.textContent); if (!key) return;
     var v = lookup(key);
     if (v != null) { applyEl(el, v); return; }
-    if (translatable(key)) { el.setAttribute("data-i18n-t", "1"); queueMT(key, function (tr) { applyEl(el, tr); }); }
+    if (translatable(key)) { el.setAttribute("data-i18n-t", "1"); holdLang(el); queueMT(key, function (tr) { applyEl(el, tr); releaseLang(el); }); }
   }
   function translateAttrs(el) {
     if (!el || el.nodeType !== 1 || !el.getAttribute) return;
