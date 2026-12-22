@@ -29,27 +29,38 @@ export function AddressForm({ onSubmit }) {
   useI18nReady();
   const [value, setValue] = React.useState("");
   const [err, setErr] = React.useState("");
+  const inputRef = React.useRef(null);
   function submit(e) {
     e.preventDefault();
     const v = value.trim();
-    if (!ADDR_RE.test(v)) { setErr(t("That doesn't look like a Solana address.")); return; }
+    if (!ADDR_RE.test(v)) {
+      setErr(t("That doesn't look like a Solana address."));
+      // Focus goes back to the field, which now carries the error (WCAG 3.3.1 / 3.3.3).
+      if (inputRef.current) inputRef.current.focus();
+      return;
+    }
     setErr("");
     onSubmit(v);
   }
   return (
     <form className="seeker-edu-addrform" onSubmit={submit}>
-      <p className="seeker-tool-note">{t("Paste any Solana wallet address to check its approvals and the authorities on what it holds. Read-only — nothing is stored.")}</p>
+      <p className="seeker-tool-note" id="seeker-addr-help">{t("Paste any Solana wallet address to check its approvals and the authorities on what it holds. Read-only — nothing is stored.")}</p>
+      <label className="seeker-sr" htmlFor="seeker-addr-input">{t("Paste a wallet address")}</label>
       <input
+        id="seeker-addr-input"
+        ref={inputRef}
         className="seeker-edu-addrinput"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => { setValue(e.target.value); if (err) setErr(""); }}
         placeholder={t("Paste a wallet address")}
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
         inputMode="text"
+        aria-invalid={err ? "true" : undefined}
+        aria-describedby={err ? "seeker-addr-err seeker-addr-help" : "seeker-addr-help"}
       />
-      {err ? <div className="seeker-tool-refused" role="alert"><p>{err}</p></div> : null}
+      {err ? <div className="seeker-tool-refused" role="alert" id="seeker-addr-err"><p>{err}</p></div> : null}
       <button type="submit" className="seeker-btn seeker-edu-addrbtn">{t("Run the checkup")}</button>
     </form>
   );

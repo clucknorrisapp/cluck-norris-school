@@ -5,7 +5,6 @@
   "start_url": "/school",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#0a0a0a",
   "theme_color": "#0c0c0c",
   "categories": ["education", "finance"],

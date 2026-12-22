@@ -38,6 +38,7 @@ import { Pane, Loading, Empty, Unavailable, Refused, useOnline } from "../pane.j
 import { usePass } from "../pass.js";
 import { PassGate, gatedToolFetch } from "../passgate.jsx";
 import { shortAddr } from "../addr.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -92,7 +93,7 @@ function LabelRow({ l }) {
 
 function TokenRow({ tk }) {
   return (
-    <div className="seeker-forensic-row">
+    <div role="listitem" className="seeker-forensic-row">
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top">
           <span>{tk.symbol || t("Unknown token")}</span>
@@ -109,7 +110,7 @@ function TokenRow({ tk }) {
 
 function TxRow({ r }) {
   return (
-    <div className="seeker-forensic-row">
+    <div role="listitem" className="seeker-forensic-row">
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top"><span>{t(ACTION_LABEL[r.action] || r.action)}</span></div>
         <div className="seeker-forensic-row-sub">
@@ -136,7 +137,7 @@ export default function WalletXrayPane({ wallet }) {
   const pass = usePass();
   const [input, setInput] = React.useState("");
   const [deep, setDeep] = React.useState(false);
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [phase, setPhase] = React.useState("form"); // form | loading | result | unavailable | refused | unsignable
   const [errKind, setErrKind] = React.useState("unavailable");
   const [errMsg, setErrMsg] = React.useState(null);
@@ -212,13 +213,13 @@ export default function WalletXrayPane({ wallet }) {
           <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} />
           {t("Look deeper — more history, slower scan")}
         </label>
-        {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
-        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={run} disabled={runDisabled}>
+        <FormError error={formError} tick={formErrTick} id="walletxray-form-error" />
+        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(runDisabled) ? undefined : (run)} aria-disabled={(runDisabled) ? "true" : undefined}>
           {phase === "loading" ? t("Scanning…") : t("Run X-Ray")}
         </button>
         {pass.status === "unsignable" ? (
           <div className="seeker-tool-notyet" role="status">
-            <p className="seeker-tool-notyet-title">🔒 {t("No wallet on this device can sign")}</p>
+            <p className="seeker-tool-notyet-title"><span aria-hidden="true">🔒</span> {t("No wallet on this device can sign")}</p>
             <p>{t("The tools pass needs a signature, and this device has no wallet that can produce one yet. This resolves itself once wallet support lands in the app — nothing you can do here unlocks it early.")}</p>
           </div>
         ) : null}
@@ -273,9 +274,9 @@ export default function WalletXrayPane({ wallet }) {
           {data.cex && data.cex.length ? (
             <div className="seeker-forensic-verdict">
               <strong>{t("Exchange flows")}</strong>
-              <div className="seeker-forensic-rows" style={{ marginTop: 8 }}>
+              <div role="list" className="seeker-forensic-rows" style={{ marginTop: 8 }}>
                 {data.cex.map((c, i) => (
-                  <div className="seeker-forensic-row" key={i}>
+                  <div role="listitem" className="seeker-forensic-row" key={i}>
                     <div className="seeker-forensic-row-main">{c.name}</div>
                     <div className="seeker-forensic-row-value">{fmtInt(c.in)} {t("in")} / {fmtInt(c.out)} {t("out")}</div>
                   </div>
@@ -287,14 +288,14 @@ export default function WalletXrayPane({ wallet }) {
           {data.topTokens && data.topTokens.length ? (
             <div className="seeker-listing-card">
               <h2 className="seeker-listing-card-title">{t("Most-active tokens")}</h2>
-              <div className="seeker-forensic-rows">{data.topTokens.slice(0, 15).map((tk, i) => <TokenRow key={i} tk={tk} />)}</div>
+              <div role="list" className="seeker-forensic-rows">{data.topTokens.slice(0, 15).map((tk, i) => <TokenRow key={i} tk={tk} />)}</div>
             </div>
           ) : null}
 
           {data.transactions && data.transactions.length ? (
             <div className="seeker-listing-card">
               <h2 className="seeker-listing-card-title">{t("Recent activity")}</h2>
-              <div className="seeker-forensic-rows">{data.transactions.slice(0, txShown).map((r) => <TxRow key={r.signature} r={r} />)}</div>
+              <div role="list" className="seeker-forensic-rows">{data.transactions.slice(0, txShown).map((r) => <TxRow key={r.signature} r={r} />)}</div>
               {data.txTotal > txShown ? (
                 <button type="button" className="seeker-btn seeker-btn-quiet seeker-forensic-more" onClick={() => setTxShown((n) => n + 20)}>
                   {t("Show more")} ({txShown} {t("of")} {data.txTotal})
@@ -305,7 +306,7 @@ export default function WalletXrayPane({ wallet }) {
 
           {solscanAcct(data.wallet) ? (
             <p style={{ textAlign: "center" }}>
-              <a className="seeker-forensic-link" href={solscanAcct(data.wallet)} target="_blank" rel="noopener noreferrer">{t("View on Solscan")} ↗</a>
+              <a className="seeker-forensic-link" href={solscanAcct(data.wallet)} target="_blank" rel="noopener noreferrer">{t("View on Solscan")} <span aria-hidden="true">↗</span><span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
             </p>
           ) : null}
 

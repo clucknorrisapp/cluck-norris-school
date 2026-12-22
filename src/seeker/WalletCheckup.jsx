@@ -296,7 +296,7 @@ export default function WalletCheckupPane({ address, gate, revoke, footer }) {
       </div>
 
       <div className="seeker-checkup-scope">
-        <div className="seeker-checkup-scope-title">{t("Checks in this scan")}</div>
+        <div role="heading" aria-level="2" className="seeker-checkup-scope-title">{t("Checks in this scan")}</div>
         <div className="seeker-checkup-scope-line">{t("Open delegate approvals — checked")}</div>
         <div className="seeker-checkup-scope-line">{t("Honeypot / Token-2022 traps")} — {scopeNote(capped, scanned, tokensHeld)}</div>
         <div className="seeker-checkup-scope-line">{t("Live mint / freeze authority")} — {scopeNote(capped, scanned, tokensHeld)}</div>
@@ -312,7 +312,7 @@ export default function WalletCheckupPane({ address, gate, revoke, footer }) {
       {clean ? (
         <div className="seeker-checkup-clean">
           <div className="seeker-checkup-clean-icon"><ShieldIcon /></div>
-          <div className="seeker-checkup-clean-title">{t("No issues found in the checks completed")}</div>
+          <div role="heading" aria-level="2" className="seeker-checkup-clean-title">{t("No issues found in the checks completed")}</div>
           <p>
             {t("No open approvals and no honeypot or authority risk in what was checked.")}
             {partial ? " " + t("Some tokens weren't checked — see the scan scope above.") : ""}
@@ -327,7 +327,7 @@ export default function WalletCheckupPane({ address, gate, revoke, footer }) {
           CSS @3x, 2026-09-24 — the pill has no idea these rows exist without this marker. */}
       {approvals.length ? (
         <div className="seeker-checkup-section">
-          <div className="seeker-checkup-section-title seeker-checkup-section-title-warn">
+          <div role="heading" aria-level="2" className="seeker-checkup-section-title seeker-checkup-section-title-warn">
             {t("Open approvals")} · {approvals.length}
           </div>
           <p className="seeker-checkup-section-explain">
@@ -339,7 +339,7 @@ export default function WalletCheckupPane({ address, gate, revoke, footer }) {
           {typeof revoke === "function" ? null : (
             <p className="seeker-checkup-revokenote">
               {t("Revoking needs a wallet signature — not available in this app yet.")}{" "}
-              <a href={WEBSITE_CHECKUP_URL} target="_blank" rel="noreferrer">{t("Revoke on the website")}</a>
+              <a href={WEBSITE_CHECKUP_URL} target="_blank" rel="noreferrer">{t("Revoke on the website")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
             </p>
           )}
         </div>
@@ -352,7 +352,7 @@ export default function WalletCheckupPane({ address, gate, revoke, footer }) {
 
       {risky.length ? (
         <div className="seeker-checkup-section">
-          <div className="seeker-checkup-section-title seeker-checkup-section-title-warn">
+          <div role="heading" aria-level="2" className="seeker-checkup-section-title seeker-checkup-section-title-warn">
             {t("Risky holdings")} · {risky.length}
             {data.atRiskUsd > 0 ? " · " + fmtUsd(data.atRiskUsd) + " " + t("at risk") : ""}
           </div>

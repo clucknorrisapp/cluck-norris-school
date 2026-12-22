@@ -11,6 +11,7 @@
 // to reclaim, when we could not actually look, is a lie about their money.
 import React from "react";
 import { t, tf, useI18nReady } from "./i18n.js";
+import { useDialog, announce } from "./a11y.jsx";
 
 // ── connectivity ────────────────────────────────────────────────────────────
 // A phone loses signal in a lift. Every pane that fetches must know, and must recover on its own
@@ -76,20 +77,29 @@ export function Pane({ icon, title, children }) {
   );
 }
 
+// The progress line is SAID once, through the shared live region (announce), when it appears — a
+// role=status node that is inserted with its text already in it is skipped by several screen
+// readers, which is how a "Scanning…" pane used to be silent (WCAG 4.1.3).
 export function Loading({ label }) {
   useI18nReady();
+  const text = t(label || "Working…");
+  React.useEffect(() => { announce(text); }, [text]);
   return (
-    <div className="seeker-tool-loading" role="status" aria-live="polite">
+    <div className="seeker-tool-loading">
       <span className="seeker-dots" aria-hidden="true"><i /><i /><i /></span>
-      <span>{t(label || "Working…")}</span>
+      <span>{text}</span>
     </div>
   );
 }
 
 // An HONEST empty: we looked, and there is nothing. Never used for a failed read.
-export function Empty({ children }) {
+export function Empty({ children, quiet }) {
   useI18nReady();
-  return <p className="seeker-tool-empty">{children}</p>;
+  const ref = React.useRef(null);
+  // The result of a scan is "nothing here": say so, or the user hears "Scanning…" and then silence.
+  // `quiet` is for an Empty that sits among several sections the pane summarises itself.
+  React.useEffect(() => { if (!quiet && ref.current) announce(ref.current.textContent || ""); }, [quiet]);
+  return <p className="seeker-tool-empty" ref={ref}>{children}</p>;
 }
 
 // We could NOT look. Always an alert, always offers the way back, never shows a number.
@@ -131,45 +141,72 @@ export function Refused({ message }) {
 // phone and an irreversible burn. It is NOT translated: the word typed must match the word
 // shown, and translating one of them and not the other locks people out of their own tools, so
 // the caller passes a literal and the sheet shows that literal.
-export function Confirm({ open, title, lines, rows, confirmLabel, onConfirm, onCancel, danger, typeToConfirm }) {
+export function Confirm(props) {
+  if (!props.open) return null;
+  return <ConfirmSheet {...props} />;
+}
+
+// The sheet is its own component so useDialog mounts and unmounts with it: focus moves in on open
+// (to Cancel for anything irreversible, never to the destructive button), Tab stays inside, Escape
+// cancels, everything behind is inert, and focus goes back to the control that opened it
+// (WCAG 2.4.3, 2.1.2, 4.1.2). The consequence text is the dialog's description, read with the title.
+function ConfirmSheet({ title, lines, rows, confirmLabel, onConfirm, onCancel, danger, typeToConfirm }) {
   useI18nReady();
   const [typed, setTyped] = React.useState("");
-  // Clear the box every time the sheet opens, so a previous "BURN" can never carry over and
-  // pre-arm the button on a set the person has not read yet.
-  React.useEffect(() => { if (open) setTyped(""); }, [open]);
-  if (!open) return null;
+  const uid = React.useId();
+  const titleId = "seeker-confirm-title-" + uid.replace(/:/g, "");
+  const descId = "seeker-confirm-desc-" + uid.replace(/:/g, "");
+  const cancelId = "seeker-confirm-cancel-" + uid.replace(/:/g, "");
+  const ref = useDialog({
+    alert: !!danger,
+    onClose: () => { if (onCancel) onCancel(); },
+    initialFocus: cancelId,
+  });
   const locked = !!typeToConfirm && typed.trim().toUpperCase() !== String(typeToConfirm).toUpperCase();
+  const word = typeToConfirm ? tf("Type {word} to continue", { word: typeToConfirm }) : "";
   return (
-    <div className="seeker-confirm-wrap" role="dialog" aria-modal="true" aria-label={t(title)}>
+    <div className="seeker-confirm-wrap" role={danger ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby={titleId} aria-describedby={descId} ref={ref}>
       <div className={"seeker-confirm" + (danger ? " seeker-confirm-danger" : "")}>
-        <h2>{t(title)}</h2>
+        <h2 id={titleId} tabIndex={-1}>{t(title)}</h2>
         {/* EXCEPTION to the string rule above: these are composed sentences with amounts and
             counts interpolated, so the caller translates around the values and passes finished
             text. Everything else here is translated by this component. */}
-        {(lines || []).map((l, i) => <p key={i}>{l}</p>)}
+        <div id={descId}>
+          {(lines || []).map((l, i) => <p key={i}>{l}</p>)}
+        </div>
         {rows && rows.length ? (
-          <div className="seeker-confirm-rows">
+          <ul className="seeker-confirm-rows" aria-label={t("What this will affect")}>
             {rows.map((r) => (
-              <div className="seeker-confirm-row" key={r.key}>
+              <li className="seeker-confirm-row" key={r.key}>
                 <span className="seeker-confirm-row-left">{r.left}</span>
                 <span className="seeker-confirm-row-right">{r.right}</span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : null}
         {typeToConfirm ? (
-          <label className="seeker-confirm-type">
-            <span>{tf("Type {word} to continue", { word: typeToConfirm })}</span>
+          <div className="seeker-confirm-type">
+            <label htmlFor={"seeker-confirm-type-" + titleId}>{word}</label>
             <input
+              id={"seeker-confirm-type-" + titleId}
               type="text" value={typed} onChange={(e) => setTyped(e.target.value)}
               autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck="false"
-              aria-label={tf("Type {word} to continue", { word: typeToConfirm })}
+              aria-describedby={descId}
             />
-          </label>
+          </div>
         ) : null}
         <div className="seeker-confirm-actions">
-          <button type="button" className="seeker-btn seeker-btn-quiet" onClick={onCancel}>{t("Cancel")}</button>
-          <button type="button" className={"seeker-btn" + (danger ? " seeker-btn-danger" : "")} onClick={onConfirm} disabled={locked}>{t(confirmLabel || "Confirm")}</button>
+          <button type="button" id={cancelId} className="seeker-btn seeker-btn-quiet" onClick={onCancel}>{t("Cancel")}</button>
+          {/* Natively disabled until the word is typed: this is a stable "not armed yet" state, not
+              a button that disables itself when pressed, so focus is never on it when it goes
+              grey, and a hard disabled is the safer gate in front of an irreversible burn. The
+              typed field above it is the focusable control, and it says what to type. */}
+          <button
+            type="button"
+            className={"seeker-btn" + (danger ? " seeker-btn-danger" : "")}
+            onClick={onConfirm}
+            disabled={locked}
+          >{t(confirmLabel || "Confirm")}</button>
         </div>
       </div>
     </div>

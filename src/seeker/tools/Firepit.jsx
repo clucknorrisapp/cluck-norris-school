@@ -59,6 +59,7 @@ import React from "react";
 import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Empty, Unavailable, Refused, Confirm, toolFetch, useOnline } from "../pane.jsx";
 import { NeedsWallet } from "../needswallet.jsx";
+import { announce } from "../a11y.jsx";
 import { shortAddr } from "../addr.js";
 import { signSendConfirm, splTokenShim, rpcFn, signatureSlot } from "../sign.js";
 import "./tools.css";
@@ -160,7 +161,6 @@ function TokenRow({ a, checked, onToggle }) {
         checked={!!checked}
         disabled={!canAct}
         onChange={() => onToggle(a.tokenAccount)}
-        aria-label={t("Select")}
       />
       <div className="seeker-firepit-row-body">
         <div className="seeker-firepit-row-top">
@@ -190,7 +190,6 @@ function SurplusRow({ a, checked, onToggle }) {
         className="seeker-firepit-checkbox"
         checked={!!checked}
         onChange={() => onToggle(a.tokenAccount)}
-        aria-label={t("Select")}
       />
       <div className="seeker-firepit-row-body">
         <div className="seeker-firepit-row-top">
@@ -258,7 +257,7 @@ function OutcomeRow({ a, status, error, kind }) {
   const amount = showActual ? a.actualLamports : (kind === "surplus" ? a.surplusLamports : a.rentLamports);
   const isRequestedOnly = kind === "surplus" && status === "sent" && !showActual;
   return (
-    <div className={"seeker-forensic-row" + (OUTCOME_CLASS[status] || "")}>
+    <div role="listitem" className={"seeker-forensic-row" + (OUTCOME_CLASS[status] || "")}>
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top"><span>{a.symbol || shortAddr(a.mint)}</span></div>
         <div className="seeker-forensic-row-sub">
@@ -344,6 +343,22 @@ export default function FirepitPane({ wallet }) {
   }, [wallet.connected, wallet.address]);
 
   React.useEffect(() => () => { try { confirmAbortRef.current && confirmAbortRef.current.abort(); } catch (_) {} }, []);
+
+  // The scan and the run each end with a changed screen and no focus move: say what happened
+  // (WCAG 4.1.3). Each announcement is a summary, never the whole list.
+  React.useEffect(() => {
+    if (phase !== "result" || !data) return;
+    const list = data.accounts || [];
+    announce(list.length
+      ? tf("Scan finished: {n} token accounts found.", { n: list.length })
+      : "Scan finished: clean wallet, no token accounts to burn or reclaim.");
+  }, [phase]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (busy || !runResults.length) return;
+    const sent = runResults.filter((r) => r.status === "sent").length;
+    const failed = runResults.filter((r) => r.status === "failed").length;
+    announce(tf("Finished: {done} done, {failed} failed.", { done: sent, failed }), { assertive: failed > 0 });
+  }, [busy]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!wallet.connected) {
     return (
@@ -695,7 +710,7 @@ export default function FirepitPane({ wallet }) {
         <>
           <Loading label="Working…" />
           {runMsg ? <p className="seeker-tool-note">{runMsg}</p> : null}
-          {runResults.length ? <div className="seeker-forensic-rows">{runResults.map((r, i) => <OutcomeRow key={i} a={r.a} status={r.status} error={r.error} kind={r.kind} />)}</div> : null}
+          {runResults.length ? <div role="list" className="seeker-forensic-rows">{runResults.map((r, i) => <OutcomeRow key={i} a={r.a} status={r.status} error={r.error} kind={r.kind} />)}</div> : null}
         </>
       ) : null}
 
@@ -707,7 +722,7 @@ export default function FirepitPane({ wallet }) {
           </div>
           {counts.unconfirmed ? (
             <div className="seeker-drop-unconfirmed" role="alert">
-              <p className="seeker-tool-notyet-title">⏳ {counts.unconfirmed} {t("unconfirmed")}</p>
+              <p className="seeker-tool-notyet-title"><span aria-hidden="true">⏳</span> {counts.unconfirmed} {t("unconfirmed")}</p>
               <p>{runResults.some((r) => r.kind === "burn")
                 ? t("These were submitted but had no on-chain status after 30 seconds. They may still have landed. Hit Rescan to check — do not sign them again until you've confirmed they didn't land, or you risk trying to burn the same tokens twice.")
                 : t("These were submitted but had no on-chain status after 30 seconds. They may still have landed. Hit Rescan to check before signing them again.")}</p>
@@ -715,10 +730,10 @@ export default function FirepitPane({ wallet }) {
           ) : null}
           {counts.declined ? <p className="seeker-tool-note">{t("You declined a transaction, so nothing in it was sent.")}</p> : null}
           {runNotAttempted > 0 ? <p className="seeker-tool-note">{runNotAttempted} {t("account(s) were never attempted and are unchanged.")}</p> : null}
-          <div className="seeker-forensic-rows">{runResults.map((r, i) => <OutcomeRow key={i} a={r.a} status={r.status} error={r.error} kind={r.kind} />)}</div>
+          <div role="list" className="seeker-forensic-rows">{runResults.map((r, i) => <OutcomeRow key={i} a={r.a} status={r.status} error={r.error} kind={r.kind} />)}</div>
           {/* Always reachable, even when the burn/reclaim cleared out every remaining account and
               the sections below have nothing left to show. */}
-          <button type="button" className="seeker-btn seeker-btn-quiet seeker-firepit-rescan" disabled={!online} onClick={() => scan(wallet.address)}>{t("Rescan")}</button>
+          <button type="button" className="seeker-btn seeker-btn-quiet seeker-firepit-rescan" aria-disabled={(!online) ? "true" : undefined} onClick={(!online) ? undefined : (() => scan(wallet.address))}>{t("Rescan")}</button>
         </div>
       ) : null}
 
@@ -727,13 +742,13 @@ export default function FirepitPane({ wallet }) {
           {data && data.capped ? <p className="seeker-tool-note">{t("More accounts exist in this wallet than are shown here (first 200).")}</p> : null}
 
           <section className="seeker-firepit-section">
-            <h2 className="seeker-firepit-section-title">{t("Reclaim rent — empty accounts")}</h2>
+            <h2 className="seeker-firepit-section-title" id="fp-h-empty">{t("Reclaim rent — empty accounts")}</h2>
             <p className="seeker-tool-note">{t("These accounts hold a zero balance but still lock a small SOL deposit. Closing them is risk-free — nothing of value is destroyed, only the deposit comes back to you.")}</p>
             {emptyAccts.length === 0 ? (
-              <Empty>{t("No empty accounts to reclaim right now.")}</Empty>
+              <Empty quiet>{t("No empty accounts to reclaim right now.")}</Empty>
             ) : (
               <>
-                <div className="seeker-firepit-toolbar">
+                <div className="seeker-firepit-toolbar" role="group" aria-labelledby="fp-h-empty">
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => selectAllEmpty(emptyAccts.filter(actionable).map((a) => a.tokenAccount))}>{t("Select all")}</button>
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={clearEmpty}>{t("Clear")}</button>
                 </div>
@@ -742,23 +757,23 @@ export default function FirepitPane({ wallet }) {
                 </div>
                 <div className="seeker-firepit-actionrow">
                   <span className="seeker-firepit-actiontotal">{t("You'll receive")}: <strong>{fmtSol(emptyLamports)}</strong></span>
-                  <button type="button" className="seeker-btn" disabled={selEmptyRows.length === 0 || confirmPhase === "checking"} onClick={() => openConfirm("reclaim")}>{t("Reclaim")}</button>
+                  <button type="button" className="seeker-btn" aria-disabled={(selEmptyRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={(selEmptyRows.length === 0 || confirmPhase === "checking") ? undefined : (() => openConfirm("reclaim"))}>{t("Reclaim")}</button>
                 </div>
               </>
             )}
           </section>
 
           <section className="seeker-firepit-section">
-            <h2 className="seeker-firepit-section-title">{t("Reclaim surplus rent — keep accounts open")}</h2>
+            <h2 className="seeker-firepit-section-title" id="fp-h-surplus">{t("Reclaim surplus rent — keep accounts open")}</h2>
             <p className="seeker-tool-note">{t("A network rent cut means some of your older token accounts hold more SOL than today's minimum requires. This keeps the account and its tokens exactly as they are — it only withdraws the part Solana no longer requires. You pay the normal network fee, so a very small surplus may not be worth reclaiming on its own.")}</p>
             {surplusUnavailable ? (
               <p className="seeker-tool-note seeker-passgate-err" role="alert">{t("Couldn't check today's rent-exempt minimum right now — hit Rescan to try again. This is never reported as \"nothing to reclaim.\"")}</p>
             ) : null}
             {surplusAccts.length === 0 ? (
-              <Empty>{surplusUnavailable ? t("Couldn't check surplus rent right now.") : t("No surplus rent to reclaim right now — every account is already at today's minimum.")}</Empty>
+              <Empty quiet>{surplusUnavailable ? t("Couldn't check surplus rent right now.") : t("No surplus rent to reclaim right now — every account is already at today's minimum.")}</Empty>
             ) : (
               <>
-                <div className="seeker-firepit-toolbar">
+                <div className="seeker-firepit-toolbar" role="group" aria-labelledby="fp-h-surplus">
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => selectAllSurplus(surplusAccts.map((a) => a.tokenAccount))}>{t("Select all")}</button>
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={clearSurplus}>{t("Clear")}</button>
                 </div>
@@ -771,20 +786,20 @@ export default function FirepitPane({ wallet }) {
                     {" · "}{t("Est. fee")}: <strong>{fmtSol(surplusFeeLamports)}</strong>
                     {" · "}{t("Net")}: <strong className={surplusNetLamports < 0 ? "seeker-firepit-destroyval" : undefined}>{fmtSol(surplusNetLamports)}</strong>
                   </span>
-                  <button type="button" className="seeker-btn" disabled={selSurplusRows.length === 0 || confirmPhase === "checking"} onClick={() => openConfirm("surplus")}>{t("Reclaim surplus")}</button>
+                  <button type="button" className="seeker-btn" aria-disabled={(selSurplusRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={(selSurplusRows.length === 0 || confirmPhase === "checking") ? undefined : (() => openConfirm("surplus"))}>{t("Reclaim surplus")}</button>
                 </div>
               </>
             )}
           </section>
 
           <section className="seeker-firepit-section">
-            <h2 className="seeker-firepit-section-title">{t("Burn tokens — and reclaim rent too")}</h2>
+            <h2 className="seeker-firepit-section-title" id="fp-h-burn">{t("Burn tokens — and reclaim rent too")}</h2>
             <p className="seeker-tool-note">{t("These accounts hold a balance. Burning it is permanent — read the confirm step carefully before anything is destroyed.")}</p>
             {burnAccts.length === 0 ? (
-              <Empty>{t("No tokens with a balance found.")}</Empty>
+              <Empty quiet>{t("No tokens with a balance found.")}</Empty>
             ) : (
               <>
-                <div className="seeker-firepit-toolbar">
+                <div className="seeker-firepit-toolbar" role="group" aria-labelledby="fp-h-burn">
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => selectAllBurn(burnAccts.filter(actionable).map((a) => a.tokenAccount))}>{t("Select all")}</button>
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={clearBurn}>{t("Clear")}</button>
                 </div>
@@ -807,13 +822,13 @@ export default function FirepitPane({ wallet }) {
                       <>{t("Reclaim")}: <strong>{fmtSol(burnLamports)}</strong></>
                     )}
                   </span>
-                  <button type="button" className="seeker-btn seeker-btn-danger" disabled={selBurnRows.length === 0 || confirmPhase === "checking"} onClick={() => openConfirm("burn")}>{t("Burn")}</button>
+                  <button type="button" className="seeker-btn seeker-btn-danger" aria-disabled={(selBurnRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={(selBurnRows.length === 0 || confirmPhase === "checking") ? undefined : (() => openConfirm("burn"))}>{t("Burn")}</button>
                 </div>
               </>
             )}
           </section>
 
-          <button type="button" className="seeker-btn seeker-btn-quiet seeker-firepit-rescan" disabled={!online} onClick={() => scan(wallet.address)}>{t("Rescan")}</button>
+          <button type="button" className="seeker-btn seeker-btn-quiet seeker-firepit-rescan" aria-disabled={(!online) ? "true" : undefined} onClick={(!online) ? undefined : (() => scan(wallet.address))}>{t("Rescan")}</button>
         </>
       ) : null}
 

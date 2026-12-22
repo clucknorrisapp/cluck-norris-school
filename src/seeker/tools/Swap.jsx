@@ -66,6 +66,7 @@ import { verifySwapTransaction, MAX_PRIORITY_FEE_LAMPORTS } from "../swap-verify
 import { preSignSimulation } from "../swap-simulate.js";
 // Codex on #479, P1 — the two sentences for an attempt with no signature (shared with Project Burn).
 import { noSignatureSentence, releasedSentence } from "../attempt-copy.js";
+import { announce } from "../a11y.jsx";
 import "./tools.css";
 
 const NATIVE_SOL_MINT = "So11111111111111111111111111111111111111112";
@@ -218,13 +219,13 @@ function OutcomeCard({ o, onDismiss, onRetry, balPhase }) {
   return (
     <div className={"seeker-burn-outcome seeker-burn-outcome-" + o.status} role={o.status === "failed" || o.status === "expired" ? "alert" : "status"}>
       <p className="seeker-burn-outcome-title">
-        {o.status === "sent" ? "✅ " : o.status === "failed" ? "⚠️ " : o.status === "expired" ? "⏱️ " : ""}
+        <span aria-hidden="true">{o.status === "sent" ? "✅ " : o.status === "failed" ? "⚠️ " : o.status === "expired" ? "⏱️ " : ""}</span>
         {outcomeTitle(o.status)}
       </p>
       {o.status === "sent" ? (
         <>
           <p>{tf("Swapped {inAmt} {inSym} for at least {outAmt} {outSym}.", { inAmt: o.inAmt, inSym: o.inSym, outAmt: o.outAmt, outSym: o.outSym })}</p>
-          {solscanTx(o.sig) ? <p><a className="seeker-listing-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+          {solscanTx(o.sig) ? <p><a className="seeker-listing-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
         </>
       ) : o.status === "failed" ? (
         // P3: two different sentences depending on whether the transaction actually landed and
@@ -238,7 +239,7 @@ function OutcomeCard({ o, onDismiss, onRetry, balPhase }) {
               : t("The transaction did not land — nothing was swapped.")}
             {o.error ? ` ${o.error}` : ""}
           </p>
-          {solscanTx(o.sig) ? <p><a className="seeker-listing-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+          {solscanTx(o.sig) ? <p><a className="seeker-listing-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
         </>
       ) : o.status === "unconfirmed" ? (
         <p>{t("This was submitted but had no on-chain status after 30 seconds. It may still land — check before signing again.")}</p>
@@ -250,7 +251,7 @@ function OutcomeCard({ o, onDismiss, onRetry, balPhase }) {
           : balPhase === "unavailable" ? <p>{releasedSentence(false)}</p>
           : <Loading label={t("Reading balance…")} />
       ) : o.status === "expired" ? (
-        <p>{t("This did not land before its expiry block height passed — it's safe to try again.")} {solscanTx(o.sig) ? <a className="seeker-listing-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a> : null}</p>
+        <p>{t("This did not land before its expiry block height passed — it's safe to try again.")} {solscanTx(o.sig) ? <a className="seeker-listing-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}</p>
       ) : (
         <p>{t("You declined in your wallet — nothing was sent.")}</p>
       )}
@@ -287,14 +288,14 @@ function PendingCard({ p, onDismiss }) {
   const showEscape = elapsedMs >= PENDING_MANUAL_ESCAPE_MS;
   return (
     <div className="seeker-burn-outcome seeker-burn-outcome-unconfirmed" role="status">
-      <p className="seeker-burn-outcome-title">⏳ {outcomeTitle("unconfirmed")}</p>
+      <p className="seeker-burn-outcome-title"><span aria-hidden="true">⏳</span> {outcomeTitle("unconfirmed")}</p>
       <p>{t("Checking…")} {tf("Submitted {inAmt} {inSym} → {outSym}.", { inAmt: p.inAmt || "—", inSym: p.inSym || "", outSym: p.outSym || "" })}</p>
       {/* Codex on #479, P1: a record with NO signature (the wallet prompt is still open, or a
           send-capable wallet errored after it may have broadcast) locks the form exactly like a
           known signature; it is released only by the chain (its blockhash proven dead → balance
           re-read) or the escape hatch below. */}
       {!p.sig ? <p>{noSignatureSentence()}</p> : null}
-      {solscanTx(p.sig) ? <p><a className="seeker-listing-link" href={solscanTx(p.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+      {solscanTx(p.sig) ? <p><a className="seeker-listing-link" href={solscanTx(p.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
       {showEscape ? (
         <div className="seeker-swap-pending-escape">
           {p.sig ? <p>{t("This is taking longer than usual to confirm. Your signature above is the real record — check it on Solscan, or stop watching here.")}</p> : null}
@@ -569,6 +570,12 @@ export default function SwapPane({ wallet }) {
     })();
     return () => { live = false; };
   }, [quote, outMint && outMint.mint, wallet.address]);
+
+  // A quote arriving changes the numbers on screen with no focus move: say the one that matters.
+  React.useEffect(() => {
+    if (quotePhase !== "loaded" || !quote || !quote.data || !quote.data.quote || !outMint) return;
+    announce(tf("Quote ready: you receive about {amt} {sym}.", { amt: fmtAmt(quote.data.quote.outAmount, outMint.decimals), sym: outSym }));
+  }, [quotePhase]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!wallet.connected) {
     return (
@@ -940,6 +947,8 @@ export default function SwapPane({ wallet }) {
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="0"
                     aria-label={t("Amount to pay")}
+                    aria-invalid={overBalance || formError ? "true" : undefined}
+                    aria-describedby={overBalance || formError ? "swap-amount-err" : undefined}
                     disabled={locked}
                   />
                   <select
@@ -953,17 +962,21 @@ export default function SwapPane({ wallet }) {
                     {mints.map((m) => <option key={m.symbol} value={m.symbol}>{m.symbol}</option>)}
                   </select>
                 </div>
-                <button type="button" className="seeker-btn seeker-btn-quiet seeker-swap-maxbtn" disabled={locked || balIn.phase !== "loaded"} onClick={onMax}>{t("Max")}</button>
-                {overBalance ? <p className="seeker-listing-formerror">{tf("You only hold {bal} {sym}.", { bal: fmtAmt(balIn.raw, inMint.decimals), sym: inSym })}</p> : null}
-                {formError ? <p className="seeker-listing-formerror">{formError}</p> : null}
+                <button type="button" className="seeker-btn seeker-btn-quiet seeker-swap-maxbtn" aria-disabled={(locked || balIn.phase !== "loaded") ? "true" : undefined} onClick={(locked || balIn.phase !== "loaded") ? undefined : (onMax)}>{t("Max")}</button>
+                {overBalance || formError ? (
+                  <div id="swap-amount-err" role="status">
+                    {overBalance ? <p className="seeker-listing-formerror">{tf("You only hold {bal} {sym}.", { bal: fmtAmt(balIn.raw, inMint.decimals), sym: inSym })}</p> : null}
+                    {formError ? <p className="seeker-listing-formerror">{formError}</p> : null}
+                  </div>
+                ) : null}
               </div>
 
-              <button type="button" className="seeker-btn seeker-btn-quiet seeker-swap-flip" onClick={flip} aria-label={t("Swap the pay and receive tokens")} disabled={locked}>⇅</button>
+              <button type="button" className="seeker-btn seeker-btn-quiet seeker-swap-flip" onClick={(locked) ? undefined : (flip)} aria-label={t("Swap the pay and receive tokens")} aria-disabled={(locked) ? "true" : undefined}>⇅</button>
 
               <div className="seeker-swap-row">
                 <label className="seeker-listing-label" htmlFor="swap-receive-mint">{t("Receive")}</label>
                 <div className="seeker-swap-amountrow">
-                  <div className="seeker-swap-receiveamount" aria-live="polite">
+                  <div className="seeker-swap-receiveamount" role="status" aria-label={t("You receive")}>
                     {qd && outMint ? fmtAmt(qd.outAmount, outMint.decimals) : "0"}
                   </div>
                   <select
@@ -979,7 +992,7 @@ export default function SwapPane({ wallet }) {
                 </div>
               </div>
 
-              {inSym && outSym && inSym === outSym ? <p className="seeker-listing-formerror">{t("Pick two different tokens.")}</p> : null}
+              {inSym && outSym && inSym === outSym ? <p className="seeker-listing-formerror" role="alert">{t("Pick two different tokens.")}</p> : null}
 
               {quotePhase === "loading" && !quote ? <Loading label={t("Getting a quote…")} /> : null}
               {quotePhase === "unavailable" ? <Unavailable kind={online ? "unavailable" : "offline"} onRetry={() => fetchQuoteNow().then((res) => { if (res && res.ok) { setQuote({ data: res.data, fetchedAt: Date.now() }); setQuotePhase("loaded"); } })} /> : null}
@@ -995,8 +1008,8 @@ export default function SwapPane({ wallet }) {
                     {feeBps ? <div><dt>{t("Platform fee")}</dt><dd>{(feeBps / 100).toFixed(2)}%</dd></div> : null}
                   </dl>
 
-                  <label className="seeker-listing-label" htmlFor="swap-slippage">{t("Slippage")}</label>
-                  <div id="swap-slippage" className="seeker-swap-slippage">
+                  <div className="seeker-listing-label" id="swap-slippage-label">{t("Slippage")}</div>
+                  <div id="swap-slippage" className="seeker-swap-slippage" role="group" aria-labelledby="swap-slippage-label">
                     {(config.slippageBpsOptions || []).map((bps) => (
                       <button
                         key={bps}
@@ -1012,7 +1025,7 @@ export default function SwapPane({ wallet }) {
                   </div>
 
                   {impactWarn ? (
-                    <p className={"seeker-listing-fixfirst" + (impactDanger ? " seeker-swap-impact-danger" : "")}>
+                    <p className={"seeker-listing-fixfirst" + (impactDanger ? " seeker-swap-impact-danger" : "")} role={impactDanger ? "alert" : "status"}>
                       {tf("This trade moves the price by {pct}%.", { pct: impactPct.toFixed(2) })}
                     </p>
                   ) : null}
@@ -1022,7 +1035,7 @@ export default function SwapPane({ wallet }) {
               {confirmPhase === "checking" ? <Loading label={t("Getting the latest quote before you sign…")} /> : null}
               {confirmPhase === "error" ? <p className="seeker-listing-formerror" role="alert">{t("Could not get a fresh quote. Try again.")}</p> : null}
 
-              <button type="button" className="seeker-btn seeker-listing-runbtn" disabled={!canReview} onClick={openReview}>{t("Review swap")}</button>
+              <button type="button" className="seeker-btn seeker-listing-runbtn" aria-disabled={(!canReview) ? "true" : undefined} onClick={(!canReview) ? undefined : (openReview)}>{t("Review swap")}</button>
             </>
           ) : null}
         </div>
