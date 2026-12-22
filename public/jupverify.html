@@ -13,23 +13,23 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 80px; }
-  a.back-home { display:inline-flex; align-items:center; gap:6px; font-family:var(--disp); font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin:0 0 12px; }
+  a.back-home { display:inline-flex; align-items:center; gap:6px; font-family:var(--disp); font-size:12px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin:0 0 12px; min-height:24px; }
 
   .header { display:flex; align-items:center; gap:14px; margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid var(--border); }
   .header-icon { font-size:40px; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
-  .header .brand-mini { font-family:var(--disp); font-size:10px; letter-spacing:4px; color:var(--orange); margin-bottom:4px; font-weight:700; }
+  .header .brand-mini { font-family:var(--disp); font-size:11.5px; letter-spacing:4px; color:var(--orange); margin-bottom:4px; font-weight:700; }
   .header h1 { font-family:var(--disp); font-size:26px; font-weight:900; letter-spacing:2px; color:var(--gold); line-height:1.15; }
-  .header p { font-family:var(--disp); font-size:11px; color:var(--subtext); letter-spacing:3px; margin-top:6px; }
+  .header p { font-family:var(--disp); font-size:12px; color:var(--subtext); letter-spacing:3px; margin-top:6px; }
 
   .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
-  .card-title { font-family:var(--disp); font-size:13px; color:var(--accent); letter-spacing:2px; margin-bottom:14px; font-weight:700; text-transform:uppercase; padding-bottom:10px; border-bottom:1px solid var(--border); }
+  .card-title { font-family:var(--disp); font-size:13px; margin-top:0; color:var(--accent); letter-spacing:2px; margin-bottom:14px; font-weight:700; text-transform:uppercase; padding-bottom:10px; border-bottom:1px solid var(--border); }
   .intro { font-size:14px; line-height:1.75; color:var(--sub); }
   .intro b { color:var(--accent); }
   .honesty { margin-top:12px; padding:12px 14px; background:rgba(255,182,39,0.06); border:1px solid rgba(255,182,39,0.25); border-radius:10px; font-size:13px; line-height:1.7; color:var(--sub); }
   .honesty b { color:var(--amber); }
 
-  label { display:block; font-family:var(--mono); font-size:11px; letter-spacing:1px; color:var(--subtext); margin:14px 0 5px; }
-  label .req { color:var(--red); }
+  label { display:block; font-family:var(--mono); font-size:12.5px; letter-spacing:1px; color:var(--subtext); margin:14px 0 5px; }
+  label .req { color:var(--red-text); }
   input[type=text], input[type=number], input[type=email], textarea, select {
     width:100%; background:#0d0d0d; border:1px solid var(--border); border-radius:9px; padding:12px; color:var(--text); font-family:var(--mono); font-size:14px;
   }
@@ -38,7 +38,8 @@
   @media (max-width:560px){ .row2 { grid-template-columns:1fr; } }
   .hint { font-size:12.5px; color:var(--muted); margin-top:5px; line-height:1.6; }
   .chk { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13.5px; color:var(--sub); cursor:pointer; }
-  .chk input { accent-color:var(--orange); width:16px; height:16px; }
+  .chk input { accent-color:var(--orange); width:24px; height:24px; flex:none; }
+  .linkbtn { background:none; border:0; color:var(--accent); text-decoration:underline; cursor:pointer; font:inherit; }
 
   .btn { border:none; border-radius:10px; padding:14px 18px; font-family:var(--disp); font-size:14px; font-weight:900; letter-spacing:1.5px; cursor:pointer; transition:opacity .15s; }
   .btn-primary { background:var(--gold); color:#1a1205; }
@@ -77,10 +78,10 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a class="back-home" href="/">← CLUCKNORRIS.APP</a>
   <div class="header">
-    <div class="header-icon">🐔</div>
+    <div class="header-icon" aria-hidden="true">🐔</div>
     <div>
       <div class="brand-mini">CLKN PRODUCTIONS LLC</div>
       <h1>JUP VERIFICATION INTAKE</h1>
@@ -101,119 +102,120 @@
     </div>
   </div>
 
-  <div class="error-box" id="errBox"></div>
+  <div class="error-box" id="errBox" role="alert" tabindex="-1"></div>
 
   <!-- CONNECT -->
   <div class="card" id="connectCard">
-    <div class="card-title">1 · Connect your wallet</div>
+    <h2 class="card-title">1 · Connect your wallet</h2>
     <div class="intro">Sign a message (no transaction, costs nothing) so the submission is tied to a wallet you control. If it's the token's update authority, even better — we verify that on-chain either way.</div>
     <div id="connectArea">
-      <button class="btn btn-primary btn-block" id="connectBtn" style="margin-top:12px">CONNECT WALLET</button>
-      <div class="wallet-picker hidden" id="walletPicker"></div>
-      <div class="info-line" id="connInfo"></div>
+      <button type="button" class="btn btn-primary btn-block" id="connectBtn" style="margin-top:12px">CONNECT WALLET</button>
+      <div class="wallet-picker hidden" id="walletPicker" role="group" aria-label="Choose a wallet to connect"></div>
+      <div class="info-line" id="connInfo" role="status"></div>
     </div>
     <div class="connected hidden" id="connectedRow">
       <span>Connected: <b id="connAddr"></b></span>
-      <button class="btn btn-ghost" id="disconnectBtn">DISCONNECT</button>
+      <button type="button" class="btn btn-ghost" id="disconnectBtn">DISCONNECT</button>
     </div>
   </div>
 
   <!-- STATUS (shown instead of form when a submission token exists) -->
   <div class="card hidden" id="statusCard">
-    <div class="card-title">Your submission</div>
+    <h2 class="card-title">Your submission</h2>
     <div class="intro" id="statusHead"></div>
-    <div class="stepper" id="stepper"></div>
-    <div class="client-msg hidden" id="clientMsg"></div>
-    <button class="btn btn-ghost" id="editBtn" style="margin-top:14px">EDIT &amp; RESUBMIT</button>
+    <ol class="stepper" id="stepper" aria-label="Submission progress" style="list-style:none"></ol>
+    <div class="client-msg hidden" id="clientMsg" role="note"></div>
+    <button type="button" class="btn btn-ghost" id="editBtn" style="margin-top:14px">EDIT &amp; RESUBMIT</button>
   </div>
 
   <!-- FORM -->
   <div id="formArea">
     <div class="card">
-      <div class="card-title">2 · Token identity</div>
-      <label>Mint address <span class="req">*</span></label>
-      <input type="text" id="f_mint" placeholder="Token mint (base58)" autocomplete="off"/>
-      <div class="precheck" id="precheckBox"></div>
+      <h2 class="card-title">2 · Token identity</h2>
+      <label for="f_mint">Mint address <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label>
+      <input type="text" id="f_mint" aria-required="true" aria-describedby="precheckBox" placeholder="Token mint (base58)" autocomplete="off"/>
+      <div class="precheck" id="precheckBox" role="status"></div>
       <div class="row2">
-        <div><label>Token name <span class="req">*</span></label><input type="text" id="f_name" maxlength="64"/></div>
-        <div><label>Ticker symbol <span class="req">*</span></label><input type="text" id="f_symbol" maxlength="10" placeholder="letters + numbers only"/></div>
+        <div><label for="f_name">Token name <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label><input type="text" id="f_name" aria-required="true" maxlength="64"/></div>
+        <div><label for="f_symbol">Ticker symbol <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label><input type="text" id="f_symbol" aria-required="true" aria-describedby="hintTicker" maxlength="10" placeholder="letters + numbers only"/></div>
       </div>
-      <div class="hint">A ticker another verified Solana token already uses is one of Jupiter's most common rejection reasons.</div>
-      <label>Project description <span class="req">*</span></label>
-      <textarea id="f_description" maxlength="1000" placeholder="What the project is, in plain words. This becomes the reason-for-verification text."></textarea>
+      <div class="hint" id="hintTicker">A ticker another verified Solana token already uses is one of Jupiter's most common rejection reasons.</div>
+      <label for="f_description">Project description <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label>
+      <textarea id="f_description" aria-required="true" maxlength="1000" placeholder="What the project is, in plain words. This becomes the reason-for-verification text."></textarea>
     </div>
 
     <div class="card">
-      <div class="card-title">3 · Metadata &amp; icon</div>
-      <label>Icon URL (square PNG) <span class="req">*</span></label>
-      <input type="text" id="f_iconUrl" placeholder="https://…"/>
-      <label class="chk"><input type="checkbox" id="f_iconPermanent"/> This icon is permanently hosted (Arweave/IPFS)</label>
-      <div class="hint">Not permanent? No problem — hosting it on Arweave is part of the service.</div>
-      <label>Website <span class="req">*</span></label>
-      <input type="text" id="f_website" placeholder="https://…"/>
+      <h2 class="card-title">3 · Metadata &amp; icon</h2>
+      <label for="f_iconUrl">Icon URL (square PNG) <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label>
+      <input type="text" id="f_iconUrl" aria-required="true" placeholder="https://…"/>
+      <label class="chk"><input type="checkbox" id="f_iconPermanent" aria-describedby="hintIcon"/> This icon is permanently hosted (Arweave/IPFS)</label>
+      <div class="hint" id="hintIcon">Not permanent? No problem — hosting it on Arweave is part of the service.</div>
+      <label for="f_website">Website <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label>
+      <input type="text" id="f_website" aria-required="true" placeholder="https://…"/>
     </div>
 
     <div class="card">
-      <div class="card-title">4 · Socials</div>
+      <h2 class="card-title">4 · Socials</h2>
       <div class="row2">
-        <div><label>X handle <span class="req">*</span></label><input type="text" id="f_xHandle" placeholder="yourproject (no @)"/></div>
-        <div><label>Telegram group URL</label><input type="text" id="f_telegramUrl" placeholder="https://t.me/…"/></div>
+        <div><label for="f_xHandle">X handle <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label><input type="text" id="f_xHandle" aria-required="true" placeholder="yourproject (no @)"/></div>
+        <div><label for="f_telegramUrl">Telegram group URL</label><input type="text" id="f_telegramUrl" placeholder="https://t.me/…"/></div>
       </div>
       <div class="row2">
-        <div><label>Discord invite URL</label><input type="text" id="f_discordUrl" placeholder="https://discord.gg/…"/></div>
-        <div><label>Other URL (docs, launchpad…)</label><input type="text" id="f_otherUrl" placeholder="https://…"/></div>
+        <div><label for="f_discordUrl">Discord invite URL</label><input type="text" id="f_discordUrl" placeholder="https://discord.gg/…"/></div>
+        <div><label for="f_otherUrl">Other URL (docs, launchpad…)</label><input type="text" id="f_otherUrl" placeholder="https://…"/></div>
       </div>
       <div class="hint">Jupiter calls social support its <b>most important</b> criterion — a real, active X community matters more than anything we can build for you. Be straight with us about where yours stands.</div>
     </div>
 
     <div class="card">
-      <div class="card-title">5 · Supply &amp; locks</div>
+      <h2 class="card-title">5 · Supply &amp; locks</h2>
       <div class="row2">
-        <div><label>Team allocation %</label><input type="number" id="f_teamPct" min="0" max="100" step="0.1" placeholder="0"/></div>
-        <div><label>Locks / vesting</label><input type="text" id="f_lockInfo" maxlength="500" placeholder="e.g. 20% Jupiter Lock 12mo"/></div>
+        <div><label for="f_teamPct">Team allocation %</label><input type="number" id="f_teamPct" min="0" max="100" step="0.1" placeholder="0"/></div>
+        <div><label for="f_lockInfo">Locks / vesting</label><input type="text" id="f_lockInfo" maxlength="500" placeholder="e.g. 20% Jupiter Lock 12mo"/></div>
       </div>
-      <label>Circulating-supply notes</label>
+      <label for="f_supplyNotes">Circulating-supply notes</label>
       <textarea id="f_supplyNotes" maxlength="500" placeholder="Anything that affects circulating supply — escrows, burns, treasury. We host a live supply API for you; it must be honest."></textarea>
     </div>
 
     <div class="card">
-      <div class="card-title">6 · Liquidity &amp; funding</div>
+      <h2 class="card-title">6 · Liquidity &amp; funding</h2>
       <div class="hint" style="margin-bottom:4px">The engine trades <b>your</b> capital in a dedicated operator wallet — that's custody, stated plainly. You get the wallet address at onboarding and every transaction is on-chain.</div>
       <div class="row2">
-        <div><label>Token float you'll provide <span class="req">*</span></label><input type="number" id="f_floatTokens" min="0" placeholder="tokens"/></div>
+        <div><label for="f_floatTokens">Token float you'll provide <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label><input type="number" id="f_floatTokens" aria-required="true" min="0" placeholder="tokens"/></div>
         <div>
-          <label>Quote-side funding <span class="req">*</span></label>
+          <label for="f_quoteAmount">Quote-side funding <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label>
           <div style="display:flex; gap:8px">
-            <input type="number" id="f_quoteAmount" min="0" step="0.01" placeholder="amount" style="flex:1"/>
-            <select id="f_quoteAsset" style="width:110px"><option>USDC</option><option>SOL</option></select>
+            <input type="number" id="f_quoteAmount" aria-required="true" min="0" step="0.01" placeholder="amount" style="flex:1"/>
+            <select id="f_quoteAsset" style="width:110px" aria-label="Quote asset"><option>USDC</option><option>SOL</option></select>
           </div>
         </div>
       </div>
-      <label>Wallet the float will come from</label>
+      <label for="f_fundingWallet">Wallet the float will come from</label>
       <input type="text" id="f_fundingWallet" placeholder="optional — base58"/>
-      <label>Existing pools you know of</label>
+      <label for="f_existingPools">Existing pools you know of</label>
       <textarea id="f_existingPools" maxlength="1000" placeholder="Venues + pairs. We enumerate on-chain regardless."></textarea>
     </div>
 
     <div class="card">
-      <div class="card-title">7 · Contact</div>
+      <h2 class="card-title">7 · Contact</h2>
       <div class="row2">
-        <div><label>Telegram handle <span class="req">*</span></label><input type="text" id="f_tgContact" placeholder="yourhandle (no @)"/></div>
-        <div><label>Email</label><input type="email" id="f_email" placeholder="optional"/></div>
+        <div><label for="f_tgContact">Telegram handle <span class="req" aria-hidden="true">*</span><span class="ck-sr-only"> (required)</span></label><input type="text" id="f_tgContact" aria-required="true" placeholder="yourhandle (no @)"/></div>
+        <div><label for="f_email">Email</label><input type="email" id="f_email" placeholder="optional"/></div>
       </div>
-      <label>Anything else</label>
+      <label for="f_notes">Anything else</label>
       <textarea id="f_notes" maxlength="2000"></textarea>
       <input type="text" id="f_company" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px" aria-hidden="true"/>
     </div>
 
     <div class="card">
-      <div class="card-title">8 · Review &amp; sign</div>
-      <div class="review-list" id="reviewList">Fill the form, connect a wallet, and your entries appear here for a final read-back before signing.</div>
-      <button class="btn btn-primary btn-block" id="submitBtn" style="margin-top:14px" disabled>SIGN &amp; SUBMIT</button>
-      <div class="info-line" id="subInfo"></div>
+      <h2 class="card-title">8 · Review &amp; sign</h2>
+      <div class="review-list" id="reviewList" aria-live="off">Fill the form, connect a wallet, and your entries appear here for a final read-back before signing.</div>
+      <button type="button" class="btn btn-primary btn-block" id="submitBtn" style="margin-top:14px" disabled aria-describedby="subNeed subInfo">SIGN &amp; SUBMIT</button>
+      <div class="info-line" id="subNeed"></div>
+      <div class="info-line" id="subInfo" role="status"></div>
     </div>
   </div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script src="/cluck-wallet.js"></script>
@@ -225,7 +227,7 @@
 
   var FIELDS = ['mint','name','symbol','description','iconUrl','website','xHandle','telegramUrl','discordUrl','otherUrl','teamPct','lockInfo','supplyNotes','floatTokens','quoteAmount','quoteAsset','fundingWallet','existingPools','tgContact','email','notes'];
   function $(id){ return document.getElementById(id); }
-  function showError(m){ var b=$('errBox'); b.textContent=m; b.classList.add('show'); window.scrollTo({top:0,behavior:'smooth'}); }
+  function showError(m){ var b=$('errBox'); b.textContent=m; b.classList.add('show'); window.scrollTo({top:0,behavior:'smooth'}); try{ b.focus({preventScroll:true}); }catch(_){} }
   function clearError(){ $('errBox').classList.remove('show'); }
 
   // ── Draft autosave (per-browser convenience only) ──
@@ -288,11 +290,13 @@
     var box = $('walletPicker'); box.innerHTML='';
     list.forEach(function(w){
       var b = document.createElement('button');
-      b.className='btn btn-ghost'; b.textContent = w.name.toUpperCase();
+      b.type='button'; b.className='btn btn-ghost'; b.textContent = w.name.toUpperCase();
       b.addEventListener('click', function(){ box.classList.add('hidden'); doConnect(w.id); });
       box.appendChild(b);
     });
     box.classList.remove('hidden');
+    var fb = box.querySelector('button'); if(fb) fb.focus();
+    CluckUtil.announce('Choose a wallet to connect. '+list.length+' wallets found.');
   });
   async function doConnect(id){
     try{
@@ -301,9 +305,11 @@
       wallet = c.pubkey; provider = c.provider;
       $('connInfo').textContent='';
       renderConnected();
+      CluckUtil.announce('Wallet connected: '+shortAddr(wallet)+'.');
+      CluckUtil.focusAfter('#disconnectBtn');
     }catch(e){ $('connInfo').textContent=''; showError(e && e.message || 'Could not connect.'); }
   }
-  $('disconnectBtn').addEventListener('click', function(){ CluckWallet.disconnect(); wallet=null; provider=null; renderConnected(); });
+  $('disconnectBtn').addEventListener('click', function(){ CluckWallet.disconnect(); wallet=null; provider=null; renderConnected(); CluckUtil.announce('Wallet disconnected.'); CluckUtil.focusAfter('#connectBtn'); });
 
   // ── Review + submit ──
   function requiredOk(f){
@@ -318,6 +324,11 @@
     rows.push(wallet ? 'Signing wallet: '+esc(shortAddr(wallet)) : '<span style="color:var(--muted)">Connect a wallet to sign.</span>');
     $('reviewList').innerHTML = rows.join('<br>');
     $('submitBtn').disabled = !(wallet && requiredOk(f));
+    var need=[]; if(!wallet) need.push('connect a wallet');
+    [['mint','mint address'],['name','token name'],['symbol','ticker'],['iconUrl','icon URL'],['website','website'],['xHandle','X handle'],['tgContact','Telegram handle']].forEach(function(r){ if(!f[r[0]]) need.push(r[1]); });
+    if((f.description||'').length<20) need.push('a description of at least 20 characters');
+    if(f.floatTokens==='') need.push('token float'); if(f.quoteAmount==='') need.push('quote-side funding');
+    $('subNeed').textContent = need.length ? 'Still needed before you can sign: '+need.join(', ')+'.' : '';
   }
 
   $('submitBtn').addEventListener('click', async function(){
@@ -326,7 +337,7 @@
     if(!wallet || !provider) return showError('Connect a wallet first.');
     var btn = $('submitBtn'); btn.disabled = true;
     try{
-      $('subInfo').textContent='Fetching signing message…';
+      $('subInfo').textContent='Fetching signing message…'; $('subInfo').setAttribute('role','status');
       var mr = await fetch('/api/jupverify/message?wallet='+encodeURIComponent(wallet));
       var md = await mr.json();
       if(!md.success) throw new Error(md.error||'message failed');
@@ -369,14 +380,16 @@
       var s = d.submission;
       $('formArea').classList.add('hidden');
       $('statusCard').classList.remove('hidden');
+      var st=$('statusCard').querySelector('h2'); if(st) st.setAttribute('tabindex','-1');
       $('statusHead').innerHTML = '<b>'+esc(s.name)+'</b> ('+esc(s.symbol)+') · '+esc(shortAddr(s.mint))+
         (s.status==='needs_info' ? ' — <span style="color:var(--amber)">we need more info from you (see note below)</span>' :
-         s.status==='rejected' ? ' — <span style="color:#FCA5A5">not accepted this time</span>' : '');
+         s.status==='rejected' ? ' — <span style="color:var(--red-text)">not accepted this time</span>' : '');
       var idx = STEPS.findIndex(function(x){ return x[0]===s.status; });
       $('stepper').innerHTML = STEPS.map(function(x,i){
         var cls = idx>=0 && i<idx ? 'done' : (i===idx ? 'now' : '');
-        return '<div class="step '+cls+'"><div class="dot"></div><div class="lbl">'+x[1]+'</div></div>';
+        return '<li class="step '+cls+'"'+(cls==='now'?' aria-current="step"':'')+'><div class="dot" aria-hidden="true"></div><div class="lbl">'+x[1]+(cls==='done'?'<span class="ck-sr-only"> (done)</span>':cls==='now'?'<span class="ck-sr-only"> (current step)</span>':'<span class="ck-sr-only"> (not yet)</span>')+'</div></li>';
       }).join('');
+      CluckUtil.announce('Your submission: '+s.name+', status '+String(s.status||'').replace(/_/g,' ')+'.');
       var cm=$('clientMsg');
       if(s.clientMessage){ cm.textContent = s.clientMessage; cm.classList.remove('hidden'); } else cm.classList.add('hidden');
     }catch(_){}
@@ -384,10 +397,12 @@
   $('editBtn').addEventListener('click', function(){
     $('statusCard').classList.add('hidden');
     $('formArea').classList.remove('hidden');
+    CluckUtil.focusAfter('#f_mint');
   });
 
   loadDraft(); refreshReview(); enterStatus();
 })();
 </script>
+<script defer src="/cluck-nav.js"></script>
 </body>
 </html>

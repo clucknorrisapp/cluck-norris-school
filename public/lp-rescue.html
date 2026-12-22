@@ -21,10 +21,11 @@
   .lede{font-size:14.5px;color:var(--sub);line-height:1.65;margin:2px 2px 14px;}
   .lede b{color:#67e8f9;}
   .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:16px;box-shadow:0 6px 22px rgba(0,0,0,.32);}
-  .card-title{font-family:var(--disp);font-size:14px;color:#67e8f9;letter-spacing:3px;margin-bottom:12px;}
+  .card-title{font-weight:400;font-family:var(--disp);font-size:14px;color:#67e8f9;letter-spacing:3px;margin-bottom:12px;}
   label{display:block;font-family:var(--disp);font-size:11px;letter-spacing:1.4px;color:var(--sub);margin:10px 0 5px;}
   input[type=text]{width:100%;background:rgba(255,255,255,.045);border:1px solid var(--border2);border-radius:10px;padding:11px 13px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;}
   input[type=text]:focus{border-color:#38BDF8;}
+  .btn,.copybtn{min-height:24px;}
   .btn{background:linear-gradient(92deg,#38BDF8,#2DD4BF);border:none;border-radius:11px;padding:13px 24px;font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:1.5px;color:#04222c;cursor:pointer;box-shadow:0 6px 18px rgba(45,212,191,.28);transition:transform .1s;}
   .btn:hover{transform:translateY(-1px);}
   .btn:disabled{background:rgba(255,255,255,.06);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
@@ -44,7 +45,7 @@
   .b-red{color:#f87171;border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08);}
   .b-gray{color:#9ca3af;border-color:rgba(156,163,175,.4);background:rgba(156,163,175,.07);}
   .kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:13px;margin:8px 0;}
-  .kv .k{color:var(--muted);font-family:var(--disp);font-size:10.5px;letter-spacing:1.2px;padding-top:2px;}
+  .kv .k{color:var(--sub);font-family:var(--disp);font-size:11px;letter-spacing:1.2px;padding-top:2px;}
   .kv .v{font-family:var(--mono);color:var(--text);word-break:break-all;}
   .kv .v a{color:#67e8f9;text-decoration:none;}
   .amt{font-size:16px;font-family:var(--mono);color:#a5f3fc;margin:2px 0;}
@@ -56,17 +57,17 @@
   details{margin-top:10px;}
   details summary{cursor:pointer;font-family:var(--disp);font-size:11px;letter-spacing:1.4px;color:var(--muted);}
   details pre{margin-top:8px;background:rgba(0,0,0,.35);border:1px solid var(--border2);border-radius:10px;padding:12px;font-size:11px;color:#9fd8cf;overflow-x:auto;white-space:pre-wrap;word-break:break-all;}
-  .copybtn{background:none;border:1px solid var(--border2);color:var(--muted);border-radius:6px;font-size:10px;padding:2px 7px;cursor:pointer;margin-left:6px;vertical-align:middle;}
+  .copybtn{background:none;border:1px solid var(--border2);color:var(--sub);border-radius:6px;font-size:12px;padding:3px 9px;cursor:pointer;margin-left:6px;vertical-align:middle;}
   .txrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px;margin:6px 0;color:var(--sub);}
-  .txrow .st{min-width:96px;font-family:var(--disp);font-size:10px;letter-spacing:1.2px;}
+  .txrow .st{min-width:96px;font-family:var(--disp);font-size:11px;letter-spacing:1.2px;}
   .st-wait{color:var(--muted);} .st-sign{color:#fde047;} .st-sub{color:#93c5fd;} .st-ok{color:#4ade80;} .st-fail{color:#f87171;}
   .modal-bg{position:fixed;inset:0;background:rgba(4,8,12,.82);display:none;align-items:center;justify-content:center;z-index:60;padding:16px;}
   .modal-bg.show{display:flex;}
   .modal{max-width:520px;width:100%;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#0c1a20,#0a1014);border:1px solid rgba(56,189,248,.35);border-radius:16px;padding:20px 22px;}
-  .modal h3{font-family:var(--disp);letter-spacing:2px;font-size:16px;color:#67e8f9;margin-bottom:12px;}
+  .modal h2{font-weight:400;font-family:var(--disp);letter-spacing:2px;font-size:16px;color:#67e8f9;margin-bottom:12px;}
   .pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:16px;}
   .pillar{background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:12px;padding:12px 14px;}
-  .pillar .h{font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--text);margin-bottom:4px;}
+  .pillar .h{font-weight:400;font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--text);margin-bottom:4px;}
   .pillar .p{font-size:12.5px;color:var(--sub);line-height:1.5;}
   .foot{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:18px;}
   .hidden{display:none !important;}
@@ -75,64 +76,64 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a class="back" href="/">‹ CLUCK NORRIS</a>
 
   <div class="hero">
-    <h1>🛟 LP RESCUE</h1>
+    <h1><span aria-hidden="true">🛟 </span>LP RESCUE</h1>
     <div class="sub">Can't find your liquidity? Search the blockchain directly.</div>
   </div>
 
   <p class="lede">Sometimes a real LP position doesn't show up in a DEX website — a newer pool misses the search index, a portfolio page comes up blank. It happens on every DEX. <b>LP Rescue reads Solana directly</b> and shows you exactly what's there — most missing-from-the-app positions turn out safely recoverable, though some may be locked, already empty, or owned by a different wallet. If it's yours and recoverable, LP Rescue builds a withdrawal that <b>your own wallet signs</b>. Free, for everyone.</p>
 
-  <div class="secline">🔒&nbsp;<span><b>Cluck Norris never asks for your seed phrase or private key.</b> LP Rescue reads public blockchain data and creates transactions that are reviewed and signed directly by your wallet. Connecting a wallet does not give Cluck Norris control over your funds.</span></div>
+  <div class="secline"><span aria-hidden="true">🔒&nbsp;</span><span><b>Cluck Norris never asks for your seed phrase or private key.</b> LP Rescue reads public blockchain data and creates transactions that are reviewed and signed directly by your wallet. Connecting a wallet does not give Cluck Norris control over your funds.</span></div>
 
   <div class="card">
-    <div class="card-title">STEP 1 — SCAN (no wallet needed)</div>
+    <h2 class="card-title">STEP 1 — SCAN (no wallet needed)</h2>
     <div class="hint">Fill in whatever you know — a wallet, a pool or a position address on its own is enough (a token mint needs the wallet too). A wallet-only scan covers every Meteora DLMM, Meteora DAMM v2, Orca Whirlpool and Raydium CLMM position. Wallet + pool is the fastest and most precise.</div>
-    <label>YOUR WALLET ADDRESS</label>
+    <label for="in-owner">YOUR WALLET ADDRESS</label>
     <input type="text" id="in-owner" placeholder="wallet that provided the liquidity" autocomplete="off" spellcheck="false"/>
-    <label>POOL ADDRESS (optional)</label>
+    <label for="in-pool">POOL ADDRESS (optional)</label>
     <input type="text" id="in-pool" placeholder="the pool, if you know it" autocomplete="off" spellcheck="false"/>
-    <label>TOKEN MINT (optional)</label>
+    <label for="in-mint">TOKEN MINT (optional)</label>
     <input type="text" id="in-mint" placeholder="the token's mint address (not its ticker), if you don't know the pool" autocomplete="off" spellcheck="false"/>
-    <label>POSITION ADDRESS (optional)</label>
+    <label for="in-position">POSITION ADDRESS (optional)</label>
     <input type="text" id="in-position" placeholder="a specific position account — pool is auto-detected" autocomplete="off" spellcheck="false"/>
-    <div style="margin-top:14px"><button class="btn" id="scan-btn">FIND MY LIQUIDITY</button></div>
-    <div class="status" id="scan-status"></div>
+    <div style="margin-top:14px"><button type="button" class="btn" id="scan-btn">FIND MY LIQUIDITY</button></div>
+    <div class="status" id="scan-status" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>
 
-  <div id="results"></div>
+  <div id="results" aria-live="off"></div>
 
   <div class="pillars">
-    <div class="pillar"><div class="h">⛓️ Chain is truth</div><div class="p">Websites index the blockchain, and any index can lag or miss a pool. Solana itself is the only source consulted here for ownership and balances.</div></div>
-    <div class="pillar"><div class="h">🔑 Non-custodial</div><div class="p">Withdrawals go only to the position owner's own wallet, which reviews and signs every transaction itself. We take nothing and can touch nothing.</div></div>
-    <div class="pillar"><div class="h">🩺 Real diagnosis</div><div class="p">Not just "found / not found" — you get the why: not yet indexed by the app, wrong wallet, locked, empty, or a scan failure that says so honestly.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">⛓️ </span>Chain is truth</h2><div class="p">Websites index the blockchain, and any index can lag or miss a pool. Solana itself is the only source consulted here for ownership and balances.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">🔑 </span>Non-custodial</h2><div class="p">Withdrawals go only to the position owner's own wallet, which reviews and signs every transaction itself. We take nothing and can touch nothing.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">🩺 </span>Real diagnosis</h2><div class="p">Not just "found / not found" — you get the why: not yet indexed by the app, wrong wallet, locked, empty, or a scan failure that says so honestly.</div></div>
   </div>
 
   <p class="foot">LP Rescue is a blockchain interface and diagnostic tool. It does not guarantee that a position can be recovered — some positions are locked, empty, owned by another wallet, or otherwise unrecoverable. Always review wallet transactions before signing. Your wallet will display one or more approval requests during a withdrawal; read them.</p>
-</div>
+</main>
 
 <!-- withdrawal modal -->
 <div class="modal-bg" id="modal-bg">
-  <div class="modal">
-    <h3>RECOVERY PREVIEW</h3>
-    <div id="m-slip-wrap" class="hint hidden" style="margin-bottom:8px">Price-move protection:
-      <select id="m-slip" aria-label="Price-move protection"><option value="50">0.5%</option><option value="100" selected>1%</option><option value="200">2%</option></select>
+  <div class="modal" id="modal-dlg" aria-labelledby="modal-title">
+    <h2 id="modal-title" data-ck-dialog-title>RECOVERY PREVIEW</h2>
+    <div id="m-slip-wrap" class="hint hidden" style="margin-bottom:8px"><label for="m-slip" style="display:inline;font-family:inherit;font-size:inherit;letter-spacing:0;margin:0;color:inherit">Price-move protection:</label>
+      <select id="m-slip"><option value="50">0.5%</option><option value="100" selected>1%</option><option value="200">2%</option></select>
       — a tighter setting protects more but fails more often in a busy pool. Changing it rebuilds the withdrawal.</div>
     <div id="m-preview"></div>
-    <div id="m-sim" class="status"></div>
-    <div id="m-txs"></div>
+    <div id="m-sim" class="status" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="m-txs" role="group" aria-label="Withdrawal transactions"></div>
     <div style="margin-top:14px;display:flex;gap:10px">
-      <button class="btn warn" id="m-go" disabled>WITHDRAW ALL + CLAIM + CLOSE</button>
-      <button class="btn ghost" id="m-cancel">CANCEL</button>
+      <button type="button" class="btn warn" id="m-go" disabled>WITHDRAW ALL + CLAIM + CLOSE</button>
+      <button type="button" class="btn ghost" id="m-cancel">CANCEL</button>
     </div>
-    <div class="status" id="m-status"></div>
+    <div class="status" id="m-status" role="status" aria-live="polite" aria-atomic="true"></div>
     <!-- Guided recovery from a failed build/simulate/submit: re-reads this position's CURRENT
          on-chain state and rebuilds from there — never a blind retry of stale amounts. Hidden
          until a failure below actually needs it. -->
     <div style="margin-top:12px" id="m-refresh-wrap" class="hidden">
-      <button class="btn warn sm" id="m-refresh">↻ REFRESH POSITION &amp; REBUILD REMAINING STEPS</button>
+      <button type="button" class="btn warn sm" id="m-refresh">↻ REFRESH POSITION &amp; REBUILD REMAINING STEPS</button>
       <div class="hint">Re-reads this position on-chain right now and rebuilds a withdrawal for whatever is actually left — safe to click even after a partial recovery.</div>
     </div>
   </div>
@@ -166,7 +167,7 @@ var ALLOWED_PROGRAMS = {
 var wPubkey = null, wProvider = null, wName = "";
 var lastScan = null, activeWithdraw = null;
 
-function setStatus(el, msg, cls){ el.textContent = msg || ""; el.className = "status" + (cls ? " " + cls : ""); }
+function setStatus(el, msg, cls){ el.textContent = msg || ""; el.className = "status" + (cls ? " " + cls : ""); }   // the status boxes are role=status live regions, so the text is spoken where it is written
 function b64ToBytes(b64){ var bin = atob(b64), a = new Uint8Array(bin.length); for (var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
 function bytesToB64(bytes){ var s=""; for (var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]); return btoa(s); }
 function exp(addr){ return 'https://solscan.io/account/' + encodeURIComponent(addr); }
@@ -221,6 +222,8 @@ async function doScan(){
     lastScan = d;
     renderResults(d, owner);
     setStatus($("scan-status"), "");
+    var nPos = (d.positions || []).length;
+    CluckUtil.focusAfter("#results h2", { announce: nPos ? ("Scan finished: " + nPos + " position" + (nPos === 1 ? "" : "s") + " found on-chain.") : "Scan finished: no positions found. Details are below." });
   } catch(e){
     setStatus($("scan-status"), "We could not complete the blockchain scan. This does NOT mean your liquidity is gone. Try again.", "err");
   }
@@ -230,10 +233,10 @@ async function doScan(){
 function renderResults(d, requestedOwner){
   var out = [];
   if (d.pool){
-    out.push('<div class="card"><div class="card-title">POOL FOUND ON-CHAIN</div>'
+    out.push('<div class="card"><h2 class="card-title">POOL FOUND ON-CHAIN</h2>'
       + '<div class="kv">'
       + (d.poolProtocolName ? '<div class="k">PROTOCOL</div><div class="v">' + esc(d.poolProtocolName) + '</div>' : '')
-      + '<div class="k">POOL</div><div class="v"><a href="' + exp(esc(d.pool.poolAddress)) + '" target="_blank" rel="noopener">' + esc(d.pool.poolAddress) + '</a><button class="copybtn" data-copy="' + esc(d.pool.poolAddress) + '">copy</button></div>'
+      + '<div class="k">POOL</div><div class="v"><a href="' + exp(esc(d.pool.poolAddress)) + '" target="_blank" rel="noopener">' + esc(d.pool.poolAddress) + '</a><button type="button" class="copybtn" data-copy="' + esc(d.pool.poolAddress) + '" aria-label="Copy pool address">copy</button></div>'
       + '<div class="k">PAIR</div><div class="v">' + (d.pool.tokenXSymbol ? esc(d.pool.tokenXSymbol) : esc(shortAddr(d.pool.tokenX))) + ' / ' + (d.pool.tokenYSymbol ? esc(d.pool.tokenYSymbol) : esc(shortAddr(d.pool.tokenY))) + '</div>'
       + (d.pool.rangeLabel
         ? '<div class="k">PRICE RANGE</div><div class="v">' + esc(d.pool.rangeLabel) + '</div>'
@@ -257,7 +260,7 @@ function renderResults(d, requestedOwner){
         + (v.success ? (v.count + ' position' + (v.count === 1 ? '' : 's')) : '⚠ scan failed — this protocol could not be checked (does NOT mean no positions)')
         + '</div></div>';
     }).join("");
-    out.push('<div class="card"><div class="card-title">PROTOCOL SWEEP</div>' + rows + '</div>');
+    out.push('<div class="card"><h2 class="card-title">PROTOCOL SWEEP</h2>' + rows + '</div>');
   }
   var PROTO_LABEL = { "meteora-dlmm": "METEORA DLMM", "meteora-damm-v2": "METEORA DAMM V2", "orca-whirlpool": "ORCA WHIRLPOOLS", "raydium-clmm": "RAYDIUM CLMM" };
   if (d.byProtocol && !(d.positions || []).length){
@@ -268,14 +271,14 @@ function renderResults(d, requestedOwner){
   (d.positions || []).forEach(function(p, i){
     var meta = STATUS_META[p.status] || STATUS_META.UNKNOWN;
     var hasFees = (p.feeXUi && p.feeXUi !== "0" && p.feeXUi !== "?") || (p.feeYUi && p.feeYUi !== "0" && p.feeYUi !== "?");
-    var card = '<div class="pos" id="pos-' + i + '">'
+    var card = '<div class="pos" id="pos-' + i + '" role="group" aria-label="Position ' + (i+1) + ' of ' + d.positions.length + '">'
       + '<span class="badge ' + meta.cls + '">' + meta.label + '</span>'
-      + '<div style="font-family:var(--disp);letter-spacing:1px;font-size:15px;margin-bottom:6px">' + esc(PROTO_LABEL[p.protocol] || p.protocol) + ' · ' + tokLabel(p.tokenX) + ' / ' + tokLabel(p.tokenY) + '</div>'
+      + '<h3 style="font-weight:400;font-family:var(--disp);letter-spacing:1px;font-size:15px;margin-bottom:6px">' + esc(PROTO_LABEL[p.protocol] || p.protocol) + ' · ' + tokLabel(p.tokenX) + ' / ' + tokLabel(p.tokenY) + '</h3>'
       + (p.status === "FRONTEND_ISSUE" ? '<div class="hint" style="color:#fde68a">Your liquidity is safe on-chain. This pool is not currently appearing in the app interface — that can happen on any DEX with newer or less-common pools. You can withdraw directly from here whenever you like.</div>' : "")
       + (p.claimsUnknown ? '<div class="hint" style="color:#fde68a">Couldn\'t read fees — scan again. This position is not withdrawable until its fees and rewards have been read, and it is not shown as empty.</div>' : "")
       + (p.status === "WRONG_WALLET" ? '<div class="hint" style="color:#fda4af">This position is owned by <b>' + esc(p.ownerAddress) + '</b> — not the wallet you searched. Withdrawal is only possible for the owner.</div>' : "")
       + '<div class="kv">'
-      + '<div class="k">POSITION</div><div class="v"><a href="' + exp(esc(p.positionAddress)) + '" target="_blank" rel="noopener">' + esc(p.positionAddress) + '</a><button class="copybtn" data-copy="' + esc(p.positionAddress) + '">copy</button></div>'
+      + '<div class="k">POSITION</div><div class="v"><a href="' + exp(esc(p.positionAddress)) + '" target="_blank" rel="noopener">' + esc(p.positionAddress) + '</a><button type="button" class="copybtn" data-copy="' + esc(p.positionAddress) + '" aria-label="Copy position address">copy</button></div>'
       + '<div class="k">POOL</div><div class="v"><a href="' + exp(esc(p.poolAddress)) + '" target="_blank" rel="noopener">' + esc(shortAddr(p.poolAddress)) + '</a></div>'
       + '<div class="k">OWNER</div><div class="v"><a href="' + exp(esc(p.ownerAddress)) + '" target="_blank" rel="noopener">' + esc(p.ownerAddress) + '</a></div>'
       + (p.rangeLabel
@@ -299,10 +302,10 @@ function renderResults(d, requestedOwner){
     out.push(card);
   });
   if ((d.positions || []).length){
-    out.unshift('<div class="card"><div class="card-title">STEP 2 — DIAGNOSIS</div><div class="hint">' + d.positions.length + ' position' + (d.positions.length>1?'s':'') + ' found on-chain. A card with something LP Rescue can do in-app shows its button below once the owner wallet is connected: withdraw and close, claim the fees of a locked position, or close an empty one — or it points to the DEX\'s own site where the card says so. A card with no button (locked with nothing to claim, a pool not activated yet, held by another wallet or a program, or an incomplete scan) has no in-app path.</div><div id="picker" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="walletbar" id="walletbar"><span id="waddr"></span> <button class="btn ghost sm" id="wdisc">disconnect</button></div></div>');
+    out.unshift('<div class="card"><h2 class="card-title">STEP 2 — DIAGNOSIS</h2><div class="hint">' + d.positions.length + ' position' + (d.positions.length>1?'s':'') + ' found on-chain. A card with something LP Rescue can do in-app shows its button below once the owner wallet is connected: withdraw and close, claim the fees of a locked position, or close an empty one — or it points to the DEX\'s own site where the card says so. A card with no button (locked with nothing to claim, a pool not activated yet, held by another wallet or a program, or an incomplete scan) has no in-app path.</div><div id="picker" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="walletbar" id="walletbar"><span id="waddr"></span> <button class="btn ghost sm" id="wdisc">disconnect</button></div></div>');
   }
   $("results").innerHTML = out.join("");
-  $("results").querySelectorAll(".copybtn").forEach(function(b){ b.addEventListener("click", function(){ copyText(b.getAttribute("data-copy")); b.textContent = "copied"; setTimeout(function(){ b.textContent = "copy"; }, 1200); }); });
+  $("results").querySelectorAll(".copybtn").forEach(function(b){ b.addEventListener("click", function(){ copyText(b.getAttribute("data-copy")); b.textContent = "copied"; CluckUtil.announce("Copied"); setTimeout(function(){ b.textContent = "copy"; }, 1200); }); });
   renderActions();
   renderPicker();
   var disc = $("wdisc");
@@ -407,7 +410,7 @@ function renderActions(){
       fillPicker(el);
     } else if (wPubkey === p.ownerAddress){
       el.innerHTML = '<div class="hint" style="color:#86efac">✓ OWNER VERIFIED — connected wallet controls this position.</div>'
-        + '<button class="btn warn sm" style="margin-top:8px" data-i="' + i + '">' + actionLabel(p) + '</button>'
+        + '<button type="button" class="btn warn sm" style="margin-top:8px" data-i="' + i + '" aria-label="' + esc(actionLabel(p)) + ' — position ' + esc(shortAddr(p.positionAddress)) + '">' + actionLabel(p) + '</button>'
         + (isAmm ? ' ' + manageLink : "");
       el.querySelector("button").addEventListener("click", function(){ openWithdrawFresh(p); });
     } else {
@@ -569,6 +572,14 @@ async function openWithdraw(p){
   $("m-go").disabled = true;
   $("m-refresh-wrap").classList.add("hidden"); $("m-refresh").disabled = false;
   $("modal-bg").classList.add("show");
+  if (!CluckUtil.dialog.isOpen($("modal-dlg"))) CluckUtil.dialog.open($("modal-dlg"), {
+    initialFocus: "#m-cancel",   // an irreversible withdrawal sits behind this window: land on Cancel, not on the action
+    onClose: function(reason){
+      if (reason !== "api" && $("m-cancel").disabled) return false;   // transactions are being signed: the window stays until they settle
+      $("modal-bg").classList.remove("show");
+      if (reason !== "api" && !$("m-cancel").disabled) setSigningLock(false);
+    }
+  });
   try {
     var r = await fetch("/api/lp-rescue/build-withdraw", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -746,7 +757,7 @@ function refreshRebuild(){
 }
 $("m-refresh").addEventListener("click", refreshRebuild);
 
-$("m-cancel").addEventListener("click", function(){ $("modal-bg").classList.remove("show"); if (!$("m-cancel").disabled) setSigningLock(false); });   // the window is closed: the next position may open
+$("m-cancel").addEventListener("click", function(){ $("modal-bg").classList.remove("show"); if (!$("m-cancel").disabled) setSigningLock(false); CluckUtil.dialog.close($("modal-dlg")); });   // the window is closed: the next position may open
 $("m-go").addEventListener("click", runWithdraw);
 
 async function runWithdraw(){
@@ -763,6 +774,7 @@ async function runWithdrawInner(){
   function setTx(i, cls, label, sig){
     var el = $("txst-" + i); if (!el) return;   // the rows are gone if the window was rebuilt underneath this run
     el.className = "st st-" + cls; el.textContent = label;
+    CluckUtil.announce("Transaction " + (i + 1) + ": " + String(label).toLowerCase(), { assertive: cls === "fail" });
     if (sig && $("txsig-" + i)) $("txsig-" + i).innerHTML = '<a href="' + expTx(esc(sig)) + '" target="_blank" rel="noopener" style="color:#67e8f9">' + esc(shortAddr(sig)) + '</a>';
   }
   for (var i=0; i<n; i++){

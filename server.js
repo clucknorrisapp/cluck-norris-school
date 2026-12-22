@@ -12005,25 +12005,32 @@ app.get("/lock/:mint", async (req, res) => {
 body{background:#0a0a0a;color:#F9FAFB;font:15px/1.6 'Chakra Petch',system-ui,sans-serif;padding:20px 14px 60px}
 .wrap{max-width:640px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}.brand img{width:34px;height:34px;border-radius:50%;border:2px solid #D97706}
-.brand b{color:#D97706;letter-spacing:2px;font-size:13px}.brand span{color:#6B7280;font-size:12px}
+.brand b{color:#D97706;letter-spacing:2px;font-size:13px}.brand span{color:#9CA3AF;font-size:12px}
 .card{background:#141414;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:18px;margin-bottom:14px}
 .pct{font-size:56px;font-weight:900;color:#10B981;line-height:1.05}.pctcap{color:#9CA3AF;font-size:13px;letter-spacing:2px}
 .tname{font-size:22px;font-weight:700}.tsym{color:#9CA3AF;font-size:13px;word-break:break-all}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
 .stat{background:#0f0f0f;border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 12px}
-.k{color:#6B7280;font-size:11px;letter-spacing:1px}.v{font-size:20px;font-weight:700}
+.k{color:#9CA3AF;font-size:12px;letter-spacing:1px;font-weight:400}h2.k{margin:0}.v{font-size:20px;font-weight:700}
 .bar{height:8px;border-radius:5px;background:#1f2937;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:#D97706}
 .brow{display:flex;justify-content:space-between;font-size:13px}
-.muted{color:#6B7280;font-size:12px}
+.muted{color:#9CA3AF;font-size:12.5px}
 .btn{display:inline-block;background:#D97706;color:#0a0a0a;font-weight:700;border:0;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;cursor:pointer;margin:4px 6px 0 0}
 .btn.alt{background:#1f2937;color:#F9FAFB;border:1px solid rgba(255,255,255,.14)}
 .lockrow{display:flex;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .lockrow .amt{font-weight:700;min-width:90px}.lockrow .lbl{color:#9CA3AF;flex:1;word-break:break-all}
-a{color:#FCD34D}
-</style></head><body><div class="wrap">
+a{color:#FCD34D;text-decoration:underline}
+.btn{min-height:44px}a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid #FCD34D;outline-offset:2px}
+h2.sub{font-size:15px;font-weight:700;margin:0}
+.skip{position:absolute;left:8px;top:-60px;background:#FCD34D;color:#0a0a0a;padding:8px 12px;border-radius:8px;z-index:9}.skip:focus{top:8px}
+</style></head><body><a class="skip" href="#main">Skip to the lock report</a><main class="wrap" id="main">
+<h1 class="sr">Token lock report</h1>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
 <div class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LOCK OF FAME</b><br/><span>on-chain token lock report — read live from Solana</span></div></div>
-<div id="body"><div class="card"><p class="muted">Reading on-chain locks…</p></div></div>
-<div class="card"><b>🔒 Lock your own tokens — free.</b><br/><span class="muted">The Locker Room locks any Solana token non-custodially on the audited Jupiter Lock program — including brand-new Token-2022 mints — with no cut and no fee. Your community gets this page as the receipt.</span><br/><a class="btn" href="/locker-room">Open the Locker Room</a><a class="btn alt" href="/locker-room?fame=${escH(mint)}">Full report</a></div>
+<div id="body" aria-busy="true"><div class="card"><p class="muted">Reading on-chain locks…</p></div></div>
+<div class="card"><h2 class="sub"><span aria-hidden="true">🔒 </span>Lock your own tokens — free.</h2><span class="muted">The Locker Room locks any Solana token non-custodially on the audited Jupiter Lock program — including brand-new Token-2022 mints — with no cut and no fee. Your community gets this page as the receipt.</span><br/><a class="btn" href="/locker-room">Open the Locker Room</a><a class="btn alt" href="/locker-room?fame=${escH(mint)}">Full report</a></div>
 <script>
 (function(){
   var MINT=${JSON.stringify(mint)};
@@ -12031,30 +12038,32 @@ a{color:#FCD34D}
   function fmt(n){if(n==null||!isFinite(n))return'—';var a=Math.abs(n);if(a>=1e9)return(n/1e9).toFixed(2)+'B';if(a>=1e6)return(n/1e6).toFixed(2)+'M';if(a>=1e3)return(n/1e3).toFixed(1)+'K';return String(Math.round(n));}
   fetch('/api/locks?mint='+encodeURIComponent(MINT)).then(function(r){return r.json();}).then(function(d){
     var el=document.getElementById('body');
-    if(!d||!d.success){el.innerHTML='<div class="card"><p class="muted">Could not read locks'+(d&&d.error?': '+esc(d.error):'')+'.</p></div>';return;}
+    if(!d||!d.success){el.setAttribute('aria-busy','false');el.innerHTML='<div class="card"><p class="muted" role="alert">Could not read locks'+(d&&d.error?': '+esc(d.error):'')+'.</p></div>';return;}
     var t=d.token||{},pct=d.pctOfSupply!=null?(d.pctOfSupply*100):null;
     var bars=(d.breakdown||[]).map(function(b){var w=d.totalLocked>0?(b.tokens/d.totalLocked*100):0;
-      return '<div class="brow"><span>'+esc(b.label)+' · <b>'+fmt(b.tokens)+'</b></span><span class="muted">'+w.toFixed(1)+'%</span></div><div class="bar"><i style="width:'+w.toFixed(1)+'%"></i></div>';}).join('');
-    var rows=(d.topLocks||[]).slice(0,8).map(function(l,i){return '<div class="lockrow"><span class="muted">'+(i+1)+'</span><span class="amt">'+fmt(l.tokens)+'</span><span class="lbl">'+esc(l.authority.slice(0,4)+'…'+l.authority.slice(-4))+'</span><span class="muted">'+esc(l.label)+'</span></div>';}).join('');
+      return '<div class="brow"><span>'+esc(b.label)+' · <b>'+fmt(b.tokens)+'</b></span><span class="muted">'+w.toFixed(1)+'%</span></div><div class="bar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></div>';}).join('');
+    var rows=(d.topLocks||[]).slice(0,8).map(function(l,i){return '<div class="lockrow" role="listitem"><span class="muted">'+(i+1)+'<span class="sr">.</span></span><span class="amt">'+fmt(l.tokens)+'</span><span class="lbl">'+esc(l.authority.slice(0,4)+'…'+l.authority.slice(-4))+'</span><span class="muted">'+esc(l.label)+'</span></div>';}).join('');
     var share='🔒 '+(pct!=null?pct.toFixed(1)+'% of ':'')+(t.symbol?'$'+t.symbol:'this token')+(pct!=null?' supply is locked':' has on-chain locks')+' — '+fmt(d.totalLocked)+' tokens across '+(d.lockCount||0)+' locks, verifiable on-chain. '+location.origin+'/lock/'+MINT+' @JupiterExchange';
     el.innerHTML='<div class="card">'
-      +'<div class="tname">'+esc(t.name||t.symbol||'Token')+'</div><div class="tsym">'+(t.symbol?esc(t.symbol)+' · ':'')+esc(MINT)+'</div>'
+      +'<h2 class="tname" style="font-size:22px;font-weight:700;margin:0">'+esc(t.name||t.symbol||'Token')+'</h2><div class="tsym">'+(t.symbol?esc(t.symbol)+' · ':'')+esc(MINT)+'</div>'
       +'<div style="display:flex;align-items:end;gap:12px;margin-top:12px"><div class="pct">'+(pct!=null?pct.toFixed(1)+'%':'—')+'</div><div class="pctcap">OF SUPPLY<br/>LOCKED</div></div>'
       +'<div class="grid"><div class="stat"><div class="k">TOTAL LOCKED</div><div class="v">'+fmt(d.totalLocked)+'</div></div>'
       +'<div class="stat"><div class="k">LOCK ACCOUNTS</div><div class="v">'+(d.lockCount||0)+'</div></div>'
       +'<div class="stat"><div class="k">TOTAL SUPPLY</div><div class="v">'+fmt(d.supply)+'</div></div></div>'
-      +(d.partial?'<p class="muted" style="margin-top:8px">⚠ Partial read — totals may undercount; refresh in a moment.</p>':'')
+      +(d.partial?'<p class="muted" style="margin-top:8px" role="note"><span aria-hidden="true">⚠ </span>Partial read — totals may undercount; refresh in a moment.</p>':'')
       +'<p class="muted" style="margin-top:8px">Scope: counts Jupiter Lock, Streamflow and Bonfida Vesting escrows plus permanently frozen self-owned accounts, read live on-chain. Locks on other vesting platforms are not yet detected.</p>'
-      +'<div style="margin-top:14px"><button class="btn" id="shareX">𝕏 Share</button><button class="btn alt" id="copyLink">Copy link</button></div>'
+      +'<div style="margin-top:14px"><button type="button" class="btn" id="shareX"><span aria-hidden="true">𝕏 </span>Share<span class="sr"> on X (opens in a new tab)</span></button><button type="button" class="btn alt" id="copyLink">Copy link</button></div>'
       +'</div>'
-      +(bars?'<div class="card"><div class="k" style="margin-bottom:8px">BY PLATFORM</div>'+bars+'</div>':'')
-      +(rows?'<div class="card"><div class="k" style="margin-bottom:4px">BIGGEST LOCKS</div>'+rows+'<p class="muted" style="margin-top:8px">Cross-check any escrow at <a href="https://lock.jup.ag/token/'+encodeURIComponent(MINT)+'" target="_blank" rel="noopener">lock.jup.ag</a></p></div>':'<div class="card"><p class="muted">No locks found for this token yet — be the first: <a href="/locker-room">lock free in the Locker Room</a>.</p></div>');
+      +(bars?'<div class="card"><h2 class="k" style="margin-bottom:8px">BY PLATFORM</h2>'+bars+'</div>':'')
+      +(rows?'<div class="card"><h2 class="k" style="margin-bottom:4px">BIGGEST LOCKS</h2><div role="list" aria-label="Biggest locks">'+rows+'</div>'+'<p class="muted" style="margin-top:8px">Cross-check any escrow at <a href="https://lock.jup.ag/token/'+encodeURIComponent(MINT)+'" target="_blank" rel="noopener">lock.jup.ag<span class="sr"> (opens in a new tab)</span></a></p></div>':'<div class="card"><p class="muted">No locks found for this token yet — be the first: <a href="/locker-room">lock free in the Locker Room</a>.</p></div>');
+    el.setAttribute('aria-busy','false');
+    document.getElementById('live').textContent='Lock report loaded for '+(t.name||t.symbol||'this token')+': '+(pct!=null?pct.toFixed(1)+'% of supply locked, ':'')+(d.lockCount||0)+' lock accounts.';
     document.getElementById('shareX').onclick=function(){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(share),'_blank','noopener');};
-    document.getElementById('copyLink').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy link';},1400);}).catch(function(){prompt('Copy:',location.href);});};
-  }).catch(function(){document.getElementById('body').innerHTML='<div class="card"><p class="muted">Network error reading locks.</p></div>';});
+    document.getElementById('copyLink').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent='Copied ✓';document.getElementById('live').textContent='Link copied.';setTimeout(function(){b.textContent='Copy link';},1400);}).catch(function(){prompt('Copy:',location.href);});};
+  }).catch(function(){document.getElementById('body').setAttribute('aria-busy','false');document.getElementById('body').innerHTML='<div class="card"><p class="muted" role="alert">Network error reading locks.</p></div>';});
 })();
 </script>
-</div></body></html>`);
+</main></body></html>`);
 });
 
 // Jupiter Lock — build an unsigned create-vesting-escrow tx. Non-custodial: we only pre-sign with
