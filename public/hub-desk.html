@@ -13,58 +13,63 @@
      there is no mint selector and never will be. Tokens come from theme.css; none redefined here. */
   body{background:var(--bg);color:var(--text);font-family:var(--body);margin:0;padding:22px 16px 60px;}
   .wrap{max-width:960px;margin:0 auto;}
+  main:focus{outline:none}
   h1{font-family:var(--disp);font-size:28px;margin:0 0 4px;letter-spacing:.5px;color:var(--gold);font-weight:400;}
   .sub{color:var(--sub);font-size:14px;margin-bottom:18px;line-height:1.5;}
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 0 14px;}
-  .k{font-family:var(--disp);font-size:13px;letter-spacing:1.5px;color:var(--gold);margin-bottom:10px;}
+  .k{font-family:var(--disp);font-size:13px;letter-spacing:1.5px;color:var(--gold);margin:0 0 10px;font-weight:400;}
   .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px;}
   .row:last-child{border-bottom:none}
   .row b{font-family:var(--mono);font-weight:400;text-align:right;word-break:break-all;}
   .muted{color:var(--sub);font-size:13px;line-height:1.5;}
-  .ok{color:var(--green)}.bad{color:#FCA5A5}.warn{color:var(--amber,#F59E0B)}
-  button{font-family:var(--body);font-size:12.5px;font-weight:700;letter-spacing:1.5px;padding:11px 18px;border-radius:9px;border:none;cursor:pointer;background:var(--orange);color:#000;}
-  button:disabled{background:var(--grey,#4B5563);color:var(--muted);cursor:not-allowed;}
+  .ok{color:var(--green)}.bad{color:var(--red-text)}.warn{color:var(--amber,#F59E0B)}
+  button{min-height:44px;font-family:var(--body);font-size:12.5px;font-weight:700;letter-spacing:1.5px;padding:11px 18px;border-radius:9px;border:none;cursor:pointer;background:var(--orange);color:#000;}
+  button:disabled,button[aria-disabled="true"]{background:#3a3a3f;color:#b8b8be;cursor:not-allowed;}
   button.ghost{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);}
+  button.ghost:disabled,button.ghost[aria-disabled="true"]{background:#3a3a3f;color:#b8b8be;}
   input[type=password],input[type=text],input[type=number],select{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,.3);color:var(--text);font-family:var(--mono);font-size:13px;}
   select{font-family:var(--body);}
-  label{display:block;font-size:12px;color:var(--sub);letter-spacing:1px;margin:10px 0 4px;}
+  label{display:block;font-size:12.5px;color:var(--sub);letter-spacing:1px;margin:10px 0 4px;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th,td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;}
-  th{color:var(--sub);font-weight:400;font-size:12px;letter-spacing:.5px;}
+  th{color:var(--sub);font-weight:400;font-size:12.5px;letter-spacing:.5px;}
   td.num{font-family:var(--mono);text-align:right;white-space:nowrap;}
-  td.mono{font-family:var(--mono);font-size:12px;word-break:break-all;}
-  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;letter-spacing:.5px;font-family:var(--disp);}
-  .pill.sent{background:rgba(16,185,129,.15);color:var(--green)}.pill.owed{background:rgba(245,158,11,.15);color:var(--amber,#F59E0B)}.pill.fail{background:rgba(239,68,68,.15);color:#FCA5A5}.pill.unc{background:rgba(103,232,249,.12);color:var(--cyan,#67E8F9)}
-  .pill.yes{background:rgba(16,185,129,.15);color:var(--green)}.pill.no{background:rgba(239,68,68,.12);color:#FCA5A5}
+  td.mono{font-family:var(--mono);font-size:12.5px;word-break:break-all;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12.5px;letter-spacing:.5px;font-family:var(--disp);}
+  .pill.sent{background:rgba(16,185,129,.15);color:var(--green)}.pill.owed{background:rgba(245,158,11,.15);color:var(--amber,#F59E0B)}.pill.fail{background:rgba(239,68,68,.15);color:var(--red-text)}.pill.unc{background:rgba(103,232,249,.12);color:var(--cyan,#67E8F9)}
+  .pill.yes{background:rgba(16,185,129,.15);color:var(--green)}.pill.no{background:rgba(239,68,68,.12);color:var(--red-text)}
   .progress{height:8px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin:10px 0 6px;}
   .progress i{display:block;height:100%;background:var(--orange);width:0;transition:width .3s;}
-  a{color:var(--cyan,#67E8F9);text-decoration:none;}
+  a{color:var(--cyan,#67E8F9);text-decoration:underline;text-underline-offset:2px;}
+  a.ghost{text-decoration:none;}
+  .tscroll:focus-visible,pre:focus-visible{outline-offset:-3px;}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   @media (max-width:640px){.grid2{grid-template-columns:1fr}}
   .btns{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;}
-  .small{font-size:12px;color:var(--sub);}
-  .mono{font-family:var(--mono);font-size:12px;word-break:break-all;}
-  details summary{cursor:pointer;font-size:12.5px;color:var(--sub);letter-spacing:1px;margin:8px 0;}
+  .small{font-size:12.5px;color:var(--sub);}
+  .mono{font-family:var(--mono);font-size:12.5px;word-break:break-all;}
+  details summary{cursor:pointer;font-size:12.5px;color:var(--sub);letter-spacing:1px;margin:8px 0;min-height:24px;}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
   <h1 id="title">LOCK TO EARN DESK</h1>
   <div class="sub" id="subtitle">Your project's desk. Connect an operator wallet and sign a one-line message — nothing typed, no key. Every payout is signed in your own wallet; nothing here can move your tokens without you.</div>
 
   <div class="card" id="authCard">
-    <div class="k">OPERATOR</div>
-    <div id="walletBox"><button id="connect">CONNECT OPERATOR WALLET</button></div>
-    <div class="muted" id="authNote" style="margin-top:8px">The wallet must be one of the project's operator wallets. The signed message proves you hold it and is not a transaction.</div>
+    <h2 class="k">OPERATOR</h2>
+    <div id="walletBox"><button type="button" id="connect">CONNECT OPERATOR WALLET</button></div>
+    <div class="muted" id="authNote" role="status" style="margin-top:8px">The wallet must be one of the project's operator wallets. The signed message proves you hold it and is not a transaction.</div>
     <details style="margin-top:8px"><summary>OWNER KEY INSTEAD</summary>
+      <label for="key">Owner access key</label>
       <input type="password" id="key" placeholder="PREMIUM_ACCESS_KEY" autocomplete="off"/>
-      <div style="margin-top:8px"><button class="ghost" id="loadKey">LOAD WITH KEY</button></div>
+      <div style="margin-top:8px"><button type="button" class="ghost" id="loadKey">LOAD WITH KEY</button></div>
     </details>
   </div>
 
   <div id="app" hidden>
     <div class="card">
-      <div class="k">STATE <span class="small" id="asWho"></span></div>
+      <h2 class="k">STATE <span class="small" id="asWho"></span></h2>
       <div class="grid2">
         <div>
           <div class="row"><span>Program</span><b id="stArmed">—</b></div>
@@ -80,17 +85,18 @@
         </div>
       </div>
       <div class="btns">
-        <button id="arm">ARM — start accruing</button>
-        <button class="ghost" id="disarm">DISARM</button>
-        <button class="ghost" id="accrue">ACCRUE THIS HOUR NOW</button>
-        <button class="ghost" id="rescan">RESCAN CHAIN</button>
+        <button type="button" id="arm">ARM — start accruing</button>
+        <button type="button" class="ghost" id="disarm">DISARM</button>
+        <button type="button" class="ghost" id="accrue">ACCRUE THIS HOUR NOW</button>
+        <button type="button" class="ghost" id="rescan">RESCAN CHAIN</button>
         <a class="ghost" id="payLink" href="#" style="padding:11px 18px;border-radius:9px;border:1px solid var(--border);font-size:12.5px;font-weight:700;letter-spacing:1.5px;color:var(--text)">PAY A MONTH</a>
+        <button type="button" class="ghost" id="deskDisconnect" hidden>DISCONNECT WALLET</button>
       </div>
-      <div class="muted" id="ctNote" style="margin-top:8px">Arming writes the lock ledger and accrues the current hour immediately. Each UTC hour credits 1/24 of the daily pool to whoever qualifies at that hour. No tokens move until you sign a payout.</div>
+      <div class="muted" id="ctNote" role="status" style="margin-top:8px">Arming writes the lock ledger and accrues the current hour immediately. Each UTC hour credits 1/24 of the daily pool to whoever qualifies at that hour. No tokens move until you sign a payout.</div>
     </div>
 
     <div class="card">
-      <div class="k">FUNDING — three numbers, never one "funded" flag</div>
+      <h2 class="k">FUNDING — three numbers, never one "funded" flag</h2>
       <div class="grid2">
         <div>
           <div class="row"><span>Funding wallet</span><b id="fWallet">—</b></div>
@@ -105,15 +111,15 @@
     </div>
 
     <div class="card" id="noBatch" hidden>
-      <div class="k">NO BATCH PENDING</div>
+      <h2 class="k">NO BATCH PENDING</h2>
       <p class="muted">Creating a batch holds every owed amount aside from that moment, so exporting twice can never offer the same money twice. Preview of what it would contain:</p>
-      <pre id="preview" class="mono" style="white-space:pre-wrap;max-height:220px;overflow:auto"></pre>
-      <button id="create">CREATE BATCH</button>
+      <pre id="preview" class="mono" tabindex="0" role="region" aria-label="What the batch would contain" style="white-space:pre-wrap;max-height:220px;overflow:auto"></pre>
+      <button type="button" id="create">CREATE BATCH</button>
     </div>
 
     <div id="batchWrap" hidden>
       <div class="card">
-        <div class="k">BATCH <span class="mono" id="bId"></span></div>
+        <h2 class="k">BATCH <span class="mono" id="bId"></span></h2>
         <div class="grid2">
           <div>
             <div class="row"><span>State</span><b id="bState">—</b></div>
@@ -128,63 +134,63 @@
         </div>
       </div>
       <div class="card">
-        <div class="k">SEND — signed in your wallet</div>
+        <h2 class="k">SEND — signed in your wallet</h2>
         <p class="muted">The connected operator wallet pays. Each transaction that confirms is recorded on the server immediately, row by row, with its signature, after the server checks it on-chain. If anything fails part-way, the rows that landed are paid and the rest stay owed — press SEND again to send only what is left.</p>
-        <div id="walletChecks" style="margin-top:8px"></div>
-        <div class="progress"><i id="bar"></i></div>
-        <div class="muted" id="progressText">&nbsp;</div>
+        <div id="walletChecks" role="status" style="margin-top:8px"></div>
+        <div class="progress" role="progressbar" id="progressBar" aria-label="Sending progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
+        <div class="muted" id="progressText" role="status" aria-atomic="true">&nbsp;</div>
         <div class="btns">
-          <button id="send" disabled>SEND REMAINING ROWS</button>
-          <button class="ghost" id="reload">RELOAD</button>
-          <button class="ghost" id="close">CLOSE BATCH — return unsent rows to owed</button>
+          <button type="button" id="send" disabled aria-describedby="walletChecks">SEND REMAINING ROWS</button>
+          <button type="button" class="ghost" id="reload">RELOAD</button>
+          <button type="button" class="ghost" id="close">CLOSE BATCH — return unsent rows to owed</button>
         </div>
       </div>
       <div class="card">
-        <div class="k">ROWS</div>
-        <div style="overflow-x:auto"><table id="rows"><thead><tr><th>wallet</th><th class="num" id="symHead">amount</th><th>status</th><th>tx</th></tr></thead><tbody></tbody></table></div>
+        <h2 class="k">ROWS</h2>
+        <div class="tscroll" tabindex="0" role="region" aria-label="Rows in this batch" style="overflow-x:auto"><table id="rows"><caption class="ck-sr-only">Rows in this batch</caption><thead><tr><th scope="col">wallet</th><th scope="col" class="num" id="symHead">amount</th><th scope="col">status</th><th scope="col">tx</th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
 
     <div class="card">
-      <div class="k">LOCKERS — every escrow of your mint, and why it does or does not qualify</div>
-      <div style="overflow-x:auto"><table id="lockers"><thead><tr><th>holder</th><th class="num">locked</th><th class="num">weight</th><th>ends in</th><th>verdict</th></tr></thead><tbody></tbody></table></div>
+      <h2 class="k">LOCKERS — every escrow of your mint, and why it does or does not qualify</h2>
+      <div class="tscroll" tabindex="0" role="region" aria-label="Lockers and whether they qualify" style="overflow-x:auto"><table id="lockers"><caption class="ck-sr-only">Lockers and whether they qualify</caption><thead><tr><th scope="col">holder</th><th scope="col" class="num">locked</th><th scope="col" class="num">weight</th><th scope="col">ends in</th><th scope="col">verdict</th></tr></thead><tbody></tbody></table></div>
       <div class="muted" style="margin-top:8px" id="lockNote"></div>
     </div>
 
     <div class="card">
-      <div class="k">TERMS — a change creates a new version; periods already accrued keep the old one</div>
+      <h2 class="k">TERMS — a change creates a new version; periods already accrued keep the old one</h2>
       <!-- POKEAHOE rehearsal §4 (docs/POKEAHOE_REHEARSAL_2026-09.md): a fresh/dry-run project needs
            a funding wallet set on the registry (an owner-only, /api/hub-registry action, not part
            of this desk) BEFORE terms can be published at all — undocumented before this, so SAVE
            just threw a raw "fundedBy entry is not an address: null". Said here, up front, with the
            exact next step, instead of waiting for that error. -->
-      <div class="muted bad" id="fundingWarn" style="margin-bottom:10px" hidden></div>
+      <div class="muted bad" id="fundingWarn" role="status" style="margin-bottom:10px" hidden></div>
       <div class="grid2">
-        <div><label>Daily pool (whole reward tokens)</label><input type="number" id="tPool" min="0" step="any"/></div>
-        <div><label>Minimum amount (whole tokens)</label><input type="number" id="tMin" min="0" step="any"/></div>
-        <div><label>Minimum lock (days)</label><input type="number" id="tMinDays" min="1" max="3650"/></div>
-        <div><label>Top tier at (days)</label><input type="number" id="tMaxDays" min="1" max="3650"/></div>
-        <div><label>Cancelable locks</label><select id="tCancel"><option value="0">Do not qualify</option><option value="1">Qualify</option></select></div>
-        <div><label>Lock shape</label><select id="tVesting"><option value="any">Any</option><option value="cliff-only">Cliff only</option><option value="vesting-only">Vesting only</option></select></div>
-        <div><label>Payout schedule</label><select id="tSched"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="daily">Daily</option><option value="at-unlock">When each lock ends</option><option value="manual">Manual</option></select></div>
-        <div><label>Cap per wallet (% of pool, 0 = none)</label><input type="number" id="tCap" min="0" max="99" step="any"/></div>
+        <div><label for="tPool">Daily pool (whole reward tokens)</label><input type="number" id="tPool" min="0" step="any"/></div>
+        <div><label for="tMin">Minimum amount (whole tokens)</label><input type="number" id="tMin" min="0" step="any"/></div>
+        <div><label for="tMinDays">Minimum lock (days)</label><input type="number" id="tMinDays" min="1" max="3650"/></div>
+        <div><label for="tMaxDays">Top tier at (days)</label><input type="number" id="tMaxDays" min="1" max="3650"/></div>
+        <div><label for="tCancel">Cancelable locks</label><select id="tCancel"><option value="0">Do not qualify</option><option value="1">Qualify</option></select></div>
+        <div><label for="tVesting">Lock shape</label><select id="tVesting"><option value="any">Any</option><option value="cliff-only">Cliff only</option><option value="vesting-only">Vesting only</option></select></div>
+        <div><label for="tSched">Payout schedule</label><select id="tSched"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="daily">Daily</option><option value="at-unlock">When each lock ends</option><option value="manual">Manual</option></select></div>
+        <div><label for="tCap">Cap per wallet (% of pool, 0 = none)</label><input type="number" id="tCap" min="0" max="99" step="any"/></div>
       </div>
-      <label>Wallets that never earn (comma-separated; the funding wallet is always excluded)</label>
+      <label for="tExclude">Wallets that never earn (comma-separated; the funding wallet is always excluded)</label>
       <input type="text" id="tExclude"/>
       <div class="btns">
-        <button class="ghost" id="saveTerms">SAVE AS A NEW VERSION (from tomorrow)</button>
-        <button class="ghost" id="previewTerms">PREVIEW WHO THIS WOULD PAY TODAY</button>
+        <button type="button" class="ghost" id="saveTerms">SAVE AS A NEW VERSION (from tomorrow)</button>
+        <button type="button" class="ghost" id="previewTerms">PREVIEW WHO THIS WOULD PAY TODAY</button>
       </div>
-      <div class="muted" id="termsNote" style="margin-top:8px"></div>
-      <details><summary>VERSION HISTORY</summary><pre id="versions" class="mono" style="white-space:pre-wrap;max-height:220px;overflow:auto"></pre></details>
-      <div class="btns" style="margin-top:10px"><button class="ghost" id="commitBtn">COMMIT LATEST VERSION ON-CHAIN</button></div>
-      <div class="muted" id="commitNote" style="margin-top:8px"></div>
+      <div class="muted" id="termsNote" role="status" style="margin-top:8px"></div>
+      <details><summary>VERSION HISTORY</summary><pre id="versions" class="mono" tabindex="0" role="region" aria-label="Version history" style="white-space:pre-wrap;max-height:220px;overflow:auto"></pre></details>
+      <div class="btns" style="margin-top:10px"><button type="button" class="ghost" id="commitBtn">COMMIT LATEST VERSION ON-CHAIN</button></div>
+      <div class="muted" id="commitNote" role="status" style="margin-top:8px"></div>
     </div>
 
     <!-- PREVIEW BEFORE PUBLISH (Colosseum roadmap EE1) — begin. Hidden until the operator asks for
          it; this card never fetches on its own and never persists anything. -->
     <div class="card" id="previewCard" hidden>
-      <div class="k">PREVIEW — WHO THIS DRAFT WOULD PAY TODAY <span class="small" id="previewDryBadge"></span></div>
+      <h2 class="k">PREVIEW — WHO THIS DRAFT WOULD PAY TODAY <span class="small" id="previewDryBadge"></span></h2>
       <div class="muted">An estimate from today's locks — never a promise.</div>
       <div class="grid2" style="margin-top:8px">
         <div class="row"><span>Qualify today</span><b id="pvQualified">—</b></div>
@@ -192,8 +198,8 @@
         <div class="row"><span>Today's pool</span><b id="pvPool">—</b></div>
         <div class="row"><span>period</span><b id="pvBudgetPeriod">—</b></div>
       </div>
-      <div style="overflow-x:auto;margin-top:8px"><table id="pvTable"><thead><tr><th>wallet</th><th>status</th><th>reason</th><th class="num">would earn today</th><th class="num">share of pool</th></tr></thead><tbody></tbody></table></div>
-      <div class="muted" id="previewNote" style="margin-top:8px"></div>
+      <div class="tscroll" tabindex="0" role="region" aria-label="Who this draft would pay today" style="overflow-x:auto;margin-top:8px"><table id="pvTable"><caption class="ck-sr-only">Who this draft would pay today</caption><thead><tr><th scope="col">wallet</th><th scope="col">status</th><th scope="col">reason</th><th scope="col" class="num">would earn today</th><th scope="col" class="num">share of pool</th></tr></thead><tbody></tbody></table></div>
+      <div class="muted" id="previewNote" role="status" style="margin-top:8px"></div>
       <div class="muted" style="margin-top:8px">Publishing is a separate step; nothing was saved by this preview.</div>
     </div>
     <!-- PREVIEW BEFORE PUBLISH (Colosseum roadmap EE1) — end -->
@@ -201,18 +207,18 @@
     <!-- LAUNCH READINESS (design Addendum A) — begin. New, self-contained section: its own ids
          (rdy*), its own load call, no changes to any card above. -->
     <div class="card" id="rdyCard">
-      <div class="k">LAUNCH READINESS <span class="small">— every line below is derived from the numbers above, never a single pass/fail summary for the project</span></div>
-      <div style="overflow-x:auto"><table id="rdyTable"><thead><tr><th>check</th><th>status</th><th>what it found</th></tr></thead><tbody></tbody></table></div>
+      <h2 class="k">LAUNCH READINESS <span class="small">— every line below is derived from the numbers above, never a single pass/fail summary for the project</span></h2>
+      <div class="tscroll" tabindex="0" role="region" aria-label="Launch readiness checks" style="overflow-x:auto"><table id="rdyTable"><caption class="ck-sr-only">Launch readiness checks</caption><thead><tr><th scope="col">check</th><th scope="col">status</th><th scope="col">what it found</th></tr></thead><tbody></tbody></table></div>
       <div class="muted" style="margin-top:8px">A "block" here refuses ARM specifically (see the ARM button above) — it does not touch a program already running. A "warn" is shown so you can decide; it never blocks anything on its own.</div>
     </div>
     <div class="card" id="rdyBudgetCard">
-      <div class="k">REWARD BUDGET <span class="small">— next 4 periods, holding today's locks constant</span></div>
-      <div style="overflow-x:auto"><table id="rdyBudgetTable"><thead><tr><th>period</th><th class="num">projected obligation</th><th class="num">cumulative</th></tr></thead><tbody></tbody></table></div>
+      <h2 class="k">REWARD BUDGET <span class="small">— next 4 periods, holding today's locks constant</span></h2>
+      <div class="tscroll" tabindex="0" role="region" aria-label="Reward budget for the next four periods" style="overflow-x:auto"><table id="rdyBudgetTable"><caption class="ck-sr-only">Reward budget for the next four periods</caption><thead><tr><th scope="col">period</th><th scope="col" class="num">projected obligation</th><th scope="col" class="num">cumulative</th></tr></thead><tbody></tbody></table></div>
       <div class="muted" style="margin-top:8px" id="rdyBudgetNote">A projection, not a promise: it assumes nobody locks or unlocks between now and then, and runs the exact accrual math the engine uses each hour — never a second formula.</div>
     </div>
     <!-- LAUNCH READINESS (design Addendum A) — end -->
   </div>
-</div>
+</main>
 
 <script src="/vendor/solana-web3.iife.min.js"></script>
 <script src="/cluck-util.js"></script>
@@ -224,7 +230,7 @@
   var esc = CluckUtil.esc, $ = function (id) { return document.getElementById(id); };
   var m = location.pathname.match(/^\/hub\/([a-z0-9][a-z0-9-]{1,31})\/desk\/?$/);
   var PID = m && m[1];
-  if (!PID) { document.body.innerHTML = '<div class="wrap"><div class="card bad">No project in the address. Use /hub/&lt;project&gt;/desk.</div></div>'; return; }
+  if (!PID) { document.body.innerHTML = '<main class="wrap"><h1>Lock to Earn desk</h1><div class="card bad" role="alert">No project in the address. Use /hub/&lt;project&gt;/desk.</div></main>'; return; }
   var API = "/api/hub/" + encodeURIComponent(PID);
   var KEY = null, TOKEN = null, DESK = null, BATCH = null, MINT = null, DEC = 9, SYM = "";
   var WALLET = null, PROVIDER = null, WALLET_BAL = null;
@@ -235,6 +241,16 @@
   function loadStatus() { try { ROW_STATUS = JSON.parse(localStorage.getItem(statusKey()) || "{}") || {}; } catch (_) { ROW_STATUS = {}; } }
   function tokKey() { return "hub_desk_tok_" + PID; }
   $("payLink").href = "/hub/" + PID + "/pay";
+
+  // aria-disabled instead of disabled while a button that has focus is busy: a disabled button
+  // drops focus to <body> (2.4.3). A click on a busy button does nothing.
+  function busy(btn, on) { if (on) { btn.setAttribute("aria-disabled", "true"); } else { btn.removeAttribute("aria-disabled"); } }
+  function isBusy(btn) { return btn.getAttribute("aria-disabled") === "true"; }
+  // after a re-render, focus must never be left on <body> or on a control that just went disabled
+  function ensureFocus(sel) {
+    var a = document.activeElement;
+    if (!a || a === document.body || a.disabled || a.hidden || (a.closest && a.closest("[hidden]"))) CluckUtil.focusAfter(sel || "#title");
+  }
 
   // BigInt-safe: Number(raw)/10**DEC silently loses precision past Number.MAX_SAFE_INTEGER,
   // which real lock weights and large balances exceed (P2-086).
@@ -279,27 +295,34 @@
   function afterConnect(r) {
     if (!r || !r.pubkey) throw new Error("That wallet did not return an address.");
     WALLET = r.pubkey; PROVIDER = r.provider;
-    $("walletBox").innerHTML = '<span class="small">Connected ' + esc(r.name || "wallet") + ' · <span class="mono">' + esc(CluckUtil.shortAddr(WALLET)) + '</span></span> <button class="ghost" id="disconnect">DISCONNECT</button>';
-    $("disconnect").addEventListener("click", function () {
+    $("walletBox").innerHTML = '<span class="small">Connected ' + esc(r.name || "wallet") + ' · <span class="mono">' + esc(CluckUtil.shortAddr(WALLET)) + '</span></span> <button type="button" class="ghost" id="disconnect">DISCONNECT</button>';
+    // the sign-in card is hidden once the desk loads, so the desk carries its own disconnect too
+    function disconnect() {
       try { CluckWallet.disconnect(); } catch (e) {}
       WALLET = null; PROVIDER = null; TOKEN = null; WALLET_BAL = null; try { sessionStorage.removeItem(tokKey()); } catch (_) {}
-      $("app").hidden = true; $("walletBox").innerHTML = '<button id="connect">CONNECT OPERATOR WALLET</button>'; $("connect").addEventListener("click", onConnect);
+      $("app").hidden = true; $("authCard").hidden = false; $("deskDisconnect").hidden = true;
+      $("walletBox").innerHTML = '<button type="button" id="connect">CONNECT OPERATOR WALLET</button>'; $("connect").addEventListener("click", onConnect);
       $("authNote").textContent = "Disconnected.";
-    });
+      CluckUtil.focusAfter("#connect");
+    }
+    $("disconnect").addEventListener("click", disconnect);
+    $("deskDisconnect").onclick = disconnect;
+    $("deskDisconnect").hidden = false;
     var saved = null; try { saved = JSON.parse(sessionStorage.getItem(tokKey()) || "null"); } catch (_) {}
     var p = (saved && saved.wallet === WALLET && saved.exp > Date.now() + 60e3) ? Promise.resolve(TOKEN = saved.token) : (KEY ? Promise.resolve() : signIn());
     p.then(load).then(function () { return readWalletBal().then(refreshSendButton); }).catch(function (e) { $("authNote").innerHTML = '<span class="bad">' + esc(e.message || String(e)) + '</span>'; });
   }
-  function doConnect(id) { CluckWallet.connect(id).then(afterConnect).catch(function (e) { $("walletBox").insertAdjacentHTML("beforeend", '<div class="bad">' + esc((e && e.message) || "could not connect") + '</div>'); }); }
+  function doConnect(id) { CluckWallet.connect(id).then(afterConnect).catch(function (e) { $("walletBox").insertAdjacentHTML("beforeend", '<div class="bad" role="alert">' + esc((e && e.message) || "could not connect") + '</div>'); }); }
   function onConnect() {
     var list = CluckWallet.available();
     if (!list.length) {
       if (CluckWallet.isMobile()) { $("walletBox").innerHTML = CluckWallet.mobileLinksHTML({ hintClass: "small", btnStyle: "display:inline-block;margin:0 8px 8px 0;padding:11px 16px;border-radius:10px;border:1px solid var(--border);color:var(--text);font-family:var(--body);letter-spacing:1px;font-size:13px;" }); return; }
-      $("walletBox").insertAdjacentHTML("beforeend", '<div class="bad">No Solana wallet found. Install one, or open this page inside your wallet’s browser.</div>'); return;
+      $("walletBox").insertAdjacentHTML("beforeend", '<div class="bad" role="alert">No Solana wallet found. Install one, or open this page inside your wallet’s browser.</div>'); return;
     }
     if (list.length > 1) {
-      $("walletBox").innerHTML = list.map(function (w) { return '<button class="ghost" data-wid="' + esc(w.id) + '" style="margin:0 8px 8px 0">' + (w.icon ? esc(w.icon) + " " : "") + esc(w.name) + '</button>'; }).join("");
+      $("walletBox").innerHTML = list.map(function (w) { return '<button type="button" class="ghost" data-wid="' + esc(w.id) + '" style="margin:0 8px 8px 0">' + (w.icon ? '<span aria-hidden="true">' + esc(w.icon) + ' </span>' : "") + esc(w.name) + '</button>'; }).join("");
       Array.prototype.forEach.call($("walletBox").querySelectorAll("[data-wid]"), function (b) { b.addEventListener("click", function () { doConnect(b.getAttribute("data-wid")); }); });
+      CluckUtil.focusAfter($("walletBox").querySelector("[data-wid]"), { announce: "Choose a wallet." });
       return;
     }
     doConnect(list[0].id);
@@ -329,6 +352,7 @@
     $("fObs").textContent = f.observedBalanceRaw == null ? "could not read" : amt(f.observedBalanceRaw);
     $("fShort").innerHTML = f.shortfallRaw == null ? "—" : Number(f.shortfallRaw) > 0 ? '<span class="bad">' + esc(amt(f.shortfallRaw)) + ' SHORT</span>' : '<span class="ok">none</span>';
     renderLockers(); renderTermsForm(); loadReadiness();
+    var firstShow = $("app").hidden;
     $("authCard").hidden = true; $("app").hidden = false;
     var pending = (DESK.pendingBatches || [])[0];
     if (pending) { await loadBatch(pending.id); }
@@ -336,6 +360,8 @@
       var d = await payout();
       $("batchWrap").hidden = true; $("noBatch").hidden = false; $("preview").textContent = d.previewLines || "(nothing owed)"; $("create").disabled = !d.previewLines;
     }
+    if (firstShow) CluckUtil.focusAfter("#title", { announce: "Desk loaded for " + p.symbol + ". " + (DESK.armed ? "Program armed." : "Program disarmed.") });
+    else ensureFocus("#title");
   }
   function renderLockers() {
     var tb = $("lockers").querySelector("tbody");
@@ -388,10 +414,11 @@
     var btn = $("commitBtn"), note = $("commitNote");
     var v = (DESK.versions || [])[DESK.versions.length - 1];
     if (!v || v.commitment) return;
+    if (isBusy(btn)) return;
     askConfirm("Sign a memo transaction from the FUNDING wallet committing v" + v.version + "'s hash on-chain? Small network fee, cannot be undone, and only the funding wallet can sign it.", btn).then(function (yes) {
       if (!yes) return;
       if (!PROVIDER || typeof PROVIDER.signTransaction !== "function") { note.innerHTML = '<span class="bad">This wallet cannot sign transactions here.</span>'; return; }
-      btn.disabled = true; note.textContent = "building the transaction…";
+      busy(btn, true); note.textContent = "building the transaction…";
       var signedTx, builtTx;
       call("/commit/build", { version: v.version }, "POST").then(function (b) {
         builtTx = window.solanaWeb3.Transaction.from(b64ToBytes(b.txBase64));
@@ -418,10 +445,11 @@
         return attempt(6);
       }).then(function () {
         note.innerHTML = '<span class="ok">Committed on-chain.</span>';
+        busy(btn, false);
         return load();
       }).catch(function (e) {
         note.innerHTML = '<span class="bad">' + esc((e && e.message) || String(e)) + '</span>';
-        btn.disabled = false;
+        busy(btn, false);
       });
     });
   });
@@ -456,8 +484,9 @@
   }
   $("previewTerms").addEventListener("click", function () {
     var btn = $("previewTerms"); var body;
+    if (isBusy(btn)) return;
     try { body = buildTermsBody(); } catch (e) { $("termsNote").innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; return; }
-    btn.disabled = true; $("previewNote").textContent = "previewing…"; $("previewCard").hidden = false;
+    busy(btn, true); $("previewNote").textContent = "previewing…"; $("previewCard").hidden = false;
     previewDraft(body).then(function (r) {
       $("pvQualified").textContent = String(r.totals.qualified);
       $("pvExcluded").textContent = String(r.totals.excluded);
@@ -467,10 +496,11 @@
       $("previewDryBadge").innerHTML = r.dryRun ? '<span class="warn">DRY RUN — terms not yet agreed, nothing accrues or pays</span>' : "";
       renderPreviewRows(r.wallets);
       $("previewNote").innerHTML = '<span class="ok">Estimate ready.</span>';
+      CluckUtil.focusAfter("#previewCard h2", { announce: "Preview ready: " + r.totals.qualified + " qualify, " + r.totals.excluded + " excluded." });
     }).catch(function (e) {
       $("previewNote").innerHTML = '<span class="bad">' + esc((e && e.message) || String(e)) + '</span>';
       $("pvTable").querySelector("tbody").innerHTML = "";
-    }).then(function () { btn.disabled = false; });
+    }).then(function () { busy(btn, false); });
   });
 
   // ── batch ─────────────────────────────────────────────────────────────────────────────────
@@ -489,7 +519,7 @@
     var tb = $("rows").querySelector("tbody");
     tb.innerHTML = BATCH.rows.map(function (r) {
       var live = ROW_STATUS[r.wallet], pill, tx = "";
-      var recordBtn = function (sig) { return ' <button class="ghost" data-mark="' + esc(r.wallet) + '" data-sig="' + esc(sig) + '" style="padding:3px 8px;font-size:11px">record on server</button>'; };
+      var recordBtn = function (sig) { return ' <button type="button" class="ghost" data-mark="' + esc(r.wallet) + '" data-sig="' + esc(sig) + '" aria-label="Record on server: ' + esc(CluckUtil.shortAddr(r.wallet)) + '" style="padding:4px 10px;min-height:28px;font-size:12.5px">record on server</button>'; };
       if (r.sent) { pill = '<span class="pill sent">PAID' + (r.pending ? " (confirming)" : "") + '</span>'; tx = r.sig ? txLink(r.sig) : "manual"; }
       else if (live && live.status === "sent" && live.sig) { pill = '<span class="pill unc">SENT — NOT RECORDED</span>'; tx = txLink(live.sig) + recordBtn(live.sig); }
       else if (live && live.status === "failed") { pill = '<span class="pill fail">FAILED</span> <span class="small">' + esc(live.error || "") + "</span>"; }
@@ -507,18 +537,23 @@
     });
   }
   function askConfirm(msg, anchor) {
-    // In-page confirmation: some wallet WebViews implement window.confirm() as "return false".
+    // In-page confirmation (some wallet WebViews implement window.confirm() as "return false"),
+    // now a real modal dialog: named, focus moves to CANCEL, Tab stays inside, Escape cancels, the
+    // page behind is inert, focus returns to the button that asked.
     return new Promise(function (resolve) {
-      var old = document.getElementById("confirmBar"); if (old) old.remove();
+      var old = document.getElementById("confirmBar"); if (old) { CluckUtil.dialog.close(old); if (old.parentNode) old.remove(); }
       var bar = document.createElement("div"); bar.id = "confirmBar";
-      bar.style.cssText = "margin-top:10px;padding:10px 12px;border:1px solid var(--amber,#F59E0B);border-radius:8px;background:rgba(245,158,11,.08)";
-      bar.innerHTML = '<div class="warn" style="margin-bottom:8px"></div><button id="confirmYes">CONFIRM</button> <button class="ghost" id="confirmNo">CANCEL</button>';
-      bar.firstChild.textContent = msg;
-      ((anchor && anchor.parentNode) || document.body).appendChild(bar);
-      var done = function (v) { bar.remove(); resolve(v); };
-      bar.querySelector("#confirmYes").addEventListener("click", function () { done(true); });
-      bar.querySelector("#confirmNo").addEventListener("click", function () { done(false); });
-      try { bar.scrollIntoView({ block: "nearest" }); } catch (_) {}
+      bar.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,460px);max-height:90vh;overflow:auto;z-index:2000;padding:16px;border:2px solid var(--amber,#F59E0B);border-radius:12px;background:var(--card);box-shadow:0 0 0 100vmax rgba(0,0,0,.65)";
+      bar.innerHTML = '<h2 class="k" id="confirmTitle" tabindex="-1">PLEASE CONFIRM</h2><p class="warn" id="confirmMsg" style="margin:0 0 12px"></p><div class="btns" style="margin-top:0"><button type="button" id="confirmYes">CONFIRM</button> <button type="button" class="ghost" id="confirmNo" data-ck-close>CANCEL</button></div>';
+      bar.querySelector("#confirmMsg").textContent = msg;
+      document.body.appendChild(bar);
+      var decided = false;
+      function finish(v) { if (decided) return; decided = true; resolve(v); }
+      bar.querySelector("#confirmYes").addEventListener("click", function () { finish(true); CluckUtil.dialog.close(bar); });
+      CluckUtil.dialog.open(bar, {
+        alert: true, labelledBy: "confirmTitle", describedBy: "confirmMsg", initialFocus: "#confirmNo", returnFocus: anchor || undefined,
+        onClose: function () { finish(false); if (bar.parentNode) bar.remove(); }
+      });
     });
   }
   function refreshSendButton() {
@@ -568,7 +603,7 @@
     try {
       await CluckAirdrop.send({
         rpc: rpc, mint: MINT, recipients: recipients, walletPubkey: WALLET, provider: PROVIDER, memo: SYM + " lock-to-earn rewards " + BATCH.id,
-        onProgress: function (msg, pct) { $("progressText").textContent = msg; $("bar").style.width = Math.max(0, Math.min(100, pct)) + "%"; },
+        onProgress: function (msg, pct) { $("progressText").textContent = msg; var w = Math.max(0, Math.min(100, pct)); $("bar").style.width = w + "%"; $("progressBar").setAttribute("aria-valuenow", String(Math.round(w))); $("progressBar").setAttribute("aria-valuetext", msg); },
         shouldContinue: function () { return !ABORT; },
         onResult: function (r) { ROW_STATUS[r.addr] = { status: r.status, sig: r.sig, error: r.error }; saveStatus(); if (r.status === "sent") { queue.push({ wallet: r.addr, sig: r.sig }); flush(); } renderRows(); },
       });
@@ -577,13 +612,15 @@
     SENDING = false;
     await loadBatch(BATCH.id).catch(fail);
     readWalletBal().then(refreshSendButton);
+    CluckUtil.focusAfter("#progressText");
   }
   function fail(e) { $("progressText").innerHTML = '<span class="bad">' + esc((e && e.message) || String(e)) + "</span>"; SENDING = false; refreshSendButton(); }
 
   $("create").addEventListener("click", function () {
+    if (isBusy($("create"))) return;
     askConfirm("Create a batch for everything owed? Its amounts are held aside from this moment.", $("create")).then(function (yes) {
-      if (!yes) return; $("create").disabled = true;
-      payout({ export: "1" }, "POST").then(function () { return load(); }).catch(fail);
+      if (!yes) return; busy($("create"), true);
+      payout({ export: "1" }, "POST").then(function () { return load(); }).catch(function (e) { busy($("create"), false); fail(e); });
     });
   });
   $("reload").addEventListener("click", function () { load().then(function () { return readWalletBal().then(refreshSendButton); }).catch(fail); });
@@ -598,12 +635,12 @@
   $("arm").addEventListener("click", function () {
     askConfirm("ARM the program? The lock ledger is written and this hour is accrued immediately. Every qualifying lock starts earning from now. No tokens move.", $("arm")).then(function (yes) {
       if (!yes) return; $("ctNote").textContent = "arming — the first scan reads every escrow's creation time, this can take a minute…";
-      admin({ arm: "1", confirm: "go-live" }, "POST").then(function () { $("ctNote").textContent = "ARMED."; return load(); }).catch(function (e) { $("ctNote").innerHTML = '<span class="bad">' + esc(e.message) + "</span>"; });
+      admin({ arm: "1", confirm: "go-live" }, "POST").then(function () { $("ctNote").textContent = "ARMED."; return load(); }).then(function () { ensureFocus("#disarm"); }).catch(function (e) { $("ctNote").innerHTML = '<span class="bad">' + esc(e.message) + "</span>"; });
     });
   });
   $("disarm").addEventListener("click", function () {
     askConfirm("DISARM? Accrual stops. The start date and everything earned so far are kept.", $("disarm")).then(function (yes) {
-      if (!yes) return; admin({ off: "1" }, "POST").then(function () { $("ctNote").textContent = "Disarmed."; return load(); }).catch(function (e) { $("ctNote").innerHTML = '<span class="bad">' + esc(e.message) + "</span>"; });
+      if (!yes) return; admin({ off: "1" }, "POST").then(function () { $("ctNote").textContent = "Disarmed."; return load(); }).then(function () { ensureFocus("#arm"); }).catch(function (e) { $("ctNote").innerHTML = '<span class="bad">' + esc(e.message) + "</span>"; });
     });
   });
   $("accrue").addEventListener("click", function () { admin({ accrue: "1" }, "POST").then(function (a) { var r = a.ran || {}; $("ctNote").textContent = r.ok ? "Accrued " + r.slice + ": " + r.eligible + " earning." : "Accrual: " + (r.reason || r.error || "nothing to do"); return load(); }).catch(function (e) { $("ctNote").innerHTML = '<span class="bad">' + esc(e.message) + "</span>"; }); });

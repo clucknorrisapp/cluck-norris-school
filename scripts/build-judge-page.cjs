@@ -217,10 +217,10 @@ function renderPage() {
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:760px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:26px; letter-spacing:.5px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:6px; }
+  .header p { font-size:12.5px; color:var(--sub); letter-spacing:2px; margin-top:6px; }
   main .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   main .card h2 { font-family:var(--disp); font-size:15px; letter-spacing:1px; margin:0 0 10px; color:var(--gold); text-transform:uppercase; font-weight:400; }
   main .card h3 { font-family:var(--disp); font-size:13px; letter-spacing:1px; margin:10px 0 6px; color:var(--text); font-weight:400; }
@@ -229,10 +229,11 @@ function renderPage() {
   main .card li { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.65; margin-bottom:10px; }
   main .card li:last-child { margin-bottom:0; }
   main .card code { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; background:rgba(255,255,255,0.06); border-radius:4px; padding:1px 5px; word-break:break-all; }
-  main .card a { color:var(--cyan, #67E8F9); text-decoration:none; }
+  main .card a { color:var(--cyan, #67E8F9); text-decoration:underline; text-underline-offset:2px; }
   main .card a code { color:inherit; }
-  .footer-note { text-align:center; font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6; }
-  .footer-note a { color:var(--cyan, #67E8F9); text-decoration:none; display:inline-block; padding:14px 3px; margin:-14px -3px; }
+  .footer-note { text-align:center; font-size:12.5px; color:var(--sub); margin-top:6px; line-height:1.6; }
+  .footer-note { display:flex; flex-direction:column; align-items:center; }
+  .footer-note a { color:var(--cyan, #67E8F9); text-decoration:underline; text-underline-offset:2px; display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 8px; }
 </style>
 </head>
 <body>
@@ -252,7 +253,7 @@ ${bodyHtml}
 
   <div class="footer-note" data-clkn-avoid="1">
     ${escapeHtml(FOOTER_NOTE)}<br>
-    <a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/JUDGE_GUIDE.md" target="_blank" rel="noopener">Read docs/JUDGE_GUIDE.md on GitHub →</a>
+    <a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/JUDGE_GUIDE.md" target="_blank" rel="noopener">Read docs/JUDGE_GUIDE.md on GitHub →<span class="ck-sr-only"> (opens in a new tab)</span></a>
     <a href="/hub/trust">What the Hub doesn't prove →</a>
     <a href="/hub">Back to the Project Hub →</a>
   </div>

@@ -14,14 +14,14 @@
   body { background: var(--bg); color: var(--text); min-height: 100vh; }
   body { font-size: 15px; line-height: 1.6; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 80px; }
-  a.back-home { display:inline-flex; align-items:center; gap:6px; font-family:var(--disp); font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin:0 0 12px; }
+  a.back-home { display:inline-flex; align-items:center; gap:6px; font-family:var(--disp); font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin:0 0 12px; min-height:44px; }
   .back-home img { height:22px; width:22px; object-fit:cover; border-radius:50%; border:1px solid var(--orange); }
 
   .header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
   .header-icon { font-size: 40px; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
-  .header .brand-mini { font-family: var(--disp); font-size: 10px; letter-spacing: 4px; color: var(--orange); margin-bottom: 4px; font-weight: 700; }
+  .header .brand-mini { font-family: var(--disp); font-size: 12.5px; letter-spacing: 4px; color: var(--orange); margin-bottom: 4px; font-weight: 700; }
   .header h1 { font-family: var(--disp); font-size: 28px; font-weight: 900; letter-spacing: 3px; background: var(--gold); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; }
-  .header p { font-family: var(--disp); font-size: 11px; color: var(--subtext); letter-spacing: 3px; margin-top: 6px; }
+  .header p { font-family: var(--disp); font-size: 12.5px; color: var(--subtext); letter-spacing: 3px; margin-top: 6px; }
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
   .card-title { font-family: var(--disp); font-size: 13px; color: var(--accent); letter-spacing: 2px; margin-bottom: 14px; font-weight: 700; text-transform: uppercase; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
@@ -34,22 +34,22 @@
   .btn { border:none; border-radius:10px; padding:14px 18px; font-family:var(--disp); font-size:14px; font-weight:900; letter-spacing:1.5px; cursor:pointer; transition:opacity 0.15s; }
   .btn-primary { background:var(--gold); color:#1a1205; }
   .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--subtext); }
-  .btn-danger { background:rgba(239,68,68,0.13); border:1px solid rgba(239,68,68,0.45); color:#FCA5A5; }
+  .btn-danger { background:rgba(239,68,68,0.13); border:1px solid rgba(239,68,68,0.45); color:var(--red-text); }
   .btn-go { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.45); color:#6EE7B7; }
   .btn:hover { opacity:0.9; }
   /* Disabled CTAs go neutral grey — a dimmed gradient on dark reads as broken. */
-  .btn:disabled { background:rgba(255,255,255,.05); color:var(--muted); border-color:var(--border); box-shadow:none; cursor:not-allowed; }
+  .btn:disabled, .btn[aria-disabled="true"] { background:rgba(255,255,255,.05); color:var(--muted); border-color:var(--border); box-shadow:none; cursor:not-allowed; }
   .btn-block { width:100%; }
 
   .connect-row { display:flex; flex-direction:column; gap:10px; }
   .connect-row .btn { width:100%; }
-  .phantom-btn { background: linear-gradient(135deg, var(--orange), var(--red)); color:#fff; box-shadow:0 6px 18px rgba(232,30,14,.4); }
+  .phantom-btn { background: var(--cta-grad); color: var(--on-cta); box-shadow:0 6px 18px rgba(232,30,14,.4); }
   .wallet-picker { display:flex; flex-direction:column; gap:8px; }
   .wallet-picker .picker-label { font-size:13px; color:var(--sub); text-align:center; }
-  .install-note { font-size:13px; color:#FCA5A5; line-height:1.7; margin-top:12px; padding:12px 14px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); border-radius:10px; }
-  .install-note a { color:#93C5FD; }
+  .install-note { font-size:13px; color:var(--red-text); line-height:1.7; margin-top:12px; padding:12px 14px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); border-radius:10px; }
+  .install-note a, .note a, .footer-tag a { color:#93C5FD; text-decoration:underline; text-underline-offset:2px; display:inline-block; padding:14px 3px; margin:-14px -3px; }
 
-  .error-box { display:none; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:10px; padding:14px 16px; font-size:13px; color:#FCA5A5; margin-bottom:16px; line-height:1.7; }
+  .error-box { display:none; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:10px; padding:14px 16px; font-size:13px; color:var(--red-text); margin-bottom:16px; line-height:1.7; }
   .error-box.show { display:block; }
   .info-line { font-size:13px; color:var(--accent); margin-top:10px; line-height:1.6; }
 
@@ -59,7 +59,7 @@
   .proj-head .p-label { font-size:14px; color:var(--sub); margin-top:4px; line-height:1.5; }
   .proj-head .p-wallet { font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-top:4px; }
   .badges { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
-  .badge { font-family:var(--disp); font-size:11px; font-weight:700; letter-spacing:1.5px; padding:6px 11px; border-radius:6px; white-space:nowrap; text-transform:uppercase; }
+  .badge { font-family:var(--disp); font-size:12.5px; font-weight:700; letter-spacing:1.5px; padding:6px 11px; border-radius:6px; white-space:nowrap; text-transform:uppercase; }
   .b-live { color:#6EE7B7; border:1px solid rgba(16,185,129,0.45); background:rgba(16,185,129,0.08); }
   .b-paused { color:var(--gold); border:1px solid rgba(252,211,77,0.45); background:rgba(252,211,77,0.08); }
   .b-off { color:var(--muted); border:1px solid rgba(156,163,175,0.4); background:rgba(156,163,175,0.06); }
@@ -67,24 +67,25 @@
 
   .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
   .auto-toggle { display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--muted); cursor:pointer; user-select:none; }
-  .auto-toggle input { accent-color: var(--orange); width:17px; height:17px; }
+  .auto-toggle input { accent-color: var(--orange); width:24px; height:24px; }
+  .auto-toggle { min-height:44px; }
   .updated { font-size:12.5px; color:var(--muted); margin-top:12px; }
 
   /* Headline numbers */
   .headline { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   @media (min-width: 560px){ .headline { grid-template-columns:repeat(4,1fr); } }
   .headline .cell { background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; padding:16px 14px; text-align:center; }
-  .headline .k { font-family:var(--disp); font-size:11px; color:var(--muted); letter-spacing:2px; font-weight:700; text-transform:uppercase; }
+  .headline .k { font-family:var(--disp); font-size:12.5px; color:var(--muted); letter-spacing:2px; font-weight:700; text-transform:uppercase; }
   .headline .v { font-family:var(--disp); font-size:26px; font-weight:900; color:var(--text); line-height:1.1; margin-top:8px; }
   .v.pos { color:#6EE7B7; } .v.neg { color:var(--red); }
 
-  .sec-title { font-family:var(--disp); font-size:11px; color:var(--accent); letter-spacing:2px; font-weight:700; text-transform:uppercase; margin:14px 0 10px; }
+  .sec-title { font-family:var(--disp); font-size:12.5px; color:var(--accent); letter-spacing:2px; font-weight:700; text-transform:uppercase; margin:14px 0 10px; }
 
   .pos { margin-top:10px; padding:14px 14px; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:11px; }
   .pos .ph { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .pos .pname { font-family:var(--disp); font-weight:700; letter-spacing:0.5px; font-size:16px; color:var(--text); }
-  .pos .pair { font-family:var(--disp); font-size:11px; color:var(--muted); letter-spacing:1px; margin-top:3px; text-transform:uppercase; }
-  .pos .state { font-family:var(--disp); font-size:11px; letter-spacing:1px; font-weight:700; text-transform:uppercase; margin-top:5px; }
+  .pos .pair { font-family:var(--disp); font-size:12.5px; color:var(--muted); letter-spacing:1px; margin-top:3px; text-transform:uppercase; }
+  .pos .state { font-family:var(--disp); font-size:12.5px; letter-spacing:1px; font-weight:700; text-transform:uppercase; margin-top:5px; }
   .pos .state.inr { color:#6EE7B7; } .pos .state.out { color:var(--muted); }
   .pos .meta { font-size:14px; color:var(--sub); line-height:1.85; margin-top:10px; }
   .pos .meta b { color:var(--text); font-weight:700; }
@@ -92,26 +93,28 @@
 
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .mini { background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:11px; padding:12px 14px; }
-  .mini .k { font-family:var(--disp); font-size:11px; color:var(--muted); letter-spacing:2px; font-weight:700; text-transform:uppercase; }
+  .mini .k { font-family:var(--disp); font-size:12.5px; color:var(--muted); letter-spacing:2px; font-weight:700; text-transform:uppercase; }
   .mini .v { font-family:var(--disp); font-size:22px; font-weight:900; color:var(--text); line-height:1.1; margin-top:6px; }
   .mini .v.pos { color:#6EE7B7; }
   .mini .sub { font-size:13px; color:var(--muted); margin-top:6px; line-height:1.55; }
 
   .note { font-size:13px; color:var(--sub); margin-top:10px; line-height:1.7; }
-  .note.warn { color:#FCA5A5; }
+  .note.warn { color:var(--red-text); }
 
   /* Strategy card */
   .strat-now { font-size:14px; color:var(--sub); line-height:1.7; padding:12px 14px; background:rgba(96,165,250,0.06); border:1px solid rgba(96,165,250,0.3); border-radius:10px; }
   .strat-now b { color:var(--accent); font-weight:700; }
   .strat-group { margin-top:16px; }
   .strat-opts { display:flex; flex-direction:column; gap:9px; }
-  .strat-opt { text-align:left; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:11px; padding:13px 14px; cursor:pointer; transition:border-color 0.15s, background 0.15s; }
+  .strat-opt { display:block; width:100%; font:inherit; color:inherit; text-align:left; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:11px; padding:13px 14px; cursor:pointer; transition:border-color 0.15s, background 0.15s; }
+  .strat-opt > span { display:block; }
+  .strat-opt:disabled { opacity:0.5; cursor:default; }
   .strat-opt:hover { border-color:rgba(252,211,77,0.4); }
   .strat-opt.sel { border-color:var(--orange); background:rgba(217,119,6,0.12); box-shadow:0 0 0 1px rgba(217,119,6,0.3) inset; }
   .strat-opt .o-name { font-family:var(--disp); font-weight:700; font-size:15px; letter-spacing:0.5px; color:var(--text); }
   .strat-opt.sel .o-name { color:var(--accent); }
   .strat-opt .o-desc { font-size:13px; color:var(--sub); line-height:1.7; margin-top:6px; }
-  .strat-opt .o-cur { font-family:var(--disp); font-size:11px; letter-spacing:1.5px; font-weight:700; text-transform:uppercase; color:#6EE7B7; margin-top:8px; }
+  .strat-opt .o-cur { font-family:var(--disp); font-size:12.5px; letter-spacing:1.5px; font-weight:700; text-transform:uppercase; color:#6EE7B7; margin-top:8px; }
   .strat-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
   .strat-actions .btn { flex:1; min-width:140px; }
   .strat-preview { margin-top:14px; padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:11px; font-size:13px; color:var(--sub); line-height:1.7; }
@@ -126,16 +129,17 @@
   .strat-preview .pv-foot { color:var(--muted); margin-top:9px; line-height:1.65; }
   .strat-msg { font-size:13px; line-height:1.7; margin-top:12px; }
   .strat-msg.ok { color:#6EE7B7; }
-  .strat-msg.err { color:#FCA5A5; }
+  .strat-msg.err { color:var(--red-text); }
+  .strat-msg:focus { outline:none; }
 
   details.adv { margin-top:10px; }
-  details.adv summary { font-family:var(--disp); font-size:11px; letter-spacing:2px; font-weight:700; text-transform:uppercase; color:var(--orange); cursor:pointer; list-style:none; padding:10px 0; }
+  details.adv summary { font-family:var(--disp); font-size:12.5px; letter-spacing:2px; font-weight:700; text-transform:uppercase; color:var(--orange); cursor:pointer; list-style:none; padding:10px 0; }
   details.adv summary::-webkit-details-marker { display:none; }
   details.adv .adv-body { font-family:var(--mono); font-size:13px; color:var(--sub); line-height:2; border-top:1px solid var(--border); padding-top:12px; margin-top:4px; word-break:break-all; }
   details.adv .adv-body b { color:var(--text); }
   details.adv .adv-body .lbl { color:var(--muted); }
 
-  .footer-tag { text-align: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); font-family: var(--disp); font-size: 10px; color: var(--subtext); letter-spacing: 3px; }
+  .footer-tag { text-align: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); font-family: var(--disp); font-size: 12.5px; color: var(--subtext); letter-spacing: 3px; }
   .footer-tag a { color: var(--orange); text-decoration: none; }
   .muted { color: var(--subtext); }
   .hidden { display:none !important; }
@@ -146,10 +150,11 @@ body{background:transparent;font-family:var(--body);}
 </head>
 <body>
 <div class="wrap">
+<main id="main">
   <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt=""/>&larr; CLUCK NORRIS HOME</a>
 
   <div class="header">
-    <div class="header-icon">🔑</div>
+    <div class="header-icon" aria-hidden="true">🔑</div>
     <div>
       <div class="brand-mini">CLUCK NORRIS</div>
       <h1>PROJECT PORTAL</h1>
@@ -157,7 +162,7 @@ body{background:transparent;font-family:var(--body);}
     </div>
   </div>
 
-  <div id="errorBox" class="error-box"></div>
+  <div id="errorBox" class="error-box" tabindex="-1"></div>
 
   <!-- ── LOGIN SCREEN ─────────────────────────────────────────────── -->
   <div id="loginView">
@@ -165,16 +170,16 @@ body{background:transparent;font-family:var(--body);}
       <div class="intro">
         Sign in with the <b>wallet registered as your project's owner</b> to see and control
         your liquidity — depth, fees earned, running cost, and a pause/resume switch.
-        <span class="note-good">🔒 <b>Signature-only login.</b> You sign a one-line message
+        <span class="note-good"><span aria-hidden="true">🔒</span> <b>Signature-only login.</b> You sign a one-line message
         to prove you own the wallet. No transaction, no fee, and your keys never leave your
         device. You only ever see <b>your own</b> project.</span>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">CONNECT &amp; SIGN IN</div>
+      <h2 class="card-title">CONNECT &amp; SIGN IN</h2>
       <div class="connect-row">
-        <button class="btn phantom-btn btn-block" id="connectBtn" onclick="signIn()">🔗 CONNECT WALLET &amp; SIGN IN</button>
+        <button class="btn phantom-btn btn-block" id="connectBtn" onclick="signIn()"><span aria-hidden="true">🔗</span> CONNECT WALLET &amp; SIGN IN</button>
         <div id="walletPicker" class="wallet-picker hidden"></div>
       </div>
       <div id="installNote" class="install-note hidden">
@@ -184,7 +189,7 @@ body{background:transparent;font-family:var(--body);}
         <a href="https://backpack.app" target="_blank" rel="noopener">Backpack</a>&hellip;)
         or open this page in your wallet's in-app browser, then reload.
       </div>
-      <div id="loginInfo" class="info-line"></div>
+      <div id="loginInfo" class="info-line" role="status"></div>
     </div>
   </div>
 
@@ -193,14 +198,14 @@ body{background:transparent;font-family:var(--body);}
     <div class="card">
       <div class="proj-head">
         <div>
-          <div class="p-sym" id="projSym">—</div>
+          <h2 class="p-sym" id="projSym">—</h2>
           <div class="p-label" id="projLabel">—</div>
           <div class="p-wallet" id="walletLine"></div>
         </div>
         <div class="badges" id="projBadges"></div>
       </div>
       <div class="toolbar">
-        <button class="btn btn-ghost" id="refreshBtn" onclick="refreshAll()">🔄 REFRESH</button>
+        <button class="btn btn-ghost" id="refreshBtn" onclick="refreshAll()"><span aria-hidden="true">🔄</span> REFRESH</button>
         <button class="btn btn-ghost" id="signoutBtn" onclick="signOut()">SIGN OUT</button>
         <label class="auto-toggle"><input type="checkbox" id="autoChk" onchange="toggleAuto()"/> auto-refresh 30s</label>
       </div>
@@ -220,66 +225,67 @@ body{background:transparent;font-family:var(--body);}
 
     <!-- Pause / resume control -->
     <div class="card">
-      <div class="card-title">ENGINE CONTROL</div>
-      <button class="btn btn-block" id="toggleBtn" onclick="toggleEngine()" disabled>—</button>
+      <h2 class="card-title">ENGINE CONTROL</h2>
+      <button class="btn btn-block" id="toggleBtn" onclick="toggleEngine()" aria-disabled="true" aria-describedby="controlNote">—</button>
       <div class="note" id="controlNote">When paused, the engine stops opening or moving your liquidity. Existing positions stay on-chain.</div>
     </div>
 
     <!-- Strategy -->
     <div class="card" id="strategyCard">
-      <div class="card-title">STRATEGY</div>
+      <h2 class="card-title">STRATEGY</h2>
       <div class="strat-now" id="stratNow">Loading…</div>
 
       <div class="strat-group">
-        <div class="sec-title">MODE — HOW BUSY YOUR ENGINE IS</div>
-        <div class="strat-opts" id="modeOpts"></div>
+        <h3 class="sec-title" id="modeHead">MODE — HOW BUSY YOUR ENGINE IS</h3>
+        <div class="strat-opts" id="modeOpts" role="group" aria-labelledby="modeHead"></div>
       </div>
 
       <div class="strat-group">
-        <div class="sec-title">TILT — WHERE YOUR DEPTH LEANS</div>
-        <div class="strat-opts" id="tiltOpts"></div>
+        <h3 class="sec-title" id="tiltHead">TILT — WHERE YOUR DEPTH LEANS</h3>
+        <div class="strat-opts" id="tiltOpts" role="group" aria-labelledby="tiltHead"></div>
       </div>
 
       <div class="strat-actions">
-        <button class="btn btn-ghost" id="stratPreviewBtn" onclick="previewStrategy()" disabled>👁 PREVIEW CHANGE</button>
-        <button class="btn btn-go hidden" id="stratApplyBtn" onclick="applyStrategy()">✓ APPLY</button>
+        <button class="btn btn-ghost" id="stratPreviewBtn" onclick="previewStrategy()" aria-disabled="true"><span aria-hidden="true">👁</span> PREVIEW CHANGE</button>
+        <button class="btn btn-go hidden" id="stratApplyBtn" onclick="applyStrategy()"><span aria-hidden="true">✓</span> APPLY</button>
       </div>
 
       <div class="strat-preview hidden" id="stratPreview"></div>
-      <div class="strat-msg" id="stratMsg"></div>
+      <div class="strat-msg" id="stratMsg" role="status"></div>
 
       <div class="note">Switching a mode only changes the <b>shape</b> of your liquidity — range width, cadence, caps, and the upside wall. It <b>never</b> touches your reserves, fee tier, or trading pair. It's reversible: pick <b>Custom</b> any time to restore your previous settings.</div>
     </div>
 
     <!-- Positions -->
     <div class="card">
-      <div class="card-title">YOUR LIQUIDITY</div>
+      <h2 class="card-title">YOUR LIQUIDITY</h2>
       <div id="posList"><div class="note">Loading…</div></div>
     </div>
 
     <!-- Earnings & costs -->
     <div class="card">
-      <div class="card-title">EARNINGS &amp; RUNNING COST</div>
+      <h2 class="card-title">EARNINGS &amp; RUNNING COST</h2>
       <div class="row2" id="ecGrid"><div class="note">Loading…</div></div>
     </div>
 
     <!-- Float -->
     <div class="card" id="floatCard">
-      <div class="card-title">OPERATOR FLOAT</div>
+      <h2 class="card-title">OPERATOR FLOAT</h2>
       <div class="row2" id="floatGrid"></div>
       <div class="note">This is the dedicated hot wallet that runs your engine — it holds only the working float, never your treasury.</div>
     </div>
 
     <!-- Advanced raw -->
     <details class="adv">
-      <summary>⚙ ADVANCED · raw status / ticks / config</summary>
+      <summary><span aria-hidden="true">⚙</span> ADVANCED · raw status / ticks / config</summary>
       <div class="adv-body" id="advBody"></div>
     </details>
   </div>
 
-  <div class="footer-tag">
-    🐔 <a href="https://clucknorris.app">clucknorris.app</a> — PROJECT PORTAL · REAL DEPTH, REAL FILLS
-  </div>
+</main>
+  <footer class="footer-tag">
+    <span aria-hidden="true">🐔</span> <a href="https://clucknorris.app">clucknorris.app</a> — PROJECT PORTAL · REAL DEPTH, REAL FILLS
+  </footer>
 </div>
 
 <script src="/cluck-util.js"></script>
@@ -334,8 +340,13 @@ function price(n){ n=Number(n); if(!isFinite(n)) return '—'; if(n===0) return 
 function sol(n){ n=Number(n); if(!isFinite(n)) return '—'; return n.toLocaleString(undefined,{maximumFractionDigits:6})+' SOL'; }
 function tsFmt(t){ if(!t) return '—'; const d=new Date(t); if(isNaN(d)) return esc(String(t)); return d.toLocaleString(); }
 
+// aria-disabled, not disabled: a disabled button that has focus drops it to <body> (2.4.3).
+function setBusy(b, on){ if(on) b.setAttribute('aria-disabled','true'); else b.removeAttribute('aria-disabled'); }
+function isBusy(b){ return b.getAttribute('aria-disabled')==='true'; }
+
 // ── Error / info display ────────────────────────────────────────────────────────
-function showError(msg){ const el=document.getElementById('errorBox'); el.textContent=msg; el.classList.add('show'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+// Errors are said aloud (assertive) as well as shown (4.1.3).
+function showError(msg){ const el=document.getElementById('errorBox'); el.textContent=msg; el.classList.add('show'); CluckUtil.announce(msg, {assertive:true}); el.scrollIntoView({behavior: CluckUtil.reducedMotion()?'auto':'smooth',block:'center'}); }
 function clearError(){ const el=document.getElementById('errorBox'); el.classList.remove('show'); el.textContent=''; }
 function setLoginInfo(msg){ document.getElementById('loginInfo').textContent = msg || ''; }
 
@@ -358,6 +369,7 @@ function handleAuthExpired(){
   stopAuto();
   showView('login');
   showError('Your session expired or is no longer valid — please sign in again.');
+  CluckUtil.focusAfter('#connectBtn');
 }
 
 // ── View switching ──────────────────────────────────────────────────────────────
@@ -374,6 +386,7 @@ function showView(which){
 // More than one installed wallet → show a picker (never silently grab the first);
 // exactly one → connect it directly.
 function signIn(){
+  if(isBusy(document.getElementById('connectBtn'))) return;
   clearError();
   hideWalletPicker();
   const list = CluckWallet.available();
@@ -393,11 +406,13 @@ function signIn(){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn btn-ghost btn-block';
-    b.textContent = (w.icon ? w.icon+' ' : '') + 'CONNECT ' + w.name.toUpperCase();
+    if(w.icon){ const ic = document.createElement('span'); ic.setAttribute('aria-hidden','true'); ic.textContent = w.icon+' '; b.appendChild(ic); }
+    b.appendChild(document.createTextNode('CONNECT ' + w.name.toUpperCase()));
     b.addEventListener('click', () => doSignIn(w));
     box.appendChild(b);
   });
   box.classList.remove('hidden');
+  CluckUtil.focusAfter(box.querySelector('button'), { announce: 'More than one wallet detected. Choose which one to sign in with.' });
 }
 function hideWalletPicker(){ document.getElementById('walletPicker').classList.add('hidden'); }
 
@@ -405,7 +420,7 @@ async function doSignIn(entry){
   hideWalletPicker();
   const provider = entry.provider;
   const btn = document.getElementById('connectBtn');
-  btn.disabled = true;
+  setBusy(btn, true);
   try {
     setLoginInfo('Connecting '+entry.name+'…');
     const resp = await provider.connect();
@@ -465,14 +480,14 @@ async function doSignIn(entry){
     try { sessionStorage.setItem(TOKEN_KEY, token); if(project) sessionStorage.setItem(PROJ_KEY, JSON.stringify(project)); sessionStorage.setItem(WALLET_KEY, JSON.stringify(walletInfo)); } catch(_){}
     setLoginInfo('');
     clearError();
-    enterDashboard();
+    enterDashboard(true);
   } catch(e){
     const code = e && e.code;
     setLoginInfo('');
     if(code===4001 || /reject|denied|not been authorized/i.test((e&&e.message)||'')) showError('Wallet connection was declined.');
     else showError('Sign-in failed: '+((e&&e.message)||e));
   } finally {
-    btn.disabled = false;
+    setBusy(btn, false);
   }
 }
 
@@ -488,10 +503,11 @@ function signOut(){
   document.getElementById('autoChk').checked=false;
   clearError();
   showView('login');
+  CluckUtil.focusAfter('#connectBtn', { announce: 'Signed out.' });
 }
 
 // ── Dashboard ───────────────────────────────────────────────────────────────────
-function enterDashboard(){
+function enterDashboard(fromLogin){
   showView('dash');
   if(project){
     document.getElementById('projSym').textContent = project.symbol || project.id || '—';
@@ -500,14 +516,17 @@ function enterDashboard(){
   // Show which wallet is signed in — shortAddr · wallet name (same shape as the Locker Room).
   document.getElementById('walletLine').textContent =
     walletInfo ? CluckUtil.shortAddr(walletInfo.addr) + (walletInfo.name ? ' · ' + walletInfo.name : '') : '';
+  // after an explicit sign-in the login view is gone: focus goes to the project heading, never <body>
+  if(fromLogin) CluckUtil.focusAfter('#projSym', { announce: 'Signed in. Dashboard for ' + symbol() + '.' });
   refreshAll();
 }
 
 async function refreshAll(){
   if(!token) return;
-  clearError();
   const refBtn=document.getElementById('refreshBtn');
-  refBtn.disabled=true;
+  if(isBusy(refBtn)) return;
+  clearError();
+  setBusy(refBtn, true);
   try {
     // Fetch independently so one failure never blanks the whole page.
     const [s, p, c, e, m] = await Promise.all([
@@ -540,7 +559,7 @@ async function refreshAll(){
   } catch(err){
     showError('Refresh failed: '+((err&&err.message)||err));
   } finally {
-    refBtn.disabled=false;
+    setBusy(refBtn, false);
   }
 }
 
@@ -551,9 +570,9 @@ function renderHead(){
   const st = lastStatus;
   let out = '';
   if(!st){ badges.innerHTML = '<span class="badge b-off">STATUS UNAVAILABLE</span>'; return; }
-  if(!st.enabled) out += '<span class="badge b-off">⏹ ENGINE OFF</span>';
-  else if(st.paused) out += '<span class="badge b-paused">⏸ PAUSED</span>';
-  else out += '<span class="badge b-live">🟢 LIVE</span>';
+  if(!st.enabled) out += '<span class="badge b-off"><span aria-hidden="true">⏹</span> ENGINE OFF</span>';
+  else if(st.paused) out += '<span class="badge b-paused"><span aria-hidden="true">⏸</span> PAUSED</span>';
+  else out += '<span class="badge b-live"><span aria-hidden="true">🟢</span> LIVE</span>';
   const modeName = st.mode && st.mode!=='custom' ? st.mode + (st.tilt? ' · '+st.tilt : '') : null;
   if(modeName) out += '<span class="badge b-mode">'+esc(modeName)+'</span>';
   badges.innerHTML = out;
@@ -583,20 +602,20 @@ function renderControl(){
   const note = document.getElementById('controlNote');
   const st = lastStatus;
   if(!st || !st.enabled){
-    btn.disabled = true;
+    setBusy(btn, true);
     btn.className = 'btn btn-ghost btn-block';
     btn.textContent = 'ENGINE OFF — NOTHING TO CONTROL';
     note.textContent = 'The engine is off for your project, so there is nothing to pause or resume right now.';
     return;
   }
-  btn.disabled = busy;
+  setBusy(btn, busy);
   if(st.paused){
     btn.className = 'btn btn-go btn-block';
-    btn.textContent = '▶ RESUME ENGINE';
+    btn.innerHTML = '<span aria-hidden="true">▶</span> RESUME ENGINE';
     note.textContent = 'Your engine is paused. Resume it to start providing depth and earning fees again.';
   } else {
     btn.className = 'btn btn-danger btn-block';
-    btn.textContent = '⏸ PAUSE ENGINE';
+    btn.innerHTML = '<span aria-hidden="true">⏸</span> PAUSE ENGINE';
     note.textContent = 'Pausing stops the engine from opening or moving your liquidity. Existing positions stay on-chain and keep earning until they go out of range.';
   }
 }
@@ -608,11 +627,13 @@ async function toggleEngine(){
   if(!confirm(verb+' the liquidity engine for '+symbol()+'?')) return;
   busy = true;
   const btn = document.getElementById('toggleBtn');
-  btn.disabled = true; btn.textContent = (willPause?'Pausing':'Resuming')+'…';
+  setBusy(btn, true); btn.textContent = (willPause?'Pausing':'Resuming')+'…';
+  CluckUtil.announce((willPause?'Pausing':'Resuming')+' the engine…');
   try {
     const r = await authPost(willPause ? '/pause' : '/resume');
     if(!token) return; // 401 cleared us
     if(!r.ok){ showError('Could not '+verb.toLowerCase()+' the engine'+(r.data&&r.data.error?': '+r.data.error:'')+'.'); }
+    else CluckUtil.announce('Engine '+(willPause?'paused':'resumed')+'.');
   } catch(e){
     showError('Could not '+verb.toLowerCase()+' the engine: '+((e&&e.message)||e));
   } finally {
@@ -662,7 +683,7 @@ function renderStrategy(){
   if(!lastStatus && !lastModes){
     now.innerHTML = 'Strategy controls are unavailable right now — try refreshing.';
     modeBox.innerHTML = ''; tiltBox.innerHTML = '';
-    previewBtn.disabled = true;
+    setBusy(previewBtn, true);
     return;
   }
 
@@ -693,11 +714,14 @@ function renderStrategy(){
     // data-* + addEventListener, never an inline onclick built from API data —
     // HTML entities decode before the JS string is parsed, so esc() cannot
     // protect an onclick attribute.
-    return `<div class="strat-opt${isSel?' sel':''}" ${off?'':`data-mode="${esc(n)}"`} style="${off?'opacity:0.5;cursor:default':''}">
-      <div class="o-name">${esc(label)}</div>
-      <div class="o-desc">${esc(desc)}${dim?' (no saved snapshot yet)':''}</div>
-      ${isCur?'<div class="o-cur">● CURRENTLY ACTIVE</div>':''}
-    </div>`;
+    // a real toggle button (aria-pressed), reachable and operable from the keyboard; the choice is
+    // spelled out in text ("SELECTED"), not just an orange border (1.4.1)
+    return `<button type="button" class="strat-opt${isSel?' sel':''}" aria-pressed="${isSel?'true':'false'}" ${off?'disabled':`data-mode="${esc(n)}"`}>
+      <span class="o-name">${esc(label)}</span>
+      <span class="o-desc">${esc(desc)}${dim?' (no saved snapshot yet)':''}</span>
+      ${isCur?'<span class="o-cur"><span aria-hidden="true">●</span> CURRENTLY ACTIVE</span>':''}
+      ${isSel?'<span class="o-cur"><span aria-hidden="true">✓</span> SELECTED</span>':''}
+    </button>`;
   }).join('');
   modeBox.querySelectorAll('[data-mode]').forEach(el => {
     el.addEventListener('click', () => selectMode(el.getAttribute('data-mode')));
@@ -713,32 +737,36 @@ function renderStrategy(){
     const isCur = n===curTilt;
     const isSel = n===pickTilt && tiltApplies && !off;
     const disabled = off || !tiltApplies;
-    return `<div class="strat-opt${isSel?' sel':''}" ${disabled?'':`data-tilt="${esc(n)}"`} style="${disabled?'opacity:0.5;cursor:default':''}">
-      <div class="o-name">${esc(label)}</div>
-      <div class="o-desc">${esc(desc)}</div>
-      ${isCur?'<div class="o-cur">● CURRENTLY ACTIVE</div>':''}
-    </div>`;
+    return `<button type="button" class="strat-opt${isSel?' sel':''}" aria-pressed="${isSel?'true':'false'}" ${disabled?'disabled':`data-tilt="${esc(n)}"`}>
+      <span class="o-name">${esc(label)}</span>
+      <span class="o-desc">${esc(desc)}</span>
+      ${isCur?'<span class="o-cur"><span aria-hidden="true">●</span> CURRENTLY ACTIVE</span>':''}
+      ${isSel?'<span class="o-cur"><span aria-hidden="true">✓</span> SELECTED</span>':''}
+    </button>`;
   }).join('');
   tiltBox.querySelectorAll('[data-tilt]').forEach(el => {
     el.addEventListener('click', () => selectTilt(el.getAttribute('data-tilt')));
   });
 
   // Preview only makes sense when the engine is on.
-  previewBtn.disabled = !!off || stratBusy;
+  setBusy(previewBtn, !!off || stratBusy);
   if(off){
     setStratMsg('The engine is off for your project, so there is no strategy to change yet.', '');
   }
 }
 
+// the option list is rebuilt on every pick, so focus is put back on the button just chosen (2.4.3)
 function selectMode(n){
   pickMode = n;
   resetStratPreview();
   renderStrategy();
+  const b = document.querySelector('#modeOpts [data-mode="'+n+'"]'); if(b) b.focus();
 }
 function selectTilt(n){
   pickTilt = n;
   resetStratPreview();
   renderStrategy();
+  const b = document.querySelector('#tiltOpts [data-tilt="'+n+'"]'); if(b) b.focus();
 }
 function resetStratPreview(){
   document.getElementById('stratPreview').classList.add('hidden');
@@ -756,7 +784,7 @@ async function previewStrategy(){
   if(lastStatus && !lastStatus.enabled){ setStratMsg('The engine is off — nothing to preview.', 'err'); return; }
   stratBusy = true;
   const btn = document.getElementById('stratPreviewBtn');
-  btn.disabled = true; const prevTxt = btn.textContent; btn.textContent = 'Previewing…';
+  setBusy(btn, true); const prevHtml = btn.innerHTML; btn.textContent = 'Previewing…';
   setStratMsg('', '');
   try {
     const body = { name: pickMode };
@@ -766,10 +794,11 @@ async function previewStrategy(){
     if(r.status===400){ setStratMsg((r.data&&r.data.error)||'Could not preview that change.', 'err'); return; }
     if(!r.ok || !r.data){ setStratMsg('Could not preview the change'+(r.data&&r.data.error?': '+r.data.error:'')+'.', 'err'); return; }
     renderPreview(r.data.preview || r.data);
+    CluckUtil.focusAfter('#stratPreview .pv-title');
   } catch(e){
     setStratMsg('Could not preview the change: '+((e&&e.message)||e), 'err');
   } finally {
-    stratBusy = false; btn.disabled = (lastStatus && !lastStatus.enabled); btn.textContent = prevTxt;
+    stratBusy = false; setBusy(btn, !!(lastStatus && !lastStatus.enabled)); btn.innerHTML = prevHtml;
   }
 }
 
@@ -808,25 +837,26 @@ async function applyStrategy(){
   if(!confirm('Switch '+symbol()+' to "'+lbl+tiltPart+'"?\n\nThis only changes the strategy shape — your reserves, fee tier, and pair are untouched, and it\'s reversible (pick Custom to restore).')) return;
   stratBusy = true;
   const btn = document.getElementById('stratApplyBtn');
-  btn.disabled = true; btn.textContent = 'Applying…';
+  setBusy(btn, true); btn.textContent = 'Applying…';
   setStratMsg('', '');
   try {
     const body = { name: pickMode, run: '1' };
     if(pickMode !== 'custom') body.tilt = pickTilt;
     const r = await authPost('/mode', body);          // run:"1" → APPLIES
     if(!token) return; // 401 cleared us
-    if(r.status===400){ setStratMsg((r.data&&r.data.error)||'Could not apply that change.', 'err'); btn.disabled=false; btn.textContent='✓ APPLY'; return; }
-    if(!r.ok || !r.data || r.data.applied!==true){ setStratMsg('Could not apply the change'+(r.data&&r.data.error?': '+r.data.error:'')+'.', 'err'); btn.disabled=false; btn.textContent='✓ APPLY'; return; }
+    if(r.status===400){ setStratMsg((r.data&&r.data.error)||'Could not apply that change.', 'err'); setBusy(btn,false); btn.innerHTML='<span aria-hidden="true">✓</span> APPLY'; return; }
+    if(!r.ok || !r.data || r.data.applied!==true){ setStratMsg('Could not apply the change'+(r.data&&r.data.error?': '+r.data.error:'')+'.', 'err'); setBusy(btn,false); btn.innerHTML='<span aria-hidden="true">✓</span> APPLY'; return; }
     // Success: reset the picker so the card reflects the new active mode after refresh.
     resetStratPreview();
     pickMode = null; pickTilt = null;
     await refreshAll();
+    CluckUtil.focusAfter('#stratMsg');
     setStratMsg('Strategy updated — the engine re-centers to the new shape on its next cycle. Pick Custom any time to revert.', 'ok');
   } catch(e){
     setStratMsg('Could not apply the change: '+((e&&e.message)||e), 'err');
   } finally {
     stratBusy = false;
-    if(btn.textContent==='Applying…'){ btn.textContent='✓ APPLY'; }
+    if(btn.textContent==='Applying…'){ btn.innerHTML='<span aria-hidden="true">✓</span> APPLY'; setBusy(btn,false); }
   }
 }
 
@@ -871,7 +901,7 @@ function renderPositions(){
         </div>
         <div style="text-align:right">
           <div class="depth">${money(p.valueUsd)}</div>
-          <div class="state ${inR?'inr':'out'}">${inR?'🟢 active':'⚪ resting'}</div>
+          <div class="state ${inR?'inr':'out'}"><span aria-hidden="true">${inR?'🟢':'⚪'}</span> ${inR?'active':'resting'}</div>
         </div>
       </div>
       <div class="meta">

@@ -13,15 +13,15 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:760px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:30px; letter-spacing:1px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
+  .header p { font-size:12.5px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
   .card h2 { font-family:var(--disp); font-size:19px; letter-spacing:1px; color:var(--gold); font-weight:400; margin-bottom:8px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .intro b { color:var(--text); }
-  .step { font-family:var(--disp); font-size:11px; letter-spacing:2px; color:var(--sub); margin-bottom:4px; }
+  .step, .card h2.step { font-family:var(--disp); font-size:12.5px; letter-spacing:2px; color:var(--sub); margin-bottom:4px; font-weight:400; }
   label { display:block; font-size:12.5px; color:var(--sub); letter-spacing:1px; margin:12px 0 5px; }
   label b { color:var(--text); letter-spacing:0; }
   .hint { font-size:12.5px; color:var(--subtext, #9CA3AF); line-height:1.55; margin-top:4px; }
@@ -37,11 +37,11 @@
   .btn:disabled { background:var(--grey, #4B5563); color:var(--bg); cursor:not-allowed; }
   .row-flex { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
   .mono { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; word-break:break-all; }
-  .chip { display:inline-block; font-family:var(--disp); font-size:11px; letter-spacing:1.5px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--sub); margin:4px 4px 0 0; }
+  .chip { display:inline-block; font-family:var(--disp); font-size:12.5px; letter-spacing:1.5px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--sub); margin:4px 4px 0 0; }
   .chip.ok { color:var(--green); border-color:rgba(16,185,129,.35); }
-  .chip.bad { color:#FCA5A5; border-color:rgba(239,68,68,.4); }
+  .chip.bad { color:var(--red-text); border-color:rgba(239,68,68,.4); }
   .chip.gold { color:var(--gold); border-color:rgba(252,211,77,.35); }
-  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:#FCA5A5; margin-top:12px; }
+  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:var(--red-text); margin-top:12px; }
   .ok-box { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); border-radius:8px; padding:12px 14px; font-size:13px; color:var(--text); margin-top:12px; line-height:1.6; }
   .teach li { list-style:none; padding:10px 0; border-bottom:1px solid var(--border-soft, rgba(255,255,255,.06)); font-size:13px; line-height:1.6; color:var(--subtext, #9CA3AF); }
   .teach li b { display:block; color:var(--text); margin-bottom:3px; }
@@ -49,10 +49,14 @@
   .tier label { flex:1; min-width:180px; margin:0; padding:12px; border:1px solid var(--border); border-radius:10px; cursor:pointer; letter-spacing:0; }
   .tier label b { display:block; font-family:var(--disp); font-size:15px; letter-spacing:1px; color:var(--gold); margin-bottom:4px; }
   .tier input { margin-right:6px; }
-  .small { font-size:12px; color:var(--sub); }
-  .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:12px 0; }
+  .small { font-size:12.5px; color:var(--sub); }
+  .status { text-align:center; color:var(--sub); font-size:12.5px; letter-spacing:2px; padding:12px 0; }
   .checkline { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; }
-  .checkline input { width:auto; }
+  .checkline input, .tier input { width:24px; height:24px; flex-shrink:0; vertical-align:middle; }
+  .checkline input { width:24px; }
+  .ok-box:focus, .res-focus:focus { outline-offset:2px; }
+  .ok-box a { text-decoration:underline; }
+  #submit[aria-disabled="true"] { background:#3a3a3f; color:#b8b8be; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -70,7 +74,7 @@
 
   <form id="f" autocomplete="off">
   <div class="card">
-    <div class="step" data-clkn-avoid="1">STEP 1 — YOUR TOKEN</div>
+    <h2 class="step" id="stepToken" data-clkn-avoid="1">STEP 1 — YOUR TOKEN</h2>
     <label for="mint"><b>Token mint address</b></label>
     <div class="row-flex" style="margin-top:0">
       <input type="text" id="mint" placeholder="the mint of the token holders will lock" style="flex:1;min-width:0"/>
@@ -86,7 +90,7 @@
   </div>
 
   <div class="card">
-    <div class="step" data-clkn-avoid="1">STEP 2 — WHO PAYS AND WHO MAY CHANGE THE RULES</div>
+    <h2 class="step" id="stepWho" data-clkn-avoid="1">STEP 2 — WHO PAYS AND WHO MAY CHANGE THE RULES</h2>
     <label for="funding"><b>Funding wallet</b> — where the rewards are paid FROM</label>
     <input type="text" id="funding" placeholder="a wallet your project controls"/>
     <p class="hint">Rewards leave this wallet only when a payout batch is signed. Its balance is shown publicly next to what the program owes, so holders can see whether the rewards are covered. Locks from this wallet never earn.</p>
@@ -98,7 +102,7 @@
   </div>
 
   <div class="card">
-    <div class="step" data-clkn-avoid="1">STEP 3 — THE RULES</div>
+    <h2 class="step" id="stepRules" data-clkn-avoid="1">STEP 3 — THE RULES</h2>
     <p class="hint">Every rule becomes part of a versioned, hashed program the holders can read. Changing a rule later creates a new version; periods already accrued keep the old one.</p>
     <div class="grid2">
       <div><label for="minDays"><b>Minimum lock</b> (days)</label><input type="number" id="minDays" min="1" max="3650" value="30"/></div>
@@ -128,8 +132,8 @@
   </div>
 
   <div class="card">
-    <div class="step" data-clkn-avoid="1">STEP 4 — THE PLAN</div>
-    <div class="tier">
+    <h2 class="step" id="stepPlan" data-clkn-avoid="1">STEP 4 — THE PLAN</h2>
+    <div class="tier" role="radiogroup" aria-labelledby="stepPlan">
       <label><input type="radio" name="tier" value="standard" checked/><b>STANDARD</b><span id="priceStandardTier">0.5 SOL</span> a month, or the same value in CLKN priced when you pay.</label>
       <label><input type="radio" name="tier" value="small"/><b>SMALL CAP</b><span id="priceSmallTier">0.25 SOL</span> a month for a young or small project. The owner confirms the tier.</label>
     </div>
@@ -137,8 +141,9 @@
     <div class="checkline"><input type="checkbox" id="agree"/><label for="agree" style="margin:0">I understand the rewards come from my funding wallet, the terms are public, and nothing here is a return anyone is promised.</label></div>
     <div class="row-flex">
       <button type="button" class="btn ghost" id="preview">PREVIEW WHAT HOLDERS WILL READ</button>
-      <button type="submit" class="btn" id="submit" disabled>SUBMIT APPLICATION</button>
+      <button type="submit" class="btn" id="submit" aria-disabled="true" aria-describedby="submitHint">SUBMIT APPLICATION</button>
     </div>
+    <p class="hint" id="submitHint">To submit: check your token mint in step 1 and tick the box above.</p>
     <div id="out"></div>
   </div>
   </form>
@@ -188,13 +193,17 @@
       applicantWallet: WALLET || undefined, terms: terms(),
     };
   }
-  function gate() { $("submit").disabled = !($("agree").checked && MINT_OK); }
+  // aria-disabled, not disabled: it stays reachable and explains itself (submitHint); a click does nothing until it is ready
+  function ready() { return $("agree").checked && MINT_OK; }
+  function gate() { var b = $("submit"); if (ready()) b.removeAttribute("aria-disabled"); else b.setAttribute("aria-disabled", "true"); }
+  function say(msg, assertive) { CluckUtil.announce(msg, assertive ? { assertive: true } : undefined); }
   $("agree").addEventListener("change", gate);
 
   $("checkMint").addEventListener("click", async function () {
     var m = $("mint").value.trim(); MINT_OK = false; gate();
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)) { $("mintOut").innerHTML = '<div class="err">That is not a Solana address.</div>'; return; }
-    $("mintOut").innerHTML = '<div class="status">READING THE MINT ON-CHAIN…</div>';
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)) { $("mintOut").innerHTML = ''; CluckUtil.fieldError('#mint', 'That is not a Solana address. Paste the full token mint address, 32 to 44 letters and numbers.', { focus: true }); return; }
+    CluckUtil.clearFieldError('#mint');
+    $("mintOut").innerHTML = '<div class="status">READING THE MINT ON-CHAIN…</div>'; say('Reading the mint on-chain…');
     try {
       var r = await fetch("/api/hub-apply?mint=" + encodeURIComponent(m)).then(function (x) { return x.json(); });
       if (!r.ok) throw new Error(r.error || "could not read the mint");
@@ -206,7 +215,8 @@
         : '<div class="err">' + (r.alreadyRegistered ? 'This mint already has a program here — ask its operators, or reach the owner.' : 'This mint carries Token-2022 extensions the payout path cannot account for yet (transfer fee / hook). Not supported for now.') + '</div>';
       $("mintOut").innerHTML = '<div style="margin-top:8px">' + chips + '</div>' + note;
       MINT_OK = !!r.supported && !r.alreadyRegistered; gate();
-    } catch (e) { $("mintOut").innerHTML = '<div class="err">' + esc(e.message || String(e)) + '</div>'; }
+      say(MINT_OK ? 'This mint can run a program. Decimals ' + r.decimals + '.' : (r.alreadyRegistered ? 'This mint already has a program here.' : 'This mint is not supported yet: it carries Token-2022 extensions the payout path cannot account for.'), !MINT_OK);
+    } catch (e) { $("mintOut").innerHTML = '<div class="err">' + esc(e.message || String(e)) + '</div>'; say(e.message || String(e), true); }
   });
 
   // Wallet — only to fill the operator field with a real address (and to record who applied).
@@ -217,21 +227,24 @@
     if (cur.indexOf(WALLET) < 0) cur.unshift(WALLET);
     $("ops").value = cur.join(", ");
     $("walletBox").innerHTML = '<span class="small">Connected ' + esc(r.name || "wallet") + ' · <span class="mono">' + esc(CluckUtil.shortAddr(WALLET)) + '</span></span> <button type="button" class="btn ghost" id="disconnect">DISCONNECT</button>';
+    CluckUtil.focusAfter('#disconnect', { announce: 'Wallet connected: ' + (r.name || 'wallet') + ' ' + CluckUtil.shortAddr(WALLET) + '. Added to the operator wallets field.' });
     $("disconnect").addEventListener("click", function () {
       try { CluckWallet.disconnect(); } catch (e) {}
       WALLET = null; $("walletBox").innerHTML = '<button type="button" class="btn ghost" id="connect">CONNECT WALLET TO FILL THIS IN</button>'; $("connect").addEventListener("click", onConnect);
+      CluckUtil.announce('Wallet disconnected.'); CluckUtil.focusAfter('#connect');
     });
   }
-  function doConnect(id) { CluckWallet.connect(id).then(afterConnect).catch(function (e) { $("walletBox").insertAdjacentHTML("beforeend", '<span class="err">' + esc((e && e.message) || "could not connect") + '</span>'); }); }
+  function doConnect(id) { CluckWallet.connect(id).then(afterConnect).catch(function (e) { $("walletBox").insertAdjacentHTML("beforeend", '<span class="err" role="alert">' + esc((e && e.message) || "could not connect") + '</span>'); }); }
   function onConnect() {
     var list = CluckWallet.available();
     if (!list.length) {
       if (CluckWallet.isMobile()) { $("walletBox").innerHTML = CluckWallet.mobileLinksHTML({ hintClass: "small", btnStyle: "display:inline-block;margin:0 8px 8px 0;padding:11px 16px;border-radius:10px;border:1px solid var(--border);color:var(--text);font-family:var(--body);letter-spacing:1px;font-size:13px;" }); return; }
-      $("walletBox").insertAdjacentHTML("beforeend", '<span class="err">No Solana wallet found — you can also type the address.</span>'); return;
+      $("walletBox").insertAdjacentHTML("beforeend", '<span class="err" role="alert">No Solana wallet found — you can also type the address.</span>'); return;
     }
     if (list.length > 1) {
-      $("walletBox").innerHTML = list.map(function (w) { return '<button type="button" class="btn ghost" data-wid="' + esc(w.id) + '">' + (w.icon ? esc(w.icon) + " " : "") + esc(w.name) + '</button>'; }).join("");
+      $("walletBox").innerHTML = list.map(function (w) { return '<button type="button" class="btn ghost" data-wid="' + esc(w.id) + '">' + (w.icon ? '<span aria-hidden="true">' + esc(w.icon) + ' </span>' : "") + esc(w.name) + '</button>'; }).join("");
       Array.prototype.forEach.call($("walletBox").querySelectorAll("[data-wid]"), function (b) { b.addEventListener("click", function () { doConnect(b.getAttribute("data-wid")); }); });
+      CluckUtil.focusAfter($("walletBox").querySelector("[data-wid]"), { announce: 'Choose a wallet.' });
       return;
     }
     doConnect(list[0].id);
@@ -240,28 +253,31 @@
 
   function renderPreview(r, submitted) {
     var h = "";
-    if (submitted) h += '<div class="ok-box"><b>Application ' + esc(r.application.id) + ' received.</b><br/>' + esc(r.next) + '</div>';
+    if (submitted) h += '<div class="ok-box" tabindex="-1" id="resFocus"><b>Application ' + esc(r.application.id) + ' received.</b><br/>' + esc(r.next) + '</div>';
     h += '<div style="margin-top:12px"><span class="chip gold">TERMS v' + esc(String(r.version.version)) + ' FROM ' + esc(r.version.effectiveFrom) + '</span><span class="chip">' + esc(r.tierRequested.toUpperCase()) + '</span></div>';
     h += '<p class="small" style="margin-top:8px">Terms hash <span class="mono">' + esc(r.version.hash) + '</span> — this is what your holders will see, and what a later version is compared against.</p>';
-    h += '<h2 style="margin-top:14px;font-family:var(--disp);font-size:17px;letter-spacing:1px;color:var(--gold);font-weight:400">What your holders will read</h2><ul class="teach">';
+    h += '<h2 id="teachHead" tabindex="-1" style="margin-top:14px;font-family:var(--disp);font-size:17px;letter-spacing:1px;color:var(--gold);font-weight:400">What your holders will read</h2><ul class="teach">';
     (r.teach.answers || []).forEach(function (a) { h += '<li><b>' + esc(a.question) + '</b>' + esc(a.text) + '</li>'; });
     h += '</ul>';
     $("out").innerHTML = h;
+    CluckUtil.focusAfter(submitted ? '#resFocus' : '#teachHead', { announce: submitted ? 'Application ' + r.application.id + ' received.' : 'Preview ready: this is what your holders will read.' });
   }
   async function send(preview) {
-    var btn = preview ? $("preview") : $("submit"); btn.disabled = true;
-    $("out").innerHTML = '<div class="status">' + (preview ? "CHECKING THE RULES…" : "SUBMITTING…") + '</div>';
+    var btn = preview ? $("preview") : $("submit");
+    if (btn.getAttribute("aria-disabled") === "true") return;
+    btn.setAttribute("aria-disabled", "true");
+    $("out").innerHTML = '<div class="status">' + (preview ? "CHECKING THE RULES…" : "SUBMITTING…") + '</div>'; say(preview ? 'Checking the rules…' : 'Submitting…');
     try {
       var p = payload(); if (preview) p.preview = "1";
       var r = await fetch("/api/hub-apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }).then(function (x) { return x.json(); });
       if (!r.ok) throw new Error(r.error || "refused");
       renderPreview(r, !preview);
       if (!preview) { $("submit").textContent = "SUBMITTED"; return; }
-    } catch (e) { $("out").innerHTML = '<div class="err">' + esc(e.message || String(e)) + '</div>'; }
-    btn.disabled = false; gate();
+    } catch (e) { $("out").innerHTML = '<div class="err">' + esc(e.message || String(e)) + '</div>'; say(e.message || String(e), true); }
+    btn.removeAttribute("aria-disabled"); gate();
   }
   $("preview").addEventListener("click", function () { send(true); });
-  $("f").addEventListener("submit", function (ev) { ev.preventDefault(); send(false); });
+  $("f").addEventListener("submit", function (ev) { ev.preventDefault(); if (!ready()) { say('Not ready to submit: check your token mint in step 1 and tick the box in step 4.', true); return; } send(false); });
 })();
 </script>
 <!-- STORE:OUT --><script defer src="/cluck-nav.js"></script><!-- /STORE:OUT -->
