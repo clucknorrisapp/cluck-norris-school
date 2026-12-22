@@ -12,15 +12,15 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:640px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:28px; letter-spacing:1px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
+  .header p { font-size:12.5px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .intro b { color:var(--text); }
   .mono { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; word-break:break-all; }
-  .chip { display:inline-block; font-family:var(--disp); font-size:11px; letter-spacing:1.5px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--sub); margin:4px 4px 0 0; }
+  .chip { display:inline-block; font-family:var(--disp); font-size:12.5px; letter-spacing:1.5px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--sub); margin:4px 4px 0 0; }
   .chip.ok { color:var(--green); border-color:rgba(16,185,129,.35); }
   .chip.warn { color:var(--amber, #F59E0B); border-color:rgba(245,158,11,.4); }
   .chip.gold { color:var(--gold); border-color:rgba(252,211,77,.35); }
@@ -31,12 +31,14 @@
   /* --grey is aliased to --muted in theme.css, so background:var(--grey) + color:var(--muted)
      is background == text — invisible disabled-button copy. Dark text on the grey reads fine. */
   .btn:disabled { background:var(--grey, #4B5563); color:var(--bg); cursor:not-allowed; }
-  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:#FCA5A5; margin-top:12px; }
+  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:var(--red-text); margin-top:12px; }
   .ok-box { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); border-radius:8px; padding:12px 14px; font-size:13px; color:var(--text); margin-top:12px; line-height:1.6; }
   /* Standalone link on its own line after a <br> — invisible tap-area padding, no visual change. */
-  .ok-box a { display:inline-block; padding:14px 2px; margin:-14px -2px; }
-  .small { font-size:12px; color:var(--sub); line-height:1.55; }
-  .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:12px 0; }
+  .ok-box a { display:inline-block; padding:14px 2px; margin:-14px -2px; text-decoration:underline; text-underline-offset:2px; }
+  .fld-label { display:block; width:100%; font-size:12.5px; color:var(--sub); letter-spacing:1px; margin-top:14px; }
+  .fld-label + .row-flex { margin-top:6px; }
+  .small { font-size:12.5px; color:var(--sub); line-height:1.55; }
+  .status { text-align:center; color:var(--sub); font-size:12.5px; letter-spacing:2px; padding:12px 0; }
   .opt { border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; }
   .opt b { font-family:var(--disp); font-size:15px; letter-spacing:1px; color:var(--gold); }
   a { color:var(--cyan, #67E8F9); text-decoration:none; }
@@ -49,7 +51,7 @@
     <h1 id="title" data-clkn-avoid="1">Pay for a month</h1>
     <p id="subtitle" data-clkn-avoid="1">PLATFORM ACCESS · VERIFIED ON-CHAIN</p>
   </div>
-  <div id="app"><div class="status">LOADING…</div></div>
+  <div id="app"><div class="status" role="status">LOADING…</div></div>
 </main>
 
 <script src="/cluck-util.js"></script>
@@ -63,9 +65,15 @@
   var WALLET = null, PROVIDER = null, QUOTE = null, PAYTO = null, PROJECT = null;
   var KEY = "hubpay:" + PID;
 
-  if (!PID) { app.innerHTML = '<div class="card"><div class="err">No project in the address. Use /hub/&lt;project&gt;/pay.</div></div>'; return; }
+  if (!PID) { app.innerHTML = '<div class="card"><div class="err" role="alert">No project in the address. Use /hub/&lt;project&gt;/pay.</div></div>'; return; }
   $("back").href = "/hub/" + PID;
 
+  // Results and progress are SAID (4.1.3): one polite/assertive announcement per change, and the
+  // visible box is plain markup so a screen reader never reads it twice.
+  function showStatus(out, msg) { out.innerHTML = '<div class="status">' + esc(msg) + '</div>'; CluckUtil.announce(msg); }
+  function showErr(out, msg) { out.innerHTML = '<div class="err">' + esc(msg) + '</div>'; CluckUtil.announce(msg, { assertive: true }); }
+  // aria-disabled, not disabled: a disabled button that has focus drops it to <body>
+  function busy(btn, on) { if (!btn) return; if (on) { btn.setAttribute('aria-disabled', 'true'); btn.classList.add('ck-busy'); } else { btn.removeAttribute('aria-disabled'); btn.classList.remove('ck-busy'); } }
   function remember(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
   function pending() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
   function forget() { try { localStorage.removeItem(KEY); } catch (e) {} }
@@ -99,44 +107,47 @@
     if (!QUOTE) { app.innerHTML = h; return; }
     h += '<div class="card"><p class="intro" data-clkn-avoid="1">One month is <b>' + esc(String(QUOTE.sol)) + ' SOL</b>' + (QUOTE.clknRaw ? ' or <b>' + esc(QUOTE.clknUi) + ' CLKN</b> at this moment’s price' : '') + '. The quote is good for ' + esc(String(QUOTE.validForMin)) + ' minutes; the payment is checked against it, not against a later price.</p>';
     h += '<p class="small">Pay from one of the project’s <b>operator wallets</b>. The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.</p>';
-    h += '<div id="walletBox" class="row-flex"><button class="btn" id="connect">CONNECT WALLET</button></div>';
-    h += '<div id="pay" hidden><div class="opt"><b>PAY ' + esc(String(QUOTE.sol)) + ' SOL</b><div class="row-flex" style="margin-top:8px"><button class="btn" id="paySol">PAY IN SOL</button></div></div>';
-    if (QUOTE.clknRaw) h += '<div class="opt"><b>PAY ' + esc(QUOTE.clknUi) + ' CLKN</b><div class="small" style="margin-top:4px">Priced at ' + esc(String(QUOTE.solPerClkn)) + ' SOL per CLKN right now — if you bought CLKN early, this is where it pays off.</div><div class="row-flex" style="margin-top:8px"><button class="btn" id="payClkn">PAY IN CLKN</button></div></div>';
+    h += '<div id="walletBox" class="row-flex"><button type="button" class="btn" id="connect">CONNECT WALLET</button></div>';
+    h += '<div id="pay" hidden><div class="opt"><b>PAY ' + esc(String(QUOTE.sol)) + ' SOL</b><div class="row-flex" style="margin-top:8px"><button type="button" class="btn" id="paySol">PAY IN SOL</button></div></div>';
+    if (QUOTE.clknRaw) h += '<div class="opt"><b>PAY ' + esc(QUOTE.clknUi) + ' CLKN</b><div class="small" style="margin-top:4px">Priced at ' + esc(String(QUOTE.solPerClkn)) + ' SOL per CLKN right now — if you bought CLKN early, this is where it pays off.</div><div class="row-flex" style="margin-top:8px"><button type="button" class="btn" id="payClkn">PAY IN CLKN</button></div></div>';
     else h += '<div class="small" style="margin-top:8px">CLKN pricing is unavailable right now, so only SOL is offered for this quote.</div>';
     h += '</div><div id="out"></div></div>';
     h += '<div class="card"><p class="small">Or pay by hand: send ' + esc(String(QUOTE.sol)) + ' SOL to <span class="mono">' + esc(PAYTO.sol) + '</span>' + (QUOTE.clknRaw ? ' or ' + esc(QUOTE.clknUi) + ' CLKN to <span class="mono">' + esc(PAYTO.clkn) + '</span>' : '') + ' within the quote window, then submit the signature below.</p>';
-    h += '<div class="row-flex"><input type="text" id="sigIn" class="mono" placeholder="transaction signature" aria-label="Transaction signature" style="flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text)"/><button class="btn ghost" id="sigGo">SUBMIT</button></div><div id="out2"></div></div>';
+    h += '<label class="fld-label" for="sigIn">Transaction signature</label><div class="row-flex"><input type="text" id="sigIn" class="mono" placeholder="transaction signature" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text)"/><button type="button" class="btn ghost" id="sigGo">SUBMIT</button></div><div id="out2"></div></div>';
     app.innerHTML = h;
     $("connect").addEventListener("click", onConnect);
     $("paySol").addEventListener("click", function () { pay("sol"); });
     if ($("payClkn")) $("payClkn").addEventListener("click", function () { pay("clkn"); });
     $("sigGo").addEventListener("click", function () { submit($("sigIn").value.trim(), QUOTE.id, $("out2")); });
     var p = pending();
-    if (p && p.sig) { $("out").innerHTML = '<div class="status">A PAYMENT FROM THIS BROWSER IS STILL BEING VERIFIED…</div>'; submit(p.sig, p.quote, $("out")); }
+    if (p && p.sig) { showStatus($("out"), "A PAYMENT FROM THIS BROWSER IS STILL BEING VERIFIED…"); submit(p.sig, p.quote, $("out")); }
   }
 
   async function submit(sig, quoteId, out) {
-    if (!sig) { out.innerHTML = '<div class="err">Paste the transaction signature.</div>'; return; }
-    out.innerHTML = '<div class="status">VERIFYING ON-CHAIN…</div>';
+    if (!sig) { out.innerHTML = ''; CluckUtil.fieldError('#sigIn', 'Paste the transaction signature of your payment, then press Submit.', { focus: true }); return; }
+    CluckUtil.clearFieldError('#sigIn');
+    showStatus(out, 'VERIFYING ON-CHAIN…');
     for (var k = 0; k < 8; k++) {
       var r; try { r = await fetch("/api/hub/" + encodeURIComponent(PID) + "/access?sig=" + encodeURIComponent(sig) + "&quote=" + encodeURIComponent(quoteId), { method: "POST" }).then(function (x) { return x.json(); }); } catch (e) { r = { ok: false, retry: true, error: "network" }; }
       if (r.ok) {
         forget();
-        out.innerHTML = '<div class="ok-box"><b>' + (r.recovered ? "Already applied." : "Paid.") + '</b> ' + esc(PROJECT.symbol) + ' is ' + esc(r.access.state) + ' through ' + esc(new Date(r.access.paidThroughUnix * 1000).toISOString().slice(0, 10)) + '.<br/><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener">View the payment on Solscan</a></div>';
+        out.innerHTML = '<div class="ok-box" tabindex="-1"><b>' + (r.recovered ? "Already applied." : "Paid.") + '</b> ' + esc(PROJECT.symbol) + ' is ' + esc(r.access.state) + ' through ' + esc(new Date(r.access.paidThroughUnix * 1000).toISOString().slice(0, 10)) + '.<br/><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener">View the payment on Solscan<span class="ck-sr-only"> (opens in a new tab)</span></a></div>';
+        CluckUtil.focusAfter(out.querySelector('.ok-box'), { announce: (r.recovered ? 'Already applied. ' : 'Paid. ') + PROJECT.symbol + ' is ' + r.access.state + ' through ' + new Date(r.access.paidThroughUnix * 1000).toISOString().slice(0, 10) + '.' });
         return;
       }
-      if (!r.retry) { out.innerHTML = '<div class="err">' + esc(r.error || "refused") + (r.detail && r.detail.reason === "outside_quote_window" ? " Reload for a fresh quote." : "") + '</div>'; if (/already used|does not cover|outside/.test(r.error || "")) forget(); return; }
+      if (!r.retry) { showErr(out, (r.error || "refused") + (r.detail && r.detail.reason === "outside_quote_window" ? " Reload for a fresh quote." : "")); if (/already used|does not cover|outside/.test(r.error || "")) forget(); return; }
       await new Promise(function (res) { setTimeout(res, 3000); });
     }
-    out.innerHTML = '<div class="err">Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.</div>';
+    showErr(out, 'Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.');
   }
 
   async function pay(kind) {
     var out = $("out"); var btn = kind === "sol" ? $("paySol") : $("payClkn");
-    if (pending() && pending().sig) { out.innerHTML = '<div class="err">A payment from this browser is still being verified — it is retried first. Reload if it has settled.</div>'; return; }
-    btn.disabled = true;
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    if (pending() && pending().sig) { showErr(out, 'A payment from this browser is still being verified — it is retried first. Reload if it has settled.'); return; }
+    busy(btn, true);
     try {
-      out.innerHTML = '<div class="status">LOADING…</div>';
+      showStatus(out, 'LOADING…');
       await ensureLibs();
       var bh = await CluckUtil.rpc("getLatestBlockhash", [{ commitment: "finalized" }]);
       var PublicKey = solanaWeb3.PublicKey, tx = new solanaWeb3.Transaction();
@@ -150,7 +161,7 @@
         tx.add(splToken.createTransferCheckedInstruction(src, mint, dst, me, BigInt(QUOTE.clknRaw), QUOTE.clknDecimals, TOK));
       }
       tx.feePayer = me; tx.recentBlockhash = bh.value.blockhash;
-      out.innerHTML = '<div class="status">APPROVE IN YOUR WALLET…</div>';
+      showStatus(out, 'APPROVE IN YOUR WALLET…');
       var sig = null, signed = null;
       if (typeof PROVIDER.signTransaction === "function") {
         try { signed = await PROVIDER.signTransaction(tx); } catch (e) { if (!/cannot sign a transaction/i.test((e && e.message) || "")) throw e; signed = null; }
@@ -161,7 +172,7 @@
         if (!sb || !sb.length) throw new Error("wallet returned no signature");
         sig = b58enc(sb);
         remember({ sig: sig, quote: QUOTE.id });   // durable BEFORE the send
-        out.innerHTML = '<div class="status">SENDING…</div>';
+        showStatus(out, 'SENDING…');
         await CluckUtil.rpc("sendTransaction", [bytesToB64(signed.serialize({ requireAllSignatures: true, verifySignatures: false })), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
       } else {
         var res = await PROVIDER.signAndSendTransaction(tx);
@@ -170,33 +181,35 @@
         remember({ sig: sig, quote: QUOTE.id });
       }
       await submit(sig, QUOTE.id, out);
-    } catch (e) { out.innerHTML = '<div class="err">' + esc((e && e.message) || String(e)) + '</div>'; }
-    btn.disabled = false;
+    } catch (e) { showErr(out, (e && e.message) || String(e)); }
+    busy(btn, false);
   }
 
   function afterConnect(r) {
     if (!r || !r.pubkey) throw new Error("That wallet did not return an address.");
     WALLET = r.pubkey; PROVIDER = r.provider;
-    $("walletBox").innerHTML = '<span class="small">Connected ' + esc(r.name || "wallet") + ' · <span class="mono">' + esc(CluckUtil.shortAddr(WALLET)) + '</span></span> <button class="btn ghost" id="disconnect">DISCONNECT</button>';
-    $("disconnect").addEventListener("click", function () { try { CluckWallet.disconnect(); } catch (e) {} WALLET = null; PROVIDER = null; $("pay").hidden = true; $("walletBox").innerHTML = '<button class="btn" id="connect">CONNECT WALLET</button>'; $("connect").addEventListener("click", onConnect); });
+    $("walletBox").innerHTML = '<span class="small">Connected ' + esc(r.name || "wallet") + ' · <span class="mono">' + esc(CluckUtil.shortAddr(WALLET)) + '</span></span> <button type="button" class="btn ghost" id="disconnect">DISCONNECT</button>';
+    $("disconnect").addEventListener("click", function () { try { CluckWallet.disconnect(); } catch (e) {} WALLET = null; PROVIDER = null; $("pay").hidden = true; $("walletBox").innerHTML = '<button type="button" class="btn" id="connect">CONNECT WALLET</button>'; $("connect").addEventListener("click", onConnect); CluckUtil.announce('Wallet disconnected.'); CluckUtil.focusAfter('#connect'); });
     $("pay").hidden = false;
+    CluckUtil.focusAfter('#paySol', { announce: 'Wallet connected: ' + (r.name || 'wallet') + ' ' + CluckUtil.shortAddr(WALLET) + '. Payment options are below.' });
   }
-  function doConnect(id) { CluckWallet.connect(id).then(afterConnect).catch(function (e) { $("walletBox").insertAdjacentHTML("beforeend", '<span class="err">' + esc((e && e.message) || "could not connect") + '</span>'); }); }
+  function doConnect(id) { CluckWallet.connect(id).then(afterConnect).catch(function (e) { $("walletBox").insertAdjacentHTML("beforeend", '<span class="err" role="alert">' + esc((e && e.message) || "could not connect") + '</span>'); }); }
   function onConnect() {
     var list = CluckWallet.available();
     if (!list.length) {
       if (CluckWallet.isMobile()) { $("walletBox").innerHTML = CluckWallet.mobileLinksHTML({ hintClass: "small", btnStyle: "display:inline-block;margin:0 8px 8px 0;padding:11px 16px;border-radius:10px;border:1px solid var(--border);color:var(--text);font-family:var(--body);letter-spacing:1px;font-size:13px;" }); return; }
-      $("walletBox").insertAdjacentHTML("beforeend", '<span class="err">No Solana wallet found — pay by hand below.</span>'); return;
+      $("walletBox").insertAdjacentHTML("beforeend", '<span class="err" role="alert">No Solana wallet found — pay by hand below.</span>'); return;
     }
     if (list.length > 1) {
-      $("walletBox").innerHTML = list.map(function (w) { return '<button class="btn ghost" data-wid="' + esc(w.id) + '">' + (w.icon ? esc(w.icon) + " " : "") + esc(w.name) + '</button>'; }).join("");
+      $("walletBox").innerHTML = list.map(function (w) { return '<button type="button" class="btn ghost" data-wid="' + esc(w.id) + '">' + (w.icon ? '<span aria-hidden="true">' + esc(w.icon) + ' </span>' : "") + esc(w.name) + '</button>'; }).join("");
       Array.prototype.forEach.call($("walletBox").querySelectorAll("[data-wid]"), function (b) { b.addEventListener("click", function () { doConnect(b.getAttribute("data-wid")); }); });
+      CluckUtil.focusAfter($("walletBox").querySelector("[data-wid]"), { announce: 'Choose a wallet.' });
       return;
     }
     doConnect(list[0].id);
   }
 
-  load().catch(function (e) { app.innerHTML = '<div class="card"><div class="err">' + esc(e.message || String(e)) + '</div></div>'; });
+  load().catch(function (e) { app.innerHTML = '<div class="card"><div class="err" role="alert">' + esc(e.message || String(e)) + '</div></div>'; });
 })();
 </script>
 <!-- STORE:OUT --><script defer src="/cluck-nav.js"></script><!-- /STORE:OUT -->

@@ -13,10 +13,10 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:760px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:28px; letter-spacing:1px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
+  .header p { font-size:12.5px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .intro b { color:var(--text); }
@@ -24,36 +24,36 @@
   a.mono, .mono a { color:var(--cyan, #67E8F9); text-decoration:none; }
   .build-line { font-family:var(--mono); font-size:12.5px; color:var(--sub); text-align:center; margin-bottom:14px; }
   .build-line b { color:var(--text); }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .proof-box { display:grid; gap:10px; }
   .proof-box .col b { color:var(--text); }
   .proof-box .col { font-size:12.5px; color:var(--subtext, #9CA3AF); line-height:1.6; }
   .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; margin:12px 0; }
   .stat { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:10px; padding:10px 12px; text-align:center; }
   .stat .v { font-family:var(--mono); font-size:17px; font-weight:700; color:var(--text); }
-  .stat .l { font-size:9.5px; color:var(--sub); letter-spacing:2px; margin-top:4px; text-transform:uppercase; }
+  .stat .l { font-size:12.5px; color:var(--sub); letter-spacing:2px; margin-top:4px; text-transform:uppercase; }
   .prog-head { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap; margin-bottom:6px; }
   .prog-head h2 { font-family:var(--disp); font-weight:400; font-size:20px; letter-spacing:.5px; color:var(--text); }
-  .chip { font-family:var(--disp); font-size:11px; letter-spacing:1.5px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--sub); text-transform:uppercase; white-space:nowrap; }
+  .chip { font-family:var(--disp); font-size:12.5px; letter-spacing:1.5px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--sub); text-transform:uppercase; white-space:nowrap; }
   .chip.ok { color:var(--green); border-color:rgba(16,185,129,.35); }
-  .chip.bad { color:#FCA5A5; border-color:rgba(239,68,68,.4); }
+  .chip.bad { color:var(--red-text); border-color:rgba(239,68,68,.4); }
   /* Sparkline (Colosseum roadmap §13 CC4) — the SVG itself is drawn by /hub-sparkline.js at
      width:100% so it never forces horizontal scroll on a narrow phone; this only spaces it. */
   .spark-wrap { margin-top:8px; }
-  .spark-alt { font-size:11px; color:var(--sub); margin-top:4px; line-height:1.5; }
-  .badge-dryrun { display:inline-flex; align-items:center; gap:6px; font-family:var(--disp); font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#FCA5A5; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.35); border-radius:999px; padding:5px 12px; margin-bottom:10px; }
+  .spark-alt { font-size:12.5px; color:var(--sub); margin-top:4px; line-height:1.5; }
+  .badge-dryrun { display:inline-flex; align-items:center; gap:6px; font-family:var(--disp); font-size:12.5px; letter-spacing:2px; text-transform:uppercase; color:var(--red-text); background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.35); border-radius:999px; padding:5px 12px; margin-bottom:10px; }
   .fact { font-size:12.5px; color:var(--subtext, #9CA3AF); line-height:1.55; margin-top:6px; }
   .fact b { color:var(--text); }
   .row-flex { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .small { font-size:12px; color:var(--sub); }
-  .small a { color:var(--cyan, #67E8F9); text-decoration:none; }
+  .small { font-size:12.5px; color:var(--sub); }
+  .small a, .fact a { color:var(--cyan, #67E8F9); text-decoration:underline; text-underline-offset:2px; }
   /* Standalone one-line CTA links get invisible tap-area padding so the hit box reaches 44px
      tall without changing how the link looks (CLAUDE.md a11y convention, matches hub.html). */
   .small a, .proj-more a { display:inline-block; padding:14px 3px; margin:-14px -3px; }
-  .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:18px 0; }
-  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:#FCA5A5; margin-top:12px; }
-  .footer-links { text-align:center; font-size:12px; color:var(--sub); margin-top:6px; }
-  .footer-links a { color:var(--cyan, #67E8F9); text-decoration:none; display:inline-block; padding:14px 3px; margin:-14px -3px; }
+  .status { text-align:center; color:var(--sub); font-size:12.5px; letter-spacing:2px; padding:18px 0; }
+  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:var(--red-text); margin-top:12px; }
+  .footer-links { text-align:center; font-size:12.5px; color:var(--sub); margin-top:6px; }
+  .footer-links a { color:var(--cyan, #67E8F9); text-decoration:underline; text-underline-offset:2px; display:inline-block; padding:14px 3px; margin:-14px -3px; }
   @media (max-width:520px) { .prog-head h2 { font-size:18px; } }
 </style>
 </head>
@@ -69,7 +69,7 @@
     <img src="/hub/badge.svg" alt="receipts reproducible badge" width="182" height="20">
     <div class="small" style="margin-top:10px">Embed this — the number is computed live, the same way this page is: <code class="mono">[![Receipts reproducible](https://clucknorris.app/hub/badge.svg)](https://clucknorris.app/hub/status)</code></div>
   </div>
-  <div id="app"><div class="status">LOADING…</div></div>
+  <div id="app"><div class="status" role="status">LOADING…</div></div>
 </main>
 
 <script src="/cluck-util.js"></script>
@@ -94,7 +94,7 @@
   // why") and docs/HUB_VERIFY.md §g ("what is honestly NOT verifiable yet"). This is the box a
   // judge should read before trusting anything below it.
   function proofBox() {
-    return '<div class="card"><div class="sec-title" data-clkn-avoid="1">What this page proves — and does not</div><div class="proof-box">' +
+    return '<div class="card"><h2 class="sec-title" data-clkn-avoid="1">What this page proves — and does not</h2><div class="proof-box">' +
       '<div class="col"><b>Proves:</b> every number below comes from a route anyone can open directly — <a class="mono" href="/api/hub">/api/hub</a>, <span class="mono">/api/hub/:project/reproducibility</span>, <span class="mono">/api/holders/snapshots</span> — computed the same way whether this page asks or you do. A receipt marked as reproducing was re-derived from the published inputs on a machine other than the one that paid it.</div>' +
       '<div class="col"><b>Does not prove:</b> that the server omitted no qualifying wallet from the calculation in the first place — that is what an on-chain commitment of a program version\'s hash would add, and none has been signed for real yet (see below). And a receipt is a transaction already sent, never a promise of ones to come.</div>' +
       '</div></div>';
@@ -107,7 +107,7 @@
     // (only the operator-gated desk carries a version's commitment field), so it is one line
     // here rather than a guess repeated per row. Update this the day the first row lands.
     return '<div class="fact"><b>On-chain commitment</b> — none committed yet for any project. ' +
-      '<a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/hub/commitments.md" target="_blank" rel="noopener">the append-only mirror</a> is still empty; a program page\'s numbers are reproducible from the published inputs, not yet independently committed.</div>';
+      '<a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/hub/commitments.md" target="_blank" rel="noopener">the append-only mirror<span class="ck-sr-only"> (opens in a new tab)</span></a> is still empty; a program page\'s numbers are reproducible from the published inputs, not yet independently committed.</div>';
   }
 
   function reproLine(rep) {
@@ -170,7 +170,7 @@
         ]);
       }));
       var html = buildLine(build) + proofBox() +
-        '<div class="small" style="text-align:center;margin-bottom:14px" data-clkn-avoid="1">Verify any of this yourself: <a href="/hub/verify">reproduce a receipt in your browser</a> · <a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/HUB_VERIFY.md" target="_blank" rel="noopener">the two-minute checklist on GitHub</a></div>' +
+        '<div class="small" style="text-align:center;margin-bottom:14px" data-clkn-avoid="1">Verify any of this yourself: <a href="/hub/verify">reproduce a receipt in your browser</a> · <a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/HUB_VERIFY.md" target="_blank" rel="noopener">the two-minute checklist on GitHub<span class="ck-sr-only"> (opens in a new tab)</span></a></div>' +
         projects.map(function (p, i) {
           var rep = repAndSnap[i][0];
           var snapAll = repAndSnap[i][1];
@@ -181,8 +181,10 @@
         (projects.length ? '' : '<div class="card"><div class="fact">No projects on record yet.</div></div>') +
         '<div class="footer-links" data-clkn-avoid="1"><a href="/hub">← all projects</a></div>';
       app.innerHTML = html;
+      CluckUtil.announce('Hub status loaded: ' + projects.length + (projects.length === 1 ? ' project.' : ' projects.'));
     } catch (e) {
-      app.innerHTML = '<div class="card"><div class="err">' + esc(e.message || String(e)) + '</div><div class="small" style="margin-top:10px"><a href="/hub">← Project Hub</a></div></div>';
+      CluckUtil.announce(e.message || String(e), { assertive: true });
+      app.innerHTML = '<div class="card"><div class="err" role="alert">' + esc(e.message || String(e)) + '</div><div class="small" style="margin-top:10px"><a href="/hub">← Project Hub</a></div></div>';
     }
   })();
 })();

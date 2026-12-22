@@ -126,6 +126,9 @@ const PAGES = [
   { path: "/hub/wallet/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS", name: "Hub wallet look-up, pre-filled (AA1)" },
   { path: "/hub/trust", name: "Hub trust boundary (AA5 — what this doesn't prove)" },
   { path: "/hub/judge", name: "Hub judge guide (AA4 — the judge's fifteen minutes)" },
+  { path: "/hub/demo/p/x", name: "Hub demo program page (stepper, receipts, batch table)" },
+  { path: `/hub/${A11Y_CMP_PROJECT}/desk`, name: "Hub desk (owner console shell)" },
+  { path: "/client-portal", name: "Client portal (signed-out view)" },
   { path: "/hub/glossary", name: "Hub glossary (EE2 — every term and reason code, in plain words)" },
   { path: "/solana", name: "The Solana Room — public reference room shell" },
   { path: "/solana/rent", name: "The Solana Room — rent, explained (the deposit you didn't know you made)" },
@@ -152,7 +155,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── in-page audit, runs inside the browser ────────────────────────────────────────────────────
 function pageAudit() {
-  const out = { overflow: null, badTargets: [], images: [], iconControlsBad: [], headings: [], mainCount: 0, navCount: 0, monoOverflow: [] };
+  const out = { overflow: null, badTargets: [], images: [], iconControlsBad: [], headings: [], mainCount: 0, navCount: 0, monoOverflow: [], unlabelled: [], tablesBad: [], smallText: [] };
 
   out.overflow = { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth };
 
@@ -229,6 +232,32 @@ function pageAudit() {
     if (el.scrollWidth > el.clientWidth + 2) out.monoOverflow.push({ cls: el.className, text: (el.textContent || "").slice(0, 40) });
   });
 
+  // Every visible form field has a programmatic name (WCAG 1.3.1 / 3.3.2 / 4.1.2).
+  const mine = /^\/(hub|client-portal)/.test(location.pathname);   // the field/table gates cover the hub area only
+  Array.prototype.slice.call(document.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea")).forEach((el) => {
+    if (!mine || !visible(el)) return;
+    const named = (el.labels && el.labels.length) || el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title");
+    if (!named) out.unlabelled.push({ tag: el.tagName, id: el.id || null, type: el.type });
+  });
+  // Every data table carries th scope, a caption or name, and sits in a keyboard-scrollable region (1.3.1, 2.1.1).
+  Array.prototype.slice.call(document.querySelectorAll("table")).forEach((tb) => {
+    if (!mine || !visible(tb)) return;
+    const why = [];
+    if (!tb.querySelector("th[scope]")) why.push("no th[scope]");
+    if (!(tb.querySelector("caption") || tb.getAttribute("aria-label") || tb.getAttribute("aria-labelledby"))) why.push("no caption/aria-label");
+    const wrap = tb.closest("[role=region]");
+    if (!wrap || wrap.getAttribute("tabindex") !== "0" || !wrap.getAttribute("aria-label")) why.push("no focusable labelled scroll region");
+    if (why.length) out.tablesBad.push({ id: tb.id || null, cls: tb.className || null, why: why.join(", ") });
+  });
+  // Body text never below the 12.5px floor (the type scale in theme.css).
+  Array.prototype.slice.call(document.querySelectorAll("main p, main li, main td, main th, main label, main a, main button, main span, main div")).forEach((el) => {
+    if (!visible(el)) return;
+    const own = Array.prototype.some.call(el.childNodes, (n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+    if (!own) return;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs < 12.4 && mine) out.smallText.push({ tag: el.tagName, cls: el.className || null, fs, text: (el.textContent || "").trim().slice(0, 30) });
+  });
+
   return out;
 }
 
@@ -270,6 +299,13 @@ async function auditPage(browser, pagePath, pageName) {
 
       ok(`${tag} <main> landmark present`, data.mainCount >= 1);
       ok(`${tag} <nav> landmark present`, data.navCount >= 1);
+
+      ok(`${tag} every visible form field has a name (label / aria-label)`, data.unlabelled.length === 0,
+        data.unlabelled.map((u) => `${u.tag}#${u.id} type=${u.type}`).join(", "));
+      ok(`${tag} data tables have th scope, a caption and a focusable labelled scroll region`, data.tablesBad.length === 0,
+        data.tablesBad.map((t) => `table#${t.id || ""}.${t.cls || ""}: ${t.why}`).join("\n        "));
+      ok(`${tag} no text under 12.5px in main`, data.smallText.length === 0,
+        data.smallText.slice(0, 5).map((s) => `${s.tag}.${String(s.cls).split(" ")[0]} ${s.fs}px "${s.text}"`).join("\n        "));
 
       ok(`${tag} mono/proof strings don't overflow their box`, data.monoOverflow.length === 0,
         data.monoOverflow.map((m) => `.${String(m.cls).split(" ")[0]} "${m.text}"`).join("\n        "));
