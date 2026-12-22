@@ -32,16 +32,17 @@
   .pillar .p{font-size:12.5px;color:var(--sub);line-height:1.5;}
   .btn{background:var(--cta-grad);border:none;border-radius:11px;padding:13px 24px;font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:1.5px;color:var(--on-cta);cursor:pointer;box-shadow:0 6px 18px rgba(255,122,24,.32);transition:transform .1s,box-shadow .1s;}
   .btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(255,122,24,.42);}
-  .btn:disabled{background:rgba(255,255,255,.06);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
+  .btn:disabled, .btn[aria-disabled="true"]{background:rgba(255,255,255,.06);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
   .btn.a{background:linear-gradient(92deg,#0B7A57,#085F44);color:#fff;box-shadow:0 6px 18px rgba(18,201,139,.34);}
   .btn.danger{background:linear-gradient(92deg,#C2310F,#B0123A);color:#fff;box-shadow:0 6px 18px rgba(225,29,72,.34);}
   .btn.ghost{background:rgba(255,255,255,.05);color:var(--sub);border:1px solid var(--border2);box-shadow:none;}
+  .btn.a[aria-disabled="true"], .btn.danger[aria-disabled="true"]{background:rgba(255,255,255,.06);color:var(--sub);box-shadow:none;cursor:not-allowed;}
   .btn.sm{padding:9px 15px;font-size:12px;min-height:32px;}
   h2.card-title,.pillar h2.h,.modal h2{font-weight:400;}
   .scrollx{overflow-x:auto;}
   td a{text-decoration:underline;}
   input[type=checkbox]{margin:3px;}
-  .btn:disabled{color:var(--sub);}
+  .btn:disabled, .btn[aria-disabled="true"]{color:var(--sub);}
   .status{margin-top:10px;font-size:13px;color:var(--sub);font-family:var(--mono);display:none;}
   .status.show{display:block;} .status.ok{color:#12C98B;} .status.err{color:#FF6A99;}
   .walletbar{display:none;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:13px;color:var(--sub);}
@@ -57,7 +58,8 @@
   th{font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2);}
   td{padding:8px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle;}
   tr.sel{background:rgba(255,122,24,.08);}
-  tr.disabled{opacity:.5;}
+  tr.disabled .tok img, tr.disabled .tok .noimg, tr.disabled .tok .mm, tr.disabled td.num{opacity:.5;}
+  tr.disabled .tok .nm{color:var(--muted);}
   .tok{display:flex;align-items:center;gap:9px;}
   .tok img{width:26px;height:26px;border-radius:50%;background:#000;object-fit:cover;flex:none;}
   .tok .noimg{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;}
@@ -113,7 +115,7 @@
     <div class="pillar"><h2 class="h"><span aria-hidden="true">🔑</span> You sign, we can't touch it</h2><div class="p">Your wallet signs a transaction you can read. We never take custody, never ask for approvals or delegate rights.</div></div>
     <div class="pillar"><h2 class="h"><span aria-hidden="true">💰</span> We take zero cut</h2><div class="p">100% of the reclaimed SOL rent goes back to you. Not a skim, not a fee.</div></div>
     <div class="pillar"><h2 class="h"><span aria-hidden="true">🛡️</span> Value guard</h2><div class="p">Every token is priced live. Anything still worth money is flagged, and you must confirm the exact dollar value before it burns.</div></div>
-    <div class="pillar"><h2 class="h"><span aria-hidden="true">✅</span> Only what you pick</h2><div class="p">Nothing is pre-selected. Firepit only ever touches the accounts you tick — never a blind "burn everything."</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">✅</span> Only what you pick</h2><div class="p">No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind "burn everything."</div></div>
   </div>
 
   <div class="card">
@@ -153,7 +155,7 @@
         <span style="font-size:12.5px;color:var(--sub);">minus network fees</span>
       </div>
       <div style="margin-top:12px;">
-        <button type="button" class="btn a" id="reclaim-btn" disabled><span aria-hidden="true">♻️</span> Reclaim SOL</button>
+        <button type="button" class="btn a" id="reclaim-btn" aria-disabled="true"><span aria-hidden="true">♻️</span> Reclaim SOL</button>
       </div>
     </div>
 
@@ -196,7 +198,7 @@
         <div class="t rec">Net to you: <b id="surplus-net">0 SOL</b></div>
       </div>
       <div style="margin-top:12px;">
-        <button type="button" class="btn a" id="surplus-btn" disabled><span aria-hidden="true">💧</span> Reclaim surplus — keep open</button>
+        <button type="button" class="btn a" id="surplus-btn" aria-disabled="true"><span aria-hidden="true">💧</span> Reclaim surplus — keep open</button>
       </div>
     </div>
 
@@ -229,7 +231,7 @@
         </table>
       </div>
       <div style="margin-top:16px;">
-        <button type="button" class="btn danger" id="burn-btn" disabled><span aria-hidden="true">🔥</span> Burn tokens &amp; reclaim SOL</button>
+        <button type="button" class="btn danger" id="burn-btn" aria-disabled="true"><span aria-hidden="true">🔥</span> Burn tokens &amp; reclaim SOL</button>
       </div>
     </div>
 
@@ -571,10 +573,10 @@ function rowHtml(a, compact){
   if (a.frozen) tags += '<span class="tagpill">frozen</span>';
   if (a.isNft) tags += '<span class="tagpill">NFT · soon</span>';
   if (a.valueUsd >= 1) tags += '<span class="warnpill">worth '+fmtUsd(a.valueUsd)+'</span>';
-  if (unpriced) tags += '<span class="warnpill" style="background:#E8A33D;color:#1a0f05">unpriced · value unknown</span>';
+  if (unpriced) tags += '<span class="warnpill">unpriced · value unknown</span>';
 
   var valCls = a.valueUsd > 0 ? "valpos" : "val0";
-  var valDisp = unpriced ? '<span style="color:#E8A33D" title="Not priced — value unknown, not zero" aria-hidden="true">?</span><span class="ck-sr-only">Value unknown, not zero</span>' : fmtUsd(a.valueUsd);
+  var valDisp = unpriced ? '<span class="valpos" title="Not priced — value unknown, not zero" aria-hidden="true">?</span><span class="ck-sr-only">Value unknown, not zero</span>' : fmtUsd(a.valueUsd);
   var cb = canBurn
     ? '<input type="checkbox" data-ta="'+esc(a.tokenAccount)+'" aria-label="'+esc((a.empty ? "Close empty account: " : "Burn and close: ") + tokName(a))+'" '+(selected[a.tokenAccount]?"checked":"")+'/>'
     : '';
@@ -684,12 +686,22 @@ function selectedBurn(){ return selectedList().filter(function(a){ return !a.emp
 // the empty/burn jobs above even when the same account qualifies for more than one at once.
 function selectedSurplusList(){ return accounts.filter(function(a){ return selectedSurplus[a.tokenAccount] && surplusEligible(a); }); }
 
+// Run buttons stay focusable (docs/ACCESSIBILITY.md): "not ready" is aria-disabled, and pressing
+// one says why and moves focus to the first choice, instead of a dead `disabled` button that says nothing.
+function setReady(btn, ready){ if (ready) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true"); }
+function needChoice(btn, tbodyId, msg){
+  if (btn.getAttribute("aria-disabled") !== "true") return false;
+  CluckUtil.announce(msg, { assertive: true });
+  var first = document.querySelector("#" + tbodyId + " input[type=checkbox]");
+  if (first) first.focus();
+  return true;
+}
 function updateTotals(){
   var selE = selectedEmpty();
   var rentE = selE.reduce(function(s,a){ return s + a.rentLamports; }, 0) / LAMPORTS;
   $("empty-net").textContent = rentE ? fmtSol(rentE) : "0 SOL";
   $("empty-count").textContent = selE.length + " selected";
-  $("reclaim-btn").disabled = selE.length === 0;
+  setReady($("reclaim-btn"), selE.length > 0);
 
   var selB = selectedBurn();
   var rentB = selB.reduce(function(s,a){ return s + a.rentLamports; }, 0) / LAMPORTS;
@@ -697,7 +709,7 @@ function updateTotals(){
   $("tot-rec").textContent = rentB ? fmtSol(rentB) : "0";
   $("tot-val").textContent = fmtUsd(valB);
   $("tot-count").textContent = selB.length + " selected";
-  $("burn-btn").disabled = selB.length === 0;
+  setReady($("burn-btn"), selB.length > 0);
 
   // Surplus job: show the gross surplus, an ESTIMATED network fee for the transaction(s) this
   // would take, and the net — "tiny surpluses may not be worth the fee" per the copy above, so
@@ -715,7 +727,7 @@ function updateTotals(){
   $("surplus-net").textContent = fmtSol(netLamports/LAMPORTS);
   $("surplus-net").style.color = netLamports < 0 ? "#FF6A99" : "";
   $("surplus-count").textContent = selS.length + " selected";
-  $("surplus-btn").disabled = selS.length === 0;
+  setReady($("surplus-btn"), selS.length > 0);
 }
 
 function selectAllEmpty(){ accounts.forEach(function(a){ if (burnable(a) && a.empty) selected[a.tokenAccount] = true; }); render(); }
@@ -1198,9 +1210,9 @@ $("sel-burn-all").addEventListener("click", selectAllBurn);
 $("sel-burn-none").addEventListener("click", clearBurn);
 $("sel-surplus-all").addEventListener("click", selectAllSurplus);
 $("sel-surplus-none").addEventListener("click", clearSurplus);
-$("reclaim-btn").addEventListener("click", function(){ openConfirm(selectedEmpty(), "reclaim"); });
-$("burn-btn").addEventListener("click", function(){ openConfirm(selectedBurn(), "burn"); });
-$("surplus-btn").addEventListener("click", function(){ openConfirm(selectedSurplusList(), "surplus"); });
+$("reclaim-btn").addEventListener("click", function(){ if (needChoice($("reclaim-btn"), "rows-empty", "Choose at least one empty account to close first.")) return; openConfirm(selectedEmpty(), "reclaim"); });
+$("burn-btn").addEventListener("click", function(){ if (needChoice($("burn-btn"), "rows-burn", "Choose at least one token to burn first.")) return; openConfirm(selectedBurn(), "burn"); });
+$("surplus-btn").addEventListener("click", function(){ if (needChoice($("surplus-btn"), "rows-surplus", "Choose at least one token to reclaim surplus from first.")) return; openConfirm(selectedSurplusList(), "surplus"); });
 // Never let the sheet close out from under a job that is still signing/sending — the user must
 // not lose track of a run in flight, and a closed sheet made it look safe to tap another action
 // button and start a SECOND job over the same accounts (finding 1).
