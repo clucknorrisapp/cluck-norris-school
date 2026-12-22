@@ -3359,5 +3359,14 @@
   "Pick a valid reward token first.": "Önce geçerli bir ödül tokeni seçin.",
   "Verifying holds — no sells through now…": "Elde tutma doğrulanıyor — şu ana kadar satış yok…",
   "No Solana wallet found. Install one, or open this page inside your wallet’s own browser, then try again.": "Solana cüzdanı bulunamadı. Bir tane kurun veya bu sayfayı cüzdanınızın tarayıcısında açıp tekrar deneyin.",
-  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "Bu listedeki tüm cüzdanlara zaten gönderildi (veya onaylanmadı — önce Solscan'e bakın). Yeni bir liste başlatmak için çekilişi yeniden çalıştırın."
+  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "Bu listedeki tüm cüzdanlara zaten gönderildi (veya onaylanmadı — önce Solscan'e bakın). Yeni bir liste başlatmak için çekilişi yeniden çalıştırın.",
+  "Topics, settings and help": "Konular, ayarlar ve yardım",
+  "Choose at least one empty account to close first.": "Önce kapatılacak en az bir boş hesap seçin.",
+  "Choose at least one token to burn first.": "Önce yakılacak en az bir token seçin.",
+  "Choose at least one token to reclaim surplus from first.": "Önce fazlasını geri alacağınız en az bir token seçin.",
+  "{n} selected.": "{n} seçildi.",
+  "Cluck is still answering. Wait for the reply.": "Cluck hâlâ yanıtlıyor. Yanıtı bekleyin.",
+  "You are offline. Ask Cluck needs a connection.": "Çevrimdışısınız. Ask Cluck için bağlantı gerekir.",
+  "Type a question first.": "Önce bir soru yazın.",
+  "No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind \"burn everything.\"": "Değer kaybedebileceğiniz hiçbir token önceden seçilmez. Boş hesaplar (içinde hiçbir şey yok, yalnızca geri alınacak kira var) işaretli başlar ve işaretini kaldırabilirsiniz. Firepit yalnızca işaretli hesaplara dokunur, asla gözü kapalı bir \"hepsini yak\" yapmaz."
 }

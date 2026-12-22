@@ -3359,5 +3359,14 @@
   "Pick a valid reward token first.": "请先选择有效的奖励代币。",
   "Verifying holds — no sells through now…": "正在验证持有情况——截至目前没有卖出…",
   "No Solana wallet found. Install one, or open this page inside your wallet’s own browser, then try again.": "未找到 Solana 钱包。请安装一个，或在钱包的浏览器中打开此页面，然后重试。",
-  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "此列表中的所有钱包都已发送过（或尚未确认——请先查看 Solscan）。请重新运行活动以开始新列表。"
+  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "此列表中的所有钱包都已发送过（或尚未确认——请先查看 Solscan）。请重新运行活动以开始新列表。",
+  "Topics, settings and help": "主题、设置和帮助",
+  "Choose at least one empty account to close first.": "请先至少选择一个要关闭的空账户。",
+  "Choose at least one token to burn first.": "请先至少选择一个要销毁的代币。",
+  "Choose at least one token to reclaim surplus from first.": "请先至少选择一个要回收多余租金的代币。",
+  "{n} selected.": "已选 {n} 个。",
+  "Cluck is still answering. Wait for the reply.": "Cluck 还在回答，请等待回复。",
+  "You are offline. Ask Cluck needs a connection.": "你处于离线状态。Ask Cluck 需要网络连接。",
+  "Type a question first.": "请先输入一个问题。",
+  "No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind \"burn everything.\"": "凡是可能损失价值的代币都不会被预先选中。空账户（里面什么都没有，只有可取回的租金）默认已勾选，你可以取消勾选。Firepit 只会处理已勾选的账户，绝不会盲目\"全部销毁\"。"
 }

@@ -61,8 +61,9 @@
 
 /* 320px (400% zoom, WCAG 1.4.10): the zone's zero flex-basis never lets the header wrap, so the
    wallet button slid under the language pill and the pill covered the first letters of CONNECT
-   WALLET. Below 340px the zone takes its own row (right-aligned), so nothing overlaps. */
-@media (max-width: 340px) {
+   WALLET. Below 360px (the pill still clipped the button up to ~359px) the zone takes its own row
+   (right-aligned), so nothing overlaps. */
+@media (max-width: 360px) {
   .seeker-walletzone { flex: 1 1 100%; }
 }
 .seeker-calm-btn { min-height: 44px; padding: 0 4px; background: none; border: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }

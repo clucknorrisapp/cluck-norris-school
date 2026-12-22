@@ -1113,6 +1113,7 @@
         var ft=fm||body.querySelector('button[data-esc]:not([disabled])')||body.querySelector('.claimcard h3');
         if(ft){ if(!ft.hasAttribute('tabindex')&&!/^(BUTTON|A)$/.test(ft.tagName)) ft.setAttribute('tabindex','-1'); try{ ft.focus({preventScroll:true}); }catch(_){} }
       }
+      var clm=$('#clMsg'); if(clm&&/Reading your locks/.test(clm.textContent)) clm.textContent='';   // the list below now answers it
       if(!quiet){ var nCan=d.locks.filter(function(l){ return l.claimableRaw&&l.claimableRaw!=='0'; }).length; CluckUtil.announce(d.locks.length+' lock'+(d.locks.length===1?'':'s')+' found, '+nCan+' can be claimed now.'); }
       body.querySelectorAll('button[data-esc]').forEach(function(btn){ btn.addEventListener('click',function(){ doClaim(btn.getAttribute('data-esc'), btn.getAttribute('data-i'), btn); }); });
     }).catch(function(){

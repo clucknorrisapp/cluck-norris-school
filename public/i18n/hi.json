@@ -3359,5 +3359,14 @@
   "Pick a valid reward token first.": "पहले मान्य इनाम टोकन चुनें।",
   "Verifying holds — no sells through now…": "होल्ड की जाँच हो रही है — अब तक कोई बिक्री नहीं…",
   "No Solana wallet found. Install one, or open this page inside your wallet’s own browser, then try again.": "कोई Solana वॉलेट नहीं मिला। एक इंस्टॉल करें, या इस पेज को अपने वॉलेट के ब्राउज़र में खोलें, फिर दोबारा कोशिश करें।",
-  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "इस सूची के सभी वॉलेट को पहले ही भेजा जा चुका है (या पुष्टि बाकी है — पहले Solscan देखें)। नई सूची शुरू करने के लिए कॉम्प दोबारा चलाएँ।"
+  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "इस सूची के सभी वॉलेट को पहले ही भेजा जा चुका है (या पुष्टि बाकी है — पहले Solscan देखें)। नई सूची शुरू करने के लिए कॉम्प दोबारा चलाएँ।",
+  "Topics, settings and help": "विषय, सेटिंग और सहायता",
+  "Choose at least one empty account to close first.": "पहले बंद करने के लिए कम से कम एक खाली खाता चुनें।",
+  "Choose at least one token to burn first.": "पहले जलाने के लिए कम से कम एक टोकन चुनें।",
+  "Choose at least one token to reclaim surplus from first.": "पहले अतिरिक्त राशि वापस लेने के लिए कम से कम एक टोकन चुनें।",
+  "{n} selected.": "{n} चुने गए।",
+  "Cluck is still answering. Wait for the reply.": "Cluck अभी जवाब दे रहा है। जवाब का इंतज़ार करें।",
+  "You are offline. Ask Cluck needs a connection.": "आप ऑफ़लाइन हैं। Ask Cluck को कनेक्शन चाहिए।",
+  "Type a question first.": "पहले एक सवाल लिखें।",
+  "No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind \"burn everything.\"": "जिस टोकन में आपका मूल्य जा सकता है, वह कभी पहले से चुना हुआ नहीं होता। खाली खाते (जिनमें कुछ नहीं, बस वापस मिलने वाला रेंट) पहले से चुने रहते हैं और आप उन्हें हटा सकते हैं। Firepit केवल चुने हुए खातों को ही छूता है, कभी आँख बंद करके \"सब जला दो\" नहीं करता।"
 }

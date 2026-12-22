@@ -3359,5 +3359,14 @@
   "Pick a valid reward token first.": "Hãy chọn token thưởng hợp lệ trước.",
   "Verifying holds — no sells through now…": "Đang kiểm tra việc nắm giữ — chưa có lệnh bán nào…",
   "No Solana wallet found. Install one, or open this page inside your wallet’s own browser, then try again.": "Không tìm thấy ví Solana. Hãy cài một ví, hoặc mở trang này trong trình duyệt của ví rồi thử lại.",
-  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "Tất cả ví trong danh sách này đã được gửi (hoặc chưa được xác nhận — hãy kiểm tra Solscan trước). Hãy chạy lại đợt tặng để bắt đầu danh sách mới."
+  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "Tất cả ví trong danh sách này đã được gửi (hoặc chưa được xác nhận — hãy kiểm tra Solscan trước). Hãy chạy lại đợt tặng để bắt đầu danh sách mới.",
+  "Topics, settings and help": "Chủ đề, cài đặt và trợ giúp",
+  "Choose at least one empty account to close first.": "Hãy chọn trước ít nhất một tài khoản trống để đóng.",
+  "Choose at least one token to burn first.": "Hãy chọn trước ít nhất một token để đốt.",
+  "Choose at least one token to reclaim surplus from first.": "Hãy chọn trước ít nhất một token để thu hồi phần SOL dư.",
+  "{n} selected.": "Đã chọn {n}.",
+  "Cluck is still answering. Wait for the reply.": "Cluck vẫn đang trả lời. Hãy đợi câu trả lời.",
+  "You are offline. Ask Cluck needs a connection.": "Bạn đang ngoại tuyến. Ask Cluck cần có kết nối.",
+  "Type a question first.": "Hãy nhập câu hỏi trước.",
+  "No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind \"burn everything.\"": "Không có token nào bạn có thể mất giá trị được chọn sẵn. Các tài khoản trống (bên trong không có gì, chỉ có tiền thuê để lấy lại) được tick sẵn và bạn có thể bỏ tick. Firepit chỉ đụng đến các tài khoản đã được tick, không bao giờ \"đốt tất cả\" một cách mù quáng."
 }

@@ -3359,5 +3359,14 @@
   "Pick a valid reward token first.": "Escolha primeiro um token de recompensa válido.",
   "Verifying holds — no sells through now…": "Verificando as posses: nenhuma venda até agora…",
   "No Solana wallet found. Install one, or open this page inside your wallet’s own browser, then try again.": "Nenhuma carteira Solana encontrada. Instale uma ou abra esta página no navegador da sua carteira e tente de novo.",
-  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "Todas as carteiras desta lista já receberam o envio (ou estão sem confirmação: confira o Solscan primeiro). Execute o sorteio de novo para começar uma lista nova."
+  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "Todas as carteiras desta lista já receberam o envio (ou estão sem confirmação: confira o Solscan primeiro). Execute o sorteio de novo para começar uma lista nova.",
+  "Topics, settings and help": "Tópicos, configurações e ajuda",
+  "Choose at least one empty account to close first.": "Escolha primeiro pelo menos uma conta vazia para fechar.",
+  "Choose at least one token to burn first.": "Escolha primeiro pelo menos um token para queimar.",
+  "Choose at least one token to reclaim surplus from first.": "Escolha primeiro pelo menos um token do qual recuperar o excedente.",
+  "{n} selected.": "{n} selecionadas.",
+  "Cluck is still answering. Wait for the reply.": "O Cluck ainda está respondendo. Aguarde a resposta.",
+  "You are offline. Ask Cluck needs a connection.": "Você está offline. O Ask Cluck precisa de conexão.",
+  "Type a question first.": "Escreva primeiro uma pergunta.",
+  "No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind \"burn everything.\"": "Nenhum token em que você poderia perder valor vem pré-selecionado. As contas vazias (sem nada dentro, só o aluguel a recuperar) começam marcadas e você pode desmarcá-las. O Firepit só mexe nas contas marcadas, nunca num \"queimar tudo\" às cegas."
 }

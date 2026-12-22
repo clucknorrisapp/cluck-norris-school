@@ -3359,5 +3359,14 @@
   "Pick a valid reward token first.": "Elige primero un token de recompensa válido.",
   "Verifying holds — no sells through now…": "Verificando tenencias: sin ventas hasta ahora…",
   "No Solana wallet found. Install one, or open this page inside your wallet’s own browser, then try again.": "No se encontró ninguna billetera Solana. Instala una o abre esta página dentro del navegador de tu billetera y vuelve a intentarlo.",
-  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "A todas las billeteras de esta lista ya se les envió (o no están confirmadas: revisa primero Solscan). Vuelve a ejecutar el sorteo para empezar una lista nueva."
+  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "A todas las billeteras de esta lista ya se les envió (o no están confirmadas: revisa primero Solscan). Vuelve a ejecutar el sorteo para empezar una lista nueva.",
+  "Topics, settings and help": "Temas, ajustes y ayuda",
+  "Choose at least one empty account to close first.": "Elige primero al menos una cuenta vacía para cerrar.",
+  "Choose at least one token to burn first.": "Elige primero al menos un token para quemar.",
+  "Choose at least one token to reclaim surplus from first.": "Elige primero al menos un token del que recuperar el excedente.",
+  "{n} selected.": "{n} seleccionadas.",
+  "Cluck is still answering. Wait for the reply.": "Cluck sigue respondiendo. Espera la respuesta.",
+  "You are offline. Ask Cluck needs a connection.": "No tienes conexión. Pregúntale a Cluck necesita conexión.",
+  "Type a question first.": "Escribe primero una pregunta.",
+  "No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind \"burn everything.\"": "Ningún token en el que puedas perder valor viene preseleccionado. Las cuentas vacías (sin nada dentro, solo renta por recuperar) empiezan marcadas y puedes desmarcarlas. Firepit solo toca las cuentas marcadas, nunca un \"quemar todo\" a ciegas."
 }

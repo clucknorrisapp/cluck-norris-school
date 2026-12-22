@@ -3359,5 +3359,14 @@
   "Pick a valid reward token first.": "먼저 올바른 보상 토큰을 선택하세요.",
   "Verifying holds — no sells through now…": "보유 여부 확인 중 — 지금까지 매도 없음…",
   "No Solana wallet found. Install one, or open this page inside your wallet’s own browser, then try again.": "Solana 지갑을 찾을 수 없습니다. 지갑을 설치하거나 지갑의 브라우저에서 이 페이지를 연 뒤 다시 시도하세요.",
-  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "이 목록의 모든 지갑에는 이미 전송되었습니다(또는 확인되지 않았습니다 — 먼저 Solscan을 확인하세요). 새 목록을 시작하려면 추첨을 다시 실행하세요."
+  "Every wallet in this list has already been sent to (or is unconfirmed — check Solscan first). Re-run the comp to start a new list.": "이 목록의 모든 지갑에는 이미 전송되었습니다(또는 확인되지 않았습니다 — 먼저 Solscan을 확인하세요). 새 목록을 시작하려면 추첨을 다시 실행하세요.",
+  "Topics, settings and help": "주제, 설정, 도움말",
+  "Choose at least one empty account to close first.": "먼저 닫을 빈 계정을 하나 이상 선택하세요.",
+  "Choose at least one token to burn first.": "먼저 소각할 토큰을 하나 이상 선택하세요.",
+  "Choose at least one token to reclaim surplus from first.": "먼저 잉여분을 회수할 토큰을 하나 이상 선택하세요.",
+  "{n} selected.": "{n}개 선택됨.",
+  "Cluck is still answering. Wait for the reply.": "Cluck이 아직 답하는 중입니다. 답변을 기다려 주세요.",
+  "You are offline. Ask Cluck needs a connection.": "오프라인 상태입니다. Ask Cluck은 연결이 필요합니다.",
+  "Type a question first.": "먼저 질문을 입력하세요.",
+  "No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind \"burn everything.\"": "가치를 잃을 수 있는 토큰은 미리 선택되지 않습니다. 빈 계정(안에 아무것도 없고 돌려받을 임대료만 있는 계정)은 미리 체크되어 있으며 체크를 해제할 수 있습니다. Firepit은 체크된 계정만 건드리며, 무작정 \"전부 소각\"하지 않습니다."
 }
