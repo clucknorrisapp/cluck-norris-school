@@ -59,8 +59,21 @@
   function denied(data) { return !!(data && PASS_ERRORS[data.error]); }
   // The server's deny payload carries a human-readable `detail` ("This wallet holds X CLKN
   // (~$Y) — the free tier needs ≈Z…") alongside the internal `error` code — prefer it so a page
-  // never shows a bare string like "insufficient_holdings" to a person.
-  function message(data) { return (data && (data.detail || data.error)) || 'Something went wrong — try again.'; }
+  // never shows a bare string like "insufficient_holdings" to a person. With no `detail`, a known
+  // pass code still becomes a sentence that says what to do next (WCAG 3.3.3), never the code.
+  // English is returned on purpose: the page's language runtime translates the line where it is
+  // shown, by exact dictionary key.
+  var CODE_TEXT = {
+    pass_required: 'This tool needs the tools pass. Run it again to unlock it.',
+    pass_expired: 'Your tools pass has expired. Run the tool again to renew it.',
+    bad_pass: 'Your tools pass could not be read. Run the tool again to unlock it.',
+    insufficient_holdings: 'This wallet no longer holds enough CLKN for the free tier. Run the tool again to check it or pay for a pass.'
+  };
+  function message(data) {
+    if (data && data.detail) return data.detail;
+    if (data && data.error && CODE_TEXT[data.error]) return CODE_TEXT[data.error];
+    return (data && data.error) || 'Something went wrong — try again.';
+  }
   async function gatedFetch(url, opts) {
     opts = opts || {};
     var h = new Headers(opts.headers || {});
@@ -86,21 +99,42 @@
   }
 
   // ---- gate card UI ---------------------------------------------------------
+  // ACCESSIBILITY (WCAG 2.2 AA, 2026-12-22 — docs/ACCESSIBILITY.md, the audit's
+  // "wallet-gates-dialogs" findings). What a screen-reader or keyboard-only person gets here:
+  //   • the card is a named region with a real <h2>; when RUN brings it up, focus moves to that
+  //     heading (only when a person pressed something — Buy Special mounts it at page load and
+  //     must not steal focus there);
+  //   • every status line is SPOKEN through CluckUtil.announce (errors and must-act lines
+  //     assertively), because the card is removed after an unlock and a live region inside it
+  //     would die with it;
+  //   • focus never falls to <body>: whatever hides the focused control moves focus to the
+  //     control that now carries the flow (wallet list → status line → PAY / TRY AGAIN →
+  //     back to the tool's own button after the unlock);
+  //   • a busy button stays focusable (aria-disabled + the theme's ck-busy grey) instead of
+  //     `disabled`, which would drop focus to <body>;
+  //   • no dead ends: an expired sign-in, a declined signature or a service error says what
+  //     happened in plain words and offers TRY AGAIN (a fresh challenge), without disconnecting;
+  //   • emoji are aria-hidden, so "🔮 Phantom" is read as "Phantom".
+  // Sentences with a value in them use the {name} dictionary convention (src/seeker/i18n.js
+  // tf()); a curated translation is written as-is and marked data-i18n-skip so the page
+  // translator does not machine-translate it a second time.
   var esc = function (s) { return (global.CluckUtil ? CluckUtil.esc(s) : String(s)); };
   var fmtI = function (n) { return Number(n || 0).toLocaleString('en-US'); };
   var css = ''
     + '.ckg-card{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 14px 40px -18px rgba(255,182,39,.35)}'
-    + '.ckg-h{font-family:var(--disp);font-size:17px;letter-spacing:1.5px;color:var(--gold);margin-bottom:6px}'
+    // .ckg-card .ckg-h (0-2-0) so a page's `.wrap h2` (0-1-1) cannot restyle the card's heading.
+    + '.ckg-card .ckg-h{font-family:var(--disp);font-size:17px;font-weight:400;line-height:1.35;letter-spacing:1.5px;color:var(--gold);margin:0 0 6px;padding:0;border:0;text-align:left;text-transform:none}'
     + '.ckg-p{font-family:var(--body);font-size:13.5px;line-height:1.6;color:var(--body-text);margin:0 0 10px}'
     + '.ckg-p b{color:var(--gold)}'
     + '.ckg-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}'
-    + '.ckg-btn{border:none;border-radius:10px;padding:12px 16px;font-family:var(--disp);letter-spacing:1.5px;font-size:13px;cursor:pointer}'
+    + '.ckg-btn{border:none;border-radius:10px;padding:12px 16px;font-family:var(--disp);letter-spacing:1.5px;font-size:13px;cursor:pointer;min-height:44px}'
     + '.ckg-main{background:linear-gradient(135deg,var(--gold),var(--orange));color:#1a1208}'
     + '.ckg-ghost{background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text)}'
     + '.ckg-btn:disabled{background:rgba(255,255,255,.05);color:var(--muted);cursor:wait}'
     + '.ckg-note{font-family:var(--mono);font-size:12.5px;color:var(--sub);margin-top:10px;line-height:1.55}'
-    + '.ckg-status{font-family:var(--mono);font-size:12.5px;margin-top:10px;color:var(--sub)}'
+    + '.ckg-status{font-family:var(--mono);font-size:12.5px;margin-top:10px;color:var(--sub);line-height:1.55}'
     + '.ckg-status.ok{color:var(--green)}'
+    + '.ckg-status.err{color:var(--red-text)}'
     + '.ckg-free{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:8px}'
     + '.ckg-wallets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}';
   function injectCss() {
@@ -109,44 +143,133 @@
     document.head.appendChild(st);
   }
 
-  var state = { provider: null, pubkey: null, card: null, onUnlock: null, paying: false, payIntent: null };
+  var state = { provider: null, pubkey: null, walletName: null, card: null, onUnlock: null, paying: false, payIntent: null,
+                checking: false, phase: 'idle', lastStatus: null, anchorEl: null, returnFocus: null, ttlMin: 0 };
+
+  // ---- words: one sentence per state, translated whole ------------------------------------
+  function tr(key, vars) {
+    var I = global.CLKN_I18N, d = I && I.lang && I.lang !== 'en' && I.dict;
+    var hit = d && d[key] && d[key] !== key ? d[key] : null;
+    var out = hit || key;
+    if (vars) for (var k in vars) if (Object.prototype.hasOwnProperty.call(vars, k)) out = out.split('{' + k + '}').join(String(vars[k]));
+    return { text: out, curated: !!hit, lang: hit ? I.lang : null };
+  }
+  function speak(t, assertive) {
+    if (!t || !global.CluckUtil || typeof CluckUtil.announce !== 'function') return;
+    CluckUtil.announce(t.text, t.lang ? { assertive: !!assertive, lang: t.lang } : { assertive: !!assertive });
+  }
 
   function statusEl() { return state.card && state.card.querySelector('.ckg-status'); }
-  function say(msg, ok) { var s = statusEl(); if (s) { s.textContent = msg; s.className = 'ckg-status' + (ok ? ' ok' : ''); } }
+  function btnEl(k) { return state.card && state.card.querySelector('[data-ckg="' + k + '"]'); }
+  // say(key, vars, {ok, alert, quiet}) — writes the card's status line AND speaks it. `ok` = a
+  // success line (✓, green), `alert` = an error or something the person must act on (⚠, red
+  // text, read assertively). Neither = progress, read politely. The icon is aria-hidden: the
+  // words carry the meaning, the colour and the glyph only repeat it.
+  function say(key, vars, opts) {
+    opts = opts || {};
+    var t = tr(key || '', vars);
+    var s = statusEl();
+    if (s) {
+      s.className = 'ckg-status' + (opts.ok ? ' ok' : opts.alert ? ' err' : '');
+      if (t.curated) s.setAttribute('data-i18n-skip', '1'); else s.removeAttribute('data-i18n-skip');
+      s.textContent = '';
+      if (t.text && (opts.ok || opts.alert)) {
+        var ic = document.createElement('span');
+        ic.setAttribute('aria-hidden', 'true');
+        ic.textContent = opts.ok ? '✓ ' : '⚠ ';
+        s.appendChild(ic);
+      }
+      if (t.text) s.appendChild(document.createTextNode(t.text));
+    }
+    state.lastStatus = t.text ? { t: t, alert: !!opts.alert } : null;
+    if (t.text && !opts.quiet) speak(t, opts.alert);
+  }
 
+  // ---- focus ------------------------------------------------------------------------------
+  // A person pressed something in the last few seconds → the card may take focus. A guard fired
+  // by page load (Buy Special) or by a URL parameter must not.
+  var lastInputAt = 0;
+  try {
+    var markInput = function () { lastInputAt = Date.now(); };
+    document.addEventListener('keydown', markInput, true);
+    document.addEventListener('pointerdown', markInput, true);
+  } catch (e) {}
+  function userInitiated() { return Date.now() - lastInputAt < 8000; }
+  function visible(el) { return !!(el && el.isConnected && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
+  function focusTo(el, opts) {
+    if (!el) return;
+    if (global.CluckUtil && typeof CluckUtil.focusAfter === 'function') { CluckUtil.focusAfter(el, opts || { preventScroll: true }); return; }
+    try {
+      if (!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      el.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+  // Focus is "ours to move" when it sits in the card, on <body>, or nowhere — never when the
+  // person has already gone somewhere else on the page while the wallet was busy.
+  function focusIsOurs() {
+    var ae = document.activeElement;
+    return !ae || ae === document.body || ae === document.documentElement || !!(state.card && state.card.contains(ae)) || !visible(ae);
+  }
+  function show(k, on) { var b = btnEl(k); if (b) b.style.display = on ? '' : 'none'; return b; }
+  // Hide a control; if it held focus, hand focus to `next` first (2.4.3: never to <body>).
+  function hideKeepingFocus(el, next) {
+    if (!el) return;
+    var had = el.contains(document.activeElement);
+    el.style.display = 'none';
+    if (had && next) focusTo(next);
+  }
+  // A busy button stays in the Tab order and keeps focus: aria-disabled + the theme's neutral grey
+  // (theme.css `button.ck-busy[aria-disabled="true"]`), with the click ignored while it is set.
+  function busy(btn, on) {
+    if (!btn) return;
+    btn.disabled = false;
+    if (on) { btn.setAttribute('aria-disabled', 'true'); btn.classList.add('ck-busy'); }
+    else { btn.removeAttribute('aria-disabled'); btn.classList.remove('ck-busy'); }
+  }
+  function isBusy(btn) { return !!(btn && btn.getAttribute('aria-disabled') === 'true'); }
+
+  var cardSeq = 0;
   function buildCard(c, toolName) {
     injectCss();
+    var id = 'ckg-h-' + (++cardSeq);
     var card = document.createElement('div');
     card.className = 'ckg-card';
+    card.setAttribute('role', 'region');
+    card.setAttribute('aria-labelledby', id);
     var clkLine = c.clknNeeded
       ? 'Hold about <b>' + fmtI(c.clknNeeded) + ' CLKN</b> (≈$' + fmtI(c.holdUsd) + ' worth at the live price) and <b>every</b> heavy tool is free while you hold.'
       : 'Hold <b>$' + fmtI(c.holdUsd) + ' worth of CLKN</b> and <b>every</b> heavy tool is free while you hold.';
+    var ic = function (g) { return '<span aria-hidden="true">' + g + ' </span>'; };
     card.innerHTML =
-      '<div class="ckg-h">🔓 ' + esc(toolName) + ' — CLUCK TOOLS PASS</div>'
+      '<h2 class="ckg-h" id="' + id + '">' + ic('🔓') + esc(toolName) + ' — CLUCK TOOLS PASS</h2>'
       + '<p class="ckg-p">' + clkLine + ' Not holding? <b>' + (c.lamports / 1e9) + ' SOL</b> unlocks all of them for <b>' + c.days + ' days</b> — one click, one payment, nothing else to sign.</p>'
       + '<div class="ckg-row">'
-      + '<button class="ckg-btn ckg-main" data-ckg="connect">🔗 CONNECT — CHECK MY CLKN</button>'
-      + '<button class="ckg-btn ckg-ghost" data-ckg="pay" style="display:none">⚡ PAY ' + (c.lamports / 1e9) + ' SOL · ' + c.days + ' DAYS</button>'
-      + '<a class="ckg-btn ckg-ghost" href="/clkn" style="text-decoration:none">🐔 GET CLKN</a>'
-      + '<button class="ckg-btn ckg-ghost" data-ckg="disconnect" style="display:none">DISCONNECT</button>'
-      + '<button class="ckg-btn ckg-ghost" data-ckg="newpay" style="display:none" title="Only if you are sure the earlier payment never went through — this sends a NEW transfer">START A NEW PAYMENT (charges again)</button>'
+      + '<button type="button" class="ckg-btn ckg-main" data-ckg="connect">' + ic('🔗') + 'CONNECT — CHECK MY CLKN</button>'
+      + '<button type="button" class="ckg-btn ckg-main" data-ckg="retry" style="display:none">TRY AGAIN</button>'
+      + '<button type="button" class="ckg-btn ckg-ghost" data-ckg="pay" style="display:none">' + ic('⚡') + 'PAY ' + (c.lamports / 1e9) + ' SOL · ' + c.days + ' DAYS</button>'
+      + '<a class="ckg-btn ckg-ghost" href="/clkn" style="text-decoration:none">' + ic('🐔') + 'GET CLKN</a>'
+      + '<button type="button" class="ckg-btn ckg-ghost" data-ckg="disconnect" style="display:none">DISCONNECT</button>'
+      + '<button type="button" class="ckg-btn ckg-ghost" data-ckg="newpay" style="display:none" title="Only if you are sure the earlier payment never went through — this sends a NEW transfer">START A NEW PAYMENT (charges again)</button>'
       + '</div>'
-      + '<div class="ckg-wallets" style="display:none"></div>'
+      + '<div class="ckg-wallets" role="group" aria-label="Choose a wallet" style="display:none"></div>'
       + '<div class="ckg-status"></div>'
       + '<div class="ckg-note">Connecting is a <b>read-only balance check</b> — no approvals, no delegates. The only transaction is the optional SOL payment, which you read and sign in your own wallet.</div>'
       + '<div class="ckg-free">Always free, no pass needed: the Airdropper · Wallet Checkup · Firepit · Locker Room · the whole school.</div>';
     card.addEventListener('click', function (e) {
       var b = e.target.closest('[data-ckg]');
-      if (!b) return;
+      if (!b || isBusy(b)) return;
       if (b.dataset.ckg === 'connect') connect(c);
+      else if (b.dataset.ckg === 'retry') retry(c);
       else if (b.dataset.ckg === 'pay') payWith(c, b);
       else if (b.dataset.ckg === 'disconnect') disconnect();
       else if (b.dataset.ckg === 'newpay') {
         // The explicit, separate decision to abandon an unresolved payment and send a new one.
         // Nothing else in this file can start a second transfer while one is pending.
         if (!global.confirm('Start a NEW payment? This sends another ' + (c.lamports / 1e9) + ' SOL. Only do this if you are sure the earlier payment never went through.')) return;
-        state.abandonPay = true; forgetPay(); b.style.display = 'none';
-        payWith(c, state.card.querySelector('[data-ckg="pay"]'));
+        state.abandonPay = true; forgetPay();
+        var payBtn = btnEl('pay');
+        hideKeepingFocus(b, payBtn);
+        payWith(c, payBtn);
       }
     });
     return card;
@@ -154,42 +277,62 @@
 
   function disconnect() {
     try { state.provider && state.provider.disconnect && state.provider.disconnect(); } catch (e) {}
-    state.provider = null; state.pubkey = null; state.payIntent = null;
+    state.provider = null; state.pubkey = null; state.walletName = null; state.payIntent = null; state.phase = 'idle';
     if (!state.card) return;
-    state.card.querySelector('[data-ckg="connect"]').style.display = '';
-    state.card.querySelector('[data-ckg="pay"]').style.display = 'none';
-    state.card.querySelector('[data-ckg="disconnect"]').style.display = 'none';
+    var conn = show('connect', true);
+    ['pay', 'retry', 'newpay', 'disconnect'].forEach(function (k) { show(k, false); });
+    var row = state.card.querySelector('.ckg-wallets'); if (row) row.style.display = 'none';
+    if (focusIsOurs()) focusTo(conn);   // the DISCONNECT button that had focus is gone → CONNECT
     say('');
+    speak(tr('Wallet disconnected. Press CONNECT to check a wallet again.'));
   }
 
   async function connect(c) {
     var list = (global.CluckWallet && CluckWallet.available()) || [];
-    if (!list.length) { say('No Solana wallet found — install one, or open this page inside your wallet’s browser, then refresh.'); return; }
+    if (!list.length) { say('No Solana wallet found — install one, or open this page inside your wallet’s browser, then refresh.', null, { alert: true }); return; }
     if (list.length === 1) return connectWith(list[0], c);
     // several wallets installed → let the user pick (never silently grab the first)
     var row = state.card.querySelector('.ckg-wallets');
     row.style.display = '';
     row.innerHTML = list.map(function (w, i) {
-      return '<button class="ckg-btn ckg-ghost" data-ckgw="' + i + '">' + esc(w.icon || '👛') + ' ' + esc(w.name) + '</button>';
+      var label = (global.CluckWallet && CluckWallet.labelHTML) ? CluckWallet.labelHTML(w)
+        : '<span aria-hidden="true">' + esc(w.icon || '👛') + '</span> ' + esc(w.name);
+      return '<button type="button" class="ckg-btn ckg-ghost" data-ckgw="' + i + '">' + label + '</button>';
     }).join('');
     row.onclick = function (e) {
       var b = e.target.closest('[data-ckgw]'); if (!b) return;
-      row.style.display = 'none';
+      hideKeepingFocus(row, statusEl());
       connectWith(list[Number(b.dataset.ckgw)], c);
     };
+    focusTo(row.querySelector('[data-ckgw]'));   // read as "Choose a wallet, group, Phantom, button"
+  }
+
+  // "the person said no in their wallet" — Phantom/Solflare/standard wallets all answer 4001 or a
+  // user-rejected message. Never shown as a failure of ours.
+  function isDecline(e) {
+    var m = String((e && (e.message || e.error)) || e || '');
+    return !!(e && (e.code === 4001 || e.code === 'ACTION_REJECTED')) || /user rejected|rejected the request|request rejected|user denied|approval denied|denied by (the )?user|declined|cancel+ed by (the )?user|user cancel+ed|user abort/i.test(m);
   }
 
   async function connectWith(w, c) {
     try {
-      say('Connecting ' + w.name + '…');
+      state.phase = 'connecting';
+      say('Connecting {wallet}…', { wallet: w.name });
       var resp = await w.provider.connect();
       state.pubkey = ((resp && resp.publicKey) || w.provider.publicKey).toString();
       state.provider = w.provider;
-      state.card.querySelector('[data-ckg="connect"]').style.display = 'none';
-      state.card.querySelector('[data-ckg="disconnect"]').style.display = '';
-      say(w.name + ' · ' + CluckUtil.shortAddr(state.pubkey) + ' — checking your CLKN…');
+      state.walletName = w.name;
+      show('disconnect', true);
+      hideKeepingFocus(btnEl('connect'), statusEl());
+      say('Connected {wallet} ({address}). Checking your CLKN…', { wallet: w.name, address: CluckUtil.shortAddr(state.pubkey) });
       await checkHolder(c, w.name);
-    } catch (e) { say('Connect failed: ' + (e.message || e)); }
+    } catch (e) {
+      state.phase = 'idle';
+      var conn = show('connect', true);
+      if (isDecline(e)) say('The connection was declined in your wallet. Press CONNECT to try again.', null, { alert: true });
+      else say('Could not connect {wallet}: {reason}. Press CONNECT to try again.', { wallet: w.name, reason: (e && e.message) || e }, { alert: true });
+      if (focusIsOurs()) focusTo(conn);
+    }
   }
 
   // Proof of wallet ownership: the wallet signs a SERVER-ISSUED, single-use challenge (no
@@ -198,8 +341,16 @@
   async function signChallenge() {
     if (!state.provider || typeof state.provider.signMessage !== 'function') throw new Error('this wallet cannot sign messages — try Phantom, Solflare, Backpack or Jupiter');
     var ch = await fetch('/api/tool-gate/challenge?wallet=' + encodeURIComponent(state.pubkey)).then(function (r) { return r.json(); });
-    if (!ch || !ch.success || !ch.message) throw new Error((ch && ch.error) || 'could not get a challenge');
-    say('Approve the signature in your wallet — it is not a transaction.');
+    if (!ch || !ch.success || !ch.message) {
+      var ce = new Error((ch && ch.error) || 'could not get a challenge');
+      if (ch && ch.retryAfterSec) ce.retryAfterSec = ch.retryAfterSec;
+      throw ce;
+    }
+    // 2.2.1: say how long the sign-in request lasts, from the server's own expiry.
+    var mins = ch.expiresAt ? Math.round((Number(ch.expiresAt) - Date.now()) / 60000) : 0;
+    state.ttlMin = mins >= 1 && mins <= 120 ? mins : 0;
+    if (state.ttlMin) say('Approve the sign-in message in your wallet. It is not a transaction and costs nothing. The request is good for {minutes} minutes.', { minutes: state.ttlMin });
+    else say('Approve the sign-in message in your wallet. It is not a transaction and costs nothing.');
     var enc = new TextEncoder().encode(ch.message);
     var res = await state.provider.signMessage(enc, 'utf8');
     var bytes = (res && res.signature) ? res.signature : res;
@@ -241,7 +392,7 @@
   }
   function forgetPay() { try { localStorage.removeItem(PAYKEY); } catch (e) {} }
   function pendingPay() { try { var d = JSON.parse(localStorage.getItem(PAYKEY) || 'null'); return d && d.wallet === state.pubkey && Date.now() - d.at < 8 * 24 * 3600 * 1000 ? d : null; } catch (e) { return null; } }
-  function showNewPay() { var np = state.card && state.card.querySelector('[data-ckg="newpay"]'); if (np) np.style.display = ''; }
+  function showNewPay() { show('newpay', true); }
   var B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
   function b58enc(bytes) { var n = 0n; for (var i = 0; i < bytes.length; i++) n = n * 256n + BigInt(bytes[i]); var s = ''; while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; } for (var j = 0; j < bytes.length && bytes[j] === 0; j++) s = '1' + s; return s; }
   function bytesToB64(u8) { var b = ''; for (var i = 0; i < u8.length; i++) b += String.fromCharCode(u8[i]); return btoa(b); }
@@ -279,27 +430,79 @@
     } catch (e) { return { unknown: true }; }
   }
 
+  // A check that ended without a pass and without a balance verdict: say what happened in plain
+  // words and what to press next (3.3.3). `retry:false` only where trying the same wallet again
+  // cannot help (it cannot sign messages at all).
+  function explainCheck(e, j) {
+    var raw = String((j && j.error) || (e && (e.message || e.error)) || e || '');
+    var wait = Number((j && j.retryAfterSec) || (e && e.retryAfterSec) || 0);
+    if (e && isDecline(e)) return { key: 'Nothing was signed — the sign-in was declined in your wallet. Press TRY AGAIN when you are ready.' };
+    if (/cannot sign (messages|a message)/i.test(raw)) return { key: 'This wallet can’t sign the one-line sign-in message the pass needs. Press DISCONNECT and try Phantom, Solflare, Backpack or Jupiter.', retry: false };
+    if (/challenge missing, expired or already used/i.test(raw)) {
+      return state.ttlMin
+        ? { key: 'The sign-in request timed out or was already used (each one lasts {minutes} minutes). Press TRY AGAIN for a new one.', vars: { minutes: state.ttlMin } }
+        : { key: 'The sign-in request timed out or was already used. Press TRY AGAIN for a new one.' };
+    }
+    if (/did not verify|does not match/i.test(raw)) return { key: 'Your wallet’s signature did not match the sign-in request. Press TRY AGAIN; if it keeps failing, try another wallet.' };
+    if (/rate limit/i.test(raw) || wait) {
+      return wait ? { key: 'Too many checks in a short time. Wait {seconds} seconds, then press TRY AGAIN.', vars: { seconds: wait } }
+                  : { key: 'Too many checks in a short time. Wait a minute, then press TRY AGAIN.' };
+    }
+    if (/pass issuer not configured/i.test(raw)) return { key: 'The tools pass can’t be issued right now. Please try again later.' };
+    if (/need wallet/i.test(raw)) return { key: 'The wallet address did not come through. Press TRY AGAIN, or disconnect and connect again.' };
+    if (/pass service unavailable|could not get a challenge|failed to fetch|networkerror|load failed|network request failed/i.test(raw) || !raw) return { key: 'The pass service did not answer. Wait a moment, then press TRY AGAIN.' };
+    return { key: 'Could not check this wallet: {reason}. Press TRY AGAIN.', vars: { reason: (j && j.detail) || raw } };
+  }
+  function checkFailed(e, j) {
+    var x = explainCheck(e, j);
+    state.phase = 'error';
+    say(x.key, x.vars, { alert: true });
+    show('pay', false);
+    var rb = btnEl('retry'), dc = btnEl('disconnect');
+    if (x.retry === false) { if (rb) rb.style.display = 'none'; if (focusIsOurs()) focusTo(dc); return; }
+    if (rb) { rb.style.display = ''; busy(rb, false); }
+    if (focusIsOurs()) focusTo(rb);
+  }
+
   async function checkHolder(c, walletName) {
     // Comped wallets, holders and the price-outage grace are all decided SERVER-SIDE now — the
     // page only proves the wallet and shows the answer. FUTURE (owner, 2026-08-18): lifetime-pass
     // NFTs slot into the server's comp check; no client change needed beyond the label.
+    if (state.checking) return;
+    state.checking = true; state.phase = 'checking';
+    var rb = btnEl('retry'); if (rb && rb.style.display !== 'none') busy(rb, true);
     try {
       var j = await openSession(null);
       if (j.success && j.pass) {
         grant(j.days || c.days, j.via || 'holder', j.pass);
-        if (j.via === 'comp') say('✓ Comped wallet — unlocked.', true);
-        else if (j.via === 'holder') say('✓ ' + (walletName || 'Holder') + ' — ' + fmtI(Math.floor(j.balance || 0)) + ' CLKN. All tools free while you hold.', true);
-        else say('✓ Unlocked (balance check unavailable right now — a short grace pass was issued).', true);
+        state.phase = 'granted';
+        if (j.via === 'comp') say('Comped wallet — unlocked.', null, { ok: true });
+        else if (j.via === 'holder') say('{wallet} holds {amount} CLKN — every heavy tool is free while you hold.', { wallet: walletName || 'This wallet', amount: fmtI(Math.floor(j.balance || 0)) }, { ok: true });
+        else say('Unlocked (balance check unavailable right now — a short grace pass was issued).', null, { ok: true });
         return finish();
       }
       if (j.error === 'insufficient_holdings') {
+        state.phase = 'insufficient';
         var worth = c.priceUsd ? (j.balance || 0) * c.priceUsd : null;
-        say('This wallet holds ' + fmtI(Math.floor(j.balance || 0)) + ' CLKN (≈$' + fmtI(Math.floor(worth || 0)) + ') — the free tier needs ≈' + fmtI(j.needed || c.clknNeeded) + ' ($' + fmtI(c.holdUsd) + ' worth). Not holding? PAY unlocks all tools for ' + c.days + ' days.');
-        state.card.querySelector('[data-ckg="pay"]').style.display = '';
+        say('This wallet holds {balance} CLKN (≈${worth}) — the free tier needs ≈{needed} CLKN (${usd} worth). Not holding? PAY unlocks all tools for {days} days.',
+          { balance: fmtI(Math.floor(j.balance || 0)), worth: fmtI(Math.floor(worth || 0)), needed: fmtI(j.needed || c.clknNeeded), usd: fmtI(c.holdUsd), days: c.days });
+        var pay = show('pay', true);
+        hideKeepingFocus(btnEl('retry'), pay);
+        if (focusIsOurs()) focusTo(pay);
         return;
       }
-      say(j.error || 'Could not verify this wallet.');
-    } catch (e) { say('Wallet check failed: ' + (e.message || e)); }
+      checkFailed(null, j);
+    } catch (e) { checkFailed(e, null); }
+    finally {
+      state.checking = false;
+      var rb2 = btnEl('retry'); if (rb2) busy(rb2, false);
+    }
+  }
+  // TRY AGAIN: the same connected wallet, a FRESH challenge (signChallenge always fetches one).
+  function retry(c) {
+    if (state.checking) return;
+    if (!state.provider || !state.pubkey) { show('retry', false); return connect(c); }
+    checkHolder(c, state.walletName);
   }
 
   // Payment libs load only if someone actually pays — free pages stay light.
@@ -324,7 +527,8 @@
   async function payWith(c, btn) {
     if (state.paying) return;
     if (!state.provider || !state.pubkey) return connect(c);
-    state.paying = true; btn.disabled = true;
+    // aria-disabled, not disabled: the PAY button keeps focus for the whole payment (2.4.3).
+    state.paying = true; busy(btn, true);
     try {
       // A previous payment from this wallet that never turned into a pass? Recover it first —
       // the server re-issues the pass to the same payer with its original expiry.
@@ -337,8 +541,8 @@
         if (found.sig) { prev.sig = found.sig; rememberPay(found.sig); }
         else if (found.dead) { forgetPay(); prev = null; }
         else {
-          say('Could not confirm yet whether the earlier payment went through — nothing new was charged. Tap PAY again in a minute; it re-checks the chain. Only start a new payment if you are sure the first one never went through.');
-          showNewPay(); btn.disabled = false; state.paying = false; return;
+          say('Could not confirm yet whether the earlier payment went through — nothing new was charged. Press PAY again in a minute; it re-checks the chain. Only start a new payment if you are sure the first one never went through.', null, { alert: true });
+          showNewPay(); busy(btn, false); state.paying = false; return;
         }
       }
       if (prev && !state.abandonPay) {
@@ -347,11 +551,11 @@
         for (var k = 0; k < 6; k++) {
           try {
             var pv = await openSession(prev.sig);
-            if (pv.success && pv.pass) { forgetPay(); grant(pv.days || c.days, 'paid', pv.pass); say('✓ Your earlier payment was found — every heavy tool is unlocked for ' + (pv.days || c.days) + ' days.', true); return finish(); }
+            if (pv.success && pv.pass) { forgetPay(); grant(pv.days || c.days, 'paid', pv.pass); say('Your earlier payment was found — every heavy tool is unlocked for {days} days.', { days: pv.days || c.days }, { ok: true }); return finish(); }
             // Only a VERDICT about the payment itself releases it: the wrong wallet, the wrong
             // destination, too little, or a pass that has already run its course. Everything else
             // ("not found yet", a 5xx, a network error) is "still unresolved", never "start over".
-            if (/different wallet|not addressed|amount too low|already expired/.test(pv.error || '')) { forgetPay(); settled = true; say('Your earlier payment could not be applied: ' + pv.error); break; }
+            if (/different wallet|not addressed|amount too low|already expired/.test(pv.error || '')) { forgetPay(); settled = true; say('Your earlier payment could not be applied: {reason}', { reason: pv.error }, { alert: true }); break; }
           } catch (e) {}
           await new Promise(function (r2) { setTimeout(r2, 2000); });
         }
@@ -359,13 +563,13 @@
           // UNRESOLVED ≠ ABANDONED (second reviewer, 2026-09-11): an outage here used to fall
           // through to a brand-new transfer, so a service hiccup could charge twice. Stay in
           // "payment pending — retry verification"; a NEW payment needs its own explicit decision.
-          say('Your earlier payment is still being verified — nothing new was charged. Tap PAY again to retry; it picks up that same payment. Only start a new payment if you are sure the first one never went through.');
+          say('Your earlier payment is still being verified — nothing new was charged. Press PAY again to retry; it picks up that same payment. Only start a new payment if you are sure the first one never went through.', null, { alert: true });
           showNewPay();
-          btn.disabled = false; state.paying = false; return;
+          busy(btn, false); state.paying = false; return;
         }
       }
       state.abandonPay = false;
-      say('Loading payment libraries…');
+      say('Preparing the payment…');
       await ensurePayLibs();
       // The offer is resolved from the terms schedule PER REQUEST server-side (second reviewer,
       // round 4), so re-read it right before building the transfer: a schedule boundary that
@@ -379,7 +583,9 @@
       var tx = new Transaction();
       tx.add(splToken.createSolTransferInstruction(new PublicKey(state.pubkey), new PublicKey(c.receiver), c.lamports));
       tx.feePayer = new PublicKey(state.pubkey); tx.recentBlockhash = bh.value.blockhash;
-      say('Approve the ' + (c.lamports / 1e9) + ' SOL payment in your wallet…');
+      // 2.2.1: the transaction carries a recent blockhash, so it has to be approved within about a
+      // minute. Said up front, before the wallet opens.
+      say('Approve the {sol} SOL payment in your wallet, within about a minute.', { sol: c.lamports / 1e9 });
       // SIGN FIRST, SEND OURSELVES (second reviewer, round 4): the signature exists the moment the
       // wallet signs, so it is persisted BEFORE anything can broadcast. signAndSendTransaction only
       // ever told us the signature after the fact, and a wallet that broadcast but whose callback
@@ -409,7 +615,7 @@
         if (!sig) throw new Error('wallet returned no signature');
         rememberPay(sig);
       }
-      say('Confirming payment on-chain…');
+      say('Confirming the payment on-chain — this can take up to a minute…');
       // The pass is issued to the PAYER only: the payIntent from the connect step (or a fresh
       // signed challenge) proves this wallet, and the server checks the transaction's fee payer
       // is the same wallet before consuming the payment.
@@ -418,36 +624,88 @@
         try { var v = await openSession(sig); if (v.success && v.pass) { ok = v; break; } lastErr = v.error || ''; if (/different wallet|already redeemed/.test(lastErr)) break; } catch (e) { lastErr = e.message || ''; }
         await new Promise(function (r3) { setTimeout(r3, 2500); });
       }
-      if (ok) { forgetPay(); grant(ok.days || c.days, 'paid', ok.pass); say('✓ Paid — every heavy tool is unlocked for ' + (ok.days || c.days) + ' days.', true); return finish(); }
-      say(/different wallet|already redeemed/.test(lastErr) ? ('Payment could not be applied: ' + lastErr) : 'Payment sent but not confirmed yet — tap PAY again in a moment; it will pick up this same payment, not charge you twice.');
-      btn.disabled = false; state.paying = false;
+      if (ok) { forgetPay(); grant(ok.days || c.days, 'paid', ok.pass); say('Paid — every heavy tool is unlocked for {days} days.', { days: ok.days || c.days }, { ok: true }); return finish(); }
+      if (/different wallet|already redeemed/.test(lastErr)) say('Payment could not be applied: {reason}', { reason: lastErr }, { alert: true });
+      else say('Payment sent but not confirmed yet — press PAY again in a moment; it will pick up this same payment, not charge you twice.', null, { alert: true });
+      busy(btn, false); state.paying = false;
     } catch (e) {
       // Whatever failed, the attempt record (if one was written) stays: the next tap resolves it,
       // and only the explicit START A NEW PAYMENT control can send again.
-      var att = pendingPay();
-      if (att && !att.sig) { say('Payment failed: ' + (e.message || e) + ' — but your wallet may still have sent it. Tap PAY to check the chain; nothing new is charged unless you choose START A NEW PAYMENT.'); showNewPay(); }
-      else if (att && att.sig) { say('Payment failed: ' + (e.message || e) + ' — tap PAY to retry verification of that same payment; nothing new is charged.'); showNewPay(); }
-      else say('Payment failed: ' + (e.message || e));
-      btn.disabled = false; state.paying = false;
+      var att = pendingPay(), why = (e && e.message) || e;
+      if (att && !att.sig) { say('Payment failed: {reason} — but your wallet may still have sent it. Press PAY to check the chain; nothing new is charged unless you choose START A NEW PAYMENT.', { reason: why }, { alert: true }); showNewPay(); }
+      else if (att && att.sig) { say('Payment failed: {reason} — press PAY to retry verification of that same payment; nothing new is charged.', { reason: why }, { alert: true }); showNewPay(); }
+      else if (isDecline(e)) say('Payment cancelled — it was declined in your wallet, so nothing was sent. Press PAY when you are ready.', null, { alert: true });
+      else say('Payment failed: {reason}. Press PAY to try again.', { reason: why }, { alert: true });
+      busy(btn, false); state.paying = false;
     }
   }
 
+  // Where focus goes once the card is gone: the tool's own button (the guard's anchor) when it can
+  // take focus, else the heading of the block it sits in, else the page's h1 — never <body>.
+  function returnTarget() {
+    var r = state.returnFocus ? document.querySelector(state.returnFocus) : null;
+    if (r && visible(r)) return r;
+    var a = state.anchorEl;
+    if (a && visible(a) && !a.disabled && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return a;
+    var host = a && a.closest && a.closest('.card, .scan-card, section, main, [role=main]');
+    var h = host && host.querySelector('h1, h2, h3');
+    if (h && visible(h)) return h;
+    return document.querySelector('main h1, [role=main] h1, h1');
+  }
   function finish() {
     var cb = state.onUnlock;
     setTimeout(function () {
-      if (state.card) { state.card.remove(); state.card = null; }
-      state.paying = false;
+      if (state.card) {
+        if (focusIsOurs()) focusTo(returnTarget());
+        state.card.remove(); state.card = null;
+      }
+      state.paying = false; state.phase = 'idle'; state.lastStatus = null;
       if (cb) cb();
+      // The replayed tool may disable the button that just got focus (a busy RUN). If focus fell
+      // to <body>, put it on the page heading instead; a tool that moves focus itself wins.
+      setTimeout(function () {
+        var ae = document.activeElement;
+        if (!ae || ae === document.body) focusTo(document.querySelector('main h1, [role=main] h1, h1'));
+      }, 120);
     }, 1200);
   }
 
-  // guard(fn, {tool, anchor}) — returns a wrapped fn that runs free with a valid pass and
-  // otherwise shows the gate card (once) after the anchor's card; the original call is
-  // replayed automatically the moment the pass is granted.
+  // A modal dialog (a drawer opened as one) leaves everything outside it inert, so a pass card
+  // inserted behind it could be neither seen nor reached (the audit's X-Ray drawer finding).
+  // Close modal dialogs that do not contain the card, top first.
+  function reachable(card) {
+    var D = global.CluckUtil && CluckUtil.dialog;
+    if (!D || typeof D.top !== 'function') return;
+    for (var i = 0; i < 5; i++) {
+      var top = D.top();
+      if (!top || top.contains(card)) return;
+      if (!D.close(top)) return;
+    }
+  }
+  function scrollToCard() {
+    var calm = global.CluckUtil && CluckUtil.reducedMotion && CluckUtil.reducedMotion();
+    try { state.card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); } catch (e) {}
+  }
+  // RUN pressed again while the card is already open: bring the person back to it and say where
+  // things stand. After an error, RUN is a retry — it fetches a fresh challenge.
+  function revisit(c, asked, toolName) {
+    reachable(state.card);
+    scrollToCard();
+    if (asked) focusTo(state.card.querySelector('.ckg-h'));
+    if (state.provider && state.phase === 'error' && !state.checking) { checkHolder(c, state.walletName); return; }
+    if (state.lastStatus) speak(state.lastStatus.t, state.lastStatus.alert);
+    else if (asked) speak(tr('To run {tool}, unlock the tools pass first.', { tool: toolName }));
+  }
+
+  // guard(fn, {tool, anchor, returnFocus}) — returns a wrapped fn that runs free with a valid pass
+  // and otherwise shows the gate card (once) after the anchor's card; the original call is
+  // replayed automatically the moment the pass is granted. `returnFocus` (optional selector) is
+  // where focus goes after the unlock; default: the anchor itself.
   function guard(fn, opts) {
     opts = opts || {};
     return async function () {
       var args = arguments, self = this;
+      var asked = userInitiated();   // read before the await: a slow config read is still "asked"
       // A pass counts only with its server-issued token: the heavy APIs check the token, so a
       // token-less local grant (a pre-2026-09-10 pass, or Buy Special's retired private flow —
       // deep dive 2026-09-17 P1-066) would only 402; re-open the card and issue a real one.
@@ -456,13 +714,26 @@
       if (!c || c.enabled === false) return fn.apply(self, args);   // gate off / config down → fail open
       if (proof()) return fn.apply(self, args);                      // re-check after the await
       state.onUnlock = function () { fn.apply(self, args); };
-      if (state.card) { state.card.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      state.card = buildCard(c, opts.tool || 'This tool');
       var anchor = opts.anchor ? document.querySelector(opts.anchor) : null;
+      state.anchorEl = anchor; state.returnFocus = opts.returnFocus || null;
+      var toolName = opts.tool || 'This tool';
+      if (state.card && !state.card.isConnected) state.card = null;   // the page re-rendered its host
+      if (state.card) { revisit(c, asked, toolName); return; }
+      state.card = buildCard(c, toolName);
       var host = anchor ? (anchor.closest('.card') || anchor.closest('.scan-card') || anchor.parentElement) : null;
       if (host && host.parentElement) host.insertAdjacentElement('afterend', state.card);
-      else document.body.insertBefore(state.card, document.body.firstChild);
-      state.card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else {
+        // No anchor: the start of the page's main content, so the card is inside a landmark.
+        var main = document.querySelector('main, [role=main]');
+        if (main) main.insertBefore(state.card, main.firstChild);
+        else document.body.insertBefore(state.card, document.body.firstChild);
+      }
+      reachable(state.card);
+      scrollToCard();
+      if (asked) {
+        focusTo(state.card.querySelector('.ckg-h'));
+        speak(tr('To run {tool}, unlock the tools pass first.', { tool: toolName }));
+      }
     };
   }
 
