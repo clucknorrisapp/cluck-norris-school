@@ -445,6 +445,9 @@ html body .home-disc {
 html {
   scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px));
   scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  /* --clkn-float-clear is published by clkn-dock-float.js: the height the pills actually take
+     from the bottom of the viewport once lifted over a form. */
+  scroll-padding-bottom: max(calc(64px + env(safe-area-inset-bottom, 0px)), var(--clkn-float-clear, 0px));
 }
 
 /* Visually hidden, still read by screen readers. Use for text that exists only for assistive
@@ -531,6 +534,7 @@ html body [aria-invalid="true"]:not(:focus) { border-color: var(--red-soft) !imp
    (3.2.6 Consistent Help). Every link is a 44px-tall target. */
 .ck-site-footer {
   margin: 32px auto 0; padding: 14px 16px calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(calc(64px + env(safe-area-inset-bottom, 0px)), var(--clkn-float-clear, 0px));
   max-width: 1040px; text-align: center; color: var(--sub);
   font-family: var(--body); font-size: 13px; line-height: 1.5;
   border-top: 1px solid var(--border-soft); position: relative; z-index: 2;

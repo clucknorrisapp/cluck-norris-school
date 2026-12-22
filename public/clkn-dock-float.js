@@ -32,6 +32,30 @@
 // grid's rows, the hero lede) and /tools (tool cards, section sub-lines) at 390px and
 // 1280px, where the pills sat on ordinary text and <a> cards on first paint, nothing to do
 // with an on-screen keyboard (2026-09-10).
+// CLEARANCE (accessibility, 2026-12-22): the lift above is measured against what is on screen at
+// load and on resize, never on scroll — so on a long page a pill lifted over a form at first paint
+// stays lifted, and at the very bottom it covered the shared footer's Privacy / Terms /
+// Accessibility links (unreachable by touch; a focused link hidden behind it, WCAG 2.4.11). After
+// every fit, the space the floaters actually take from the bottom of the viewport is published as
+// --clkn-float-clear on <html>; theme.css reserves it as the shared footer's bottom padding and as
+// scroll-padding-bottom, so the last line of the page and a keyboard-focused control always end
+// up above the pills. Unset when no floater is fixed at the bottom (header-docked, short screens).
+function publishClearance() {
+  try {
+    var need = 0, ids = ["clkn-lang-toggle", "clkn-read-bar"];
+    for (var i = 0; i < ids.length; i++) {
+      var f = document.getElementById(ids[i]);
+      if (!f || f.__clknHeaderDocked || getComputedStyle(f).position !== "fixed") continue;
+      var r = f.getBoundingClientRect();
+      if (!r.width || !r.height || r.top < window.innerHeight / 2) continue;
+      need = Math.max(need, window.innerHeight - r.top);
+    }
+    var root = document.documentElement;
+    if (need > 0) root.style.setProperty("--clkn-float-clear", Math.ceil(need + 8) + "px");
+    else root.style.removeProperty("--clkn-float-clear");
+  } catch (_) {}
+}
+window.__clknDockClearance = publishClearance;
 window.__clknDockFloat = function (el) {
   if (!el || el.__clknDocked) return; el.__clknDocked = 1;
   // The resting anchor. A shell with its own bottom-pinned chrome (the seeker nav) raises it
@@ -58,7 +82,9 @@ window.__clknDockFloat = function (el) {
         for (var i = 0; i < els.length; i++) {
           var e = els[i];
           if (el.contains(e)) continue;
-          var host = e.closest && e.closest("#clkn-read-bar,#clkn-lang-toggle,#cluck-nav-bar");
+          // The shared footer line reserves its own room under the pills (publishClearance),
+          // so it is never a reason to climb.
+          var host = e.closest && e.closest("#clkn-read-bar,#clkn-lang-toggle,#cluck-nav-bar,#ck-site-footer:not(.ck-inline)");
           if (host) continue;
           var r = e.getBoundingClientRect();
           if (!r.width || !r.height) continue;
@@ -86,6 +112,7 @@ window.__clknDockFloat = function (el) {
         el.style.setProperty("bottom", DEF, "important");
       }
     } catch (_) {}
+    publishClearance();
   }
   fit();
   window.addEventListener("resize", fit);
