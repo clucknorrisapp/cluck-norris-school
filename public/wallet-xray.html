@@ -222,7 +222,7 @@ body{background:transparent;font-family:var(--body);}
     <label class="field-label" for="mintInput" style="display:block;margin-top:14px">TOKEN MINT <span style="color:var(--sub);font-weight:400">— optional, for a single-token ledger</span></label>
     <input type="text" class="token-input" id="mintInput" spellcheck="false" placeholder="Leave blank to scan every token…" autocomplete="off"/>
 
-    <button type="button" class="run-btn" id="runBtn" onclick="run()" disabled><span aria-hidden="true">🩻</span> RUN DEEP DIVE</button>
+    <button type="button" class="run-btn" id="runBtn" onclick="run()"><span aria-hidden="true">🩻</span> RUN DEEP DIVE</button>
     <div id="modeHint" aria-live="polite" style="margin-top:9px;font-size:12.5px;color:var(--sub);line-height:1.5">
       Scanning <b>every token</b> this wallet has touched — behaviour, funding origin, risk.
     </div>
@@ -295,9 +295,9 @@ if(mi) mi.addEventListener('input', syncMode);
 // The boundary note's Trace link carries the wallet already typed here — Trace accepts
 // ?wallet= — so following it doesn't mean re-pasting an address you just entered.
 function syncTraceLink(){const tl=document.getElementById('xrTraceLink');if(!tl)return;const w=wi.value.trim();tl.href=w.length>=32?('/trace?wallet='+encodeURIComponent(w)):'/trace';}
-wi.addEventListener('input',()=>{runBtn.disabled=wi.value.trim().length<32;syncTraceLink();});
+wi.addEventListener('input',()=>{syncTraceLink();});
 const qp=new URLSearchParams(location.search);
-if(qp.get('wallet')){wi.value=qp.get('wallet').trim();runBtn.disabled=wi.value.trim().length<32;}
+if(qp.get('wallet')){wi.value=qp.get('wallet').trim();}
 syncTraceLink();
 
 // esc/rpc/shortAddr/fmt/copyText live in /cluck-util.js — hand-typed copies of
@@ -687,9 +687,17 @@ document.getElementById('askFab').classList.add('show');
 
 // Unified tools pass (owner, 2026-08-18): the page previews free — RUN needs the pass
 // (hold CLKN worth the live figure = free, else the 0.05 SOL 7-day all-tools pass). /cluck-gate.js.
-run = CluckGate.guard(run, { tool: 'Wallet X-Ray', anchor: '#runBtn' });
+// RUN stays enabled (a disabled button says nothing to a screen reader); an address that is too
+// short is explained on the field when RUN is pressed, before any pass card is shown.
+const runGuarded = CluckGate.guard(run, { tool: 'Wallet X-Ray', anchor: '#runBtn' });
+run = function(){
+  if(wi.value.trim().length<32){CluckUtil.fieldError('#walletInput','Paste a full 32–44 character Solana address.',{focus:true});return;}
+  return runGuarded.apply(this,arguments);
+};
 // Ask Cluck answers with a paid model call, so it sits behind the same pass as the scan (P1-064).
-sendChat = CluckGate.guard(sendChat, { tool: 'Wallet X-Ray', anchor: '#gateSlot' });
+// The pass card closes the drawer; the replayed question reopens it so the answer lands where it was asked.
+const sendChatRaw = sendChat;
+sendChat = CluckGate.guard(function(){ if(!askDrawer.isOpen()) askDrawer.open(); return sendChatRaw.apply(this, arguments); }, { tool: 'Wallet X-Ray', anchor: '#gateSlot' });
 // ?wallet= auto-run goes through the SAME guarded run — it used to fire one line above the wrap,
 // so a pasted URL ran the paid tool with the gate card never rendering (audit 2026-09-05 #2).
 if(qp.get('wallet'))run();

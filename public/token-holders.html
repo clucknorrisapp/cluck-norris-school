@@ -320,8 +320,7 @@ body{background:transparent;font-family:var(--body);}
       </div>
     </div>
 
-    <button type="button" class="run-btn" id="runBtn" onclick="runSnapshot()" disabled aria-describedby="runHint"><span aria-hidden="true">👥</span> ANALYZE HOLDERS</button>
-    <div class="runhint" id="runHint">To enable the button: tick the acknowledgement above and paste a mint address.</div>
+    <button type="button" class="run-btn" id="runBtn" onclick="runSnapshot()"><span aria-hidden="true">👥</span> ANALYZE HOLDERS</button>
   </div>
 
   <div class="err" id="err"></div>
@@ -424,12 +423,6 @@ const CATEGORY_META = {
 const ack = document.getElementById('ack');
 const runBtn = document.getElementById('runBtn');
 const mintInput = document.getElementById('mintInput');
-ack.addEventListener('change', updateRunBtn);
-mintInput.addEventListener('input', updateRunBtn);
-function updateRunBtn() {
-  runBtn.disabled = !(ack.checked && mintInput.value.trim().length >= 32);
-  const hint = document.getElementById('runHint'); if (hint) hint.style.display = runBtn.disabled ? '' : 'none';
-}
 function toggleEdu() {
   const e = document.getElementById('edu');
   e.classList.toggle('open');
@@ -446,7 +439,6 @@ const urlParams = new URLSearchParams(location.search);
 const presetMint = urlParams.get('mint');
 if (presetMint) {
   mintInput.value = presetMint.trim();
-  updateRunBtn();
   loadHolderHistory(presetMint.trim());
 }
 
@@ -556,7 +548,6 @@ async function runSnapshot() {
     const data = await res.json();
     stopLoading();
     runBtn.disabled = false;
-    updateRunBtn();
     if (!data.success) { showErr(CluckGate.message(data)); if (!CluckGate.denied(data)) runBtn.focus(); if (CluckGate.denied(data)) runSnapshot(); return; }
     lastSnapshot = data;
     allHolders = (data.holders || []).map(h => ({
@@ -572,7 +563,6 @@ async function runSnapshot() {
   } catch (e) {
     stopLoading();
     runBtn.disabled = false;
-    updateRunBtn();
     showErr("Network error: " + e.message);
     runBtn.focus();
   }
@@ -995,7 +985,13 @@ function downloadJson() {
 
 // Unified tools pass (owner, 2026-08-18): the page previews free — RUN needs the pass
 // (hold CLKN worth the live figure = free, else the 0.05 SOL 7-day all-tools pass). /cluck-gate.js.
-runSnapshot = CluckGate.guard(runSnapshot, { tool: 'Holders', anchor: '#runBtn' });
+const runSnapshotGuarded = CluckGate.guard(runSnapshot, { tool: 'Holders', anchor: '#runBtn' });
+// RUN stays enabled; what is missing is said on the field when RUN is pressed (not a silent disabled button).
+runSnapshot = function () {
+  if (mintInput.value.trim().length < 32) { CluckUtil.fieldError('#mintInput', 'Paste a full 32–44 character Solana token mint address.', { focus: true }); return; }
+  if (!ack.checked) { CluckUtil.fieldError('#ack', 'Tick the acknowledgement above to continue.', { focus: true, after: ack.closest('.gate') }); return; }
+  return runSnapshotGuarded.apply(this, arguments);
+};
 </script>
 <script defer src="/cluck-nav.js"></script>
 <script src="/airdrop-handoff.js"></script>
