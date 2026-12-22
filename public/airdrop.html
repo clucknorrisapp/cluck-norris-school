@@ -875,6 +875,7 @@ async function parseRecipients() {
   const parsed = [];
   const seen = new Set();
   const invalid = []; // addresses that failed validation — rejected, never sent
+  const skippedRows = []; // every row we could not read: { line, why } — never dropped silently
 
   try {
     if (currentMode === 'manual' || currentMode === 'csv') {
@@ -882,15 +883,17 @@ async function parseRecipients() {
         ? document.getElementById('manualInput').value
         : document.getElementById('csvPreviewText').value;
 
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      // Keep the real line numbers (blank lines are skipped but still counted) so a skipped row can be named.
+      const lines = raw.split('\n').map((l, i) => ({ text: l.trim(), n: i + 1 })).filter(l => l.text);
+      const clip = v => (v.length > 12 ? v.slice(0, 10) + '…' : v);
 
-      for (const line of lines) {
-        // Skip header rows
-        if (line.toLowerCase().includes('address') || line.toLowerCase().includes('wallet')) continue;
-
+      for (const { text: line, n } of lines) {
         // Split by comma, tab, or pipe
         const parts = line.split(/[,\t|]/).map(p => p.trim()).filter(Boolean);
-        if (parts.length < 2) continue;
+        // A header row is only the FIRST line, and only when it holds no real address —
+        // a row that merely contains the word "address" is a bad row, not a header.
+        if (n === lines[0].n && /address|wallet/i.test(line) && !parts.some(isValidSolAddress)) continue;
+        if (parts.length < 2) { skippedRows.push({ line: n, why: 'needs an address and an amount, found ' + parts.length + ' column' + (parts.length === 1 ? '' : 's') }); continue; }
 
         // Find which part is the address (44 chars base58)
         let addr = '', amtStr = '';
@@ -903,8 +906,8 @@ async function parseRecipients() {
         }
 
         const amount = parseFloat(amtStr.replace(/[^0-9.]/g, ''));
-        if (!addr || isNaN(amount)) continue;
-        if (!isValidSolAddress(addr)) { invalid.push(addr); continue; } // reject typo'd/invalid addresses
+        if (!addr || isNaN(amount)) { skippedRows.push({ line: n, why: 'amount "' + clip(amtStr) + '" is not a number' }); continue; }
+        if (!isValidSolAddress(addr)) { invalid.push(addr); skippedRows.push({ line: n, why: 'address "' + clip(addr) + '" is not a valid Solana address' }); continue; } // reject typo'd/invalid addresses
 
         const skip = amount < minThreshold;
         const skipReason = skip ? `Below minimum (${minThreshold})` : '';
@@ -923,10 +926,12 @@ async function parseRecipients() {
       const amount = parseFloat(document.getElementById('equalAmount').value);
       if (!amount || amount <= 0) { showError('Please enter an amount per wallet.', 'equalAmount'); return; }
 
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-      for (const addr of lines) {
-        if (addr.length < 30) continue;
-        if (!isValidSolAddress(addr)) { invalid.push(addr); continue; } // reject typo'd/invalid addresses
+      let eqLine = 0;
+      for (const addr of raw.split('\n').map(l => l.trim())) {
+        eqLine++;
+        if (!addr) continue;
+        if (addr.length < 30) { skippedRows.push({ line: eqLine, why: '"' + (addr.length > 12 ? addr.slice(0, 10) + '…' : addr) + '" is too short to be an address' }); continue; }
+        if (!isValidSolAddress(addr)) { invalid.push(addr); skippedRows.push({ line: eqLine, why: 'address "' + addr.slice(0, 10) + '…" is not a valid Solana address' }); continue; } // reject typo'd/invalid addresses
         if (seen.has(addr)) continue;
         seen.add(addr);
         const skip = amount < minThreshold;
@@ -935,13 +940,22 @@ async function parseRecipients() {
     }
 
     const modeField = currentMode === 'equal' ? 'equalInput' : currentMode === 'csv' ? 'csvPreviewText' : 'manualInput';
-    if (parsed.length === 0) { showError(invalid.length ? `No valid recipients — ${invalid.length} address(es) were invalid. Check the format.` : 'No valid recipients found. Check your input format.', modeField); return; }
+    // Say how many rows were skipped and which (first few), by line number.
+    const skippedMsg = () => skippedRows.length
+      ? `${skippedRows.length} row${skippedRows.length === 1 ? ' was' : 's were'} skipped and NOT added: ` +
+        skippedRows.slice(0, 3).map(r => `line ${r.line}, ${r.why}`).join('; ') +
+        (skippedRows.length > 3 ? `; and ${skippedRows.length - 3} more` : '') + '.'
+      : '';
+    if (parsed.length === 0) { showError(skippedRows.length ? `No valid recipients. ${skippedMsg()} Fix the list and preview again.` : 'No valid recipients found. Check your input format.', modeField); return; }
 
     recipients = parsed;
     window.__airdropInvalid = invalid; // surfaced as a warning in the preview
     // Live token price → show the airdrop's total USD value (uses the market-data API).
     try { const tr = await fetch('/api/token-overview?mint=' + encodeURIComponent(currentMint)); const td = await tr.json(); window.__mintPriceUsd = (td && td.success && td.priceUsd) ? td.priceUsd : 0; } catch (_) { window.__mintPriceUsd = 0; }
-    if (invalid.length) showError(`⚠ Skipped ${invalid.length} INVALID address(es) — they were NOT added. Sending ${parsed.length} valid recipient(s). Fix and re-parse if that's wrong.`);
+    if (skippedRows.length) {
+      showError(`⚠ ${skippedMsg()} Previewing ${parsed.length} valid recipient${parsed.length === 1 ? '' : 's'}. Fix the list and preview again if that is wrong.`, modeField);
+      const ta = document.getElementById(modeField); if (ta) ta.setAttribute('aria-invalid', 'true');
+    }
     // Reset the skip-new-ATAs checkbox between parses — a new list shouldn't inherit old state
     const skipCb = document.getElementById('skipNewAtas');
     if (skipCb) skipCb.checked = false;
@@ -950,6 +964,9 @@ async function parseRecipients() {
     await checkRecipientAtas(recipients, currentMint);
     renderPreview();
     const nAct = recipients.filter(r => !r.skip).length, nSkip = recipients.length - nAct;
+    // When rows were skipped the assertive warning stays the last word: no polite "ready" over it,
+    // and focus goes to the warning, not past it to the preview.
+    if (skippedRows.length) { const eb = document.getElementById('errorBox'); if (eb) eb.focus(); return; }
     CluckUtil.announce('Preview ready: ' + nAct + ' wallet' + (nAct === 1 ? '' : 's') + ' to receive tokens' + (nSkip ? ', ' + nSkip + ' skipped' : '') + '. Review the list, then choose Send airdrop.');
     CluckUtil.focusAfter('#previewHead');
 
