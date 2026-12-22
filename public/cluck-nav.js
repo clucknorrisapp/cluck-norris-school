@@ -249,6 +249,16 @@
     }
     return null;
   }
+  // A full-screen app (/ask-cluck: one viewport-tall .app that scrolls inside itself). A footer
+  // appended under it would give the page a document scroll it never had, and on a phone the chat
+  // feed's scroll would chain into it and slide the composer away. Such a page gets the line only
+  // where it offers a [data-ck-footer-slot]; otherwise none.
+  function fullScreenApp() {
+    var a = document.querySelector("body > .app, body > #app");
+    if (!a) return false;
+    var cs = getComputedStyle(a);
+    return (cs.overflowY === "hidden" || cs.overflow === "hidden") && a.getBoundingClientRect().height >= window.innerHeight - 2;
+  }
   var CALM_PAUSE = "Pause animations", CALM_PLAY = "Play animations";
   function placeFooter() {
     if (document.getElementById("ck-site-footer")) return;
@@ -256,6 +266,7 @@
     if (de.getAttribute("data-ck-footer") === "off" || document.body.getAttribute("data-ck-footer") === "off") return;
     var slot = document.querySelector("[data-ck-footer-slot]");
     var host = slot ? null : pageFooter();
+    if (!slot && !host && fullScreenApp()) return;
     var inline = !!(slot || host);
     var wrap = document.createElement(inline ? "div" : "footer");
     wrap.id = "ck-site-footer";
