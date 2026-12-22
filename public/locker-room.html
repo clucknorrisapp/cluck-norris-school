@@ -771,7 +771,8 @@
       $('#cConnect').style.display='none'; $('#cCreate').style.display='block';
       if(createOpen()) $('#cCreate').textContent=CREATE_LABEL;   // gate() below decides enabled; a sent/ambiguous lock stays locked
       $('#cWalletAddr').textContent=shortAddr(connected)+(name?(' · '+name):''); $('#cWallet').style.display='block';
-      $('#cMsg').className='msg ok'; $('#cMsg').textContent='Connected'+(name?(' with '+name):'')+'. Review the schedule above, then create your lock.';
+      // The Claim tab says its own thing (claimConnected): the Create tab's sentence would be wrong there.
+      if(!onDone){ $('#cMsg').className='msg ok'; $('#cMsg').textContent='Connected'+(name?(' with '+name):'')+'. Review the schedule above, then create your lock.'; }
       gateMsgUp=false;
       TOK.balance=null; tokRender(); loadBalance(); amtHint(); gate();   // balance is only knowable once connected
       if(onDone) try{ onDone(); }catch(_){}
@@ -978,8 +979,10 @@
     clPicker.style.display='none';
     $('#clConnect').style.display='none';
     $('#clAddr').textContent=shortAddr(connected); $('#clWallet').style.display='block';
-    $('#clMsg').className='msg'; $('#clMsg').textContent='';
+    $('#clMsg').className='msg'; $('#clMsg').textContent='Connected as '+shortAddr(connected)+'. Reading your locks…';
     loadClaimable();
+    // The Connect button was just hidden: keep focus on the control that replaced it.
+    CluckUtil.focusAfter('#clDisc');
   }
   $('#clConnect').addEventListener('click',function(){
     if(connected && activeProvider){ claimConnected(); return; }
@@ -1055,6 +1058,9 @@
       if(!d.ok){ body.innerHTML='<div class="card"><p class="msg err">'+esc(d.error||'Could not read your locks.')+'</p></div>'; return; }
       if(!d.locks.length){ body.innerHTML='<div class="card"><p class="muted">No locks found paying out to this wallet. Tokens go to the <b>recipient</b> wallet chosen when the lock was created — connect that one.</p></div>'; return; }
       var staleAgain=false;
+      // Remember which card held focus: this render replaces every node, and focus would fall to <body>.
+      var fa=document.activeElement, focusEsc=null, focusIn=false;
+      if(fa&&body.contains(fa)){ focusIn=true; var fc=fa.closest('[data-escm],button[data-esc]'); if(fc) focusEsc=fc.getAttribute('data-escm')||fc.getAttribute('data-esc'); }
       body.innerHTML=d.locks.map(function(l,i){
         var claimable=fmtAmt(l.claimableRaw,l.decimals), total=fmtAmt(l.totalRaw,l.decimals), claimed=fmtAmt(l.claimedRaw,l.decimals);
         var can=l.claimableRaw && l.claimableRaw!=='0';
@@ -1089,7 +1095,7 @@
           '<span class="clusd" data-px="'+esc(l.mint)+'" data-raw="'+esc(String(l.claimableRaw||'0'))+'" data-dec="'+esc(String(l.decimals||0))+'"></span></div>'+
           '<button class="btn'+(can?'':' alt')+'" data-esc="'+esc(l.escrow)+'" data-i="'+i+'"'+(can?' aria-label="Claim '+esc(claimable)+' tokens from this lock"':' disabled')+'>'+(can?'<span aria-hidden="true">💰 </span>Claim':(stuck?'Reload to retry':stale?'Updating…':'Nothing yet'))+'</button></div>'+
           '<div class="clmeta">total '+total+'<span class="clusd" data-px="'+esc(l.mint)+'" data-raw="'+esc(String(l.totalRaw||'0'))+'" data-dec="'+esc(String(l.decimals||0))+'"></span> · claimed '+claimed+' · '+when+rightsTxt+'</div>'+
-          '<div class="msg" id="clm'+i+'"></div></div>';
+          '<div class="msg" id="clm'+i+'" tabindex="-1" data-escm="'+esc(l.escrow)+'"></div></div>';
       }).join('');
       // ONE token-overview lookup per DISTINCT mint (a wallet often holds several locks of the same
       // token), cached page-wide so a refresh after a claim never asks again. The one result fills
@@ -1102,6 +1108,12 @@
       // Keep the "Claimed" confirmation on a card that was just claimed, across the refresh.
       d.locks.forEach(function(l,i){ var t=clMsgs[l.escrow]; if(t){ var m=$('#clm'+i); if(m){ m.className='msg '+t.cls; m.innerHTML=t.html; } } });
       if(staleAgain) scheduleClaimRefresh();
+      if(focusIn){   // put focus back on the same card's status line, else on the first card
+        var fm=focusEsc&&body.querySelector('[data-escm="'+CSS.escape(focusEsc)+'"]');
+        var ft=fm||body.querySelector('button[data-esc]:not([disabled])')||body.querySelector('.claimcard h3');
+        if(ft){ if(!ft.hasAttribute('tabindex')&&!/^(BUTTON|A)$/.test(ft.tagName)) ft.setAttribute('tabindex','-1'); try{ ft.focus({preventScroll:true}); }catch(_){} }
+      }
+      if(!quiet){ var nCan=d.locks.filter(function(l){ return l.claimableRaw&&l.claimableRaw!=='0'; }).length; CluckUtil.announce(d.locks.length+' lock'+(d.locks.length===1?'':'s')+' found, '+nCan+' can be claimed now.'); }
       body.querySelectorAll('button[data-esc]').forEach(function(btn){ btn.addEventListener('click',function(){ doClaim(btn.getAttribute('data-esc'), btn.getAttribute('data-i'), btn); }); });
     }).catch(function(){
       if(quiet&&clInflight>0){ release(); scheduleClaimRefresh(); return; }
@@ -1109,7 +1121,11 @@
   }
   function doClaim(escrow,i,btn){
     if(clRefreshing) return;   // the list is being re-read; its buttons are off, this is belt and braces
-    var msg=$('#clm'+i); msg.className='msg'; msg.textContent='Building your claim…'; btn.disabled=true;
+    var msg=$('#clm'+i); msg.className='msg'; msg.textContent='Building your claim…';
+    // Move focus onto this card's status line BEFORE the button goes off: a focused disabled button (and the
+    // list re-render that follows) drops focus to <body>. The status line is announced where it is.
+    try{ msg.focus({preventScroll:true}); }catch(_){}
+    btn.disabled=true;
     delete clMsgs[escrow];
     clBefore[escrow]=clLast[escrow]||'0';   // the chain state this claim starts from (not whatever a later render saw)
     if(!window.solanaWeb3){ msg.className='msg err'; msg.textContent='Solana library still loading — try again.'; btn.disabled=false; return; }
