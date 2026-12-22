@@ -587,6 +587,7 @@ async function connectWallet(id) {
     activeWallet = { id, provider };
     syncWalletUi();
     CluckUtil.announce('Wallet connected: ' + w.name + ' ' + CluckUtil.shortAddr(pk, 5, 5) + '.');
+    CluckUtil.focusAfter('#walletInfo .wallet-disc-btn');   // the picker just hid; focus follows to DISCONNECT
     loadHatcheryConfig();   // re-check the fee with the connected wallet (holder waiver)
   } catch (e) { showError(`${w.name} connection failed: ${e.message || e}`); }
 }
@@ -595,6 +596,7 @@ function disconnectWallet() {
   walletPubkey = null; walletName = null; activeWallet = null;
   syncWalletUi();
   CluckUtil.announce('Wallet disconnected.');
+  CluckUtil.focusAfter('#walletPicker button');
   loadHatcheryConfig();
 }
 

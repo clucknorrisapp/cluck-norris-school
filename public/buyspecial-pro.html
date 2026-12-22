@@ -257,7 +257,9 @@ let mint='', tokenName='CUSTOM', winFrom=0, winTo=0, mode='all';
 let buyers=[], results=[], source='';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:0});
-function setStatus(t){ $('status').textContent=t||''; }
+// The status lines are plain divs the page rewrites; say each one (a problem is read at once).
+const STATUS_BAD=/(failed|^Enter |^Set a |^No (buyer data|Solana wallet|buyers)|^Connect a wallet|^Nothing|^Pick a valid)/i;
+function setStatus(t){ $('status').textContent=t||''; if(t) CluckUtil.announce(t,{assertive:STATUS_BAD.test(t)}); }
 
 // ── Reward token ─────────────────────────────────────────────────────────────
 // The prize doesn't have to be the token the comp was run on — it can be SOL,
@@ -582,7 +584,7 @@ function refreshSendCard(){
     : 'Pays the list above in '+rewardName+', straight from your own wallet — nothing leaves this page.'
       +' The SOL cost covers network fees plus rent for any recipient who doesn’t have a '+rewardName+' account yet.';
 }
-function sdStatus(t){ $('sdStatus').textContent=t||''; }
+function sdStatus(t){ $('sdStatus').textContent=t||''; if(t) CluckUtil.announce(t,{assertive:STATUS_BAD.test(t)}); }
 $('sdConnect').addEventListener('click',async()=>{
   const p=detectProvider();
   if(!p){ sdStatus('No Solana wallet found. Install one, or open this page inside your wallet\u2019s own browser, then try again.'); return; }
@@ -590,6 +592,7 @@ $('sdConnect').addEventListener('click',async()=>{
     $('sdConnect').textContent='✓ '+sendPubkey.slice(0,4)+'…'+sendPubkey.slice(-4);
     $('sdSend').classList.remove('hidden'); $('sdDisconnect').classList.remove('hidden');
     sdStatus('Wallet connected. Review the list above, then send.');
+    CluckUtil.focusAfter('#sdDisconnect');
   }catch(e){ sdStatus('Connect failed: '+(e.message||e)); }
 });
 // A user must always be able to disconnect the sending wallet (CLAUDE.md: anywhere a wallet
@@ -600,6 +603,7 @@ $('sdDisconnect').addEventListener('click',()=>{
   $('sdConnect').textContent='🔗 CONNECT SENDING WALLET'; $('sdConnect').classList.remove('hidden');
   $('sdSend').classList.add('hidden'); $('sdDisconnect').classList.add('hidden');
   sdStatus('Sending wallet disconnected.');
+  CluckUtil.focusAfter('#sdConnect');
 });
 $('sdSend').addEventListener('click',async()=>{
   if(!sendProvider||!sendPubkey){ sdStatus('Connect a wallet first.'); return; }

@@ -358,8 +358,8 @@ function renderPicker(){
   list.forEach(function(w){
     var b = document.createElement("button");
     b.className = "btn sm";
-    var ic = document.createElement("span"); ic.setAttribute("aria-hidden", "true"); ic.textContent = w.icon + "  ";
-    b.appendChild(ic); b.appendChild(document.createTextNode(w.name));
+    b.type = "button"; b.setAttribute("data-wallet-id", w.id);
+    b.innerHTML = CluckWallet.labelHTML(w);
     b.addEventListener("click", function(){ connectWallet(w.provider, w.name); });
     el.appendChild(b);
   });
@@ -374,6 +374,7 @@ async function connectWallet(provider, name){
     $("walletbar").classList.add("show");
     $("waddr").textContent = shortAddr(wPubkey) + (name ? " · " + name : "");
     CluckUtil.announce("Wallet connected: " + shortAddr(wPubkey) + (name ? " (" + name + ")" : "") + ". Scanning your token accounts.");
+    CluckUtil.focusAfter("#disconnect");
     await scan();
   } catch(e){
     var code = e && e.code;

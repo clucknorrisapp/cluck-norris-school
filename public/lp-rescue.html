@@ -334,7 +334,8 @@ function fillPicker(el){
     var b = document.createElement("button");
     b.className = "btn sm";
     b.style.marginRight = "8px"; b.style.marginTop = "8px";
-    b.textContent = w.icon + "  CONNECT " + w.name.toUpperCase();
+    b.type = "button"; b.setAttribute("data-wallet-id", w.id);
+    b.innerHTML = '<span aria-hidden="true">' + esc(w.icon || "") + '</span> CONNECT <span translate="no">' + esc(w.name.toUpperCase()) + '</span>';
     b.addEventListener("click", function(){ connectWallet(w.provider, w.name); });
     el.appendChild(b);
   });

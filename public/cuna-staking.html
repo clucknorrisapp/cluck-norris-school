@@ -800,7 +800,8 @@
     $("walletBox").innerHTML =
       '<div class="row"><span>Connected</span><b>' + esc(r.name || "wallet") + " · " +
       esc(shortAddr(WALLET)) + "</b></div>" +
-      '<button class="alt" id="disconnect" style="margin-top:10px">DISCONNECT</button>';
+      '<button type="button" class="alt" id="disconnect" style="margin-top:10px">DISCONNECT</button>';
+    CluckUtil.focusAfter("#disconnect", { announce: "Wallet connected: " + (r.name || "wallet") + " " + shortAddr(WALLET) });
     $("disconnect").addEventListener("click", function () {
       // Anywhere a wallet can connect it must be able to disconnect: call the provider's own
       // disconnect AND clear local state, or the page lies about who is connected.
@@ -809,6 +810,7 @@
       $("sliderWrap").hidden = true; $("balRow").hidden = true;
       $("walletBox").innerHTML = '<button id="connect2">CONNECT WALLET</button>';
       $("connect2").addEventListener("click", function () { location.reload(); });
+      CluckUtil.focusAfter("#connect2", { announce: "Wallet disconnected" });
       refreshPlan();
     });
     loadMine();
@@ -830,7 +832,7 @@
   function doConnect(id) {
     CluckWallet.connect(id).then(afterConnect).catch(function (e) {
       $("walletBox").insertAdjacentHTML("beforeend",
-        '<p class="bad">' + esc((e && e.message) || "could not connect") + "</p>");
+        '<p class="bad" role="alert">' + esc((e && e.message) || "could not connect") + "</p>");
     });
   }
 
@@ -860,8 +862,8 @@
       // silently grabbing whichever one happens to be first.
       $("walletBox").innerHTML = '<p class="muted" style="margin:0 0 10px">Choose a wallet:</p>' +
         list.map(function (w) {
-          return '<button class="alt" data-wid="' + esc(w.id) + '" style="margin:0 8px 8px 0">' +
-            (w.icon ? esc(w.icon) + " " : "") + esc(w.name) + "</button>";
+          return '<button type="button" class="alt" data-wid="' + esc(w.id) + '" style="margin:0 8px 8px 0">' +
+            CluckWallet.labelHTML(w) + "</button>";
         }).join("");
       Array.prototype.forEach.call($("walletBox").querySelectorAll("[data-wid]"), function (b) {
         b.addEventListener("click", function () { doConnect(b.getAttribute("data-wid")); });

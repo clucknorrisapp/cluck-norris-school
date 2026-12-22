@@ -243,7 +243,8 @@ function renderPicker(){
   list.forEach(function(w){
     var b = document.createElement("button");
     b.className = "btn sm";
-    b.textContent = w.icon + "  " + w.name;
+    b.type = "button"; b.setAttribute("data-wallet-id", w.id);
+    b.innerHTML = CluckWallet.labelHTML(w);
     b.addEventListener("click", function(){ connectWallet(w.provider, w.name); });
     el.appendChild(b);
   });

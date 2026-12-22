@@ -236,7 +236,7 @@ body{background:transparent;font-family:var(--body);}
           '<h2 class="lbl" id="ownHead" tabindex="-1">PROVE THIS WALLET IS YOURS</h2>' +
           '<div class="why">Connect the wallet on this transcript and approve a <strong>signature</strong> on a one-line message. This is <strong>not</strong> a transaction — it moves no tokens, grants no spending approval, and leaves nothing behind. It only proves you hold the key.</div>' +
           '<div class="wallets" id="ownWallets"' + (avail.length === 1 ? ' style="display:none"' : '') + '>' +
-            avail.map(w => '<button type="button" class="wbtn" data-w="' + esc(w.id) + '">' + esc((w.icon ? w.icon + ' ' : '') + w.name) + '</button>').join('') +
+            avail.map(w => '<button type="button" class="wbtn" data-w="' + esc(w.id) + '">' + CluckWallet.labelHTML(w) + '</button>').join('') +
           '</div>' +
           '<div class="wchip" id="ownChip" style="display:none"><span class="dot" aria-hidden="true"></span><span class="addr" id="ownAddr">—</span><button class="dc" type="button" id="ownDisconnect">Disconnect</button></div>' +
           '<div class="st" id="ownStatus">Pick the wallet you used to claim this transcript.</div>' +
