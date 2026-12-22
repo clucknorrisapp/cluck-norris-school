@@ -12,42 +12,44 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:720px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:26px; letter-spacing:1px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
+  .header p { font-size:12px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
   .stat-row { display:flex; flex-wrap:wrap; gap:10px; }
   .stat { flex:1 1 120px; text-align:center; }
   .stat .big { font-family:var(--disp); font-size:22px; letter-spacing:1px; color:var(--text); }
-  .stat .lbl { font-size:10.5px; letter-spacing:1.5px; color:var(--sub); margin-top:2px; }
+  .stat .lbl { font-size:12px; letter-spacing:1.5px; color:var(--sub); margin-top:2px; }
   .small { font-size:12px; color:var(--sub); line-height:1.6; }
   .mono { font-family:var(--mono); font-size:12px; color:#D1D5DB; word-break:break-all; }
   input#search { width:100%; padding:10px 12px; margin-bottom:10px; background:rgba(0,0,0,.3); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:var(--mono); font-size:13px; }
   table { width:100%; border-collapse:collapse; font-size:12.5px; }
   th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); vertical-align:top; }
-  th { font-size:10px; letter-spacing:1.5px; color:var(--sub); font-weight:700; }
-  td.addr, td.sig { font-family:var(--mono); font-size:11.5px; word-break:break-all; }
-  .chip { display:inline-block; font-family:var(--disp); font-size:10.5px; letter-spacing:1px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); }
+  th { font-size:12px; letter-spacing:1.5px; color:var(--sub); font-weight:700; }
+  td.addr, td.sig { font-family:var(--mono); font-size:12px; word-break:break-all; }
+  .chip { display:inline-block; font-family:var(--disp); font-size:12px; letter-spacing:1px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); }
   .chip.ok { color:var(--green); border-color:rgba(16,185,129,.35); }
-  .chip.no { color:var(--sub); border-color:var(--border); }
-  .reason { font-size:11px; color:var(--sub); margin-top:2px; }
+  .chip.no { color:var(--sub); border-color:var(--border); border-style:dashed; }
+  .reason { font-size:12px; color:var(--sub); margin-top:2px; }
   .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:40px 0; }
   .err { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:12px 14px; font-size:13px; color:#FCA5A5; }
   .btn { background:rgba(255,255,255,.06); border:1px solid var(--border); border-radius:8px; padding:9px 14px; font-size:12px; font-weight:700; letter-spacing:1px; color:var(--text); cursor:pointer; font-family:var(--body); }
-  a { color:var(--cyan, #67E8F9); text-decoration:none; }
+  a { color:var(--cyan, #67E8F9); text-decoration:underline; }
+  .fld-label { display:block; font-size:12px; letter-spacing:1px; color:var(--sub); margin-bottom:4px; }
+  .tbl-scroll { overflow-x:auto; }
   .share-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a class="back-home" href="/airdrop">← AIRDROP TOOL</a>
   <div class="header">
     <h1 id="title">Airdrop receipt</h1>
     <p>EVERY ROW CHECKED AGAINST THE CHAIN</p>
   </div>
-  <div id="app"><div class="status">LOADING…</div></div>
-</div>
+  <div id="app" aria-live="polite" aria-busy="true"><div class="status" role="status">LOADING…</div></div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -58,32 +60,35 @@
   var app = $("app");
   var DATA = null;
 
-  function fail(msg) { app.innerHTML = '<div class="card err">' + esc(msg) + '</div>'; }
+  function fail(msg) { app.setAttribute('aria-busy', 'false'); app.innerHTML = '<div class="card err" role="alert">' + esc(msg) + '</div>'; }
 
   function rowHtml(r) {
     var badge = r.verified
-      ? '<span class="chip ok">✓ OBSERVED ON-CHAIN</span>'
+      ? '<span class="chip ok"><span aria-hidden="true">✓</span> OBSERVED ON-CHAIN</span>'
       : '<span class="chip no">NOT VERIFIED</span>';
     var reason = (!r.verified && r.reason) ? '<div class="reason">' + esc(r.reason) + '</div>' : '';
     return '<tr data-wallet="' + esc(r.wallet.toLowerCase()) + '">' +
       '<td class="addr">' + esc(r.wallet) + '</td>' +
       '<td>' + esc(r.amount) + '</td>' +
       '<td>' + badge + reason + '</td>' +
-      '<td class="sig">' + (r.sig ? '<a href="https://solscan.io/tx/' + esc(r.sig) + '" target="_blank" rel="noopener">' + esc(r.sig.slice(0, 10)) + '…</a>' : '—') + '</td>' +
+      '<td class="sig">' + (r.sig ? '<a href="https://solscan.io/tx/' + esc(r.sig) + '" target="_blank" rel="noopener noreferrer">' + esc(r.sig.slice(0, 10)) + '…<span class="ck-sr-only"> transaction on Solscan (opens in a new tab)</span></a>' : '<span aria-hidden="true">—</span><span class="ck-sr-only">no transaction</span>') + '</td>' +
       '</tr>';
   }
 
   function render(d) {
     DATA = d;
-    var symbol = d.symbol ? esc(d.symbol) : d.mint.slice(0, 6) + '…';
-    document.title = 'Airdrop receipt — ' + symbol + ' — Cluck Norris';
-    $('title').textContent = symbol + ' airdrop receipt';
+    var symbolRaw = d.symbol ? String(d.symbol) : d.mint.slice(0, 6) + '…';   // textContent / title take the raw string
+    var symbol = esc(symbolRaw);                                               // innerHTML takes the escaped one
+    document.title = 'Airdrop receipt — ' + symbolRaw + ' — Cluck Norris';
+    $('title').textContent = symbolRaw + ' airdrop receipt';
     var when = d.createdAt ? new Date(d.createdAt).toUTCString() : 'unknown time';
     var shareUrl = location.origin + '/airdrop/r/' + encodeURIComponent(d.dropId);
 
+    app.setAttribute('aria-busy', 'false');
     app.innerHTML =
       '<div class="card">' +
-        '<div class="stat-row">' +
+        '<h2 class="ck-sr-only" id="sumHead" tabindex="-1">Drop summary</h2>' +
+        '<div class="stat-row" role="group" aria-label="Drop totals">' +
           '<div class="stat"><div class="big">' + d.count + '</div><div class="lbl">RECIPIENTS</div></div>' +
           '<div class="stat"><div class="big">' + d.verifiedCount + '</div><div class="lbl">OBSERVED ON-CHAIN</div></div>' +
           '<div class="stat"><div class="big">' + esc(d.total) + '</div><div class="lbl">' + symbol + ' <span>PAID</span></div></div>' +
@@ -98,29 +103,36 @@
           'project or wallet is "safe" — only what the chain shows.' +
         '</div>' +
         '<div class="share-row">' +
-          '<button class="btn" id="shareBtn">📋 SHARE THIS RECEIPT</button>' +
+          '<button type="button" class="btn" id="shareBtn"><span aria-hidden="true">📋</span> SHARE THIS RECEIPT</button>' +
           '<span class="mono small" id="shareLink">' + esc(shareUrl) + '</span>' +
         '</div>' +
       '</div>' +
       '<div class="card">' +
-        '<input id="search" type="text" placeholder="Search by wallet address…" autocomplete="off">' +
-        '<div style="overflow-x:auto"><table id="rowsTable"><thead><tr>' +
-          '<th>WALLET</th><th>AMOUNT</th><th>STATUS</th><th>TX</th>' +
+        '<h2 class="ck-sr-only">Recipients</h2>' +
+        '<label class="fld-label" for="search">Search by wallet address</label>' +
+        '<input id="search" type="text" placeholder="Search by wallet address…" autocomplete="off" aria-controls="rowsTable">' +
+        '<div class="ck-sr-only" id="searchCount" role="status"></div>' +
+        '<div class="tbl-scroll" tabindex="0" role="region" aria-label="Recipients table"><table id="rowsTable" aria-label="Recipients, amounts and on-chain status"><thead><tr>' +
+          '<th scope="col">WALLET</th><th scope="col">AMOUNT</th><th scope="col">STATUS</th><th scope="col">TX</th>' +
         '</tr></thead><tbody>' + d.rows.map(rowHtml).join('') + '</tbody></table></div>' +
         (d.rows.length === 0 ? '<div class="small" style="margin-top:10px">No rows recorded yet.</div>' : '') +
       '</div>';
 
     $('shareBtn').onclick = function () {
-      var done = function (t) { $('shareBtn').textContent = t; setTimeout(function () { $('shareBtn').textContent = '📋 SHARE THIS RECEIPT'; }, 1800); };
+      var done = function (t) { CluckUtil.announce(t === '✓ COPIED' ? 'Receipt link copied' : 'Copy failed — select the link and copy it manually'); $('shareBtn').textContent = t; setTimeout(function () { $('shareBtn').innerHTML = '<span aria-hidden="true">📋</span> SHARE THIS RECEIPT'; }, 1800); };
       try { navigator.clipboard.writeText(shareUrl).then(function () { done('✓ COPIED'); }, function () { done('COPY FAILED'); }); }
       catch (e) { done('COPY FAILED'); }
     };
     $('search').addEventListener('input', function (e) {
       var q = e.target.value.trim().toLowerCase();
       var rows = document.querySelectorAll('#rowsTable tbody tr');
+      var shown = 0;
       for (var i = 0; i < rows.length; i++) {
-        rows[i].style.display = (!q || rows[i].getAttribute('data-wallet').indexOf(q) !== -1) ? '' : 'none';
+        var hit = (!q || rows[i].getAttribute('data-wallet').indexOf(q) !== -1);
+        rows[i].style.display = hit ? '' : 'none';
+        if (hit) shown++;
       }
+      $('searchCount').textContent = shown + ' of ' + rows.length + ' recipients shown';
     });
   }
 
@@ -130,6 +142,7 @@
     .then(function (res) {
       if (!res.ok || !res.body || !res.body.success) { fail('This receipt could not be found — the link may be wrong, or the drop was never recorded.'); return; }
       render(res.body);
+      CluckUtil.announce('Receipt loaded: ' + res.body.count + ' recipients, ' + res.body.verifiedCount + ' observed on-chain.');
     })
     .catch(function () { fail('Could not reach the receipt service — try again shortly.'); });
 })();

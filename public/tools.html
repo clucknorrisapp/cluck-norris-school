@@ -18,14 +18,14 @@
   .header { text-align: center; margin-bottom: 8px; }
   .header .icon { line-height: 0; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
   .header .icon img { display: inline-block; width: 54px; height: 54px; }
-  .header .brand-mini { font-family: var(--disp); font-size: 10px; letter-spacing: 4px; color: var(--orange); margin-top: 8px; font-weight: 700; }
+  .header .brand-mini { font-family: var(--disp); font-size: 12px; letter-spacing: 4px; color: var(--orange); margin-top: 8px; font-weight: 700; }
   .header h1 {
     font-family: var(--disp); font-size: 34px; font-weight: 900; letter-spacing: 3px;
     background: #FCD34D;
     -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     line-height: 1.05; margin: 2px 0;
   }
-  .header p { font-family: var(--disp); font-size: 11px; color: var(--subtext); letter-spacing: 3px; }
+  .header p { font-family: var(--disp); font-size: 12px; color: var(--subtext); letter-spacing: 3px; }
   .intro { text-align: center; font-size: 13px; line-height: 1.7; color: #D1D5DB; max-width: 520px; margin: 16px auto 22px; }
 
   .tool {
@@ -40,9 +40,9 @@
   .tool .emoji { line-height: 0; flex-shrink: 0; }
   .tool .emoji img { display: block; width: 38px; height: 38px; }
   .tool .body { flex: 1; min-width: 0; }
-  .tool .name { font-family: var(--disp); font-size: 17px; font-weight: 700; letter-spacing: 1px; color: var(--text); }
+  .tool .name { font-family: var(--disp); font-size: 17px; font-weight: 400; margin: 0; letter-spacing: 1px; color: var(--text); }
   .tool .name .tag {
-    font-size: 9px; letter-spacing: 1px; padding: 2px 6px; border-radius: 4px; margin-left: 8px;
+    font-size: 12px; letter-spacing: 1px; padding: 2px 6px; border-radius: 4px; margin-left: 8px;
     vertical-align: middle; font-weight: 700; white-space: nowrap; display: inline-block;
   }
 
@@ -52,10 +52,10 @@
      else on this page used .start-here / .sh-*. */
   .tag.free { background: rgba(16,185,129,0.15); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
   .tag.clkn { background: rgba(252,211,77,0.12); color: var(--accent); border: 1px solid rgba(252,211,77,0.4); }
-  .tool .desc { font-size: 12.5px; line-height: 1.6; color: #9CA3AF; margin-top: 5px; }
-  .tool .go { font-family: var(--disp); font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--accent); margin-top: 8px; }
+  .tool .desc { font-size: 12.5px; line-height: 1.6; color: var(--sub); margin-top: 5px; }
+  .tool .go { font-family: var(--disp); font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--accent); margin-top: 8px; }
 
-  .footer-tag { text-align: center; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); font-family: var(--disp); font-size: 10px; color: var(--subtext); letter-spacing: 3px; }
+  .footer-tag { text-align: center; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); font-family: var(--disp); font-size: 12px; color: var(--subtext); letter-spacing: 3px; }
   .footer-tag a { color: var(--orange); text-decoration: none; }
 
   /* Desktop — wider container + 2-column tool grid */
@@ -75,6 +75,9 @@
   }
   .tool-section .section-sub { font-size: 12.5px; color: var(--sub); margin-bottom: 14px; }
 
+.section-sub a { text-decoration: underline; }
+  .tool:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .tool { transition: none; } .tool:hover { transform: none; } }
 html{background:var(--bg-grad);background-attachment:fixed;}
 body{background:transparent;font-family:var(--body);}
 </style>
@@ -89,7 +92,7 @@ body{background:transparent;font-family:var(--body);}
   <meta name="twitter:image" content="https://clucknorris.app/cluck-norris.png">
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a href="/" class="back-home" style="display:inline-flex;align-items:center;gap:6px;font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--orange);text-decoration:none;margin:0 0 12px;"><img src="/cluck-norris-logo.jpg" alt="" style="height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid var(--orange);"/>&larr; CLUCK NORRIS HOME</a>
 
   <div class="header">
@@ -119,80 +122,80 @@ body{background:transparent;font-family:var(--body);}
        above any card here they'd otherwise sit on top of at first paint. -->
   <div class="tool-section" id="for-projects-wrap">
     <h2 id="for-projects" data-clkn-avoid="1">For your project</h2>
-    <div class="section-sub" data-clkn-avoid="1">Lock tokens, airdrop holders, mint, burn, and get listed right. <a href="/for-projects" style="color:var(--gold)">Not sure where to start? Open the guided front door →</a></div>
+    <div class="section-sub" data-clkn-avoid="1">Lock tokens, airdrop holders, mint, burn, and get listed right. <a href="/for-projects" style="color:var(--gold)">Not sure where to start? Open the guided front door <span aria-hidden="true">→</span></a></div>
     <div class="tool-grid" data-clkn-avoid-kids="1">
 
   <a class="tool" href="/locker-room">
-    <div class="emoji"><img src="/icons/lock.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="emoji" aria-hidden="true"><img src="/icons/lock.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
-      <div class="name">Jup Locker Room</div>
-      <div class="desc">Token locks, explained and made easy. Learn how locking works, see the CLKN <b>Lock of Fame</b> (how much supply is locked and where), and lock your own tokens with <b>Jupiter Lock</b> — free, non-custodial, audited.</div>
-      <div class="go">OPEN THE LOCKER ROOM →</div>
+      <h3 class="name" id="tn1">Jup Locker Room</h3>
+      <div class="desc" id="td1">Token locks, explained and made easy. Learn how locking works, see the CLKN <b>Lock of Fame</b> (how much supply is locked and where), and lock your own tokens with <b>Jupiter Lock</b> — free, non-custodial, audited.</div>
+      <div class="go">OPEN THE LOCKER ROOM <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/airdrop">
-    <div class="emoji"><img src="/icons/parachute.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="emoji" aria-hidden="true"><img src="/icons/parachute.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
-      <div class="name">Airdrop <span class="tag free">FREE</span></div>
-      <div class="desc">Batch-send tokens to hundreds of wallets — auto token-account creation, size-safe batching, an exportable record with Solscan links. Your keys never leave your wallet.</div>
-      <div class="go">SEND AN AIRDROP →</div>
+      <h3 class="name" id="tn2">Airdrop <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td2">Batch-send tokens to hundreds of wallets — auto token-account creation, size-safe batching, an exportable record with Solscan links. Your keys never leave your wallet.</div>
+      <div class="go">SEND AN AIRDROP <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/listing-checkup">
-    <div class="emoji" style="font-size:34px;line-height:38px;">🔎</div>
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔎</div>
     <div class="body">
-      <div class="name">Listing Checkup <span class="tag free">FREE PREVIEW</span></div>
-      <div class="desc">For project teams: give us your token's official name, website and socials, and we read what <b>CoinGecko, GeckoTerminal, DexScreener, Jupiter</b> and the rest actually show for your contract. Where it is correct, where it is wrong field by field, where it is not found, and the exact page to fix each one. The full sweep across every source runs on the tools pass.</div>
-      <div class="go">CHECK YOUR LISTINGS →</div>
+      <h3 class="name" id="tn3">Listing Checkup <span class="tag free">FREE PREVIEW</span></h3>
+      <div class="desc" id="td3">For project teams: give us your token's official name, website and socials, and we read what <b>CoinGecko, GeckoTerminal, DexScreener, Jupiter</b> and the rest actually show for your contract. Where it is correct, where it is wrong field by field, where it is not found, and the exact page to fix each one. The full sweep across every source runs on the tools pass.</div>
+      <div class="go">CHECK YOUR LISTINGS <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/token-lock">
-    <div class="emoji" style="font-size:34px;line-height:38px;">🔒</div>
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔒</div>
     <div class="body">
-      <div class="name">Token Metadata Lock <span class="tag free">FREE</span></div>
-      <div class="desc">Scanners warn that <b>&ldquo;the creator can change this token&rdquo;</b>. If that isn't true of yours any more, prove it. Fix what your metadata shows first &mdash; move it off dying gateways onto <b>permanent storage</b> &mdash; <b>check it renders</b>, then lock it forever. Two transactions, deliberately separate, so the first time you see the result isn't also the moment it becomes permanent. It tells you honestly when locking <b>won't</b> clear your warning.</div>
-      <div class="go">CLEAR YOUR WARNING →</div>
+      <h3 class="name" id="tn4">Token Metadata Lock <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td4">Scanners warn that <b>&ldquo;the creator can change this token&rdquo;</b>. If that isn't true of yours any more, prove it. Fix what your metadata shows first &mdash; move it off dying gateways onto <b>permanent storage</b> &mdash; <b>check it renders</b>, then lock it forever. Two transactions, deliberately separate, so the first time you see the result isn't also the moment it becomes permanent. It tells you honestly when locking <b>won't</b> clear your warning.</div>
+      <div class="go">CLEAR YOUR WARNING <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/project-burn">
-    <div class="emoji" style="font-size:34px;line-height:38px;">🔥</div>
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔥</div>
     <div class="body">
-      <div class="name">Project Burn <span class="tag free">FREE</span></div>
-      <div class="desc">The project owner's burn tool. Deliberately destroy <b>part or all</b> of your own token supply — a real tokenomics event where burning value is the point. Non-custodial, <b>no cut</b>, and you get a <b>shareable, on-chain-verified receipt</b> your community can check. Type an amount or tap a percentage.</div>
-      <div class="go">BURN YOUR SUPPLY →</div>
+      <h3 class="name" id="tn5">Project Burn <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td5">The project owner's burn tool. Deliberately destroy <b>part or all</b> of your own token supply — a real tokenomics event where burning value is the point. Non-custodial, <b>no cut</b>, and you get a <b>shareable, on-chain-verified receipt</b> your community can check. Type an amount or tap a percentage.</div>
+      <div class="go">BURN YOUR SUPPLY <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/owners-snapshot">
-    <div class="emoji" style="font-size:34px;line-height:38px;">🧾</div>
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🧾</div>
     <div class="body">
-      <div class="name">Owners Snapshot <span class="tag free">FREE</span></div>
-      <div class="desc">For token owners: submit your mint and get the whole holder base read, wallet by wallet — <b>who is in</b>, <b>who is out</b>, and <b>who is draining you</b>. Every holder over $5, their full history with your token, dumping patterns, bags that were handed out rather than bought, and wallets linked by a shared funder or a shared cash-out address. Runs as a slow background crawl (can take hours on a big token) and keeps a snapshot history so you can diff runs.</div>
-      <div class="go">SNAPSHOT MY HOLDERS →</div>
+      <h3 class="name" id="tn6">Owners Snapshot <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td6">For token owners: submit your mint and get the whole holder base read, wallet by wallet — <b>who is in</b>, <b>who is out</b>, and <b>who is draining you</b>. Every holder over $5, their full history with your token, dumping patterns, bags that were handed out rather than bought, and wallets linked by a shared funder or a shared cash-out address. Runs as a slow background crawl (can take hours on a big token) and keeps a snapshot history so you can diff runs.</div>
+      <div class="go">SNAPSHOT MY HOLDERS <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/hatchery">
-    <div class="emoji"><img src="/icons/hatch.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="emoji" aria-hidden="true"><img src="/icons/hatch.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
-      <div class="name">The Hatchery <span class="tag clkn">SOL / CLKN</span></div>
-      <div class="desc">Create a real SPL token the right way — supply, metadata, authority revocation, every decision explained as you make it. Stops at the mint on purpose: minting is not launching.</div>
-      <div class="go">CREATE A TOKEN →</div>
+      <h3 class="name" id="tn7">The Hatchery <span class="tag clkn">SOL / CLKN</span></h3>
+      <div class="desc" id="td7">Create a real SPL token the right way — supply, metadata, authority revocation, every decision explained as you make it. Stops at the mint on purpose: minting is not launching.</div>
+      <div class="go">CREATE A TOKEN <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <!-- Liquidity Engine isn't in the owner's three named groups (still IN DEVELOPMENT,
        not offered to other projects) — kept here, trailing, rather than dropped. -->
   <a class="tool" href="/liquidity-engine">
-    <div class="emoji"><img src="/icons/droplet.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="emoji" aria-hidden="true"><img src="/icons/droplet.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
-      <div class="name">Liquidity Engine <span class="tag" style="color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--border)">IN DEVELOPMENT</span></div>
-      <div class="desc">Honest, automated market making on Orca — <em>real</em> two-sided depth that fills real traders, not a wash-trading volume bot. We're <b>building and testing it on CLKN's own pools</b>; not yet offered to other projects.</div>
-      <div class="go">HOW IT WORKS →</div>
+      <h3 class="name" id="tn8">Liquidity Engine <span class="tag" style="color:var(--sub);background:rgba(255,255,255,.05);border:1px solid var(--border)">IN DEVELOPMENT</span></h3>
+      <div class="desc" id="td8">Honest, automated market making on Orca — <em>real</em> two-sided depth that fills real traders, not a wash-trading volume bot. We're <b>building and testing it on CLKN's own pools</b>; not yet offered to other projects.</div>
+      <div class="go">HOW IT WORKS <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
@@ -205,38 +208,38 @@ body{background:transparent;font-family:var(--body);}
     <div class="tool-grid" data-clkn-avoid-kids="1">
 
   <a class="tool" href="/wallet-xray">
-    <div class="emoji"><img src="/icons/xray.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="emoji" aria-hidden="true"><img src="/icons/xray.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
-      <div class="name">Wallet X-Ray <span class="tag clkn">HOLD OR SOL</span></div>
-      <div class="desc">Paste one wallet — get its whole story across <em>every</em> token, or add a token mint to trace just that one (every buy, sell and transfer between the two, in order, with running balance). Where it was first funded from, everything it bought, sold and transferred, and the behavior read — bot cadence, fast-flip dumper, CEX cash-out, LP, or diamond-hands holder. Deep-dive mode, no Solscan dig.</div>
-      <div class="go">X-RAY A WALLET →</div>
+      <h3 class="name" id="tn9">Wallet X-Ray <span class="tag clkn">HOLD OR SOL</span></h3>
+      <div class="desc" id="td9">Paste one wallet — get its whole story across <em>every</em> token, or add a token mint to trace just that one (every buy, sell and transfer between the two, in order, with running balance). Where it was first funded from, everything it bought, sold and transferred, and the behavior read — bot cadence, fast-flip dumper, CEX cash-out, LP, or diamond-hands holder. Deep-dive mode, no Solscan dig.</div>
+      <div class="go">X-RAY A WALLET <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/holders">
-    <div class="emoji"><img src="/icons/donut.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="emoji" aria-hidden="true"><img src="/icons/donut.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
-      <div class="name">Holders <span class="tag clkn">HOLD OR SOL</span></div>
-      <div class="desc">Everything about who holds a token, in one pass — true human holders separated from LP pools, lock escrows and program accounts, real supply concentration measured on humans only, and every wallet + balance. Filter to any group and export it as CSV straight to the airdropper. No wallet connect.</div>
-      <div class="go">ANALYZE HOLDERS →</div>
+      <h3 class="name" id="tn10">Holders <span class="tag clkn">HOLD OR SOL</span></h3>
+      <div class="desc" id="td10">Everything about who holds a token, in one pass — true human holders separated from LP pools, lock escrows and program accounts, real supply concentration measured on humans only, and every wallet + balance. Filter to any group and export it as CSV straight to the airdropper. No wallet connect.</div>
+      <div class="go">ANALYZE HOLDERS <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/trace">
-    <div class="emoji" style="font-size:34px;line-height:38px;">🔍</div>
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔍</div>
     <div class="body">
-      <div class="name">Cluck Trace <span class="tag clkn">HOLD OR SOL</span></div>
-      <div class="desc">Follow the money, hop by hop — where a wallet's funds <b>came from</b> and where they <b>went</b>, across any Solana token. The chain shows the path; you draw the conclusions. Read-only, no connect.</div>
-      <div class="go">TRACE A WALLET →</div>
+      <h3 class="name" id="tn11">Cluck Trace <span class="tag clkn">HOLD OR SOL</span></h3>
+      <div class="desc" id="td11">Follow the money, hop by hop — where a wallet's funds <b>came from</b> and where they <b>went</b>, across any Solana token. The chain shows the path; you draw the conclusions. Read-only, no connect.</div>
+      <div class="go">TRACE A WALLET <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/lp-rescue">
-    <div class="emoji" style="font-size:34px;line-height:38px;">🛟</div>
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🛟</div>
     <div class="body">
-      <div class="name">LP Rescue <span class="tag free">FREE</span></div>
-      <div class="desc">Can't find your LP position in the app? <b>LP Rescue searches the blockchain directly</b> — Meteora DLMM &amp; DAMM v2, Orca &amp; Raydium — finds positions that aren't showing, explains why, and builds a withdrawal <b>your own wallet signs</b>. Non-custodial, never asks for a key, and free because a rescue shouldn't cost anything.</div>
-      <div class="go">FIND MY LIQUIDITY →</div>
+      <h3 class="name" id="tn12">LP Rescue <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td12">Can't find your LP position in the app? <b>LP Rescue searches the blockchain directly</b> — Meteora DLMM &amp; DAMM v2, Orca &amp; Raydium — finds positions that aren't showing, explains why, and builds a withdrawal <b>your own wallet signs</b>. Non-custodial, never asks for a key, and free because a rescue shouldn't cost anything.</div>
+      <div class="go">FIND MY LIQUIDITY <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
@@ -249,20 +252,20 @@ body{background:transparent;font-family:var(--body);}
     <div class="tool-grid" data-clkn-avoid-kids="1">
 
   <a class="tool" href="/wallet-checkup">
-    <div class="emoji"><img src="/icons/shield.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="emoji" aria-hidden="true"><img src="/icons/shield.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
-      <div class="name">Wallet Checkup <span class="tag free">FREE</span></div>
-      <div class="desc">One scan for the three things that actually drain people: lingering token approvals, honeypot holdings you can't sell, and tokens whose dev can still mint or freeze. Paste any address to look — read-only, no connect. Find approvals on your own wallet and you can <b>revoke them right here</b>, signing it yourself.</div>
-      <div class="go">CHECK A WALLET →</div>
+      <h3 class="name" id="tn13">Wallet Checkup <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td13">One scan for the three things that actually drain people: lingering token approvals, honeypot holdings you can't sell, and tokens whose dev can still mint or freeze. Paste any address to look — read-only, no connect. Find approvals on your own wallet and you can <b>revoke them right here</b>, signing it yourself.</div>
+      <div class="go">CHECK A WALLET <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
   <a class="tool" href="/firepit">
-    <div class="emoji" style="font-size:34px;line-height:38px;">🔥</div>
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔥</div>
     <div class="body">
-      <div class="name">Firepit <span class="tag free">FREE</span></div>
-      <div class="desc">Burn worthless tokens and reclaim the <b>SOL rent</b> locked in their accounts — the safe alternative to the incinerators people worry about. You sign, we take <b>zero cut</b>, and a live <b>value-guard</b> won't let you torch a bag that's still worth money. Only ever touches the accounts you tick.</div>
-      <div class="go">CLEAN OUT YOUR WALLET →</div>
+      <h3 class="name" id="tn14">Firepit <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td14">Burn worthless tokens and reclaim the <b>SOL rent</b> locked in their accounts — the safe alternative to the incinerators people worry about. You sign, we take <b>zero cut</b>, and a live <b>value-guard</b> won't let you torch a bag that's still worth money. Only ever touches the accounts you tick.</div>
+      <div class="go">CLEAN OUT YOUR WALLET <span aria-hidden="true">→</span></div>
     </div>
   </a>
 
@@ -270,11 +273,11 @@ body{background:transparent;font-family:var(--body);}
   </div>
 
   <div class="footer-tag">
-    🐔 <a href="https://clucknorris.app">clucknorris.app</a> — SCHOOL OF CRYPTO HARD KNOCKS
-    <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">Research tools are read-only and free. Nothing here is financial advice — the chain shows what happened, you decide what it means.</div>
+    <span aria-hidden="true">🐔</span> <a href="https://clucknorris.app">clucknorris.app</a> — SCHOOL OF CRYPTO HARD KNOCKS
+    <div style="font-size:12.5px;color:var(--sub);margin-top:6px;">Research tools are read-only and free. Nothing here is financial advice — the chain shows what happened, you decide what it means.</div>
   </div>
 
-</div>
+</main>
 <script defer src="/cluck-nav.js"></script>
 </body>
 </html>

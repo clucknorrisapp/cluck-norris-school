@@ -18705,22 +18705,22 @@ function listingChecksHtml(checks, escH) {
     const cells = [["Mint authority", auth(f.mintAuthority)], ["Freeze authority", auth(f.freezeAuthority)], ["Metadata", f.metadataMutable === true ? "mutable" : f.metadataMutable === false ? "immutable" : "unknown"], ["Program", escH(f.tokenProgram || "?")]];
     if (cf.lpLockedPct != null) cells.push(["LP locked (Rugcheck)", `${escH(String(Math.round(cf.lpLockedPct)))}%`]);
     if (cf.locks) cells.push(["Token locks", `${escH(String(cf.locks.lockCount))} lock${cf.locks.lockCount === 1 ? "" : "s"} · ${cf.locks.pctOfSupply != null ? escH((cf.locks.pctOfSupply * 100).toFixed(1)) + "% of supply" : "?"}${cf.locks.partial ? " (partial read)" : ""} · <a href="${escH(cf.locks.page)}">Lock of Fame</a>`]);
-    out.push(`<div class="card"><div class="sec">CHAIN FACTS</div><div class="facts">${cells.map(([k, v]) => `<div><span>${escH(k)}</span>${v}</div>`).join("")}</div><div class="muted">What the chain holds, read directly. We say what is on-chain, never why.</div></div>`);
+    out.push(`<div class="card"><h2 class="sec">CHAIN FACTS</h2><div class="facts">${cells.map(([k, v]) => `<div><span>${escH(k)}</span>${v}</div>`).join("")}</div><div class="muted">What the chain holds, read directly. We say what is on-chain, never why.</div></div>`);
   }
   const im = checks.impersonators;
   if (im && im.status === "ok") {
     const rows = im.matches.length ? im.matches.map((m) => `<div class="frow imp"><span class="mono">${escH(m.mint)}</span><span>${escH(m.name || "")} <b>$${escH(m.symbol || "")}</b> · same ${escH(m.matchOn.join(" + "))}</span><span>${m.liquidityUsd ? "$" + escH(Math.round(m.liquidityUsd).toLocaleString("en-US")) + " liq" : "no liquidity"}${m.holders ? " · " + escH(String(m.holders)) + " holders" : ""}${m.verified ? " · Jupiter-verified" : ""}</span></div>`).join("") : `<div class="muted">No other Solana mint using this name or symbol was found on Jupiter or DexScreener.</div>`;
-    out.push(`<div class="card${im.matches.length ? " warn" : ""}"><div class="sec">POSSIBLE IMPERSONATORS · ${im.matches.length}${im.total > im.matches.length ? " of " + im.total : ""}</div>${rows}<div class="muted">${escH(im.note)}${im.partial ? " One search source did not answer, so this list may be short." : ""}</div></div>`);
-  } else if (im && im.status === "unread") out.push(`<div class="card"><div class="sec">POSSIBLE IMPERSONATORS</div><div class="muted">Could not read the search sources: ${escH(im.error || "")}</div></div>`);
+    out.push(`<div class="card${im.matches.length ? " warn" : ""}"><h2 class="sec">POSSIBLE IMPERSONATORS · ${im.matches.length}${im.total > im.matches.length ? " of " + im.total : ""}</h2>${rows}<div class="muted">${escH(im.note)}${im.partial ? " One search source did not answer, so this list may be short." : ""}</div></div>`);
+  } else if (im && im.status === "unread") out.push(`<div class="card"><h2 class="sec">POSSIBLE IMPERSONATORS</h2><div class="muted">Could not read the search sources: ${escH(im.error || "")}</div></div>`);
   const lh = checks.linkHealth;
   if (lh && lh.status === "ok" && lh.links.length) {
     const col = { ok: "var(--green)", broken: "#F87171", redirect: "var(--gold)", unverified: "var(--sub)", unread: "var(--sub)" };
-    out.push(`<div class="card"><div class="sec">LINK HEALTH</div>${lh.links.map((l) => `<div class="frow"><span class="fk">${escH(l.field)}</span><span class="mono">${escH(l.url)}</span><span style="color:${col[l.status] || "var(--sub)"}"><b>${escH(l.status)}</b>${l.http ? " " + escH(String(l.http)) : ""}${l.note ? " — " + escH(l.note) : ""}</span></div>`).join("")}</div>`);
+    out.push(`<div class="card"><h2 class="sec">LINK HEALTH</h2>${lh.links.map((l) => `<div class="frow"><span class="fk">${escH(l.field)}</span><span class="mono">${escH(l.url)}</span><span style="color:${col[l.status] || "var(--sub)"}"><b>${escH(l.status)}</b>${l.http ? " " + escH(String(l.http)) : ""}${l.note ? " — " + escH(l.note) : ""}</span></div>`).join("")}</div>`);
   }
   const lg = checks.logoSpec;
   if (lg && lg.status === "ok") {
-    out.push(`<div class="card"><div class="sec">LOGO</div><div class="muted">${escH(String(lg.format || "?").toUpperCase())} · ${lg.width && lg.height ? escH(lg.width + "×" + lg.height) : "size unknown"} · ${escH(String(Math.round((lg.bytes || 0) / 1024)))} KB${lg.alpha === true ? " · transparent" : lg.alpha === false ? " · no transparency" : ""}${lg.https ? "" : " · not https"}</div>${lg.sites.map((s) => `<div class="frow"><span class="fk">${escH(s.label)}</span><span>${escH(s.wants)}</span><span style="color:${s.ok === true ? "var(--green)" : s.ok === false ? "#F87171" : "var(--sub)"}"><b>${s.ok === true ? "passes" : s.ok === false ? "fails" : "unknown"}</b>${s.why ? " — " + escH(s.why) : ""}</span></div>`).join("")}<div class="muted">${escH(lg.note)}</div></div>`);
-  } else if (lg && lg.status === "unread") out.push(`<div class="card"><div class="sec">LOGO</div><div class="muted">Could not read the logo URL: ${escH(lg.error || "")}</div></div>`);
+    out.push(`<div class="card"><h2 class="sec">LOGO</h2><div class="muted">${escH(String(lg.format || "?").toUpperCase())} · ${lg.width && lg.height ? escH(lg.width + "×" + lg.height) : "size unknown"} · ${escH(String(Math.round((lg.bytes || 0) / 1024)))} KB${lg.alpha === true ? " · transparent" : lg.alpha === false ? " · no transparency" : ""}${lg.https ? "" : " · not https"}</div>${lg.sites.map((s) => `<div class="frow"><span class="fk">${escH(s.label)}</span><span>${escH(s.wants)}</span><span style="color:${s.ok === true ? "var(--green)" : s.ok === false ? "#F87171" : "var(--sub)"}"><b>${s.ok === true ? "passes" : s.ok === false ? "fails" : "unknown"}</b>${s.why ? " — " + escH(s.why) : ""}</span></div>`).join("")}<div class="muted">${escH(lg.note)}</div></div>`);
+  } else if (lg && lg.status === "unread") out.push(`<div class="card"><h2 class="sec">LOGO</h2><div class="muted">Could not read the logo URL: ${escH(lg.error || "")}</div></div>`);
   return out.join("");
 }
 app.get("/listing/:mint", (req, res) => {
@@ -18734,10 +18734,10 @@ app.get("/listing/:mint", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=120");
   const rows = run ? run.sources.map((sr) => {
-    const badge = { correct: ["✅", "CORRECT", "#7BE26B"], incorrect: ["⚠️", "NEEDS A FIX", "#FFB627"], "not-found": ["—", "NOT FOUND", "#9C7E68"], unread: ["?", "COULD NOT READ", "#C9A892"] }[sr.status] || ["?", sr.status, "#C9A892"];
+    const badge = { correct: ["✅", "CORRECT", "#7BE26B"], incorrect: ["⚠️", "NEEDS A FIX", "#FFB627"], "not-found": ["—", "NOT FOUND", "#C9A892"], unread: ["?", "COULD NOT READ", "#C9A892"] }[sr.status] || ["?", sr.status, "#C9A892"];
     const fields = sr.fields.filter((f) => f.status === "differs" || f.status === "missing").map((f) => `<div class="frow"><span class="fk">${escH(f.label)}</span><span class="fo">ours: ${escH(f.ours)}</span><span class="ft">theirs: ${f.theirs ? escH(f.theirs) : "<i>missing</i>"}</span></div>`).join("");
     const how = sr.status === "not-found" && sr.howToList ? `<div class="muted">To be listed there: ${escH(sr.howToList.needs)}.</div>` : "";
-    return `<div class="src"><div class="srow"><b>${escH(sr.label)}</b><span class="badge" style="color:${badge[2]}">${badge[0]} ${badge[1]}</span></div>${fields}${how}${sr.error ? `<div class="muted">${escH(sr.error)}</div>` : ""}<div class="links">${sr.pageUrl ? `<a href="${escH(sr.pageUrl)}" target="_blank" rel="noopener noreferrer">view listing</a>` : ""}${sr.status === "incorrect" ? `<a href="${escH(sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">where to fix it</a>` : ""}${sr.status === "not-found" ? `<a href="${escH((sr.howToList && sr.howToList.url) || sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">how to get listed</a>` : ""}</div></div>`;
+    return `<div class="src"><div class="srow"><b>${escH(sr.label)}</b><span class="badge" style="color:${badge[2]}"><span aria-hidden="true">${badge[0]}</span> ${badge[1]}</span></div>${fields}${how}${sr.error ? `<div class="muted">${escH(sr.error)}</div>` : ""}<div class="links">${sr.pageUrl ? `<a href="${escH(sr.pageUrl)}" target="_blank" rel="noopener noreferrer">view listing</a>` : ""}${sr.status === "incorrect" ? `<a href="${escH(sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">where to fix it</a>` : ""}${sr.status === "not-found" ? `<a href="${escH((sr.howToList && sr.howToList.url) || sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">how to get listed</a>` : ""}</div></div>`;
   }).join("") : "";
   const checksHtml = run && run.checks ? listingChecksHtml(run.checks, escH) : "";
   const fixFirst = run && run.fixFirst.length ? `<div class="card warn"><b>Fix this first.</b> The on-chain metadata differs from your record on: ${run.fixFirst.map(escH).join(", ")}. Most sites copy the on-chain record, so fixing it there fixes the copies over time.</div>` : "";
@@ -18749,25 +18749,26 @@ app.get("/listing/:mint", (req, res) => {
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--body-text);font-family:var(--body);font-size:15px;line-height:1.6;padding:20px 14px 60px}
 .wrap{max-width:680px;margin:0 auto}.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}.brand img{width:34px;height:34px;border-radius:50%;border:2px solid var(--orange)}
-.brand b{color:var(--orange);letter-spacing:2px;font-size:13px;font-family:var(--disp);font-weight:400}.brand span{color:var(--muted);font-size:12px}
+.brand b{color:var(--orange);letter-spacing:2px;font-size:13px;font-family:var(--disp);font-weight:400}.brand span{color:var(--sub);font-size:12px}
 h1{font-family:var(--disp);font-weight:400;font-size:26px;letter-spacing:1px;color:var(--text);margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}.card.warn{border-color:rgba(255,182,39,.4);background:rgba(255,182,39,.07)}
-.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sum div{background:rgba(0,0,0,.25);border:1px solid var(--border-soft);border-radius:10px;padding:10px;text-align:center}.sum b{display:block;font-family:var(--disp);font-weight:400;font-size:26px;color:var(--text)}.sum span{font-size:10px;letter-spacing:2px;color:var(--sub)}
-.src{border-top:1px solid var(--border-soft);padding:12px 0}.srow{display:flex;justify-content:space-between;align-items:center;gap:10px}.badge{font-size:11px;letter-spacing:1.5px;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sum div{background:rgba(0,0,0,.25);border:1px solid var(--border-soft);border-radius:10px;padding:10px;text-align:center}.sum b{display:block;font-family:var(--disp);font-weight:400;font-size:26px;color:var(--text)}.sum span{font-size:12px;letter-spacing:2px;color:var(--sub)}
+.src{border-top:1px solid var(--border-soft);padding:12px 0}.srow{display:flex;justify-content:space-between;align-items:center;gap:10px}.badge{font-size:12px;letter-spacing:1.5px;font-weight:700}
 .frow{display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;font-size:12.5px;margin-top:6px;word-break:break-all}.fk{color:var(--sub)}.fo{color:var(--green)}.ft{color:#F87171}
-.links{display:flex;gap:12px;margin-top:6px;font-size:12px}.links a{color:var(--gold)}.muted{color:var(--muted);font-size:12px;margin-top:4px}
+.links{display:flex;gap:12px;margin-top:6px;font-size:12px}.links a{color:var(--gold)}.muted{color:var(--sub);font-size:12px;margin-top:4px}
 .mono{font-family:var(--mono);font-size:12px;color:var(--sub);word-break:break-all}
-.sec{font-size:11px;letter-spacing:2px;color:var(--sub);margin-bottom:8px}.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:13px}.facts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-soft);padding:4px 0}.facts span{color:var(--sub)}.frow.imp{grid-template-columns:1fr 1fr 1fr}
-.btn{display:inline-block;background:var(--orange);color:#0a0a0a;font-weight:700;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;margin-top:8px}
-</style></head><body><div class="wrap">
-<div class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LISTING CHECKUP</b><br/><span>what every site shows for this token, compared to the project's own record</span></div></div>
+.sec{font-size:12px;letter-spacing:2px;color:var(--sub);margin-bottom:8px}.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:13px}.facts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-soft);padding:4px 0}.facts span{color:var(--sub)}.frow.imp{grid-template-columns:1fr 1fr 1fr}
+.skip{position:absolute;left:-9999px;top:0;background:var(--bg);color:var(--gold);padding:8px 12px;z-index:10}.skip:focus{left:8px;top:8px}.links a,.facts a{text-decoration:underline}h2.sec{font-weight:400;font-size:12px}.btn{display:inline-block;background:var(--orange);color:#0a0a0a;font-weight:700;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;margin-top:8px}
+</style></head><body><a class="skip" href="#main">Skip to main content</a><div class="wrap">
+<header class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LISTING CHECKUP</b><br/><span>what every site shows for this token, compared to the project's own record</span></div></header>
+<main id="main">
 ${run ? `<h1>${escH(run.canonical.name)} <span style="color:var(--sub)">$${escH(run.canonical.symbol)}</span></h1><div class="mono">${escH(mint)}</div>
 <div class="sum"><div><b>${run.summary.correct}</b><span>CORRECT</span></div><div><b>${run.summary.incorrect}</b><span>NEED A FIX</span></div><div><b>${run.summary["not-found"]}</b><span>NOT FOUND</span></div><div><b>${run.summary.unread}</b><span>UNREAD</span></div></div>
 ${fixFirst}${checksHtml}<div class="card">${rows}</div>
 <div class="muted">Checked ${run.checked} sources on ${escH(new Date(run.at).toISOString().slice(0, 16).replace("T", " "))} UTC (${escH(run.tier)} tier). We report what each site shows, never why. "Not found" means the site answered with no record; "unread" means we could not read it — it is not a pass.</div>`
   : `<h1>No checkup yet</h1><div class="mono">${escH(mint)}</div><div class="card">Nobody has run a Listing Checkup for this token. Run one below — the preview is free.</div>`}
 <a class="btn" href="/listing-checkup?mint=${escH(mint)}">${run ? "Run it again" : "Run a checkup"}</a>
-</div></body></html>`);
+</main></div></body></html>`);
 });
 // ── Owners Snapshot access gate + spend caps ────────────────────────────────
 // Owner, 2026-09-03: "we also need some type caps on owners snapshot crawl they should hold at
