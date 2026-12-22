@@ -5,6 +5,125 @@ import { STORE, api } from "./edition.js";
 import { useState, useEffect, useRef } from "react";
 
 export const CLKN_MINT = "DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS";
+
+// ── Accessibility primitives (docs/ACCESSIBILITY.md) ───────────────────────────────────────────
+// The school is one React screen machine, so the shell's helpers (public/cluck-util.js, loaded by
+// index.html before this bundle) are reached through these thin, guarded wrappers — a missing
+// helper must never break a lesson.
+
+// Text that only assistive tech reads ("Passed", "opens in a new tab"). theme.css .ck-sr-only.
+export function Sr({ children }) { return <span className="ck-sr-only">{children}</span>; }
+// A decorative glyph or emoji: kept on screen, hidden from screen readers ("🏫", "→", "✓" when the
+// same meaning is already in words beside it).
+export function Deco({ children, style }) { return <span aria-hidden="true" style={style}>{children}</span>; }
+// Say something through the shell's shared live regions. The English string is the i18n key, so a
+// curated translation is announced when one exists (CluckUtil.announce does the lookup).
+export function say(msg, opts) {
+  try { if (typeof window !== "undefined" && window.CluckUtil && window.CluckUtil.announce) window.CluckUtil.announce(msg, opts); } catch (e) {}
+}
+// The curated / machine translation of an English string, for text React writes outside the DOM
+// the translator walks (document.title). English when there is none, or before i18n has loaded.
+export function tr(s) {
+  try {
+    const I = typeof window !== "undefined" && window.CLKN_I18N;
+    if (I && I.lang && I.lang !== "en") { const v = (I.dict && I.dict[s]) || (I.mt && I.mt[s]); if (v) return v; }
+  } catch (e) {}
+  return s;
+}
+// Focus without scrolling — every programmatic focus in the school uses this, because the quiz's
+// own scroll positioning (src/shared/scrollReveal.js) must not be undone by a focus() scroll.
+export function focusNoScroll(el) {
+  if (!el) return;
+  try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (_) {} }
+}
+// Label colour for text drawn ON a solid fill (a lesson-coloured button): white, or the theme's
+// near-black when white would fall under 4.5:1 (white on #FF7A18 is 2.6:1, on #3B82F6 3.7:1).
+function lum(hex) {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return null;
+  let h = m[1]; if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  const ch = [0, 2, 4].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+export const INK = "#1a0f08";
+export function onColor(hex) {
+  const L = lum(hex);
+  if (L == null) return "#fff";
+  return 1.05 / (L + 0.05) >= 4.5 ? "#fff" : INK;
+}
+// role=progressbar props for a drawn bar. The label is an English i18n key (aria-label is
+// translated by public/i18n.js); the numbers are read by the screen reader itself.
+export function progressProps(now, max, label) {
+  return { role: "progressbar", "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": Math.max(0, Math.min(now, max)), "aria-label": label };
+}
+
+// Screen focus (2.4.3): when the learner moves to another screen, focus goes to that screen's h1
+// so a screen reader starts there and Tab continues from the top of the new content. App calls
+// focusScreenHeading() after every screen change; a screen that is still loading (the lazy Library
+// and LP Lab chunks) has no h1 yet, so the request is parked and the H1 takes it when it mounts.
+let pendingScreenFocus = 0;
+export function focusScreenHeading() {
+  const h = typeof document !== "undefined" && document.querySelector("main h1");
+  if (h) { pendingScreenFocus = 0; focusNoScroll(h); }
+  else pendingScreenFocus = Date.now();
+}
+export function H1({ children, style, className, id }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (pendingScreenFocus && Date.now() - pendingScreenFocus < 15000 && ref.current) { pendingScreenFocus = 0; focusNoScroll(ref.current); }
+  }, []);
+  return <h1 ref={ref} id={id} tabIndex={-1} className={className} style={style}>{children}</h1>;
+}
+
+// The answer buttons of one quiz question — shared by the belt course, the Incubator and the LP
+// Lab so the three can't drift. A group named by the question heading. Picking is instant (one
+// press answers), so these are buttons, not radios: arrow keys on a radio group would submit an
+// answer by accident. Once answered, every option is aria-disabled (still focusable, so focus
+// never falls to <body>) and the right and the chosen ones say so in WORDS, not colour alone.
+//   optionStyle(i, {answered, isRight, isMine}) → the call site's own look.
+//   letter: prefix "A", "B"… (the belt course and LP Lab); letterStyle(i, state) styles it.
+export function QuizOptions({ labelledBy, options, correct, sel, onPick, optionStyle, letter, letterStyle, letterSuffix, style }) {
+  const answered = sel !== null && sel !== undefined;
+  return (
+    <div role="group" aria-labelledby={labelledBy} style={style}>
+      {options.map((opt, i) => {
+        const isRight = answered && i === correct, isMine = answered && i === sel;
+        const st = { answered, isRight, isMine };
+        return (
+          <button key={i} type="button" data-quiz-option="1" aria-disabled={answered ? "true" : undefined}
+            onClick={() => { if (!answered) onPick(i); }} style={optionStyle(i, st)}>
+            {letter && <span style={letterStyle ? letterStyle(i, st) : undefined}>{String.fromCharCode(65 + i)}{letterSuffix || ""}</span>}
+            <span style={{ flex: "1 1 0", minWidth: 0 }}>{opt}</span>
+            {(isRight || isMine) && (
+              <span style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, flexBasis: "100%", width: "100%" }}>
+                {isMine && <span style={badge(isRight)}><Deco>{isRight ? "✓ " : "✗ "}</Deco>Your answer</span>}
+                {isRight && <span style={badge(true)}><Deco>{"✓ "}</Deco>Correct answer</span>}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+function badge(ok) {
+  return { display: "inline-block", fontFamily: "var(--body)", fontSize: 12.5, fontWeight: 700, letterSpacing: 0.3, lineHeight: 1.3,
+    padding: "2px 8px", borderRadius: 999, color: ok ? "#6EE7B7" : "#FCA5A5",
+    background: ok ? "rgba(16,185,129,0.14)" : "rgba(239,68,68,0.14)", border: `1px solid ${ok ? "rgba(110,231,183,0.45)" : "rgba(252,165,165,0.45)"}` };
+}
+// After an answer: the verdict line is a heading that takes focus (no scroll), so a keyboard user
+// is right above the explanation and the Next button and a screen reader hears the verdict.
+// Before an answer (quiz start, Next) the question heading takes it instead — the Next button the
+// learner pressed has just unmounted, and focus must not fall back to <body>.
+export function useQuizFocus(sel, qi, verdictRef, questionRef, active) {
+  const answered = sel !== null && sel !== undefined;
+  useEffect(() => {
+    if (!active) return;
+    let id2 = 0;
+    const id = requestAnimationFrame(() => { id2 = requestAnimationFrame(() => focusNoScroll(answered ? verdictRef.current : questionRef.current)); });
+    return () => { cancelAnimationFrame(id); cancelAnimationFrame(id2); };
+  }, [answered, qi, active]);
+}
 export const JUPITER_REFERRAL = "A4fSbCMAya9rLWY4incNYaVfhYA9mpCownbFEW3dUZAg";
 export const LOGO_B64 = "/cluck-norris-logo.jpg";
 const _DESK = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px)").matches;
@@ -36,11 +155,12 @@ export function RootCrakBadge({ style }) {
   return (
     <a href={ROOTCRAK.verifyUrl} target="_blank" rel="noopener noreferrer"
        title={`Security verified by RootCrak — ${ROOTCRAK.grade} · ${ROOTCRAK.score}/100`}
-       style={{display:"inline-flex",alignItems:"center",gap:8,background:"#0f0f0f",border:"1px solid #1a1a1a",borderRadius:6,padding:"5px 11px",textDecoration:"none",...style}}>
-      <span style={{fontFamily:"system-ui,-apple-system,sans-serif",fontSize:15,fontWeight:900,color:"#22c55e",lineHeight:1}}>{ROOTCRAK.grade}</span>
-      <span style={{width:1,height:14,background:"#222"}}/>
-      <span style={{fontFamily:"system-ui,-apple-system,sans-serif",fontSize:10,fontWeight:600,color:"#888",letterSpacing:0.5}}>SECURITY</span>
-      <span style={{fontFamily:"system-ui,-apple-system,sans-serif",fontSize:10,fontWeight:700,letterSpacing:0.5}}><span style={{color:"#fff"}}>ROOT</span><span style={{color:"#22c55e"}}>CRAK</span></span>
+       style={{display:"inline-flex",alignItems:"center",gap:8,minHeight:28,background:"#0f0f0f",border:"1px solid #3a3a3a",borderRadius:6,padding:"5px 11px",textDecoration:"none",...style}}>
+      <span style={{fontFamily:"var(--body)",fontSize:15,fontWeight:900,color:"#22c55e",lineHeight:1}}>{ROOTCRAK.grade}</span>
+      <span aria-hidden="true" style={{width:1,height:14,background:"#444"}}/>
+      <span style={{fontFamily:"var(--body)",fontSize:11,fontWeight:600,color:"#B3B3B3",letterSpacing:0.5}}>SECURITY</span>
+      <span style={{fontFamily:"var(--body)",fontSize:11,fontWeight:700,letterSpacing:0.5}}><span style={{color:"#fff"}}>ROOT</span><span style={{color:"#22c55e"}}>CRAK</span></span>
+      <Sr>(opens in a new tab)</Sr>
     </a>
   );
 }
@@ -48,25 +168,30 @@ export function RootCrakBadge({ style }) {
 export function MintAddress({ compact }) {
   const [copied, setCopied] = useState(false);
   function copy() {
-    navigator.clipboard?.writeText(CLKN_MINT);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    let p;
+    try { p = navigator.clipboard ? navigator.clipboard.writeText(CLKN_MINT) : null; } catch (e) { p = null; }
+    const done = (ok) => {
+      say(ok ? "Copied" : "Copy failed — select the text and copy it by hand", { assertive: !ok });
+      if (ok) { setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    };
+    if (p && p.then) p.then(() => done(true), () => done(false)); else done(!!p);
   }
+  // A real <button> (it was a clickable <div>: no keyboard, no role). Its visible text is its name.
   if (compact) return (
-    <div onClick={copy} style={{display:"inline-flex",alignItems:"center",gap:6,background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.2)",borderRadius:8,padding:"5px 10px",cursor:"pointer"}}>
-      <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",letterSpacing:1}}>CA:</span>
-      <span style={{fontFamily:"monospace",fontSize:9,color:"#9CA3AF"}}>{CLKN_MINT.slice(0,8)}...{CLKN_MINT.slice(-6)}</span>
-      <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:copied?"#10B981":"#FF7A18",letterSpacing:1}}>{copied?"✓ COPIED":"COPY"}</span>
-    </div>
+    <button type="button" onClick={copy} style={{display:"inline-flex",alignItems:"center",gap:6,minHeight:28,background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.35)",borderRadius:8,padding:"5px 10px",cursor:"pointer",font:"inherit"}}>
+      <span style={{fontFamily:"var(--disp)",fontSize:11,color:"var(--muted)",letterSpacing:1}}>CA:</span>
+      <span style={{fontFamily:"var(--mono)",fontSize:12,color:"#B8BEC8"}}>{CLKN_MINT.slice(0,8)}...{CLKN_MINT.slice(-6)}</span>
+      <span style={{fontFamily:"var(--disp)",fontSize:11,color:copied?"#34D399":"#FF7A18",letterSpacing:1}}>{copied?"✓ COPIED":"COPY"}</span>
+    </button>
   );
   return (
-    <div onClick={copy} style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:10,padding:"10px 14px",cursor:"pointer",marginTop:8}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-        <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:2}}>CONTRACT ADDRESS</span>
-        <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:copied?"#10B981":"#FF7A18",letterSpacing:1}}>{copied?"✓ COPIED":"TAP TO COPY"}</span>
-      </div>
-      <div style={{fontFamily:"monospace",fontSize:12.5,color:"#D1D5DB",wordBreak:"break-all",lineHeight:1.6}}>{CLKN_MINT}</div>
-    </div>
+    <button type="button" onClick={copy} style={{display:"block",width:"100%",textAlign:"left",font:"inherit",background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:10,padding:"10px 14px",cursor:"pointer",marginTop:8}}>
+      <span style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+        <span style={{fontFamily:"var(--disp)",fontSize:11,color:"var(--muted)",letterSpacing:2}}>CONTRACT ADDRESS</span>
+        <span style={{fontFamily:"var(--disp)",fontSize:11,color:copied?"#34D399":"#FF7A18",letterSpacing:1}}>{copied?"✓ COPIED":"TAP TO COPY"}</span>
+      </span>
+      <span style={{display:"block",fontFamily:"var(--mono)",fontSize:12.5,color:"#D1D5DB",wordBreak:"break-all",lineHeight:1.6}}>{CLKN_MINT}</span>
+    </button>
   );
 }
 
@@ -97,7 +222,7 @@ export function JupiterSwapButton({ label, style }) {
   }
 
   return (
-    <button onClick={openSwap} style={style}>
+    <button type="button" onClick={openSwap} style={style}>
       {label}
     </button>
   );
@@ -143,20 +268,37 @@ function incrementQuestions() {
   return updated;
 }
 
+let askSeq = 0;
 export function AskCluck({ context, compact }) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [questionsLeft, setQuestionsLeft] = useState(() => {
     const today = getQuestionsToday();
     return today.limit - today.count;
   });
   const [expanded, setExpanded] = useState(false);
+  // One id per instance (a lesson can show two of these) for the label / status / answer ties.
+  const [uid] = useState(() => "ask" + (++askSeq));
+  const inputRef = useRef(null);
+  const openerRef = useRef(null);
+  const answerRef = useRef(null);
+  const wasExpanded = useRef(false);
+  // Opening the panel puts the caret in the question field; closing it returns focus to the
+  // button that opened it (2.4.3) instead of dropping it on <body>.
+  useEffect(() => {
+    if (expanded) focusNoScroll(inputRef.current);
+    else if (wasExpanded.current) focusNoScroll(openerRef.current);
+    wasExpanded.current = expanded;
+  }, [expanded]);
 
   async function askQuestion() {
     if (!question.trim() || loading || questionsLeft <= 0) return;
     setLoading(true);
     setAnswer(null);
+    setFailed(false);
+    let text = null, bad = false;
     try {
       const res = await fetch(api("/api/ask-cluck"), {
         method: "POST",
@@ -165,77 +307,89 @@ export function AskCluck({ context, compact }) {
       });
       const data = await res.json();
       if (data.success) {
-        setAnswer(data.answer);
+        text = data.answer;
         const updated = incrementQuestions();
         setQuestionsLeft(updated.limit - updated.count);
       } else {
-        setAnswer("Cluck Norris is unavailable right now. Hit the books instead.");
+        text = "Cluck Norris is unavailable right now. Hit the books instead."; bad = true;
       }
     } catch(e) {
-      setAnswer("Something went wrong in the schoolyard. Try again.");
+      text = "Something went wrong in the schoolyard. Try again."; bad = true;
     }
+    setAnswer(text);
+    setFailed(bad);
     setLoading(false);
+    // Nothing to announce here: the answer box below is a live region and reads it where it lands.
   }
+  const clean = (t) => String(t || "").replace(/\*\*([^*]+)\*\*/g, (_,x)=>x).replace(/\*([^*]+)\*/g, (_,x)=>x);
 
   if (compact && !expanded && questionsLeft > 0) return (
-    <button onClick={()=>setExpanded(true)} style={{
+    <button ref={openerRef} type="button" aria-expanded="false" onClick={()=>setExpanded(true)} style={{
       display:"flex",alignItems:"center",gap:8,background:"rgba(255,122,24,0.1)",
-      border:"1px solid rgba(255,122,24,0.3)",borderRadius:10,padding:"10px 14px",
+      border:"1px solid rgba(255,122,24,0.4)",borderRadius:10,padding:"10px 14px",
       width:"100%",cursor:"pointer",marginTop:12
     }}>
-      <img src={LOGO_B64} alt="CN" style={{width:28,height:28,borderRadius:"50%",objectFit:"cover"}}/>
-      <div style={{textAlign:"left",flex:1}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,color:"#FF7A18",letterSpacing:1}}>ASK CLUCK NORRIS</div>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#9CA3AF",letterSpacing:1}}>Need clarification? Ask the professor. ({questionsLeft} left today)</div>
-      </div>
-      <span style={{color:"#FF7A18",fontSize:15.5}}>→</span>
+      <img src={LOGO_B64} alt="" style={{width:28,height:28,borderRadius:"50%",objectFit:"cover"}}/>
+      <span style={{display:"block",textAlign:"left",flex:1}}>
+        <span style={{display:"block",fontFamily:"var(--disp)",fontSize:13,fontWeight:700,color:"#FF7A18",letterSpacing:1}}>ASK CLUCK NORRIS</span>
+        <span style={{display:"block",fontFamily:"var(--disp)",fontSize:13.5,color:"#B8BEC8",letterSpacing:1}}>Need clarification? Ask the professor. ({questionsLeft} left today)</span>
+      </span>
+      <span aria-hidden="true" style={{color:"#FF7A18",fontSize:15.5}}>→</span>
     </button>
   );
 
   return (
-    <div style={{background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.25)",borderRadius:12,padding:16,marginTop:12,overflow:"hidden",minWidth:0,maxWidth:"100%",boxSizing:"border-box"}}>
+    <section aria-labelledby={uid + "-h"} style={{background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.25)",borderRadius:12,padding:16,marginTop:12,overflow:"hidden",minWidth:0,maxWidth:"100%",boxSizing:"border-box"}}>
       <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
-        <img src={LOGO_B64} alt="CN" style={{width:36,height:36,borderRadius:"50%",objectFit:"cover",border:"2px solid #FF7A18"}}/>
+        <img src={LOGO_B64} alt="" style={{width:36,height:36,borderRadius:"50%",objectFit:"cover",border:"2px solid #FF7A18"}}/>
         <div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FF7A18",letterSpacing:1}}>ASK CLUCK NORRIS</div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>
+          <div id={uid + "-h"} style={{fontFamily:"var(--disp)",fontSize:15,fontWeight:700,color:"#FF7A18",letterSpacing:1}}>ASK CLUCK NORRIS</div>
+          <div style={{fontFamily:"var(--disp)",fontSize:12.5,color:"var(--muted)",letterSpacing:1}}>
             {questionsLeft > 0 ? `${questionsLeft} questions remaining today` : "Daily limit reached — come back tomorrow"}
           </div>
         </div>
-        {compact && <button onClick={()=>setExpanded(false)} aria-label="Close" style={{marginLeft:"auto",background:"none",border:"none",color:"#6B7280",cursor:"pointer",fontSize:16}}>✕</button>}
+        {compact && <button type="button" onClick={()=>setExpanded(false)} aria-label="Close" style={{marginLeft:"auto",minWidth:32,minHeight:32,background:"none",border:"none",color:"#B8BEC8",cursor:"pointer",fontSize:16}}>✕</button>}
       </div>
 
       {questionsLeft > 0 ? (
         <>
+          {/* A visible label (it was placeholder-only) — the placeholder is a hint, not the name. */}
+          <label htmlFor={uid + "-q"} style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,fontWeight:600,color:"var(--sub)",marginBottom:6}}>Your question</label>
           <div style={{display:"flex",gap:8,marginBottom:10}}>
             <div style={{flex:1,position:"relative"}}>
               <input
+                ref={inputRef}
+                id={uid + "-q"}
                 value={question}
                 onChange={e=>setQuestion(e.target.value)}
                 onKeyDown={e=>e.key==="Enter"&&askQuestion()}
                 placeholder="Ask anything about crypto, DeFi, or this lesson..."
-                style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:8,padding:question?"10px 34px 10px 12px":"10px 12px",color:"#F9FAFB",fontFamily:"'Anton',sans-serif",fontSize:15,outline:"none",boxSizing:"border-box"}}
+                maxLength={2000}
+                aria-describedby={uid + "-hint"}
+                style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:question?"10px 40px 10px 12px":"10px 12px",color:"#F9FAFB",fontFamily:"var(--disp)",fontSize:15,boxSizing:"border-box"}}
               />
               {question && (
                 <button
-                  onClick={()=>setQuestion("")}
+                  type="button"
+                  onClick={()=>{setQuestion("");focusNoScroll(inputRef.current);}}
                   aria-label="Clear question"
                   title="Clear"
-                  style={{position:"absolute",right:6,top:"50%",transform:"translateY(-50%)",background:"rgba(255,122,24,0.18)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:"50%",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",color:"#9CA3AF",cursor:"pointer",fontSize:13,fontFamily:"system-ui,sans-serif",padding:0,lineHeight:1}}
+                  style={{position:"absolute",right:4,top:"50%",transform:"translateY(-50%)",background:"rgba(255,122,24,0.18)",border:"1px solid rgba(255,122,24,0.4)",borderRadius:"50%",width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",color:"#D1D5DB",cursor:"pointer",fontSize:13,fontFamily:"var(--body)",padding:0,lineHeight:1}}
                 >✕</button>
               )}
             </div>
-            <button onClick={askQuestion} disabled={!question.trim()||loading} style={{background:question.trim()&&!loading?"#FF7A18":"rgba(255,122,24,0.07)",border:"none",borderRadius:8,padding:"9px 14px",fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,color:question.trim()&&!loading?"#fff":"#4B5563",cursor:question.trim()&&!loading?"pointer":"default",letterSpacing:1,whiteSpace:"nowrap"}}>
-              {loading ? "..." : "ASK →"}
+            {/* Busy = aria-disabled, not disabled: a disabled button that has focus drops it to <body>. */}
+            <button type="button" onClick={askQuestion} aria-disabled={!question.trim()||loading ? "true" : undefined} aria-busy={loading ? "true" : undefined} style={{background:question.trim()&&!loading?"var(--cta-grad)":"#3a3a3f",border:"none",borderRadius:8,padding:"9px 14px",minHeight:40,fontFamily:"var(--disp)",fontSize:13,fontWeight:700,color:question.trim()&&!loading?"var(--on-cta)":"#B3B3B8",cursor:question.trim()&&!loading?"pointer":"default",letterSpacing:1,whiteSpace:"nowrap"}}>
+              {loading ? "ASKING…" : "ASK →"}
             </button>
           </div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",letterSpacing:1,marginBottom:answer?10:0}}>
-            Don't abuse Cluck Norris's generosity — it's not very common. 🐔
+          <div id={uid + "-hint"} style={{fontFamily:"var(--disp)",fontSize:13,color:"#B8BEC8",letterSpacing:1,marginBottom:(answer||loading)?10:0}}>
+            Don't abuse Cluck Norris's generosity — it's not very common. <Deco>🐔</Deco>
           </div>
         </>
       ) : (
         <div style={{background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.25)",borderRadius:12,padding:16,marginTop:8}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#FFB627",letterSpacing:1.5,marginBottom:6}}>THAT'S THE LOT FOR TODAY</div>
+          <div style={{fontFamily:"var(--disp)",fontSize:13.5,color:"#FFB627",letterSpacing:1.5,marginBottom:6}}>THAT'S THE LOT FOR TODAY</div>
           <p style={{margin:0,fontSize:14.5,color:"#EAD8C8",lineHeight:1.7}}>
             Cluck Norris has answered his {DAILY_LIMIT} questions for the day. Your allowance
             resets at midnight UTC — come back then and he'll pick up where you left off.
@@ -247,23 +401,32 @@ export function AskCluck({ context, compact }) {
         </div>
       )}
 
+      {/* The answer box is a polite live region that exists BEFORE its text arrives, so the reply
+          is read as it lands (4.1.3). While waiting it says so in words, not just "...". */}
+      <div ref={answerRef} role="status" aria-live="polite" aria-atomic="true" id={uid + "-a"}>
+        {loading && (
+          <div style={{fontFamily:"var(--body)",fontSize:14,color:"var(--sub)",padding:"4px 2px"}}>Cluck is thinking…</div>
+        )}
+        {answer && (
+          <div style={{background:failed?"rgba(239,68,68,0.08)":"rgba(255,122,24,0.06)",border:`1px solid ${failed?"rgba(248,113,113,0.5)":"rgba(255,122,24,0.2)"}`,borderRadius:10,padding:"12px 14px",overflow:"hidden",minWidth:0}}>
+            <div style={{display:"flex",gap:8,alignItems:"flex-start",minWidth:0}}>
+              <span aria-hidden="true" style={{fontSize:16,flexShrink:0}}>{failed?"⚠️":"🐔"}</span>
+              <p style={{margin:0,fontSize:15,color:failed?"var(--red-text)":"#D1D5DB",lineHeight:1.8,fontFamily:"inherit",wordBreak:"break-word",overflowWrap:"break-word",whiteSpace:"pre-wrap"}}>
+                {!failed && <Sr>Cluck Norris says: </Sr>}{clean(answer)}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
       {answer && (
-        <div style={{background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.2)",borderRadius:10,padding:"12px 14px",overflow:"hidden",minWidth:0}}>
-          <div style={{display:"flex",gap:8,alignItems:"flex-start",minWidth:0}}>
-            <span style={{fontSize:16,flexShrink:0}}>🐔</span>
-            <p style={{margin:0,fontSize:15,color:"#D1D5DB",lineHeight:1.8,fontFamily:"inherit",wordBreak:"break-word",overflowWrap:"break-word",whiteSpace:"pre-wrap"}}>
-            {answer.replace(/\*\*([^*]+)\*\*/g, (_,t)=>t).replace(/\*([^*]+)\*/g, (_,t)=>t)}
-          </p>
-          </div>
-          <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:4}}>
-            <button onClick={()=>{setAnswer(null);setQuestion("");}} style={{marginTop:8,background:"none",border:"none",color:"#6B7280",fontFamily:"'Anton',sans-serif",fontSize:9,letterSpacing:1,cursor:"pointer"}}>
-              ASK ANOTHER →
-            </button>
-            {STORE && <ReportAnswer question={question} answer={answer}/>}   {/* a SIBLING, never inside the button */}
-          </div>
+        <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:4}}>
+          <button type="button" onClick={()=>{setAnswer(null);setFailed(false);setQuestion("");focusNoScroll(inputRef.current);}} style={{marginTop:8,minHeight:32,padding:"4px 6px",background:"none",border:"none",color:"#FFB627",fontFamily:"var(--disp)",fontSize:12.5,letterSpacing:1,cursor:"pointer"}}>
+            ASK ANOTHER <Deco>→</Deco>
+          </button>
+          {STORE && <ReportAnswer question={question} answer={answer}/>}   {/* a SIBLING, never inside the button */}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -281,12 +444,12 @@ function ReportAnswer({ question, answer }) {
       setState(r.ok ? "sent" : "failed");
     } catch (e) { setState("failed"); }
   }
-  if (state === "sent") return <div style={{marginTop:8,fontSize:12,color:"#6EE7B7"}}>Thanks — reported. AI answers can be wrong; the curriculum is the source of truth.</div>;
-  if (state === "failed") return <div style={{marginTop:8,fontSize:12,color:"#FCD34D"}}>Could not send the report — try again later.</div>;
+  if (state === "sent") return <div role="status" style={{marginTop:8,fontSize:12.5,color:"#6EE7B7"}}>Thanks — reported. AI answers can be wrong; the curriculum is the source of truth.</div>;
+  if (state === "failed") return <div role="alert" style={{marginTop:8,fontSize:12.5,color:"#FCD34D"}}>Could not send the report — try again later.</div>;
   if (state === "pick" || state === "sending") return (
     <div style={{marginTop:8,display:"flex",flexWrap:"wrap",gap:6}}>
-      {REASONS.map(([k,label]) => <button key={k} disabled={state==="sending"} onClick={()=>send(k)} style={{background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:6,padding:"5px 9px",color:"#D1D5DB",fontSize:12,cursor:"pointer"}}>{label}</button>)}
+      {REASONS.map(([k,label]) => <button type="button" key={k} aria-disabled={state==="sending"?"true":undefined} onClick={()=>{ if(state!=="sending") send(k); }} style={{background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.4)",borderRadius:6,padding:"5px 9px",minHeight:28,color:"#D1D5DB",fontSize:12.5,cursor:"pointer"}}>{label}</button>)}
     </div>
   );
-  return <button onClick={()=>setState("pick")} style={{marginTop:8,marginLeft:12,background:"none",border:"none",color:"#6B7280",fontFamily:"'Anton',sans-serif",fontSize:9,letterSpacing:1,cursor:"pointer"}}>⚑ REPORT THIS ANSWER</button>;
+  return <button type="button" onClick={()=>setState("pick")} style={{marginTop:8,marginLeft:12,minHeight:32,padding:"4px 6px",background:"none",border:"none",color:"#B8BEC8",fontFamily:"var(--disp)",fontSize:12.5,letterSpacing:1,cursor:"pointer"}}><Deco>⚑ </Deco>REPORT THIS ANSWER</button>;
 }
