@@ -170,21 +170,44 @@
   // content container as the main landmark. Never the React mount (#root) — the app renders its
   // own. Undone as soon as a real <main> shows up, so a page that later gains one never ends up
   // with two (or one nested in the other).
+  // A container that holds the page's own banner or contentinfo (the homepage's hero <header> and
+  // closing <footer>) is the WHOLE page, not its main content — marking it main would nest those
+  // landmarks inside main. Such a page gets no fallback; its builder adds a real <main>.
+  var PAGE_LANDMARK = "header, footer, [role=banner], [role=contentinfo]";
+  var SECTIONING = "article, aside, main, nav, section, [role=main], [role=navigation], [role=region], [role=complementary], [role=article]";
+  function holdsPageLandmark(c) {
+    var l = c.querySelectorAll(PAGE_LANDMARK);
+    for (var i = 0; i < l.length; i++) {
+      var s = l[i].parentElement && l[i].parentElement.closest(SECTIONING);
+      if (!s || !c.contains(s) || s === c) return true;
+    }
+    return false;
+  }
   function fallbackMain() {
     if (realMain() || document.querySelector("[data-ck-main]")) return;
     var c = document.querySelector(CONTENT);
-    if (!c || c.closest("nav,header,footer")) return;
+    if (!c || c.closest("nav,header,footer") || holdsPageLandmark(c)) return;
     c.setAttribute("role", "main");
     c.setAttribute("data-ck-main", "fallback");
   }
   function dropFallbackMain() {
     var f = document.querySelector("[data-ck-main=fallback]");
     if (f && realMain()) { f.removeAttribute("role"); f.removeAttribute("data-ck-main"); }
+    pointSkip();
   }
   function skipTarget() {
     var m = realMain() || document.querySelector("[data-ck-main], #main");
     if (m && rendered(m)) return m;
     return document.querySelector(CONTENT + ", body > #root") || document.querySelector("h1");
+  }
+  // The link's href names the element it lands on (an id is added when it has none), so the link
+  // still works as a plain in-page anchor, and checkers can see its target exists.
+  function pointSkip() {
+    var a = document.getElementById("ck-skip"), t = skipTarget();
+    if (!a || !t) return t;
+    if (!t.id) t.id = "ck-main";
+    a.setAttribute("href", "#" + t.id);
+    return t;
   }
   function injectSkip() {
     if (document.getElementById("ck-skip")) return;
@@ -203,7 +226,7 @@
     // the hash is left alone — the school routes on location.hash (/school#library).
     a.addEventListener("click", function (e) {
       e.preventDefault();
-      var t = skipTarget(); if (!t) return;
+      var t = pointSkip(); if (!t) return;
       t.setAttribute("data-ck-skip-target", "");
       if (!t.hasAttribute("tabindex")) {
         t.setAttribute("tabindex", "-1");
@@ -267,6 +290,7 @@
     if (!document.body) return;
     injectSkip();
     fallbackMain();
+    pointSkip();
     placeFooter();
     if (showBar) inject();
     // A page that renders its own <main> late (or a builder adding one) retires the fallback.

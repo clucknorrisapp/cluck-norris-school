@@ -58,8 +58,8 @@
     try { document.documentElement.setAttribute("lang", (SUPPORTED[lang] || SUPPORTED.en).html); } catch (_) {}
   }
   if (lang === "en") markTranslated();
-  // The word "Language" in each picker language — the toggle's accessible name ("Language:
-  // English (EN)"), so the visible "EN" is inside the name (2.5.3) and the purpose is spoken.
+  // The word "Language" in each picker language — the toggle's accessible name ("Language: EN
+  // (English)"), so the visible "EN" is inside the name (2.5.3) and the purpose is spoken.
   var LANG_WORD = { en: "Language", zh: "语言", es: "Idioma", it: "Lingua", pt: "Idioma", vi: "Ngôn ngữ",
     hi: "भाषा", ko: "언어", tr: "Dil", id: "Bahasa" };
 
@@ -116,7 +116,9 @@
     globe.setAttribute("aria-hidden", "true"); globe.textContent = "🌐 ";
     btn.appendChild(globe); btn.appendChild(document.createTextNode(shortOf(lang)));
     btn.title = "Language · 语言 · Idioma";
-    btn.setAttribute("aria-label", word + ": " + cur.label + (cur.short !== cur.label ? " (" + cur.short + ")" : ""));
+    // The visible "EN" leads the name (2.5.3 Label in Name: speech users say what they see), the
+    // full language name follows: "Language: EN (English)".
+    btn.setAttribute("aria-label", word + ": " + cur.short + (cur.short !== cur.label ? " (" + cur.label + ")" : ""));
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", menu.id);
     btn.style.cssText = ["font:inherit", "font-size:13px", "font-weight:700", "letter-spacing:.5px", "color:#FFD9A0",
