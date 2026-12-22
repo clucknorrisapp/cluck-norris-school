@@ -599,7 +599,7 @@ export default function ProjectBurnPane({ wallet }) {
               {confirmPhase === "error" ? (
                 <p className="seeker-tool-note seeker-passgate-err" role="alert">{t("Could not re-check your balance on-chain. Try again.")}</p>
               ) : null}
-              <button type="button" className="seeker-btn seeker-btn-danger seeker-burn-actionbtn" aria-disabled={(!canBurn) ? "true" : undefined} onClick={(!canBurn) ? undefined : (openConfirm)}>{t("Burn")}</button>
+              <button type="button" className="seeker-btn seeker-btn-danger seeker-burn-actionbtn" disabled={!canBurn} onClick={openConfirm}>{t("Burn")}</button>
             </>
           )}
         </div>

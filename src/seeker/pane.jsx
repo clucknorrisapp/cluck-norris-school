@@ -197,15 +197,15 @@ function ConfirmSheet({ title, lines, rows, confirmLabel, onConfirm, onCancel, d
         ) : null}
         <div className="seeker-confirm-actions">
           <button type="button" id={cancelId} className="seeker-btn seeker-btn-quiet" onClick={onCancel}>{t("Cancel")}</button>
-          {/* aria-disabled, not disabled: a disabled button leaves the Tab order and a keyboard user
-              finds it simply gone. The click is ignored until the word is typed, and the reason is
-              said once (WCAG 3.3.2). */}
+          {/* Natively disabled until the word is typed: this is a stable "not armed yet" state, not
+              a button that disables itself when pressed, so focus is never on it when it goes
+              grey, and a hard disabled is the safer gate in front of an irreversible burn. The
+              typed field above it is the focusable control, and it says what to type. */}
           <button
             type="button"
-            className={"seeker-btn" + (danger ? " seeker-btn-danger" : "") + (locked ? " seeker-btn-locked" : "")}
-            onClick={locked ? () => announce(word, { assertive: true }) : onConfirm}
-            aria-disabled={locked ? "true" : undefined}
-            aria-describedby={locked ? "seeker-confirm-type-" + titleId : undefined}
+            className={"seeker-btn" + (danger ? " seeker-btn-danger" : "")}
+            onClick={onConfirm}
+            disabled={locked}
           >{t(confirmLabel || "Confirm")}</button>
         </div>
       </div>
