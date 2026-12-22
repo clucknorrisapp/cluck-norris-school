@@ -76,6 +76,22 @@
   .tw-help[open]{flex-basis:100%;}
   .tw-help summary{cursor:pointer;color:var(--gold);font-weight:700;letter-spacing:1px;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;min-height:24px;display:inline-flex;align-items:center;}
   .tw-help .ck-site-footer.ck-inline{margin:4px 0 0;}
+  /* 320px / 400% zoom (1.4.10): the header, mode controls and topic chips left ~70px for the log.
+     Up to 480px the controls and chips sit behind one toggle (closed by default) and the header
+     shrinks, so the conversation gets the screen. Desktop layout is untouched. */
+  .mobtoggle{display:none;}
+  @media(max-width:480px){
+    .header{padding:8px 12px;gap:10px;}
+    .avatar{width:36px;height:36px;}
+    .wordmark{font-size:20px;}
+    .subtitle{display:none;}
+    .feed{min-height:40vh;}
+    .mobtoggle{display:block;flex:none;position:relative;z-index:3;padding:4px 14px 0;background:rgba(13,12,16,.4);}
+    .mobtoggle button{width:100%;min-height:44px;font-family:var(--body);font-weight:700;font-size:13px;letter-spacing:.5px;color:#FFD9A0;background:rgba(255,122,24,.08);border:1px solid rgba(255,122,24,.3);border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .mobtoggle button::after{content:"\25BE";}
+    .mobtoggle button[aria-expanded="true"]::after{content:"\25B4";}
+    .app.mob-closed .tweaks,.app.mob-closed .chips{display:none;}
+  }
   .inputbar{position:relative;z-index:3;flex:none;display:flex;flex-wrap:wrap;gap:6px 10px;padding:10px 18px calc(18px + env(safe-area-inset-bottom));background:rgba(13,12,16,.96);border-top:1px solid rgba(255,122,24,.14);}
   .inputbar .ib-label{flex-basis:100%;font-size:12.5px;font-weight:700;letter-spacing:.5px;color:var(--sub);}
   .inputbar input{flex:1;font-family:inherit;font-size:15px;font-weight:500;color:var(--text);background:#131218;border:1px solid var(--field-border);border-radius:12px;padding:13px 16px;transition:border-color .15s;min-width:0;}
@@ -106,7 +122,9 @@
        can scroll back through it (2.1.1). -->
   <div class="feed" id="feed" role="log" aria-label="Conversation with Cluck" tabindex="0" data-ck-clip-focus="1"></div>
 
-  <div class="tweaks">
+  <div class="mobtoggle"><button type="button" id="mobToggle" aria-expanded="false" aria-controls="tweaks chips">Topics, settings and help</button></div>
+
+  <div class="tweaks" id="tweaks">
     <div class="grp"><span class="lbl" id="modeLbl">Mode</span>
       <span class="seg" id="modeSeg" role="group" aria-labelledby="modeLbl">
         <button type="button" data-v="ask" class="on"><span aria-hidden="true">💬 </span>Ask</button>
@@ -379,6 +397,19 @@
       drill: 'Strap in. Class is in session.'
     });
   })();
+})();
+</script>
+<script>
+// Narrow screens: the mode controls and topic chips start collapsed behind one toggle (CSS only
+// applies this up to 480px, so desktop never sees it).
+(function(){
+  var app=document.getElementById('main'), btn=document.getElementById('mobToggle');
+  if(!app||!btn) return;
+  app.classList.add('mob-closed');
+  btn.addEventListener('click',function(){
+    var open=app.classList.toggle('mob-closed')===false;
+    btn.setAttribute('aria-expanded',open?'true':'false');
+  });
 })();
 </script>
 <script defer src="/cluck-nav.js"></script>
