@@ -28,18 +28,18 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 10px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 10px; color:var(--gold); text-transform:uppercase; }
   .sec-lede { font-size:13px; color:var(--sub); line-height:1.6; margin:-4px 0 12px; }
   .topic-live { display:flex; flex-direction:column; gap:4px; padding:14px 0; }
   .topic-live:first-of-type { padding-top:0; }
   .topic-live:not(:first-of-type) { border-top:1px solid var(--border-soft, rgba(255,255,255,.06)); }
-  .topic-live h2 { font-family:var(--disp); font-weight:400; font-size:18px; color:var(--text); }
+  .topic-live h3 { font-family:var(--disp); font-weight:400; font-size:18px; color:var(--text); }
   .topic-live p { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.6; }
   .topic-live a.cta { display:inline-flex; align-items:center; min-height:44px; margin-top:4px; color:var(--cyan, #67E8F9); text-decoration:none; font-size:14px; font-weight:700; }
   .topic { padding:12px 0; border-top:1px solid var(--border-soft, rgba(255,255,255,.06)); }
   .topic:first-of-type { border-top:none; padding-top:0; }
   .topic-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .topic-head h2 { font-family:var(--disp); font-weight:400; font-size:16px; color:var(--text); }
+  .topic-head h3 { font-family:var(--disp); font-weight:400; font-size:16px; color:var(--text); }
   .badge { font-family:var(--disp); font-size:10px; letter-spacing:1.5px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); color:var(--sub); text-transform:uppercase; white-space:nowrap; }
   .topic p { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.6; margin-top:4px; }
   .small { font-size:12px; color:var(--sub); }
@@ -141,14 +141,14 @@
 
     function section(title, lede, list) {
       var out = '<div class="card">';
-      out += '<div class="sec-title">' + esc(t(title)) + '</div>';
+      out += '<h2 class="sec-title">' + esc(t(title)) + '</h2>';
       out += '<div class="sec-lede">' + esc(t(lede)) + '</div>';
       for (var j = 0; j < list.length; j++) {
         var live = list[j];
         out += '<div class="topic-live">';
-        out += '<h2>' + esc(t(live.title)) + '</h2>';
+        out += '<h3>' + esc(t(live.title)) + '</h3>';
         out += '<p>' + esc(t(live.blurb)) + '</p>';
-        out += '<a class="cta" href="' + esc(live.href) + '">' + esc(t('Read it →')) + '</a>';
+        out += '<a class="cta" href="' + esc(live.href) + '">' + esc(t('Read it →')) + '<span class="ck-sr-only">: ' + esc(t(live.title)) + '</span></a>';
         out += '</div>';
       }
       return out + '</div>';
@@ -162,11 +162,11 @@
     // back on its own.
     if (COMING_NEXT.length > 0) {
       html += '<div class="card">';
-      html += '<div class="sec-title">' + esc(t('Coming next to this room')) + '</div>';
+      html += '<h2 class="sec-title">' + esc(t('Coming next to this room')) + '</h2>';
       html += '<div class="sec-lede">' + esc(t("These aren't dead links — they're what gets written next, each one getting the same plain-words treatment as the rent page below.")) + '</div>';
       for (var i = 0; i < COMING_NEXT.length; i++) {
         var topic = COMING_NEXT[i];
-        html += '<div class="topic"><div class="topic-head"><h2>' + esc(t(topic.title)) + '</h2><span class="badge">' + esc(t('COMING NEXT')) + '</span></div>';
+        html += '<div class="topic"><div class="topic-head"><h3>' + esc(t(topic.title)) + '</h3><span class="badge">' + esc(t('COMING NEXT')) + '</span></div>';
         html += '<p>' + esc(t(topic.blurb)) + '</p></div>';
       }
       html += '</div>';
