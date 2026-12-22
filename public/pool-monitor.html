@@ -14,29 +14,29 @@
   .header{display:flex;align-items:center;gap:12px;margin-bottom:4px;}
   .header-icon{font-size:34px;}
   h1{font-family:var(--disp);font-size:24px;font-weight:900;letter-spacing:2px;background:#FCD34D;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
-  .sub{font-family:var(--mono);font-size:10px;color:var(--sub);letter-spacing:1px;margin:4px 0 16px;}
+  .sub{font-family:var(--mono);font-size:11.5px;color:var(--sub);letter-spacing:1px;margin:4px 0 16px;}
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;}
-  .sec{font-family:var(--disp);font-weight:700;letter-spacing:1px;color:var(--accent);font-size:12px;margin-bottom:11px;}
+  .sec{font-family:var(--disp);font-weight:400;letter-spacing:1px;color:var(--accent);font-size:13px;margin:0 0 11px;}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;}
   .stat{background:#0d0d0d;border:1px solid var(--border);border-radius:9px;padding:10px 11px;}
-  .stat .k{font-family:var(--mono);font-size:9px;color:var(--sub);letter-spacing:0.5px;}
+  .stat .k{font-family:var(--mono);font-size:11px;color:var(--sub);letter-spacing:0.5px;}
   .stat .v{font-family:var(--disp);font-weight:700;font-size:18px;margin-top:3px;}
-  .g{color:var(--green);} .a{color:var(--accent);} .r{color:var(--red);} .o{color:var(--orange);}
+  .g{color:var(--green);} .a{color:var(--accent);} .r{color:var(--red-text);} .o{color:var(--orange);}
   .range-wrap{margin-top:6px;}
   .range-bar{position:relative;height:10px;border-radius:6px;background:rgba(239,68,68,0.3);border:1px solid var(--border);}
   .range-bar .mark{position:absolute;top:-3px;width:3px;height:16px;background:#fff;border-radius:2px;}
-  .range-lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--sub);margin-top:4px;}
+  .range-lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--sub);margin-top:4px;}
   .banner{padding:10px 13px;border-radius:9px;font-family:var(--body);font-size:13px;font-weight:600;margin-bottom:14px;text-align:center;}
   .ok{background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.4);color:var(--green);}
   .warn{background:rgba(217,119,6,0.12);border:1px solid rgba(217,119,6,0.5);color:var(--accent);}
-  .bad{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.5);color:var(--red);}
+  .bad{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.5);color:var(--red-text);}
   .keyrow{display:flex;gap:8px;margin-bottom:14px;}
   .keyrow input{flex:1;background:#0d0d0d;border:1px solid var(--border);border-radius:9px;padding:11px;color:var(--text);font-family:var(--mono);font-size:13px;}
   .keyrow button,.refresh{padding:0 16px;border:none;border-radius:9px;background:#D97706;color:#1a1a1a;font-family:var(--disp);font-weight:900;letter-spacing:1px;font-size:13px;cursor:pointer;}
   .spark{display:flex;align-items:flex-end;gap:2px;height:46px;margin-top:8px;}
   .spark i{flex:1;background:rgba(16,185,129,0.5);border-radius:1px;min-height:1px;}
   .muted{color:var(--sub);font-size:12px;}
-  .foot{font-family:var(--mono);font-size:10px;color:var(--sub);text-align:center;margin-top:10px;}
+  .foot{font-family:var(--mono);font-size:11.5px;color:var(--sub);text-align:center;margin-top:10px;}
 
 html{background:var(--bg-grad);background-attachment:fixed;}
 body{background:transparent;font-family:var(--body);}
@@ -51,25 +51,26 @@ body{background:transparent;font-family:var(--body);}
   <meta name="description" content="Live LP position telemetry: value, fees, LP-vs-HODL.">
 </head>
 <body>
-<div class="wrap">
-  <div class="header"><div class="header-icon">📊</div><div><h1>POOL MONITOR</h1></div></div>
+<main class="wrap" id="main">
+  <div class="header"><div class="header-icon" aria-hidden="true">📊</div><div><h1>POOL MONITOR</h1></div></div>
   <div class="sub">JUP/USDC EARNER · LIVE CLOSE-WATCH · OPERATOR ONLY</div>
 
   <div class="keyrow" id="keyRow" style="display:none;">
+    <label for="keyInput" class="ck-sr-only">Operator key</label>
     <input id="keyInput" type="password" placeholder="Operator key" autocomplete="off"/>
-    <button onclick="saveKey()">UNLOCK</button>
+    <button type="button" id="unlockBtn" onclick="saveKey()">UNLOCK</button>
   </div>
 
-  <div id="content"><div class="card muted" style="text-align:center"><span id="boot">Enter your operator key to watch the pool.</span></div></div>
+  <div id="content" role="region" aria-label="Pool status"><div class="card muted" style="text-align:center"><span id="boot">Enter your operator key to watch the pool.</span></div></div>
   <div class="foot" id="foot"></div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
   var esc = CluckUtil.esc;
   var KEY_LS='clkn_pm_key';
   function getKey(){ try{ return localStorage.getItem(KEY_LS)||''; }catch(e){ return ''; } }
-  function saveKey(){ var k=document.getElementById('keyInput').value.trim(); if(!k)return; try{localStorage.setItem(KEY_LS,k);}catch(e){} document.getElementById('keyRow').style.display='none'; load(); }
+  function saveKey(){ var k=document.getElementById('keyInput').value.trim(); if(!k){ CluckUtil.fieldError(document.getElementById('keyInput'),'Enter your operator key.',{focus:true}); return; } CluckUtil.clearFieldError(document.getElementById('keyInput')); try{localStorage.setItem(KEY_LS,k);}catch(e){} document.getElementById('keyRow').style.display='none'; load(); }
   function fmtUsd(n){n=Number(n)||0;return n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(2);}
   function fmtBig(n){n=Number(n)||0;return n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(0)+'K':'$'+Math.round(n);}
   function ago(ts){ if(!ts)return''; var s=Math.round((Date.now()-ts)/1000); return s<60?(s+'s ago'):(Math.round(s/60)+'m ago'); }
@@ -81,7 +82,7 @@ body{background:transparent;font-family:var(--body);}
     if(!key){ document.getElementById('keyRow').style.display='flex'; document.getElementById('boot').textContent='Enter your operator key to watch the pool.'; return; }
     try{
       var r=await fetch('/api/pool-monitor',{cache:'no-store',headers:{'x-premium-key':key}});
-      if(r.status===404){ document.getElementById('keyRow').style.display='flex'; document.getElementById('content').innerHTML='<div class="card bad" style="text-align:center">Key rejected — try again.</div>'; return; }
+      if(r.status===404){ document.getElementById('keyRow').style.display='flex'; document.getElementById('content').innerHTML='<div class="card bad" style="text-align:center" role="alert">Key rejected — try again.</div>'; var ki=document.getElementById('keyInput'); if(ki) ki.focus(); return; }
       var d=await r.json();
       if(!d.success){ document.getElementById('content').innerHTML='<div class="card muted" style="text-align:center">'+esc(d.error||'No data yet — the monitor warms up a couple minutes after deploy.')+'</div>'; return; }
       render(d);
@@ -94,13 +95,13 @@ body{background:transparent;font-family:var(--body);}
     var html='';
     // status banner
     if(p){
-      if(!p.inRange) html+='<div class="banner bad">⚠️ OUT OF RANGE — earning $0. Auto-rebalance is disabled; recenter manually.</div>';
-      else if(p.edgePct!=null && p.edgePct<=12) html+='<div class="banner warn">⚠️ Near the edge ('+p.edgePct+'% from out-of-range) — watch for a recenter.</div>';
-      else html+='<div class="banner ok">✅ In range &amp; earning · '+(p.edgePct!=null?p.edgePct+'% from the nearest edge':'')+'</div>';
+      if(!p.inRange) html+='<div class="banner bad"><span aria-hidden="true">⚠️ </span>OUT OF RANGE — earning $0. Auto-rebalance is disabled; recenter manually.</div>';
+      else if(p.edgePct!=null && p.edgePct<=12) html+='<div class="banner warn"><span aria-hidden="true">⚠️ </span>Near the edge ('+p.edgePct+'% from out-of-range) — watch for a recenter.</div>';
+      else html+='<div class="banner ok"><span aria-hidden="true">✅ </span>In range &amp; earning · '+(p.edgePct!=null?p.edgePct+'% from the nearest edge':'')+'</div>';
     }
     // position
     if(p){
-      html+='<div class="card"><div class="sec">💧 POSITION</div><div class="grid">'
+      html+='<div class="card"><h2 class="sec"><span aria-hidden="true">💧 </span>POSITION</h2><div class="grid">'
         +stat('VALUE',fmtUsd(p.valueUsd))
         +stat('PRICE','$'+Number(p.price).toFixed(5))
         +stat('SPLIT', (p.jupPct!=null?(p.jupPct+'% JUP / '+(100-p.jupPct)+'% USDC'):'—'))
@@ -109,13 +110,13 @@ body{background:transparent;font-family:var(--body);}
       // range bar
       if(p.lower&&p.upper&&p.price){
         var pos=Math.max(0,Math.min(1,(p.price-p.lower)/(p.upper-p.lower)))*100;
-        html+='<div class="range-wrap"><div class="range-bar"><div class="mark" style="left:'+pos.toFixed(1)+'%"></div></div>'
+        html+='<div class="range-wrap"><div class="range-bar" role="img" aria-label="Price is at '+pos.toFixed(0)+'% of the way across your range, from $'+Number(p.lower).toFixed(5)+' to $'+Number(p.upper).toFixed(5)+'"><div class="mark" style="left:'+pos.toFixed(1)+'%"></div></div>'
           +'<div class="range-lbl"><span>$'+Number(p.lower).toFixed(5)+'</span><span>range</span><span>$'+Number(p.upper).toFixed(5)+'</span></div></div>';
       }
       html+='</div>';
     }
     // fees + pace
-    html+='<div class="card"><div class="sec">💵 FEES &amp; PACE</div><div class="grid">'
+    html+='<div class="card"><h2 class="sec"><span aria-hidden="true">💵 </span>FEES &amp; PACE</h2><div class="grid">'
       +stat('LIFETIME',fmtUsd(f.lifetimeUsd),'g')
       +stat('LAST 1H', f.last1hUsd!=null?fmtUsd(f.last1hUsd):'—','g')
       +stat('PACE'+(f.paceWindowMin?' ('+f.paceWindowMin+'M)':''), f.recentRatePerDay!=null?('~'+fmtBig(f.recentRatePerDay)+'/day'):'—')
@@ -123,15 +124,15 @@ body{background:transparent;font-family:var(--body);}
       +'</div>';
     // peak bursts
     html+='<div class="grid" style="margin-top:9px">'
-      +stat('🚀 PEAK $/MIN', f.peakPerMinUsd?('$'+Number(f.peakPerMinUsd).toFixed(2)+'/min'):'—','o')
-      +stat('🚀 BEST HOUR', f.peakPerHourUsd?fmtUsd(f.peakPerHourUsd):'—','o')
+      +stat('<span aria-hidden="true">🚀 </span>PEAK $/MIN', f.peakPerMinUsd?('$'+Number(f.peakPerMinUsd).toFixed(2)+'/min'):'—','o')
+      +stat('<span aria-hidden="true">🚀 </span>BEST HOUR', f.peakPerHourUsd?fmtUsd(f.peakPerHourUsd):'—','o')
       +stat('REBAL COST', f.rebalanceCostUsd!=null?fmtUsd(f.rebalanceCostUsd):'—','r')
       +'</div></div>';
     // LP vs HODL — the real bottom line: fees net of impermanent loss + swap cost.
     if(d.lpVsHodl){
       var lv=d.lpVsHodl.lpVsHodlUsd, win=lv>=0;
       var since=d.lpVsHodl.sinceTs?(' · since '+Math.round((Date.now()-d.lpVsHodl.sinceTs)/3600000)+'h ago'):'';
-      html+='<div class="card"><div class="sec">📊 LP vs HODL'+(win?' ✅':' ⚠️')+'</div>'
+      html+='<div class="card"><h2 class="sec"><span aria-hidden="true">📊 </span>LP vs HODL'+(win?' <span aria-hidden="true">✅ </span>(fees ahead)':' <span aria-hidden="true">⚠️ </span>(behind holding)')+'</h2>'
         +'<div class="grid">'
         +stat('NET (FEES − IL)', (win?'+':'−')+fmtUsd(Math.abs(lv)), win?'g':'r')
         +stat('LP VALUE', fmtUsd(d.lpVsHodl.lpNowUsd))
@@ -141,7 +142,7 @@ body{background:transparent;font-family:var(--body);}
         +'<div class="range-lbl"><span>re-baseline after any manual add/remove</span><span></span></div></div>';
     }
     // live pool
-    html+='<div class="card"><div class="sec">🌊 LIVE POOL VOLUME</div><div class="grid">'
+    html+='<div class="card"><h2 class="sec"><span aria-hidden="true">🌊 </span>LIVE POOL VOLUME</h2><div class="grid">'
       +stat('1H VOL',fmtBig(pool.volH1))
       +stat('24H VOL',fmtBig(pool.volH24))
       +stat('POOL TVL',fmtBig(pool.tvlUsd))
@@ -151,12 +152,17 @@ body{background:transparent;font-family:var(--body);}
     if(s.length>3){
       var deltas=[]; for(var i=1;i<s.length;i++){ deltas.push(Math.max(0,(s[i].lifetimeUsd-s[i-1].lifetimeUsd))); }
       var mx=Math.max.apply(null,deltas)||1;
-      html+='<div style="margin-top:4px"><div class="k" style="font-family:var(--mono);font-size:9px;color:var(--sub)">FEE FLOW (per 2-min sample, last '+deltas.length+')</div><div class="spark">'
+      html+='<div style="margin-top:4px"><div class="k" style="font-family:var(--mono);font-size:11px;color:var(--sub)">FEE FLOW (per 2-min sample, last '+deltas.length+')</div><div class="spark" role="img" aria-label="Bar chart of fee flow per sample, last '+deltas.length+' samples; latest $'+deltas[deltas.length-1].toFixed(2)+', peak $'+mx.toFixed(2)+'">'
         +deltas.map(function(x){return '<i style="height:'+Math.max(2,Math.round(x/mx*46))+'px"></i>';}).join('')+'</div></div>';
     }
     html+='</div>';
     document.getElementById('content').innerHTML=html;
+    // The page re-renders every 20 s; say the range status only when it CHANGES, never on every refresh.
+    var b=document.querySelector('#content .banner'), bt=b?b.textContent.replace(/\s+/g,' ').trim():'';
+    if(bt && bt!==lastBanner){ CluckUtil.announce(bt,{assertive:/OUT OF RANGE/.test(bt)}); }
+    lastBanner=bt;
   }
+  var lastBanner=null;
 
   load(); // always: shows the key input when there's no key, otherwise loads data
   setInterval(load, 20000);
