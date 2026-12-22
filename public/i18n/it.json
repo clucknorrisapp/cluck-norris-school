@@ -3041,5 +3041,20 @@
   "Dismiss": "Ignora",
   "Needs attention": "Richiede attenzione",
   "We can't tell yet whether this payment went through. If SKR left your wallet, look in your wallet's history and contact support.": "Non possiamo ancora sapere se questo pagamento è andato a buon fine. Se SKR è uscito dal tuo wallet, controlla la cronologia del wallet e contatta il supporto.",
-  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Questa app ha uno swap in-app, nel Toolkit e nella scheda Swap. Questa pagina non ti sta dicendo di usarlo — solo che esiste."
+  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Questa app ha uno swap in-app, nel Toolkit e nella scheda Swap. Questa pagina non ti sta dicendo di usarlo — solo che esiste.",
+  "Skip to main content": "Vai al contenuto principale",
+  "Help and legal": "Assistenza e note legali",
+  "Need help?": "Serve aiuto?",
+  "Privacy Policy": "Informativa sulla privacy",
+  "Terms of Use": "Termini di utilizzo",
+  "Accessibility": "Accessibilità",
+  "Pause animations": "Metti in pausa le animazioni",
+  "Play animations": "Riprendi le animazioni",
+  "Copy failed — select the text and copy it by hand": "Copia non riuscita — seleziona il testo e copialo a mano",
+  "copy": "copia",
+  "copied ✓": "copiato ✓",
+  "up": "su",
+  "down": "giù",
+  "live on-chain data": "dati on-chain in tempo reale",
+  "loading market data…": "caricamento dei dati di mercato…"
 }

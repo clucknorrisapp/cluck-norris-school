@@ -3041,5 +3041,20 @@
   "Dismiss": "Tutup",
   "Needs attention": "Perlu perhatian",
   "We can't tell yet whether this payment went through. If SKR left your wallet, look in your wallet's history and contact support.": "Kami belum bisa memastikan apakah pembayaran ini berhasil. Jika SKR keluar dari dompetmu, lihat riwayat dompetmu dan hubungi dukungan.",
-  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Aplikasi ini punya swap di dalam aplikasi, di Perangkat dan di tab Swap. Halaman ini tidak menyuruhmu memakainya — hanya memberi tahu bahwa itu ada."
+  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Aplikasi ini punya swap di dalam aplikasi, di Perangkat dan di tab Swap. Halaman ini tidak menyuruhmu memakainya — hanya memberi tahu bahwa itu ada.",
+  "Skip to main content": "Langsung ke konten utama",
+  "Help and legal": "Bantuan dan informasi hukum",
+  "Need help?": "Butuh bantuan?",
+  "Privacy Policy": "Kebijakan Privasi",
+  "Terms of Use": "Ketentuan Penggunaan",
+  "Accessibility": "Aksesibilitas",
+  "Pause animations": "Jeda animasi",
+  "Play animations": "Putar animasi",
+  "Copy failed — select the text and copy it by hand": "Gagal menyalin — pilih teksnya dan salin secara manual",
+  "copy": "salin",
+  "copied ✓": "disalin ✓",
+  "up": "naik",
+  "down": "turun",
+  "live on-chain data": "data on-chain langsung",
+  "loading market data…": "memuat data pasar…"
 }

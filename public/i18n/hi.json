@@ -3041,5 +3041,20 @@
   "Dismiss": "हटाएँ",
   "Needs attention": "ध्यान देने की ज़रूरत है",
   "We can't tell yet whether this payment went through. If SKR left your wallet, look in your wallet's history and contact support.": "हम अभी यह नहीं बता सकते कि यह भुगतान पूरा हुआ या नहीं। अगर SKR आपके वॉलेट से निकल गया है, तो अपने वॉलेट का इतिहास देखें और सपोर्ट से संपर्क करें।",
-  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "इस ऐप में एक इन-ऐप स्वैप है — टूलकिट में और Swap टैब पर। यह पेज आपसे इसका उपयोग करने को नहीं कह रहा — बस यह कि यह मौजूद है।"
+  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "इस ऐप में एक इन-ऐप स्वैप है — टूलकिट में और Swap टैब पर। यह पेज आपसे इसका उपयोग करने को नहीं कह रहा — बस यह कि यह मौजूद है।",
+  "Skip to main content": "मुख्य सामग्री पर जाएँ",
+  "Help and legal": "सहायता और कानूनी जानकारी",
+  "Need help?": "मदद चाहिए?",
+  "Privacy Policy": "गोपनीयता नीति",
+  "Terms of Use": "उपयोग की शर्तें",
+  "Accessibility": "सुगम्यता",
+  "Pause animations": "एनिमेशन रोकें",
+  "Play animations": "एनिमेशन चलाएँ",
+  "Copy failed — select the text and copy it by hand": "कॉपी नहीं हो सका — टेक्स्ट चुनें और खुद कॉपी करें",
+  "copy": "कॉपी करें",
+  "copied ✓": "कॉपी हो गया ✓",
+  "up": "ऊपर",
+  "down": "नीचे",
+  "live on-chain data": "लाइव ऑन-चेन डेटा",
+  "loading market data…": "बाज़ार डेटा लोड हो रहा है…"
 }

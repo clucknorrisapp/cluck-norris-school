@@ -3041,5 +3041,20 @@
   "Dismiss": "Kapat",
   "Needs attention": "Dikkat gerekiyor",
   "We can't tell yet whether this payment went through. If SKR left your wallet, look in your wallet's history and contact support.": "Bu ödemenin gerçekleşip gerçekleşmediğini henüz bilemiyoruz. SKR cüzdanından çıktıysa cüzdanının geçmişine bak ve destekle iletişime geç.",
-  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Bu uygulamada uygulama içi bir takas var; Araç seti'nde ve Takas sekmesinde. Bu sayfa sana onu kullanmanı söylemiyor; yalnızca var olduğunu söylüyor."
+  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Bu uygulamada uygulama içi bir takas var; Araç seti'nde ve Takas sekmesinde. Bu sayfa sana onu kullanmanı söylemiyor; yalnızca var olduğunu söylüyor.",
+  "Skip to main content": "Ana içeriğe geç",
+  "Help and legal": "Yardım ve yasal bilgiler",
+  "Need help?": "Yardıma mı ihtiyacınız var?",
+  "Privacy Policy": "Gizlilik Politikası",
+  "Terms of Use": "Kullanım Koşulları",
+  "Accessibility": "Erişilebilirlik",
+  "Pause animations": "Animasyonları duraklat",
+  "Play animations": "Animasyonları oynat",
+  "Copy failed — select the text and copy it by hand": "Kopyalanamadı — metni seçip elle kopyalayın",
+  "copy": "kopyala",
+  "copied ✓": "kopyalandı ✓",
+  "up": "yükseliş",
+  "down": "düşüş",
+  "live on-chain data": "canlı zincir üstü veri",
+  "loading market data…": "piyasa verileri yükleniyor…"
 }

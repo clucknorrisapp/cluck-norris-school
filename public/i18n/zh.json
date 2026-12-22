@@ -3041,5 +3041,20 @@
   "Dismiss": "忽略",
   "Needs attention": "需要处理",
   "We can't tell yet whether this payment went through. If SKR left your wallet, look in your wallet's history and contact support.": "目前还无法确定这笔付款是否成功。如果 SKR 已经从你的钱包转出，请查看钱包的交易记录并联系支持。",
-  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "本应用内置代币兑换功能，位于工具包和“Swap”标签页。本页并非要求你使用它——只是说明它的存在。"
+  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "本应用内置代币兑换功能，位于工具包和“Swap”标签页。本页并非要求你使用它——只是说明它的存在。",
+  "Skip to main content": "跳到主要内容",
+  "Help and legal": "帮助与法律信息",
+  "Need help?": "需要帮助？",
+  "Privacy Policy": "隐私政策",
+  "Terms of Use": "使用条款",
+  "Accessibility": "无障碍",
+  "Pause animations": "暂停动画",
+  "Play animations": "播放动画",
+  "Copy failed — select the text and copy it by hand": "复制失败——请选中文字后手动复制",
+  "copy": "复制",
+  "copied ✓": "已复制 ✓",
+  "up": "上涨",
+  "down": "下跌",
+  "live on-chain data": "实时链上数据",
+  "loading market data…": "正在加载市场数据…"
 }

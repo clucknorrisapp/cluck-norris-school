@@ -3041,5 +3041,20 @@
   "Dismiss": "Đóng",
   "Needs attention": "Cần chú ý",
   "We can't tell yet whether this payment went through. If SKR left your wallet, look in your wallet's history and contact support.": "Hiện chưa thể biết khoản thanh toán này đã thành công hay chưa. Nếu SKR đã rời khỏi ví của bạn, hãy xem lịch sử ví và liên hệ hỗ trợ.",
-  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Ứng dụng này có tính năng hoán đổi token ngay trong ứng dụng, trong Bộ công cụ và ở thẻ Swap. Trang này không bảo bạn sử dụng nó — chỉ là nó tồn tại."
+  "This app has an in-app swap, in the Toolkit and on the Swap tab. This page isn't telling you to use it — only that it exists.": "Ứng dụng này có tính năng hoán đổi token ngay trong ứng dụng, trong Bộ công cụ và ở thẻ Swap. Trang này không bảo bạn sử dụng nó — chỉ là nó tồn tại.",
+  "Skip to main content": "Chuyển đến nội dung chính",
+  "Help and legal": "Trợ giúp và pháp lý",
+  "Need help?": "Cần trợ giúp?",
+  "Privacy Policy": "Chính sách quyền riêng tư",
+  "Terms of Use": "Điều khoản sử dụng",
+  "Accessibility": "Khả năng tiếp cận",
+  "Pause animations": "Tạm dừng hiệu ứng động",
+  "Play animations": "Bật lại hiệu ứng động",
+  "Copy failed — select the text and copy it by hand": "Không sao chép được — hãy chọn văn bản và sao chép thủ công",
+  "copy": "sao chép",
+  "copied ✓": "đã sao chép ✓",
+  "up": "tăng",
+  "down": "giảm",
+  "live on-chain data": "dữ liệu on-chain trực tiếp",
+  "loading market data…": "đang tải dữ liệu thị trường…"
 }
