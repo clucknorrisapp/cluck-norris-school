@@ -25,15 +25,15 @@
   .lede{font-size:14.5px;color:var(--sub);line-height:1.65;margin:2px 2px 16px;}
   .lede b{color:var(--gold);}
   .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:16px;box-shadow:0 6px 22px rgba(0,0,0,.32);}
-  .card-title{font-family:var(--disp);font-size:14px;color:var(--gold);letter-spacing:3px;margin-bottom:14px;}
+  .card-title{font-weight:400;font-family:var(--disp);font-size:14px;color:var(--gold);letter-spacing:3px;margin-bottom:14px;}
   .pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:16px;}
   .pillar{background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:12px;padding:12px 14px;}
-  .pillar .h{font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--text);margin-bottom:4px;}
+  .pillar .h{font-weight:400;font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--text);margin-bottom:4px;}
   .pillar .p{font-size:12.5px;color:var(--sub);line-height:1.5;}
-  .btn{background:linear-gradient(92deg,#FF9A2E,#FF7A18);border:none;border-radius:11px;padding:13px 24px;font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:1.5px;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(255,122,24,.32);transition:transform .1s,box-shadow .1s;}
+  .btn{background:var(--cta-grad);border:none;border-radius:11px;padding:13px 24px;font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:1.5px;color:var(--on-cta);cursor:pointer;box-shadow:0 6px 18px rgba(255,122,24,.32);transition:transform .1s,box-shadow .1s;}
   .btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(255,122,24,.42);}
   .btn:disabled{background:rgba(255,255,255,.06);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
-  .btn.danger{background:linear-gradient(92deg,#FF5E3A,#E11D48);box-shadow:0 6px 18px rgba(225,29,72,.34);}
+  .btn.danger{color:#fff;background:linear-gradient(92deg,#C2331A,#BE123C);box-shadow:0 6px 18px rgba(225,29,72,.34);}
   .btn.ghost{background:rgba(255,255,255,.05);color:var(--sub);box-shadow:none;}
   .btn.sm{padding:9px 15px;font-size:12px;}
   .status{margin-top:10px;font-size:13px;color:var(--sub);font-family:var(--mono);display:none;}
@@ -43,7 +43,7 @@
   .wallet-picker{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
   .wallet-picker .hint{font-family:var(--mono);font-size:12.5px;color:var(--sub);line-height:1.55;}
   .hidden{display:none!important;}
-  label.fl{display:block;font-family:var(--disp);font-size:11px;letter-spacing:1.5px;color:var(--sub);margin:0 0 6px;}
+  label.fl{display:block;font-family:var(--disp);font-size:12px;letter-spacing:1.5px;color:var(--sub);margin:0 0 6px;}
   input.txt{width:100%;background:rgba(0,0,0,.4);border:1px solid var(--border2);border-radius:10px;padding:12px 13px;font-family:var(--mono);font-size:14px;color:var(--text);}
   input.txt:focus{outline:none;border-color:#FF7A18;}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
@@ -54,7 +54,7 @@
   .tokline .nm{font-family:var(--disp);font-size:18px;color:var(--text);letter-spacing:.5px;}
   .tokline .mm{font-family:var(--mono);font-size:11px;color:var(--muted);}
   .facts{display:flex;gap:20px;flex-wrap:wrap;margin:12px 0;font-family:var(--mono);font-size:13px;}
-  .facts .k{font-family:var(--disp);font-size:10px;letter-spacing:1.5px;color:var(--sub);margin-bottom:2px;}
+  .facts .k{font-family:var(--disp);font-size:11px;letter-spacing:1.5px;color:var(--sub);margin-bottom:2px;}
   .facts .v{font-size:16px;color:var(--text);}
   .amtwrap{margin-top:14px;}
   .pcts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
@@ -86,12 +86,12 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-  <a class="back" href="/">‹ CLUCK NORRIS</a>
+<main class="wrap" id="main">
+  <a class="back" href="/"><span aria-hidden="true">‹ </span>CLUCK NORRIS</a>
 
   <div class="hero">
     <img src="/vendor/firepit-hero.webp" alt="Fire Chicken tending the Firepit"/>
-    <div class="tb">🔥 PROJECT BURN</div>
+    <div class="tb" aria-hidden="true">🔥 PROJECT BURN</div>
     <div class="cap">
       <h1>PROJECT BURN</h1>
       <div class="sub">Destroy your own supply — on purpose. Prove it on-chain.</div>
@@ -106,18 +106,18 @@
   </p>
 
   <div class="pillars">
-    <div class="pillar"><div class="h">🔑 You sign, we can't touch it</div><div class="p">One burn instruction, built in your browser, that your wallet shows you before you approve. We never take custody.</div></div>
-    <div class="pillar"><div class="h">🎯 Burn any amount</div><div class="p">Type an exact amount or tap 10 / 25 / 50 / 100%. Your token account stays open — this isn't rent cleanup.</div></div>
-    <div class="pillar"><div class="h">🧾 Public receipt + shout-out</div><div class="p">A shareable page with the amount, % of supply, USD value and the transaction — verified from the chain, not your word. Every burn is celebrated on the Cluck Norris X &amp; Telegram.</div></div>
-    <div class="pillar"><div class="h">💰 Zero fee</div><div class="p">No cut, no fee instruction. The only thing that moves is your token, to the burn address.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">🔑 </span>You sign, we can't touch it</h2><div class="p">One burn instruction, built in your browser, that your wallet shows you before you approve. We never take custody.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">🎯 </span>Burn any amount</h2><div class="p">Type an exact amount or tap 10 / 25 / 50 / 100%. Your token account stays open — this isn't rent cleanup.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">🧾 </span>Public receipt + shout-out</h2><div class="p">A shareable page with the amount, % of supply, USD value and the transaction — verified from the chain, not your word. Every burn is celebrated on the Cluck Norris X &amp; Telegram.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">💰 </span>Zero fee</h2><div class="p">No cut, no fee instruction. The only thing that moves is your token, to the burn address.</div></div>
   </div>
 
   <div class="card">
-    <div class="card-title">🔥 BURN YOUR TOKEN</div>
+    <h2 class="card-title"><span aria-hidden="true">🔥 </span>BURN YOUR TOKEN</h2>
     <div class="wallet-picker" id="picker"></div>
     <div class="walletbar" id="walletbar">
       <span>Connected <b id="waddr" style="color:var(--text)"></b></span>
-      <button class="btn ghost sm" id="disconnect">Disconnect</button>
+      <button type="button" class="btn ghost sm" id="disconnect">Disconnect</button>
     </div>
     <div class="status" id="status"></div>
   </div>
@@ -126,13 +126,13 @@
     <label class="fl" for="mint">TOKEN MINT ADDRESS</label>
     <div class="row">
       <div class="grow"><input class="txt" id="mint" autocomplete="off" spellcheck="false" placeholder="Paste your token's mint address…"/></div>
-      <button class="btn sm" id="load-btn">Load</button>
+      <button type="button" class="btn sm" id="load-btn">Load</button>
     </div>
     <div id="tokinfo" class="hidden">
       <div class="tokline">
-        <div class="noimg" id="tok-ico">?</div>
+        <div class="noimg" id="tok-ico" aria-hidden="true">?</div>
         <div>
-          <div class="nm" id="tok-name">—</div>
+          <h2 class="nm" id="tok-name" style="font-weight:400">—</h2>
           <div class="mm" id="tok-mint">—</div>
         </div>
       </div>
@@ -143,51 +143,53 @@
       </div>
       <div class="amtwrap">
         <label class="fl" for="amt">AMOUNT TO BURN</label>
-        <input class="txt" id="amt" inputmode="decimal" autocomplete="off" placeholder="0"/>
+        <input class="txt" id="amt" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="liveval"/>
         <div class="pcts" id="pcts">
-          <button data-p="10">10%</button>
-          <button data-p="25">25%</button>
-          <button data-p="50">50%</button>
-          <button data-p="100">Max</button>
+          <button type="button" data-p="10" aria-label="Set amount to 10% of your balance">10%</button>
+          <button type="button" data-p="25" aria-label="Set amount to 25% of your balance">25%</button>
+          <button type="button" data-p="50" aria-label="Set amount to 50% of your balance">50%</button>
+          <button type="button" data-p="100" aria-label="Max: set amount to your entire balance">Max</button>
         </div>
         <div class="liveval" id="liveval"></div>
       </div>
       <div style="margin-top:16px;">
-        <button class="btn danger" id="burn-btn" disabled>🔥 Burn tokens</button>
+        <button type="button" class="btn danger" id="burn-btn" disabled><span aria-hidden="true">🔥 </span>Burn tokens</button>
       </div>
     </div>
   </div>
 
   <p class="foot">
-    🛡️ <b style="color:var(--gold)">Why it's safe:</b> the transaction is built here in your browser from a single
+    <span aria-hidden="true">🛡️ </span><b style="color:var(--gold)">Why it's safe:</b> the transaction is built here in your browser from a single
     <b>burn</b> instruction on the token account you already own — no approvals, no delegates, no fee, and nothing that
     can move any other asset. Your wallet shows you exactly that before you sign, and if you don't sign, nothing happens.
     The burn is permanent and on-chain: destroyed tokens can never be recovered.
   </p>
-</div>
+</main>
 
 <!-- confirm modal -->
 <div class="modal" id="modal">
-  <div class="box">
-    <h2>🔥 Confirm burn</h2>
+  <div class="box" id="m-box" aria-labelledby="m-title" aria-describedby="m-desc">
+    <h2 id="m-title" data-ck-dialog-title><span aria-hidden="true">🔥 </span>Confirm burn</h2>
+    <div id="m-desc">
     <div class="bigwarn">
       <span class="amt" id="m-amt">—</span>
       <span id="m-sub"></span><br>
       <small id="m-pct"></small>
     </div>
     <p style="font-size:13px;color:var(--sub);line-height:1.55;text-align:center;">This is <b style="color:#FF8FA3">permanent</b> — these tokens are destroyed forever and can never be recovered.</p>
+    </div>
     <div class="confirmrow" id="m-typebox">
-      <label>Type <b style="color:#FF8FA3">BURN</b> to confirm you understand:</label>
+      <label for="m-type">Type <b style="color:#FF8FA3">BURN</b> to confirm you understand:</label>
       <input id="m-type" autocomplete="off" autocapitalize="characters" placeholder="BURN"/>
     </div>
     <div class="mbtns">
-      <button class="btn danger" id="m-go" disabled>🔥 Burn now</button>
+      <button type="button" class="btn danger" id="m-go" disabled><span aria-hidden="true">🔥 </span>Burn now</button>
       <!-- Shown ONLY when a previous burn's confirmation timed out. It is the PRIMARY action then —
            re-queries the signature this page already holds — and "Burn now" stays hidden until that
            check comes back absent/failed, so a slow confirmation can never be mistaken for a green
            light to burn the same amount twice. -->
-      <button class="btn hidden" id="m-check">🔍 Check transaction status</button>
-      <button class="btn ghost" id="m-cancel">Cancel</button>
+      <button type="button" class="btn hidden" id="m-check">🔍 Check transaction status</button>
+      <button type="button" class="btn ghost" id="m-cancel">Cancel</button>
     </div>
     <div class="status" id="m-status"></div>
   </div>
@@ -195,7 +197,7 @@
 
 <!-- receipt modal -->
 <div class="modal" id="rmodal">
-  <div class="box receipt" id="rbox"></div>
+  <div class="box receipt" id="rbox" aria-labelledby="r-title"></div>
 </div>
 
 <script src="/vendor/solana-web3-1.95.8.iife.min.js" integrity="sha384-ujeTtvHxhu2g5lnu14Roii2ajvVKJ74KQ6eo6GGfAi0IrKZ1YkF8N68Iw5VmIJO0" crossorigin="anonymous"></script>
@@ -215,7 +217,7 @@ var tok = null;   // { mint, symbol, name, decimals, program, supply, priceUsd, 
 // comes back absent/failed clears it. { sig, amt }
 var pendingBurn = null;
 
-function setStatus(el, msg, cls){ el.className = "status show" + (cls ? " " + cls : ""); el.textContent = msg; }
+function setStatus(el, msg, cls){ el.className = "status show" + (cls ? " " + cls : ""); el.textContent = msg; CluckUtil.announce(msg, { assertive: cls === "err" }); }   // the boxes toggle display, so the text is SPOKEN through the shared live regions
 function clearStatus(el){ el.className = "status"; el.textContent = ""; }
 function fmtUsd(n){ n = Number(n) || 0; if (n === 0) return "$0"; if (n < 0.01) return "<$0.01"; return "$" + n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function fmtNum(n){ n = Number(n) || 0; if (n >= 1e9) return (n/1e9).toFixed(2)+"B"; if (n >= 1e6) return (n/1e6).toFixed(2)+"M"; if (n >= 1e3) return (n/1e3).toFixed(2)+"K"; return n.toLocaleString(undefined,{maximumFractionDigits: n < 1 ? 6 : 2}); }
@@ -256,6 +258,7 @@ async function connectWallet(provider, name){
     $("walletbar").classList.add("show");
     $("waddr").textContent = shortAddr(wPubkey) + (name ? " · " + name : "");
     $("token-card").classList.remove("hidden");
+    CluckUtil.announce("Wallet connected: " + shortAddr(wPubkey) + (name ? " with " + name : "") + ". Paste your token mint address.");
     $("mint").focus();
   } catch(e){
     var code = e && e.code;
@@ -275,6 +278,7 @@ function disconnect(){
   $("tokinfo").classList.add("hidden");
   clearStatus($("status"));
   renderPicker();
+  CluckUtil.announce("Wallet disconnected.");
 }
 
 // ── load token facts ──
@@ -290,6 +294,7 @@ async function loadToken(){
     tok = d;
     clearStatus($("status"));
     renderToken();
+    CluckUtil.focusAfter("#tok-name", { announce: "Token loaded: " + (tok.symbol || "token") + (tok.walletBalance != null ? ". Your balance is " + fmtNum(Number(tok.walletBalance)) + " " + tok.symbol + "." : ".") });
   } catch(e){
     setStatus($("status"), "Network error reading the token — try again.", "err");
   }
@@ -314,12 +319,13 @@ function renderToken(){
 function updateLiveVal(){
   var amt = parseFloat($("amt").value) || 0;
   var el = $("liveval");
-  if (amt <= 0){ el.textContent = ""; $("burn-btn").disabled = true; return; }
+  if (amt <= 0){ el.textContent = ""; $("amt").removeAttribute("aria-invalid"); $("burn-btn").disabled = true; return; }
   var bal = Number(tok.walletBalance);
   var over = tok.walletBalance != null && amt > bal + 1e-12;
   var parts = [];
   if (tok.priceUsd != null) parts.push("≈ " + fmtUsd(amt * tok.priceUsd));
   if (tok.supply) parts.push(fmtPctSupply(amt / tok.supply * 100) + " of supply");
+  if (over) $("amt").setAttribute("aria-invalid", "true"); else $("amt").removeAttribute("aria-invalid");
   el.innerHTML = over
     ? '<b>You only hold ' + esc(fmtNum(bal)) + ' ' + esc(tok.symbol) + '</b> — reduce the amount.'
     : (parts.length ? "Burning <b>" + esc(fmtNum(amt)) + " " + esc(tok.symbol) + "</b> — " + esc(parts.join(" · ")) : "Burning <b>" + esc(fmtNum(amt)) + " " + esc(tok.symbol) + "</b>");
@@ -336,9 +342,21 @@ function setPct(p){
 }
 
 // ── confirm + burn ──
+// The confirm window is a real dialog: named, focus moves in (to CANCEL — this is irreversible),
+// Tab stays inside, Escape closes it, the page behind is inert, focus returns to the Burn button.
+function openDlg(){
+  $("modal").classList.add("show");
+  if (!CluckUtil.dialog.isOpen($("m-box"))) CluckUtil.dialog.open($("m-box"), {
+    initialFocus: "#m-cancel",
+    onClose: function(reason){
+      if (reason !== "api" && $("m-cancel").disabled) return false;   // the wallet is signing / the burn is in flight: stay open
+      $("modal").classList.remove("show");
+    }
+  });
+}
 function openConfirm(){
   // A previous burn's confirmation never resolved — surface THAT instead of starting a new one.
-  if (pendingBurn){ $("modal").classList.add("show"); showUnresolvedState("A previous burn hasn't been confirmed yet."); return; }
+  if (pendingBurn){ openDlg(); showUnresolvedState("A previous burn hasn't been confirmed yet."); return; }
   var amt = parseFloat($("amt").value) || 0;
   if (amt <= 0) return;
   var full = tok.walletBalance != null && amt >= Number(tok.walletBalance) - 1e-12;
@@ -351,9 +369,9 @@ function openConfirm(){
   $("m-go").classList.remove("hidden"); $("m-check").classList.add("hidden");
   $("m-typebox").classList.remove("hidden");
   clearStatus($("m-status"));
-  $("modal").classList.add("show");
+  openDlg();
 }
-function closeConfirm(){ $("modal").classList.remove("show"); }
+function closeConfirm(){ if (CluckUtil.dialog.isOpen($("m-box"))) CluckUtil.dialog.close($("m-box")); else $("modal").classList.remove("show"); }
 
 // Puts the modal into the "unresolved — check before retrying" state and keeps BOTH the modal's
 // Burn button and the page's own burn-btn off until checkPendingStatus() clears pendingBurn.
@@ -510,10 +528,10 @@ function showReceipt(sig, amt, receipt){
   var pct = receipt && receipt.pctSupply != null ? receipt.pctSupply : (tok.supply ? amt / tok.supply * 100 : null);
   var url = location.origin + "/burn/" + sig;
   var share = "🔥 " + fmtNum(burned) + " $" + symbol + " burned forever" + (pct != null ? " — " + fmtPctSupply(pct) + " of supply" : "") + ". Verified on-chain 👇";
-  var stat = function(k,v){ return v == null ? "" : '<div style="min-width:88px"><div style="font-family:var(--disp);font-size:10px;letter-spacing:1.5px;color:var(--sub);margin-bottom:2px">'+k+'</div><div style="font-family:var(--mono);font-size:17px">'+esc(v)+'</div></div>'; };
+  var stat = function(k,v){ return v == null ? "" : '<div style="min-width:88px"><div style="font-family:var(--disp);font-size:11px;letter-spacing:1.5px;color:var(--sub);margin-bottom:2px">'+k+'</div><div style="font-family:var(--mono);font-size:17px">'+esc(v)+'</div></div>'; };
   $("rbox").innerHTML =
-    '<div class="flame">🔥</div>' +
-    '<div style="font-family:var(--disp);font-size:15px;letter-spacing:2px;color:var(--gold)">' + esc(symbol) + ' — BURNED</div>' +
+    '<div class="flame" aria-hidden="true">🔥</div>' +
+    '<h2 id="r-title" data-ck-dialog-title style="font-weight:400;font-family:var(--disp);font-size:15px;letter-spacing:2px;color:var(--gold)">' + esc(symbol) + ' — BURNED</h2>' +
     '<div class="big">' + esc(fmtNum(burned)) + '</div>' +
     '<div style="display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:14px 0 4px">' +
       stat("OF SUPPLY", fmtPctSupply(pct)) +
@@ -522,13 +540,18 @@ function showReceipt(sig, amt, receipt){
     '<div class="perm">GONE FOREVER · VERIFIED ON-CHAIN</div>' +
     (receipt ? '' : '<div style="font-size:12px;color:var(--muted);margin-top:8px">Receipt is finalizing — the shareable page may take a few seconds.</div>') +
     '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">' +
-      '<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=' + encodeURIComponent(share) + '&url=' + encodeURIComponent(url) + '">Share on X</a>' +
-      '<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(url) + '">Receipt page</a>' +
-      '<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://solscan.io/tx/' + esc(sig) + '">Transaction</a>' +
+      '<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=' + encodeURIComponent(share) + '&url=' + encodeURIComponent(url) + '" aria-label="Share on X (opens in a new tab)">Share on X</a>' +
+      '<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(url) + '" aria-label="Receipt page (opens in a new tab)">Receipt page</a>' +
+      '<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://solscan.io/tx/' + esc(sig) + '" aria-label="Transaction on Solscan (opens in a new tab)">Transaction</a>' +
     '</div>' +
-    '<div style="margin-top:14px"><button class="btn ghost sm" id="r-close">Done</button></div>';
+    '<div style="margin-top:14px"><button type="button" class="btn ghost sm" id="r-close">Done</button></div>';
   $("rmodal").classList.add("show");
-  $("r-close").addEventListener("click", function(){ $("rmodal").classList.remove("show"); });
+  CluckUtil.dialog.open($("rbox"), {
+    initialFocus: "#r-close",
+    onClose: function(){ $("rmodal").classList.remove("show"); }
+  });
+  CluckUtil.announce("Burn confirmed on-chain: " + fmtNum(burned) + " " + symbol + " burned." + (pct != null ? " That is " + fmtPctSupply(pct) + " of supply." : ""));
+  $("r-close").addEventListener("click", function(){ CluckUtil.dialog.close($("rbox")); });
 }
 
 // decimal string → integer raw string, without float error (BigInt-safe)
@@ -565,7 +588,7 @@ $("m-type").addEventListener("input", function(){ $("m-go").disabled = $("m-type
 $("m-go").addEventListener("click", doBurn);
 $("m-check").addEventListener("click", checkPendingStatus);
 $("m-cancel").addEventListener("click", closeConfirm);
-$("modal").addEventListener("click", function(e){ if (e.target === $("modal")) closeConfirm(); });
+$("modal").addEventListener("click", function(e){ if (e.target === $("modal") && !$("m-cancel").disabled) closeConfirm(); });
 </script>
 <script defer src="/cluck-nav.js"></script>
 </body>
