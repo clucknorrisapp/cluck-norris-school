@@ -656,23 +656,31 @@
   // Pages re-render their picker with innerHTML from this callback, which destroys the button a
   // keyboard user was standing on and drops focus to <body> (WCAG 2.4.3). keepFocus() notes the
   // focused control first and, if the re-render removed it, focuses its replacement — matched by
-  // id, then data-wallet-id (optionHTML), then the same tag + text.
+  // id, then data-wallet-id (optionHTML), then the same tag + aria-label, then the same tag + text.
+  // Exported: a page that re-renders its own wallet UI outside watch() (a connect/disconnect
+  // refresh, a row list) can wrap that render in CluckWallet.keepFocus(render) too. It only ever
+  // acts when the focused control was REMOVED, so a render that leaves it in place is untouched.
   function keepFocus(fn) {
     var d = global.document, ae = d && d.activeElement, key = null;
     if (ae && ae !== d.body && ae.tagName) {
-      key = { id: ae.id || "", wid: (ae.getAttribute && ae.getAttribute("data-wallet-id")) || "", tag: ae.tagName, text: (ae.textContent || "").trim() };
+      key = { id: ae.id || "", wid: (ae.getAttribute && ae.getAttribute("data-wallet-id")) || "",
+              label: (ae.getAttribute && ae.getAttribute("aria-label")) || "", tag: ae.tagName, text: (ae.textContent || "").trim() };
     }
-    try { fn(); } catch (e) {}
-    if (!key || !ae || ae.isConnected || !d.querySelector) return;
+    var out, err = null;
+    try { out = fn(); } catch (e) { err = e; }
+    if (key && ae && !ae.isConnected && d.querySelector) refocus(d, key);
+    if (err) throw err;   // a page's own render error stays the page's (watch() below swallows it, as before)
+    return out;
+  }
+  function refocus(d, key) {
     var next = null;
     try {
+      var same = d.getElementsByTagName(key.tag), i;
       if (key.id) next = d.getElementById(key.id);
       if (!next && key.wid) next = d.querySelector('[data-wallet-id="' + key.wid.replace(/["\\]/g, "") + '"]');
-      if (!next && key.text) {
-        var same = d.getElementsByTagName(key.tag);
-        for (var i = 0; i < same.length; i++) if ((same[i].textContent || "").trim() === key.text) { next = same[i]; break; }
-      }
-      if (next && typeof next.focus === "function") next.focus();
+      if (!next && key.label) for (i = 0; i < same.length; i++) if (same[i].getAttribute("aria-label") === key.label) { next = same[i]; break; }
+      if (!next && key.text) for (i = 0; i < same.length; i++) if ((same[i].textContent || "").trim() === key.text) { next = same[i]; break; }
+      if (next && typeof next.focus === "function") next.focus({ preventScroll: true });
     } catch (e) {}
   }
   function watch(cb, ms) {
@@ -685,7 +693,7 @@
     function tick() {
       if (stopped) return;
       var s = sig();
-      if (s !== last) { last = s; keepFocus(cb); }
+      if (s !== last) { last = s; try { keepFocus(cb); } catch (e) {} }
       if (Date.now() < deadline) timers.push(setTimeout(tick, 400));
     }
     last = sig();
@@ -825,7 +833,7 @@
   }
 
   // Export only what pages call (WALLETS, available, connect, disconnect, isMobile, mobileLinksHTML,
-  // labelHTML, optionHTML, watch). deeplinks stays for a QR/hand-off surface; shortAddr lives in
+  // labelHTML, optionHTML, watch, keepFocus). deeplinks stays for a QR/hand-off surface; shortAddr lives in
   // /cluck-util.js.
   // The {name, p} shape two operator pages build from available() — one copy here, not one per
   // page (simplifier pass, 2026-09-17).
@@ -845,6 +853,7 @@
     labelHTML: labelHTML,
     optionHTML: optionHTML,
     watch: watch,
+    keepFocus: keepFocus,
     // Exported so the wallet app's signing seam (not named by path — this module ships in the
     // education-only store bundles, which assert no reference to that tree survives in them)
     // can read a SIGNED transaction's own signature before it is
