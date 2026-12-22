@@ -1959,7 +1959,9 @@ function CompleteFull({onRestart}){
       setSlug(data.slug || "");
       setNft(data.nft || null);
       const n = data.nft || null;
-      say(n && n.ok ? "Wallet submitted. Diploma minted to your wallet." : (n && (n.reason || n.error)) ? "Wallet submitted. Diploma mint pending: " + (n.reason || n.error) : "Wallet submitted — you're in the flock.");
+      // The pending reason comes from the server (English); sayT translates the fixed part only.
+      if (n && !n.ok && (n.reason || n.error)) sayT("Wallet submitted. Diploma mint pending", String(n.reason || n.error));
+      else say(n && n.ok ? "Wallet submitted. Diploma minted to your wallet." : "Wallet submitted — you're in the flock.");
       // The form unmounts on success: focus the result heading, never <body>.
       requestAnimationFrame(() => focusNoScroll(document.getElementById("claim-result")));
     } catch(e) {
