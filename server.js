@@ -14082,8 +14082,13 @@ app.get("/certificate/:id", (req, res) => {
   const c = (kv.get(CERT_KEY, {}) || {})[id];
   res.setHeader("Cache-Control", "public, max-age=300");
   res.type("html");
-  if (!c) return res.status(404).send(`<!doctype html><meta charset="utf-8"><title>Certificate not found</title><link rel="stylesheet" href="/theme.css"><body style="padding:40px;font-family:var(--body)"><h1 style="font-family:var(--disp)">No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p>`);
-  return res.send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate ${escHtml(c.id)} — Cluck Norris</title><link rel="stylesheet" href="/theme.css"><body style="padding:40px 20px;font-family:var(--body);max-width:640px;margin:0 auto"><div style="font-family:var(--disp);letter-spacing:3px;color:#9CA3AF;font-size:12px">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1 style="font-family:var(--disp);color:#FFB627;margin:8px 0">Certificate of Completion</h1><p>Certificate <code>${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued ${new Date(c.issuedAt).toUTCString()}.</p><p style="color:#9CA3AF;font-size:13px">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school" style="color:#FF7A18">Take the school yourself →</a></p>`);
+  // Both pages are standalone documents a graduate shares publicly, so each carries <html lang>, a
+  // viewport, one <h1> inside <main>, and the shared shell (skip link, help/legal line) via cluck-nav.js.
+  const certHead = (title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="/theme.css"><style>body{padding:40px 20px;font-family:var(--body);max-width:640px;margin:0 auto}h1{font-family:var(--disp);font-weight:400;color:#FFB627;margin:8px 0}.cert-brand{font-family:var(--disp);letter-spacing:3px;color:var(--sub);font-size:12.5px}.cert-note{color:var(--sub);font-size:13px}</style></head><body>`;
+  const certTail = `<script src="/cluck-util.js"></script><script defer src="/cluck-nav.js"></script></body></html>`;
+  if (!c) return res.status(404).send(`${certHead("Certificate not found")}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p><p><a href="/school">Take the school yourself</a></p></main>${certTail}`);
+  const issued = new Date(c.issuedAt);
+  return res.send(`${certHead(`Certificate ${escHtml(c.id)} — Cluck Norris`)}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>Certificate of Completion</h1><p>Certificate <code translate="no">${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued <time datetime="${issued.toISOString()}">${issued.toUTCString()}</time>.</p><p class="cert-note">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school">Take the school yourself</a> <span aria-hidden="true">→</span></p></main>${certTail}`);
 });
 // ── Ask Cluck: report an AI answer (store edition; Google Play generative-AI policy) ───────────
 // A report is a plain record for the owner to read — no identity, no device id. Capped so a loop
@@ -19194,7 +19199,7 @@ const SITEMAP_PAGES = [
   "/", "/school", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
   "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/buyspecial", "/hatchery", "/security-coop",
   "/wallet-checkup", "/locker-room", "/clkn", "/alpha", "/lp-lab",
-  "/classroom", "/about", "/privacy", "/terms",
+  "/classroom", "/about", "/privacy", "/terms", "/accessibility",
   // /token-lock became public + indexable 2026-09-04 (was operator-only, noindex).
   "/token-lock", "/firepit", "/project-burn",
   // /liquidity + /liquidity-engine dropped 2026-07-19 (audit): both serve a locked
@@ -19245,6 +19250,16 @@ function educationPage() {
     .replace("{{SCHOOL_META}}", part(c.lessons, "classes"))
     .replace("{{LP_META}}", part(c.lp, "lessons"))
     .replace("{{CHAINS_META}}", part(chains, "chains"));
+  // Landmarks and names the template itself does not carry: a real <main> around the page's content
+  // (the header/footer stay outside it), the nav named, and decorative glyphs hidden from a screen reader.
+  const swap = (from, to) => { if (!_eduHtml.includes(from)) return; _eduHtml = _eduHtml.split(from).join(to); };
+  swap('<nav class="nav">', '<nav class="nav" aria-label="Site">');
+  swap('.nav .links a.cta{color:#fff;background:var(--orange);', '.nav .links a.cta{color:var(--on-cta);background:var(--cta-grad);');
+  swap('<a class="ask" href="/ask-cluck">🔥 Ask Cluck</a>', '<a class="ask" href="/ask-cluck"><span aria-hidden="true">🔥</span> Ask Cluck</a>');
+  swap('<div class="wrap">\n\n  <header class="hero">', '<div class="wrap">\n\n<main id="main" tabindex="-1">\n  <header class="hero">');
+  swap('  <footer>\n    <div>\n      <a href="/">Home</a>', '</main>\n\n  <footer>\n    <div>\n      <a href="/">Home</a>');
+  swap('<span class="ar">→</span>', '<span class="ar" aria-hidden="true">→</span>');
+  swap('<script defer src="/cluck-nav.js"></script>', '<script src="/cluck-util.js"></script>\n<script defer src="/cluck-nav.js"></script>');
   return _eduHtml;
 }
 // /education.html is matched too: the vite build copies public/ into dist/, and the static

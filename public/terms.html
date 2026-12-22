@@ -13,9 +13,6 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { background: var(--bg-grad); background-attachment: fixed; }
   body { background: transparent; color: var(--text); font-family: var(--body); min-height: 100vh; }
-  .skip-link { position: absolute; left: -9999px; top: 0; }
-  .skip-link:focus { left: 12px; top: 12px; z-index: 1000; background: var(--card); color: var(--text);
-    border: 2px solid var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 15px; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 80px; }
   .back { display: inline-block; font-family: var(--disp); font-size: 13px; letter-spacing: 2px;
     text-transform: uppercase; color: var(--orange); text-decoration: none; margin-bottom: 18px; }
@@ -43,7 +40,6 @@
 
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to the terms</a>
 <div class="wrap">
   <header class="header">
     <a class="back" href="/"><span aria-hidden="true">&larr; </span>Cluck Norris home</a>
