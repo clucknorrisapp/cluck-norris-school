@@ -3416,8 +3416,10 @@ app.use(require("compression")());
 // entire site on the next deploy. 'unsafe-inline' is therefore unavoidable without rewriting
 // every page, and it does weaken the anti-XSS value. What this policy still buys, and the
 // reason it is worth shipping:
-//   • script-src pins the ONLY two external script origins we actually load — the Jupiter swap
-//     plugin (plugin.jup.ag) and the Google Tag loader (googletagmanager). Phaser and web3.js
+//   • script-src pins the ONLY external script origin we actually load — the Jupiter swap
+//     plugin (plugin.jup.ag). The Google Tag loader (googletagmanager) was allowed here until
+//     2026-12-22, when Google Analytics was removed from index.html (owner: /privacy says no
+//     third-party analytics and no cookies; lib/analytics.js is first-party). Phaser and web3.js
 //     used to be pinned to cdnjs/unpkg here; both are now vendored same-origin under /vendor
 //     (still SRI-checked), which shrank this allowlist and cleared the scanner's cross-domain-JS
 //     and SRI-missing findings for them. An injected <script src="https://evil/..."> is blocked
@@ -3430,7 +3432,7 @@ app.use(require("compression")());
 // wallets and RPC endpoints vary per user.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://plugin.jup.ag https://www.googletagmanager.com",
+  "script-src 'self' 'unsafe-inline' https://plugin.jup.ag",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -18439,6 +18441,12 @@ app.get("/privacy", (req, res) => {
 
 app.get("/terms", (req, res) => {
   res.sendFile(join(__dirname, "public", "terms.html"));
+});
+// Accessibility statement (WCAG 2.2 AA target, known limitations, how to report a barrier) —
+// added 2026-12-22 with the a11y + legal audit. An explicit route because public/ is only served
+// through dist/, so without one the page 404s on a no-build boot.
+app.get("/accessibility", (req, res) => {
+  res.sendFile(join(__dirname, "public", "accessibility.html"));
 });
 // STORE-edition legal pages (docs/STORE_EDITION.md): the Google Play / App Store build is a
 // separately built, education-only edition with no wallet, no payments and no address collection,

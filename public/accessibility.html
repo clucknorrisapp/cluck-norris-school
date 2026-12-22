@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="/theme.css">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Accessibility — Cluck Norris</title>
+<meta name="description" content="Accessibility statement for clucknorris.app and the Cluck Norris Seeker app: our WCAG 2.2 AA target, where we are today, known limitations, and how to report a barrier."/>
+<style>
+  /* Palette + type scale come from theme.css — never redefine a theme token here. Legal-page
+     chrome kept at or above the 12.5px small-print floor (a11y audit, 2026-12-22). */
+  :root{color-scheme:dark;}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg-grad); background-attachment: fixed; }
+  body { background: transparent; color: var(--text); font-family: var(--body); min-height: 100vh; }
+  .skip-link { position: absolute; left: -9999px; top: 0; }
+  .skip-link:focus { left: 12px; top: 12px; z-index: 1000; background: var(--card); color: var(--text);
+    border: 2px solid var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 15px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 80px; }
+  .back { display: inline-block; font-family: var(--disp); font-size: 13px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--orange); text-decoration: none; margin-bottom: 18px; }
+  .back:hover, .back:focus-visible { color: var(--accent); text-decoration: underline; }
+  .header { text-align: center; margin-bottom: 6px; }
+  .header .icon { font-size: 42px; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
+  .header .brand-mini { font-family: var(--disp); font-size: 13px; letter-spacing: 3px; color: var(--orange); margin-top: 8px; }
+  .header h1 { font-family: var(--disp); font-size: 34px; letter-spacing: 3px; color: #FCD34D; line-height: 1.05; margin: 2px 0; }
+  .updated { text-align: center; font-family: var(--disp); font-size: 13px; color: var(--sub); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 22px; }
+  .tldr { background: var(--card); border: 1px solid rgba(252,211,77,0.35); border-radius: 12px; padding: 16px 18px; margin-bottom: 26px; }
+  .tldr strong { color: var(--accent); font-family: var(--disp); letter-spacing: 1px; }
+  .toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  .toc h2 { margin-top: 0; }
+  h2 { font-family: var(--disp); font-size: 18px; letter-spacing: 1px; color: var(--accent); margin: 30px 0 8px; scroll-margin-top: 16px; }
+  h3 { font-family: var(--disp); font-size: 15.5px; letter-spacing: .6px; color: var(--text); margin: 20px 0 6px; }
+  p, li { font-size: 15px; line-height: 1.7; color: var(--body-text); }
+  p + p { margin-top: 10px; }
+  ul, ol { margin: 6px 0 6px 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: var(--mono); font-size: 13.5px; }
+  a { color: var(--orange); }
+  a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+  .foot { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--sub); text-align: center; }
+</style>
+
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the statement</a>
+<div class="wrap">
+  <header class="header">
+    <a class="back" href="/"><span aria-hidden="true">&larr; </span>Cluck Norris home</a>
+    <div class="icon" aria-hidden="true">&#9855;</div>
+    <p class="brand-mini">Cluck Norris &middot; School of Crypto Hard Knocks</p>
+    <h1>Accessibility</h1>
+  </header>
+
+  <main id="main">
+    <p class="updated">Last reviewed: December 22, 2026</p>
+
+    <div class="tldr">
+      <p><strong>The short version:</strong> This school exists so nobody loses money because nobody explained crypto
+      to them, and that includes people who use a screen reader, a keyboard, a switch, magnification or captions. We
+      are working to make clucknorris.app and the Seeker app meet <strong>WCAG 2.2 Level AA</strong>. We are not
+      there everywhere yet. If something gets in your way, tell us and we will fix it or get you the content another
+      way.</p>
+    </div>
+
+    <nav class="toc" aria-labelledby="contents">
+      <h2 id="contents">On this page</h2>
+      <ol>
+        <li><a href="#scope">What this covers</a></li>
+        <li><a href="#standard">The standard we are aiming for</a></li>
+        <li><a href="#status">Where we are today</a></li>
+        <li><a href="#helps">What already helps</a></li>
+        <li><a href="#limits">Known limitations</a></li>
+        <li><a href="#report">Tell us about a barrier</a></li>
+        <li><a href="#how">How we build and check for it</a></li>
+        <li><a href="#about">About this statement</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="scope">1. What this covers</h2>
+    <p>This statement covers the website at <strong>clucknorris.app</strong> (the school, the tools, the Project Hub
+    and the other pages on that domain) and the <strong>Cluck Norris app on the Solana dApp Store</strong> (the
+    Seeker app). Both are run by CLKN Productions LLC.</p>
+
+    <h2 id="standard">2. The standard we are aiming for</h2>
+    <p>Our target is the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA, published by the W3C. In short,
+    that means pages that work with screen readers, can be used with a keyboard alone, have readable text and enough
+    colour contrast, don&rsquo;t rely on colour or sound alone, and give you enough time to do things.</p>
+
+    <h2 id="status">3. Where we are today</h2>
+    <p>On December 22, 2026 we reviewed the website and the Seeker app against WCAG 2.2 AA, using automated checks
+    and manual testing, and we are fixing what that review found. Until that work is done we describe the site as
+    <strong>partially conformant</strong>: some parts meet the standard and some do not yet. We will update this page
+    as fixes ship.</p>
+
+    <h2 id="helps">4. What already helps</h2>
+    <ul>
+      <li><strong>Listen:</strong> most pages on the website have a Listen button that reads the main content aloud,
+      with pause and stop. It uses our narrator voice when it is available and your device&rsquo;s own voice
+      otherwise.</li>
+      <li><strong>Ten languages</strong> for the school, chosen from the language menu.</li>
+      <li><strong>No account and no time pressure to learn.</strong> Lessons save your progress on your device and you
+      can come back to them whenever you like.</li>
+      <li>You can zoom the website in your browser.</li>
+    </ul>
+
+    <h2 id="limits">5. Known limitations</h2>
+    <p>These are the parts we know are hard or impossible to use with assistive technology today:</p>
+    <ul>
+      <li><strong>Normie Quest</strong> is a fast action game drawn on a canvas. It can&rsquo;t be played with a screen
+      reader and needs quick visual reactions. It is a game for the NORMIE community, not part of the school; nothing
+      you need to learn is only in the game.</li>
+      <li><strong>Wallet pop-ups and wallet apps</strong> (Phantom, Solflare, Seed Vault, Jupiter and others) are made by
+      other companies. When a tool asks you to sign, the approval screen is theirs, and its accessibility is up to
+      them.</li>
+      <li><strong>Embedded third-party widgets</strong>, such as the Jupiter swap window, are made by others and may not
+      meet the standard.</li>
+      <li><strong>Charts and visual results</strong> in some tools may not yet have a full text alternative.</li>
+      <li><strong>Translations</strong> other than English are partly machine-made, and some may read awkwardly, including
+      with a screen reader.</li>
+      <li><strong>Zoom in the Seeker app:</strong> some versions of the app do not let you pinch to zoom. We are fixing
+      this; until then, the same content is on the website, where zoom works.</li>
+      <li><strong>Time limits:</strong> an SKR payment quote in the Seeker app is valid for 10 minutes. You can ask for a
+      fresh quote at any time, and nothing is charged until you sign.</li>
+    </ul>
+
+    <h2 id="report">6. Tell us about a barrier</h2>
+    <p>If you can&rsquo;t use something, or you need a lesson or a page in another format, email
+    <a href="mailto:clucknorrisapp@gmail.com?subject=Accessibility">clucknorrisapp@gmail.com</a> with
+    &ldquo;Accessibility&rdquo; in the subject. It helps to tell us:</p>
+    <ul>
+      <li>the page address or the part of the app;</li>
+      <li>what you were trying to do and what happened;</li>
+      <li>the device, browser and any assistive technology you use (for example NVDA, JAWS, VoiceOver or TalkBack), if
+      you&rsquo;re happy to share it.</li>
+    </ul>
+    <p>We will acknowledge your report within <strong>5 business days</strong>. If we can&rsquo;t fix the problem
+    quickly, we will try to get you the information or the result you needed another way, and tell you when a fix is
+    planned. You don&rsquo;t need to give us any personal information beyond an email address we can reply to.</p>
+
+    <h2 id="how">7. How we build and check for it</h2>
+    <p>The site is built with HTML, CSS, JavaScript and WAI-ARIA, and relies on them working with your browser and
+    assistive technology. We check pages with automated tools and by hand, and we treat an accessibility barrier as a
+    bug.</p>
+
+    <h2 id="about">8. About this statement</h2>
+    <p>This statement describes what we are aiming for and what we know today. It is not a promise or a guarantee that
+    every page or feature meets WCAG 2.2 AA or any other standard. It was last reviewed on December 22, 2026. See also
+    our <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a>.</p>
+  </main>
+
+  <footer class="foot"><span aria-hidden="true">&#128020; </span>Cluck Norris &mdash; the school is free, your keys are yours.</footer>
+</div>
+<script defer src="/cluck-nav.js"></script>
+</body>
+</html>
