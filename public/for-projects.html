@@ -30,7 +30,7 @@
   .card h2 { font-family:var(--disp); font-size:19px; letter-spacing:1px; color:var(--gold); font-weight:400; margin-bottom:8px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext); line-height:1.7; }
   .intro b { color:var(--text); }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:20px 0 10px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:20px 0 10px; color:var(--gold); text-transform:uppercase; }
   .step { display:flex; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:10px; text-decoration:none; color:inherit; transition:border-color .15s, transform .15s; }
   .step:hover { border-color:rgba(255,182,39,.5); transform:translateY(-1px); }
   .num { flex-shrink:0; width:30px; height:30px; border-radius:50%; background:rgba(255,182,39,.12); border:1px solid rgba(255,182,39,.35); color:var(--gold); font-family:var(--disp); font-size:14px; display:flex; align-items:center; justify-content:center; }
@@ -39,10 +39,12 @@
   .step .desc { font-size:12.5px; color:var(--subtext); line-height:1.55; }
   .step .go { font-family:var(--disp); font-size:10.5px; letter-spacing:1.5px; color:var(--orange); margin-top:8px; }
   .mono { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; word-break:break-all; }
-  .input-row { display:flex; gap:8px; margin-top:12px; }
+  .input-row { display:flex; gap:8px; margin-top:12px; align-items:flex-end; }
+  .mint-label { display:block; font-size:12.5px; color:var(--sub); margin:0 0 4px; }
+  .check-head { font-family:var(--disp); font-weight:400; font-size:13px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin:14px 0 6px; }
   .addr-input { flex:1; min-width:0; background:rgba(0,0,0,0.3); border:1px solid var(--border); border-radius:8px; padding:11px 13px; color:var(--text); font-family:var(--mono); font-size:13px; outline:none; }
   .addr-input:focus { border-color:var(--accent); }
-  .btn { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; min-height:44px; background:var(--orange); border:none; border-radius:8px; padding:11px 18px; font-size:12.5px; font-weight:700; letter-spacing:1.5px; color:#fff; cursor:pointer; font-family:var(--body); }
+  .btn { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; min-height:44px; background:var(--cta-grad); border:none; border-radius:8px; padding:11px 18px; font-size:12.5px; font-weight:700; letter-spacing:1.5px; color:var(--on-cta); cursor:pointer; font-family:var(--body); }
   .btn.ghost { background:rgba(255,255,255,.06); color:var(--text); border:1px solid var(--border); }
   /* --grey is aliased to --muted in theme.css, so background:var(--grey) + color:var(--muted)
      is background == text — invisible disabled-button copy. Dark text on the grey reads fine. */
@@ -69,7 +71,7 @@
 </style>
 </head>
 <body>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <a class="back-home" href="/">← CLUCK NORRIS</a>
   <div class="header">
     <h1 data-clkn-avoid="1">For Projects</h1>
@@ -86,7 +88,7 @@
     </div>
   </div>
 
-  <div class="sec-title" data-clkn-avoid="1">The guided flow</div>
+  <h2 class="sec-title" data-clkn-avoid="1">The guided flow</h2>
 
   <div data-clkn-avoid-kids="1">
   <a class="step" href="/locker-room"><div class="num">1</div><div class="body">
@@ -126,17 +128,18 @@
   </div></a>
   </div>
 
-  <div class="sec-title" data-clkn-avoid="1">Check your project</div>
+  <h2 class="sec-title" data-clkn-avoid="1">Check your project</h2>
   <div class="card">
     <div class="intro">Paste your token's mint. We re-read the public record for each of these — no wallet, nothing saved — and link straight to whichever step you haven't done yet.</div>
     <div class="input-row">
-      <input class="addr-input" id="mintIn" placeholder="Token mint address" aria-label="Token mint address" autocomplete="off" spellcheck="false"/>
-      <button class="btn" id="mintBtn">CHECK</button>
+      <div style="flex:1 1 220px;min-width:0"><label for="mintIn" class="mint-label">Token mint address</label>
+      <input class="addr-input" id="mintIn" placeholder="Paste the mint address" autocomplete="off" spellcheck="false" style="width:100%"/></div>
+      <button type="button" class="btn" id="mintBtn">CHECK</button>
     </div>
     <div id="checkOut"></div>
   </div>
 
-  <div class="small" data-clkn-avoid="1" style="text-align:center">Running a Hub program already? <a href="/hub" style="color:var(--cyan)">See every project's receipts →</a></div>
+  <div class="small" data-clkn-avoid="1" style="text-align:center">Running a Hub program already? <a href="/hub" style="color:var(--cyan);text-decoration:underline">See every project's receipts →</a></div>
 </main>
 
 <script src="/cluck-util.js"></script>
@@ -150,7 +153,7 @@
 
   function pct(n) { return (n != null && isFinite(n)) ? (n * 100).toFixed(1) + '%' : null; }
   function row(state, label, fact, ctaText, ctaHref) {
-    var icon = state === 'ok' ? '<div class="cico ok">✓</div>' : state === 'unk' ? '<div class="cico unk">?</div>' : '<div class="cico bad">–</div>';
+    var icon = state === 'ok' ? '<div class="cico ok"><span aria-hidden="true">✓</span><span class="ck-sr-only">Done: </span></div>' : state === 'unk' ? '<div class="cico unk"><span aria-hidden="true">?</span><span class="ck-sr-only">Could not check: </span></div>' : '<div class="cico bad"><span aria-hidden="true">–</span><span class="ck-sr-only">Not done yet: </span></div>';
     return '<div class="citem">' + icon + '<div class="cbody"><div class="clabel">' + esc(label) + '</div>' +
       (fact ? '<div class="cfact">' + esc(fact) + '</div>' : '') +
       (ctaText ? '<a class="cta" href="' + esc(ctaHref) + '">' + esc(ctaText) + ' →</a>' : '') +
@@ -202,12 +205,14 @@
 
   async function run() {
     var mint = String(input.value || '').trim();
-    if (!MINT_RE.test(mint)) { out.innerHTML = '<div class="err">That is not a Solana token mint address.</div>'; return; }
+    if (!MINT_RE.test(mint)) { out.innerHTML = ''; CluckUtil.fieldError(input, 'That is not a Solana token mint address. Paste the full address, 32 to 44 characters.', { focus: true }); return; }
     btn.disabled = true;
-    out.innerHTML = '<div class="status">CHECKING…</div>';
+    out.innerHTML = '<div class="status" role="status">CHECKING…</div>';
     var results = await Promise.all([checkLocked(mint), checkHub(mint), checkListing(mint), checkBurn(mint)]);
-    out.innerHTML = '<div class="checklist">' + results.join('') + '</div>';
+    out.innerHTML = '<h3 id="checkHead" class="check-head">Results for this mint</h3><div class="checklist">' + results.join('') + '</div>';
     btn.disabled = false;
+    var done = (out.innerHTML.match(/Done: /g) || []).length;
+    CluckUtil.focusAfter('#checkHead', { announce: 'Check finished: ' + done + ' of 4 steps done for this mint' });
   }
   btn.addEventListener('click', run);
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
