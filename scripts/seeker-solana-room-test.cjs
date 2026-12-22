@@ -461,7 +461,7 @@ console.log("\nThe Seeker wing — parity with public/solana-phone.html\n");
         await page.waitForSelector(".seeker-solana h1", { timeout: 15000 });
         const indexH1 = await page.locator(".seeker-solana h1").innerText();
         ok("rendered offline: /solana shows a real heading", /Solana Room/i.test(indexH1), indexH1);
-        const topicCount = await page.locator(".seeker-solana-topic").count();
+        const topicCount = await page.locator('.seeker-solana-card:not([data-clkn-seeker-wing]) .seeker-solana-topic').count(); // the Seeker wing adds its own topic rows below the two groups; they are checked in the wing section
         ok("rendered offline: /solana lists both topic groups' pages", topicCount === 10, topicCount);
 
         await page.locator('.seeker-solana-topic-link[href="#/solana/rent"]').first().click();
