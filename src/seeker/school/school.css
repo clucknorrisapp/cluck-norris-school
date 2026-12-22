@@ -80,7 +80,7 @@
 .seeker-school-continue:active { filter: brightness(.94); }
 .seeker-school-continue-label {
   font-family: var(--disp);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--orange);
@@ -182,7 +182,7 @@
 .seeker-school-lesson-title { font-size: var(--body-text, 15px); }
 .seeker-school-lesson-belt {
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   color: var(--gold);
 }
@@ -213,13 +213,13 @@
   color: var(--orange);
   text-decoration: none;
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 .seeker-school-belt {
   font-family: var(--disp);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   color: var(--gold);
   margin-bottom: 10px;
@@ -238,7 +238,7 @@
 }
 .seeker-school-concepts-title {
   font-family: var(--disp);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
@@ -351,7 +351,7 @@
   gap: 2px;
   margin-bottom: 14px;
   font-family: var(--disp);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--orange);
@@ -456,7 +456,7 @@
 }
 .seeker-cert-kicker {
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--gold);
@@ -471,12 +471,12 @@
   flex-direction: column;
   gap: 6px;
 }
-.seeker-cert-school { font-family: var(--disp); font-size: 11px; letter-spacing: 3px; color: var(--muted); }
+.seeker-cert-school { font-family: var(--disp); font-size: 12.5px; letter-spacing: 3px; color: var(--muted); }
 .seeker-cert-name { font-family: var(--disp); font-size: 22px; color: var(--text); }
 .seeker-cert-line { font-size: 14px; color: var(--sub); line-height: 1.6; }
 .seeker-cert-meta { font-size: 12.5px; color: var(--muted); }
 .seeker-cert-meta code { color: var(--gold); }
-.seeker-cert-verify { font-size: 12px; color: var(--muted); word-break: break-all; }
+.seeker-cert-verify { font-size: 12.5px; color: var(--muted); word-break: break-all; }
 .seeker-cert-btn { width: 100%; }
 
 /* ── safety tools (education edition's school home only) ─────────────────────────────────────
@@ -487,7 +487,7 @@
 .seeker-school-safety-heading {
   display: block;
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--muted);
@@ -540,8 +540,8 @@
 }
 .seeker-step-seg {
   flex: 1 1 0;
-  min-width: 0;
-  height: 28px;
+  min-width: 24px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -692,8 +692,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 182, 39, .4);
   background: rgba(255, 182, 39, .08);

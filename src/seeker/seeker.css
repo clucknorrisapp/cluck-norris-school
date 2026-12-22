@@ -12,7 +12,54 @@ html, body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* A focused control is never scrolled under the sticky header (about 72px) or the fixed tab bar plus
+   the raised language pill (WCAG 2.4.11). Chrome honours scroll-padding on focus scrolling. */
+html {
+  scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(57px + 14px + 44px + env(safe-area-inset-bottom, 0px));
+}
+/* Pinch-zoom is allowed (seeker.html); this only stops the double-tap-to-zoom delay on controls. */
+button, a, [role="button"], summary, label, select { touch-action: manipulation; }
 #root { min-height: 100vh; min-height: 100dvh; }
+
+/* The skip link (App.jsx) — first Tab stop, hidden until focused. */
+.seeker-skip {
+  position: absolute;
+  left: 8px;
+  top: -80px;
+  z-index: 100;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--cta-solid, #C4450C);
+  color: var(--on-cta, #fff);
+  font-family: var(--body);
+  font-weight: 700;
+  border-radius: 0 0 10px 10px;
+  text-decoration: none;
+}
+.seeker-skip:focus { top: 0; }
+.seeker-main:focus { outline: none; }
+.seeker-main h1:focus, .seeker-main [data-seeker-focus]:focus { outline: none; }
+.seeker-main h1:focus-visible { outline: 3px solid var(--focus, var(--gold)); outline-offset: 4px; }
+
+/* Language toggle and other small shared controls: the 44px target the shell promises. */
+[data-clkn-lang-host] button { min-height: 44px; min-width: 44px; }
+input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
+
+/* One reduced-motion rule for the whole app: the pending blinks and the loading dots (WCAG 2.2.2). */
+@media (prefers-reduced-motion: reduce) {
+  .seeker-shell *, .seeker-shell *::before, .seeker-shell *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.ck-calm .seeker-shell *, html.ck-calm .seeker-shell *::before, html.ck-calm .seeker-shell *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+}
 
 .seeker-shell {
   display: flex;
@@ -101,7 +148,7 @@ html, body {
   border: 1px solid var(--border);
   color: var(--sub);
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
 }
@@ -160,10 +207,12 @@ html, body {
 .seeker-navicon { font-size: 20px; line-height: 1; }
 .seeker-navlabel {
   font-family: var(--disp);
-  font-size: 10px;
-  letter-spacing: .4px;
+  font-size: 12.5px;
+  letter-spacing: .2px;
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* A tablet-width Seeker/phone in landscape still gets the phone layout — this shell never grows
@@ -202,7 +251,7 @@ html, body {
 }
 .seeker-reclaim-total-label {
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--sub);
@@ -244,7 +293,7 @@ html, body {
   cursor: not-allowed;
 }
 .seeker-reclaim-btnnote {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--sub);
   text-align: center;
   margin: 6px 0 18px;
@@ -360,7 +409,7 @@ html, body {
 .seeker-reclaim-resultrow-rejected { border-left-color: var(--sub); }
 .seeker-reclaim-row-outcome {
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
@@ -369,14 +418,14 @@ html, body {
   align-items: center;
   min-height: 44px;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--orange);
   text-decoration: none;
 }
 .seeker-reclaim-group { margin-bottom: 16px; }
 .seeker-reclaim-group-title {
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--sub);
@@ -429,7 +478,7 @@ html, body {
   background: transparent;
   color: var(--orange);
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -607,7 +656,7 @@ html, body {
   background: var(--orange);
   color: #1a1108;
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -666,7 +715,7 @@ html, body {
 .seeker-checkup-stat-val-caution { color: var(--gold); }
 .seeker-checkup-stat-label {
   font-family: var(--disp);
-  font-size: 9.5px;
+  font-size: 12.5px;
   letter-spacing: .8px;
   text-transform: uppercase;
   color: var(--sub);
@@ -683,7 +732,7 @@ html, body {
 }
 .seeker-checkup-scope-title {
   font-family: var(--disp);
-  font-size: 10.5px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--sub);
@@ -723,7 +772,7 @@ html, body {
 .seeker-checkup-section { margin-bottom: 16px; }
 .seeker-checkup-section-title {
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--sub);
@@ -760,20 +809,20 @@ html, body {
 }
 .seeker-checkup-row-usd { color: var(--gold); }
 .seeker-checkup-row-sub {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--sub);
   margin-top: 4px;
 }
 .seeker-checkup-mono { font-family: var(--mono); }
 .seeker-checkup-issue {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--sub);
   margin-top: 4px;
   line-height: 1.5;
 }
 
 .seeker-checkup-revokenote {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--sub);
   line-height: 1.6;
   margin: 4px 0 0;
@@ -791,7 +840,7 @@ html, body {
   background: transparent;
   color: var(--orange);
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -852,7 +901,10 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.seeker-confirm-type input:focus { border-color: var(--orange); outline: none; }
+.seeker-confirm-type input { border-color: var(--field-border, rgba(255,255,255,.4)); }
+/* The gold ring comes from theme.css :focus-visible. This used to set outline:none and change a
+   1px border colour — an irreversible-burn gate with no visible focus indicator (WCAG 2.4.7). */
+.seeker-confirm-type input:focus { border-color: var(--orange); outline: 2px solid var(--focus, var(--gold)); outline-offset: 2px; }
 
 /* ── Tablets (iPad): a wider reading column, same single-column app ────────────────────────
    Owner (2026-09-25, on an iPad): "doesn't look very good on ipad? can we have wider version for
@@ -914,7 +966,7 @@ html, body {
 .seeker-disconnect-steps { border-top: 1px solid var(--border); padding-top: 10px; }
 .seeker-disconnect-steps-title {
   font-family: var(--disp);
-  font-size: 10.5px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--sub);

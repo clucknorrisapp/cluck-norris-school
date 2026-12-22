@@ -144,7 +144,7 @@
   align-items: center;
   min-height: 32px;
   font-family: var(--disp);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: .5px;
   text-transform: uppercase;
   color: var(--orange);
@@ -163,7 +163,7 @@
 .seeker-listing-label {
   display: block;
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1.2px;
   text-transform: uppercase;
   color: var(--sub);
@@ -187,13 +187,13 @@
 .seeker-listing-more-toggle {
   display: block;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   margin-top: 14px;
   background: transparent;
   border: none;
   color: var(--orange);
   font-family: var(--disp);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   text-align: left;
@@ -218,7 +218,7 @@
   border-radius: 999px;
   border: 1px solid var(--border);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text);
 }
 .seeker-listing-chip-correct { border-color: var(--green); color: var(--green); }
@@ -278,22 +278,22 @@
 .seeker-listing-dot-not-found { background: var(--gold); }
 .seeker-listing-dot-unread { background: var(--muted); }
 .seeker-listing-source-label { flex: 1; font-size: 14px; color: var(--text); }
-.seeker-listing-source-status { font-size: 11.5px; color: var(--sub); }
-.seeker-listing-source-chev { color: var(--sub); font-size: 10px; }
+.seeker-listing-source-status { font-size: 12.5px; color: var(--sub); }
+.seeker-listing-source-chev { color: var(--sub); font-size: 12.5px; }
 .seeker-listing-source-body { padding: 0 0 12px 17px; }
 
 .seeker-listing-field { padding: 8px 0; border-top: 1px solid var(--border-soft, var(--border)); }
 .seeker-listing-field:first-child { border-top: none; }
 .seeker-listing-field-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .seeker-listing-field-label { color: var(--text); }
-.seeker-listing-field-status { font-family: var(--mono); font-size: 11.5px; }
+.seeker-listing-field-status { font-family: var(--mono); font-size: 12.5px; }
 .seeker-listing-field-match .seeker-listing-field-status { color: var(--green); }
 .seeker-listing-field-differs .seeker-listing-field-status { color: var(--red-soft, var(--red)); }
 .seeker-listing-field-missing .seeker-listing-field-status { color: var(--gold); }
 .seeker-listing-field-unverified .seeker-listing-field-status { color: var(--muted); }
-.seeker-listing-field-detail { margin-top: 4px; font-size: 12px; color: var(--sub); line-height: 1.5; word-break: break-word; }
+.seeker-listing-field-detail { margin-top: 4px; font-size: 12.5px; color: var(--sub); line-height: 1.5; word-break: break-word; }
 .seeker-listing-field-tag { color: var(--muted); margin-right: 4px; }
-.seeker-listing-field-note { margin-top: 3px; font-size: 12px; color: var(--sub); font-style: italic; }
+.seeker-listing-field-note { margin-top: 3px; font-size: 12.5px; color: var(--sub); font-style: italic; }
 
 .seeker-listing-howto { margin-top: 6px; }
 .seeker-listing-howto p { font-size: 12.5px; color: var(--sub); line-height: 1.5; margin: 0 0 8px; }
@@ -306,7 +306,7 @@
 .seeker-listing-imp-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text); }
 .seeker-listing-imp-badge {
   font-family: var(--disp);
-  font-size: 10px;
+  font-size: 12.5px;
   letter-spacing: .5px;
   text-transform: uppercase;
   color: var(--gold);
@@ -319,7 +319,7 @@
 .seeker-listing-linkrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border-soft, var(--border)); }
 .seeker-listing-linkrow:first-child { border-top: none; }
 .seeker-listing-linkrow-field { font-size: 13px; color: var(--text); }
-.seeker-listing-linkrow-status { font-family: var(--mono); font-size: 11.5px; }
+.seeker-listing-linkrow-status { font-family: var(--mono); font-size: 12.5px; }
 .seeker-listing-linkrow-status-ok { color: var(--green); }
 .seeker-listing-linkrow-status-broken { color: var(--red-soft, var(--red)); }
 .seeker-listing-linkrow-status-redirect { color: var(--gold); }
@@ -347,7 +347,7 @@
   background: var(--card);
   color: var(--sub);
   font-family: var(--disp);
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: .5px;
   text-transform: uppercase;
   cursor: pointer;
@@ -373,7 +373,7 @@
 .seeker-brief-date {
   text-align: center;
   font-family: var(--disp);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--sub);
@@ -399,26 +399,26 @@
 }
 .seeker-brief-majors { display: flex; gap: 10px; flex-wrap: wrap; }
 .seeker-brief-major { display: flex; flex-direction: column; gap: 2px; background: var(--card2, #1d1e26); border-radius: 10px; padding: 8px 12px; min-width: 84px; }
-.seeker-brief-major-sym { font-family: var(--disp); font-size: 12px; color: var(--sub); }
+.seeker-brief-major-sym { font-family: var(--disp); font-size: 12.5px; color: var(--sub); }
 .seeker-brief-major-price { font-family: var(--mono); font-size: 14px; color: var(--text); }
 .seeker-brief-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .seeker-brief-chip {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text);
   background: var(--card2, #1d1e26);
   border-radius: 999px;
   padding: 5px 12px;
 }
 .seeker-brief-movers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.seeker-brief-movers-h { font-family: var(--disp); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); margin-bottom: 6px; }
+.seeker-brief-movers-h { font-family: var(--disp); font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); margin-bottom: 6px; }
 .seeker-brief-mover-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12.5px; padding: 3px 0; }
 .seeker-brief-pool-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border-soft, var(--border)); flex-wrap: wrap; }
 .seeker-brief-pool-row:first-child { border-top: none; }
 .seeker-brief-pool-pair { font-size: 13px; color: var(--text); }
-.seeker-brief-pool-nums { display: flex; gap: 10px; font-family: var(--mono); font-size: 12px; color: var(--sub); flex-wrap: wrap; }
+.seeker-brief-pool-nums { display: flex; gap: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--sub); flex-wrap: wrap; }
 .seeker-brief-yield { color: var(--gold); font-family: var(--mono); font-size: 12.5px; }
-.seeker-brief-disclaimer { text-align: center; font-size: 12px; color: var(--muted); margin: 4px 0 14px; }
+.seeker-brief-disclaimer { text-align: center; font-size: 12.5px; color: var(--muted); margin: 4px 0 14px; }
 .seeker-brief-refresh { display: block; width: 100%; }
 
 /* ── 2d. Firepit ────────────────────────────────────────────────────────────────────────────── */
@@ -456,14 +456,14 @@
 .seeker-firepit-row-body { flex: 1; min-width: 0; }
 .seeker-firepit-row-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--text); }
 .seeker-firepit-row-rent { font-family: var(--mono); font-size: 12.5px; color: var(--green); flex: none; }
-.seeker-firepit-row-sub { font-family: var(--mono); font-size: 11.5px; color: var(--sub); margin-top: 2px; word-break: break-word; }
+.seeker-firepit-row-sub { font-family: var(--mono); font-size: 12.5px; color: var(--sub); margin-top: 2px; word-break: break-word; }
 .seeker-firepit-row-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
 .seeker-firepit-tag {
   display: inline-flex;
   align-items: center;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   letter-spacing: .2px;
   border-radius: 999px;
   padding: 2px 9px;
@@ -550,13 +550,13 @@
    share card in server.js for the same visual role). */
 .seeker-lock-pctwrap { display: flex; align-items: flex-end; gap: 10px; margin: 4px 0 12px; }
 .seeker-lock-pct { font-family: var(--disp); font-weight: 400; font-size: 40px; color: var(--green); line-height: 1; }
-.seeker-lock-pctcap { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); line-height: 1.3; padding-bottom: 4px; }
+.seeker-lock-pctcap { font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); line-height: 1.3; padding-bottom: 4px; }
 
-.seeker-lock-toplocks-title { font-family: var(--disp); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); margin: 14px 0 4px; }
-.seeker-lock-toplock-rank { color: var(--muted); font-family: var(--mono); font-size: 12px; width: 16px; flex: none; }
+.seeker-lock-toplocks-title { font-family: var(--disp); font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); margin: 14px 0 4px; }
+.seeker-lock-toplock-rank { color: var(--muted); font-family: var(--mono); font-size: 12.5px; width: 16px; flex: none; }
 .seeker-lock-toplock-amt { font-family: var(--mono); font-size: 13px; color: var(--text); min-width: 64px; }
-.seeker-lock-toplock-who { font-family: var(--mono); font-size: 11.5px; color: var(--sub); flex: 1; }
-.seeker-lock-toplock-label { font-size: 11px; color: var(--sub); flex: none; }
+.seeker-lock-toplock-who { font-family: var(--mono); font-size: 12.5px; color: var(--sub); flex: 1; }
+.seeker-lock-toplock-label { font-size: 12.5px; color: var(--sub); flex: none; }
 
 /* Cancelable / recipient-changeable — irreversible-by-default toggles, so each one carries its
    consequence in the row rather than a separate tooltip (guardrails before power, CLAUDE.md). */
@@ -572,7 +572,7 @@
 .seeker-lock-toggle:first-of-type { border-top: none; }
 .seeker-lock-toggle input { width: 20px; height: 20px; min-width: 20px; margin-top: 2px; accent-color: var(--orange); }
 .seeker-lock-toggle-label { display: block; font-size: 13.5px; color: var(--text); }
-.seeker-lock-toggle-note { display: block; font-size: 12px; color: var(--sub); line-height: 1.5; margin-top: 2px; }
+.seeker-lock-toggle-note { display: block; font-size: 12.5px; color: var(--sub); line-height: 1.5; margin-top: 2px; }
 
 .seeker-lock-durrow { display: flex; gap: 8px; align-items: stretch; }
 .seeker-lock-durrow input { flex: 1; }
@@ -632,7 +632,7 @@
   border: none;
   color: var(--orange);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
   padding: 6px 4px;
   min-height: 32px;
   cursor: pointer;
@@ -642,7 +642,7 @@
 
 .seeker-forensic-statgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .seeker-forensic-stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
-.seeker-forensic-stat-label { font-family: var(--disp); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); margin-bottom: 4px; }
+.seeker-forensic-stat-label { font-family: var(--disp); font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); margin-bottom: 4px; }
 .seeker-forensic-stat-value { font-family: var(--mono); font-size: 15px; line-height: 1.4; color: var(--text); word-break: break-word; }
 
 .seeker-forensic-labels { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
@@ -651,10 +651,10 @@
 .seeker-forensic-label-med { border-color: var(--gold); }
 .seeker-forensic-label-icon { font-size: 18px; flex: none; line-height: 1.4; }
 .seeker-forensic-label-tag { font-size: 13.5px; color: var(--text); margin-bottom: 2px; }
-.seeker-forensic-label-evidence { font-size: 12px; color: var(--sub); line-height: 1.5; word-break: break-word; }
+.seeker-forensic-label-evidence { font-size: 12.5px; color: var(--sub); line-height: 1.5; word-break: break-word; }
 
 .seeker-forensic-verdict { font-size: 13.5px; color: var(--body-text); line-height: 1.6; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; word-break: break-word; }
-.seeker-forensic-disclaimer { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
+.seeker-forensic-disclaimer { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
 .seeker-forensic-truncnote { text-align: center; margin: 0 0 12px; }
 
 .seeker-forensic-rows { display: flex; flex-direction: column; }
@@ -670,13 +670,13 @@
 .seeker-forensic-row:first-child { border-top: none; }
 .seeker-forensic-row-main { flex: 1; min-width: 0; }
 .seeker-forensic-row-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--text); word-break: break-word; }
-.seeker-forensic-row-sub { font-family: var(--mono); font-size: 11.5px; color: var(--sub); margin-top: 2px; word-break: break-word; line-height: 1.5; }
+.seeker-forensic-row-sub { font-family: var(--mono); font-size: 12.5px; color: var(--sub); margin-top: 2px; word-break: break-word; line-height: 1.5; }
 .seeker-forensic-row-value { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; color: var(--text); text-align: right; flex: none; white-space: normal; word-break: break-word; }
 .seeker-forensic-row-tag {
   display: inline-flex;
   align-items: center;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   border-radius: 999px;
   padding: 2px 9px;
   border: 1px solid var(--border);
@@ -865,7 +865,7 @@
 .seeker-daily-q { font-size: 16px; margin-top: 4px; }
 .seeker-daily-streak {
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--gold);
