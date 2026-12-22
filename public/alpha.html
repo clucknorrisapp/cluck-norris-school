@@ -19,7 +19,7 @@
   .header-icon{font-size:42px;filter:drop-shadow(0 0 16px rgba(217,119,6,0.5));}
   .brand-mini{font-family:var(--disp);font-size:10px;letter-spacing:4px;color:var(--orange);font-weight:700;}
   h1{font-family:var(--disp);font-size:30px;font-weight:900;letter-spacing:2px;background:#FCD34D;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
-  .meta{font-family:var(--mono);font-size:11px;color:var(--sub);letter-spacing:1px;margin:0 0 18px;}
+  .meta{font-family:var(--mono);font-size:12px;color:var(--sub);letter-spacing:1px;margin:0 0 18px;}
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px;}
   .brief{white-space:pre-wrap;font-family:var(--body);font-size:15px;line-height:1.7;color:#E5E7EB;}
   .sec-title{font-family:var(--disp);font-weight:700;letter-spacing:1px;color:var(--accent);font-size:13px;margin:0 0 12px;}
@@ -27,24 +27,26 @@
   .tk{background:#0d0d0d;border:1px solid var(--border);border-radius:9px;padding:8px 12px;flex:1;min-width:90px;}
   .tk .s{font-family:var(--disp);font-weight:700;font-size:13px;}
   .tk .p{font-family:var(--mono);font-size:12px;color:#D1D5DB;margin-top:2px;}
-  .up{color:var(--green);} .dn{color:var(--red);}
+  .up{color:var(--green);} .dn{color:var(--red-text);}
   .chips{display:flex;gap:6px;flex-wrap:wrap;}
   .chip{background:#0d0d0d;border:1px solid var(--border);border-radius:16px;padding:5px 11px;font-family:var(--mono);font-size:12px;color:#D1D5DB;}
   table{width:100%;border-collapse:collapse;font-size:12px;}
-  th{font-family:var(--mono);font-size:9px;color:var(--sub);letter-spacing:1px;text-align:right;padding:7px 6px;border-bottom:1px solid var(--border);}
+  caption.ck-sr-only{text-align:left;}
+  .tbl-scroll{overflow-x:auto;}
+  th{font-family:var(--mono);font-size:11px;color:var(--sub);letter-spacing:1px;text-align:right;padding:7px 6px;border-bottom:1px solid var(--border);}
   th:first-child{text-align:left;}
   td{padding:9px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,0.04);font-family:var(--mono);}
   td:first-child{text-align:left;}
   .pair{font-family:var(--disp);font-weight:700;}
-  .dex{font-size:9px;color:var(--sub);text-transform:capitalize;}
+  .dex{font-size:11px;color:var(--sub);text-transform:capitalize;}
   .yv{color:var(--green);font-weight:700;}
-  .risk{font-size:8px;color:var(--red);letter-spacing:0.5px;}
+  .risk{font-size:11px;color:var(--red-text);letter-spacing:0.5px;}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   @media(max-width:560px){.grid2{grid-template-columns:1fr;}}
   .crosslink{display:block;text-align:center;margin-top:8px;padding:13px;border:1px dashed rgba(16,185,129,0.4);border-radius:10px;background:rgba(16,185,129,0.05);color:var(--green);text-decoration:none;font-family:var(--disp);font-weight:700;letter-spacing:1px;font-size:13px;}
-  .disclaimer{font-size:11px;color:var(--sub);line-height:1.6;margin-top:8px;}
-  .disclaimer b{color:var(--red);}
-  .powered{font-family:var(--mono);font-size:10px;color:var(--sub);text-align:center;margin-top:14px;letter-spacing:0.5px;}
+  .disclaimer{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:8px;}
+  .disclaimer b{color:var(--red-text);}
+  .powered{font-family:var(--mono);font-size:11px;color:var(--sub);text-align:center;margin-top:14px;letter-spacing:0.5px;}
   .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;}
   @keyframes spin{to{transform:rotate(360deg);}}
   .muted{color:var(--sub);}
@@ -54,10 +56,10 @@ body{background:transparent;font-family:var(--body);}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt=""/>&larr; CLUCK NORRIS HOME</a>
   <div class="header">
-    <div class="header-icon">🐔</div>
+    <div class="header-icon" aria-hidden="true">🐔</div>
     <div>
       <div class="brand-mini">CLUCK NORRIS</div>
       <h1>DAILY ALPHA</h1>
@@ -65,17 +67,17 @@ body{background:transparent;font-family:var(--body);}
   </div>
   <div class="meta" id="meta">The flock's daily read on Solana — loading today's brief…</div>
 
-  <div class="card"><div class="brief" id="brief"><span class="spin"></span> Cluck is reading the tape…</div></div>
+  <div class="card"><div class="brief" id="brief" aria-busy="true"><span class="spin" aria-hidden="true"></span> Cluck is reading the tape…</div></div>
 
   <div id="cards"></div>
 
-  <a class="crosslink" href="/lp-scanner">🔬 Dig into any pool yourself → LP Pair Scanner</a>
+  <a class="crosslink" href="/lp-scanner"><span aria-hidden="true">🔬</span> Dig into any pool yourself → LP Pair Scanner</a>
 
   <div class="card" style="margin-top:16px;">
     <div class="disclaimer"><b>Informational only — NOT financial advice.</b> Trending coins and brand-new pools are high-risk and can lose most of their value fast. Cluck reports the data; you do your own research.</div>
   </div>
   <div class="powered" id="powered"></div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -83,7 +85,11 @@ body{background:transparent;font-family:var(--body);}
   const esc = CluckUtil.esc;
   var pct=function(n){if(n==null)return"";var v=Number(n);return '<span class="'+(v>=0?'up':'dn')+'">'+(v>=0?'+':'')+v.toFixed(1)+'%</span>';};
   var fmt=function(n){n=Number(n)||0;return n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(0)+'K':'$'+Math.round(n);};
-  function card(title,inner){return '<div class="card"><div class="sec-title">'+title+'</div>'+inner+'</div>';}
+  // title: [emoji, text, aside-html]; every card is a section headed by an h2, and every table is a named,
+  // keyboard-scrollable region with scoped column headers.
+  function card(title,inner){return '<section class="card"><h2 class="sec-title">'+title+'</h2>'+inner+'</section>';}
+  function em(e){return '<span aria-hidden="true">'+e+'</span> ';}
+  function tbl(name,head,rows){return '<div class="tbl-scroll" tabindex="0" role="region" aria-label="'+esc(name)+'"><table><caption class="ck-sr-only">'+esc(name)+'</caption><thead><tr>'+head.map(function(h){return '<th scope="col">'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';}
   // Fees ÷ TVL per day is a MEASURED ratio of the pool (7-day average volume × fee tier ÷ TVL, or the
   // 24h figure when the scanner has no 7-day read) — not what an LP earns, and every cell says which
   // period it is. It is never called a yield here: that word is a claim about someone's return.
@@ -93,38 +99,38 @@ body{background:transparent;font-family:var(--body);}
   (async function(){
     try{
       var r=await fetch('/api/alpha'); var d=await r.json();
-      if(!d.success){ document.getElementById('brief').textContent='🐔 Cluck is still cooking today\'s brief — check back in a minute.'; return; }
-      document.getElementById('brief').textContent=d.brief||'';
+      if(!d.success){ document.getElementById('brief').textContent='Cluck is still cooking today\'s brief — check back in a minute.'; document.getElementById('brief').removeAttribute('aria-busy'); CluckUtil.announce('Cluck is still cooking today\'s brief — check back in a minute.'); return; }
+      document.getElementById('brief').textContent=d.brief||''; document.getElementById('brief').removeAttribute('aria-busy');
       var when=d.generatedAt?new Date(d.generatedAt):null;
       var mins=when?Math.round((Date.now()-when.getTime())/60000):null;
       document.getElementById('meta').textContent='The flock\'s daily read on Solana · '+(d.date||'')+(mins!=null?(' · updated '+(mins<60?mins+'m':(Math.round(mins/60)+'h'))+' ago'):'');
 
       var data=d.data||{}, html='';
       if((data.majors||[]).length){
-        html+=card('🌡️ THE MAJORS','<div class="ticker">'+data.majors.map(function(m){return '<div class="tk"><div class="s">'+esc(m.sym)+'</div><div class="p">$'+Number(m.price).toLocaleString()+' '+pct(m.chg)+'</div></div>';}).join('')+'</div>');
+        html+=card(em('🌡️')+'THE MAJORS','<div class="ticker">'+data.majors.map(function(m){return '<div class="tk"><div class="s">'+esc(m.sym)+'</div><div class="p">$'+Number(m.price).toLocaleString()+' '+pct(m.chg)+'</div></div>';}).join('')+'</div>');
       }
       if((data.trending||[]).length){
-        html+=card('🔥 TRENDING ON SOLANA (GeckoTerminal)','<div class="chips">'+data.trending.map(function(t){return '<span class="chip">'+esc(t.sym)+(t.chg!=null?' '+pct(t.chg):'')+'</span>';}).join('')+'</div>');
+        html+=card(em('🔥')+'TRENDING ON SOLANA (GeckoTerminal)','<div class="chips">'+data.trending.map(function(t){return '<span class="chip">'+esc(t.sym)+(t.chg!=null?' '+pct(t.chg):'')+'</span>';}).join('')+'</div>');
       }
       if((data.gainers||[]).length||(data.losers||[]).length){
-        var col=function(t,arr,cls){return '<div><div class="sec-title" style="font-size:13px;">'+t+'</div><div class="chips" style="flex-direction:column;align-items:flex-start;">'+arr.map(function(g){return '<span class="chip"><b>'+esc(g.sym)+'</b> '+pct(g.chg)+'</span>';}).join('')+'</div></div>';};
-        html+=card('📊 24H MOVERS','<div class="grid2">'+col('Gainers',data.gainers||[])+col('Losers',data.losers||[])+'</div>');
+        var col=function(t,arr,cls){return '<div><h3 class="sec-title" style="font-size:13px;">'+t+'</h3><div class="chips" style="flex-direction:column;align-items:flex-start;">'+arr.map(function(g){return '<span class="chip"><b>'+esc(g.sym)+'</b> '+pct(g.chg)+'</span>';}).join('')+'</div></div>';};
+        html+=card(em('📊')+'24H MOVERS','<div class="grid2">'+col('Gainers',data.gainers||[])+col('Losers',data.losers||[])+'</div>');
       }
       if((data.hotPools||[]).length){
-        var rows=data.hotPools.map(function(p){return '<tr><td><span class="pair">'+esc(p.pair||'?')+'</span><div class="dex">'+esc(p.dex||'')+(p.risk==='high'?' · <span class="risk">⚠ HIGH RISK</span>':'')+'</div></td><td>'+fmt(p.vol)+'</td><td>'+ratio(p)+'</td></tr>';}).join('');
-        html+=card('💧 HOTTEST SOLANA POOLS','<table><thead><tr><th>Pair · DEX</th><th>24h Vol</th><th>Fees ÷ TVL /day</th></tr></thead><tbody>'+rows+'</tbody></table>'+RATIO_NOTE);
+        var rows=data.hotPools.map(function(p){return '<tr><td><span class="pair">'+esc(p.pair||'?')+'</span><div class="dex">'+esc(p.dex||'')+(p.risk==='high'?' · <span class="risk"><span aria-hidden="true">⚠</span> HIGH RISK</span>':'')+'</div></td><td>'+fmt(p.vol)+'</td><td>'+ratio(p)+'</td></tr>';}).join('');
+        html+=card(em('💧')+'HOTTEST SOLANA POOLS',tbl('Hottest Solana pools',['Pair · DEX','24h Vol','Fees ÷ TVL /day'],rows)+RATIO_NOTE);
       }
       if((data.lpPicks||[]).length){
         var lp=data.lpPicks.map(function(p){return '<tr><td><span class="pair">'+esc(p.pair||'?')+'</span><div class="dex">'+esc(p.dex||'')+'</div></td><td>'+ratio(p)+'</td></tr>';}).join('');
-        html+=card('💧 ESTABLISHED-PAIR POOLS <span style="font-weight:400;color:#6B7280;font-size:13px;">(both sides on our established list · busiest first)</span>','<table><thead><tr><th>Pair · DEX</th><th>Fees ÷ TVL /day</th></tr></thead><tbody>'+lp+'</tbody></table>'+RATIO_NOTE);
+        html+=card(em('💧')+'ESTABLISHED-PAIR POOLS <span style="font-weight:400;color:var(--muted);font-size:13px;">(both sides on our established list · busiest first)</span>',tbl('Established-pair pools',['Pair · DEX','Fees ÷ TVL /day'],lp)+RATIO_NOTE);
       }
       if((data.newPools||[]).length){
         var np=data.newPools.map(function(p){return '<tr><td class="pair">'+esc(p.name||'?')+'</td><td>'+fmt(p.vol)+'</td><td>'+fmt(p.liq)+'</td><td>'+(p.ageH!=null?p.ageH+'h':'—')+'</td></tr>';}).join('');
-        html+=card('🌶️ FRESH OFF THE GRILL <span style="font-weight:400;color:#FCA5A5;font-size:13px;">(new pools — high risk)</span>','<table><thead><tr><th>Pool</th><th>24h Vol</th><th>Liq</th><th>Age</th></tr></thead><tbody>'+np+'</tbody></table>');
+        html+=card(em('🌶️')+'FRESH OFF THE GRILL <span style="font-weight:400;color:var(--red-text);font-size:13px;">(new pools — high risk)</span>',tbl('New pools, high risk',['Pool','24h Vol','Liq','Age'],np));
       }
       document.getElementById('cards').innerHTML=html;
-      document.getElementById('powered').textContent='● powered by Jupiter + GeckoTerminal + Helius + on-chain DEX data · synthesized by Cluck AI';
-    }catch(e){ document.getElementById('brief').textContent='🐔 Network hiccup — refresh in a moment.'; }
+      CluckUtil.announce('Today\'s Solana brief has loaded: '+(data.hotPools||[]).length+' hot pools'); document.getElementById('powered').textContent='powered by Jupiter + GeckoTerminal + Helius + on-chain DEX data · synthesized by Cluck AI';
+    }catch(e){ document.getElementById('brief').textContent='Network hiccup — refresh in a moment.'; document.getElementById('brief').removeAttribute('aria-busy'); CluckUtil.announce('Network hiccup — refresh in a moment.',{assertive:true}); }
   })();
 </script>
 <script defer src="/cluck-nav.js"></script>
