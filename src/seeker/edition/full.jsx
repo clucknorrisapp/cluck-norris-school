@@ -14,7 +14,7 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { t, tf, useI18nReady } from "../i18n.js";
 import { shortAddr } from "../addr.js";
-import { announce } from "../a11y.jsx";
+import { announce, PauseAnimations } from "../a11y.jsx";
 import { NeedsWallet } from "../needswallet.jsx";
 import RentReclaimPane from "../RentReclaim.jsx";
 import AskCluckPane from "../AskCluck.jsx";
@@ -280,6 +280,7 @@ export function Footer() {
               <a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
             </li>
           ))}
+          <li><PauseAnimations /></li>
         </ul>
       </nav>
     </footer>

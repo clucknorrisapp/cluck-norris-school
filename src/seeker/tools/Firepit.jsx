@@ -270,6 +270,17 @@ function OutcomeRow({ a, status, error, kind }) {
   );
 }
 
+// An action that is not ready stays focusable (aria-disabled) and SAYS why when pressed, then puts
+// focus on the first choice in its own section — a dead button tells a screen reader nothing.
+function sayNeedChoice(sectionHeadingId, message) {
+  announce(message, { assertive: true });
+  try {
+    const h = document.getElementById(sectionHeadingId);
+    const first = h && h.parentElement && h.parentElement.querySelector("input[type=checkbox]:not(:disabled)");
+    if (first) first.focus();
+  } catch (_) {}
+}
+
 export default function FirepitPane({ wallet }) {
   // Re-render when the dictionary lands. <Pane> subscribes too, but React does not re-render
   // children it was handed as props, so this pane's own t() strings need their own subscription.
@@ -756,8 +767,8 @@ export default function FirepitPane({ wallet }) {
                   {emptyAccts.map((a) => <TokenRow key={a.tokenAccount} a={a} checked={selEmpty.has(a.tokenAccount)} onToggle={toggleEmpty} />)}
                 </div>
                 <div className="seeker-firepit-actionrow">
-                  <span className="seeker-firepit-actiontotal">{t("You'll receive")}: <strong>{fmtSol(emptyLamports)}</strong></span>
-                  <button type="button" className="seeker-btn" aria-disabled={(selEmptyRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={(selEmptyRows.length === 0 || confirmPhase === "checking") ? undefined : (() => openConfirm("reclaim"))}>{t("Reclaim")}</button>
+                  <span className="seeker-firepit-actiontotal" role="status"><span className="ck-sr-only">{tf("{n} selected.", { n: selEmptyRows.length })} </span>{t("You'll receive")}: <strong>{fmtSol(emptyLamports)}</strong></span>
+                  <button type="button" className="seeker-btn" aria-disabled={(selEmptyRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={selEmptyRows.length === 0 ? (() => sayNeedChoice("fp-h-empty", "Choose at least one empty account to close first.")) : confirmPhase === "checking" ? undefined : (() => openConfirm("reclaim"))}>{t("Reclaim")}</button>
                 </div>
               </>
             )}
@@ -781,12 +792,12 @@ export default function FirepitPane({ wallet }) {
                   {surplusAccts.map((a) => <SurplusRow key={a.tokenAccount} a={a} checked={selSurplus.has(a.tokenAccount)} onToggle={toggleSurplus} />)}
                 </div>
                 <div className="seeker-firepit-actionrow">
-                  <span className="seeker-firepit-actiontotal">
-                    {t("Surplus")}: <strong>{fmtSol(surplusLamportsSel)}</strong>
+                  <span className="seeker-firepit-actiontotal" role="status">
+                    <span className="ck-sr-only">{tf("{n} selected.", { n: selSurplusRows.length })} </span>{t("Surplus")}: <strong>{fmtSol(surplusLamportsSel)}</strong>
                     {" · "}{t("Est. fee")}: <strong>{fmtSol(surplusFeeLamports)}</strong>
                     {" · "}{t("Net")}: <strong className={surplusNetLamports < 0 ? "seeker-firepit-destroyval" : undefined}>{fmtSol(surplusNetLamports)}</strong>
                   </span>
-                  <button type="button" className="seeker-btn" aria-disabled={(selSurplusRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={(selSurplusRows.length === 0 || confirmPhase === "checking") ? undefined : (() => openConfirm("surplus"))}>{t("Reclaim surplus")}</button>
+                  <button type="button" className="seeker-btn" aria-disabled={(selSurplusRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={selSurplusRows.length === 0 ? (() => sayNeedChoice("fp-h-surplus", "Choose at least one token to reclaim surplus from first.")) : confirmPhase === "checking" ? undefined : (() => openConfirm("surplus"))}>{t("Reclaim surplus")}</button>
                 </div>
               </>
             )}
@@ -807,7 +818,8 @@ export default function FirepitPane({ wallet }) {
                   {burnAccts.map((a) => <TokenRow key={a.tokenAccount} a={a} checked={selBurn.has(a.tokenAccount)} onToggle={toggleBurn} />)}
                 </div>
                 <div className="seeker-firepit-actionrow">
-                  <span className="seeker-firepit-actiontotal">
+                  <span className="seeker-firepit-actiontotal" role="status">
+                    <span className="ck-sr-only">{tf("{n} selected.", { n: selBurnRows.length })} </span>
                     {/* ⚠️ P3-10: the trailing ": <strong>SOL</strong>" used to sit OUTSIDE the
                         ternary, so with any known value this line read "Value to destroy: $6.10:
                         0.0244 SOL" — the SOL figure losing its own label and reading as an
@@ -822,7 +834,7 @@ export default function FirepitPane({ wallet }) {
                       <>{t("Reclaim")}: <strong>{fmtSol(burnLamports)}</strong></>
                     )}
                   </span>
-                  <button type="button" className="seeker-btn seeker-btn-danger" aria-disabled={(selBurnRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={(selBurnRows.length === 0 || confirmPhase === "checking") ? undefined : (() => openConfirm("burn"))}>{t("Burn")}</button>
+                  <button type="button" className="seeker-btn seeker-btn-danger" aria-disabled={(selBurnRows.length === 0 || confirmPhase === "checking") ? "true" : undefined} onClick={selBurnRows.length === 0 ? (() => sayNeedChoice("fp-h-burn", "Choose at least one token to burn first.")) : confirmPhase === "checking" ? undefined : (() => openConfirm("burn"))}>{t("Burn")}</button>
                 </div>
               </>
             )}

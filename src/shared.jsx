@@ -338,6 +338,12 @@ export function AskCluck({ context, compact }) {
   }, [expanded]);
 
   async function askQuestion() {
+    if (!question.trim() && !loading && questionsLeft > 0) {
+      // The button stays focusable (aria-disabled): pressing it empty says why and returns to the field.
+      say("Type a question first.", { assertive: true });
+      try { inputRef.current && inputRef.current.focus(); } catch (e) {}
+      return;
+    }
     if (!question.trim() || loading || questionsLeft <= 0) return;
     setLoading(true);
     setAnswer(null);

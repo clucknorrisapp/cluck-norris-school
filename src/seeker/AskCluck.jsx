@@ -34,6 +34,7 @@
 // user's own questions, and CLAUDE.md's "conversation stays in memory for the session" applies.
 import React from "react";
 import { t, tf, useI18nReady } from "./i18n.js";
+import { announce } from "./a11y.jsx";
 
 const MAX_QUESTION_LEN = 2000;
 const MIN_QUESTION_LEN = 3;
@@ -246,13 +247,20 @@ export default function AskCluckPane({ report }) {
       });
   }, []);
 
-  const onSubmit = (e) => {
-    e.preventDefault();
-    send(input);
-  };
-
   const busy = messages.length > 0 && messages[messages.length - 1].status === "thinking";
   const canSend = !busy && online && input.trim().length >= MIN_QUESTION_LEN;
+  const inputElRef = React.useRef(null);
+  const onSubmit = (e) => {
+    e.preventDefault();
+    // Send stays focusable (aria-disabled) and says why when it cannot go, instead of a dead button.
+    if (!canSend) {
+      if (busy) announce("Cluck is still answering. Wait for the reply.", { assertive: true });
+      else if (!online) announce("You are offline. Ask Cluck needs a connection.", { assertive: true });
+      else { announce("Type a question first.", { assertive: true }); try { inputElRef.current && inputElRef.current.focus(); } catch (_) {} }
+      return;
+    }
+    send(input);
+  };
 
   return (
     <div className="seeker-ask">
@@ -291,6 +299,7 @@ export default function AskCluckPane({ report }) {
 
       <form className="seeker-ask-composer" onSubmit={onSubmit}>
         <textarea
+          ref={inputElRef}
           className="seeker-ask-input"
           value={input}
           maxLength={MAX_QUESTION_LEN}
@@ -307,7 +316,7 @@ export default function AskCluckPane({ report }) {
           }}
           readOnly={busy}
         />
-        <button type="submit" className="seeker-ask-sendbtn" disabled={!canSend}>
+        <button type="submit" className="seeker-ask-sendbtn" aria-disabled={!canSend ? "true" : undefined}>
           {t("Send")}
         </button>
       </form>

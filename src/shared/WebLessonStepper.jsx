@@ -129,7 +129,7 @@ export default function WebLessonStepper({ storeKey, color = "#FF7A18", steps, f
             type="button"
             data-lesson-step-seg="1"
             aria-current={n === i ? "step" : undefined}
-            aria-label={`${n + 1} / ${total}`}
+            aria-label={`Step ${n + 1} of ${total}`}
             onClick={() => go(n)}
             style={{ flex: "1 1 0", minWidth: 0, height: 28, padding: 0, border: "none", background: "none", cursor: "pointer", display: "flex", alignItems: "center" }}
           >

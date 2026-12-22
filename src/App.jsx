@@ -877,6 +877,8 @@ function Incubator({ onComplete, onBack }) {
   const shuffledIncubatorQs = useMemo(() => lesson ? lesson.questions.map(shuffleOptions) : [], [lessonIdx]);
   const q = shuffledIncubatorQs[qi];
   useEffect(()=>{stopRead();},[phase,qi,lessonIdx]);
+  // The title follows the lesson (2.4.2): it stayed "The Incubator" from lesson 1 through the quiz and lesson 2.
+  useEffect(()=>{ if(!lesson||phase==="complete") return; try { document.title=tr(lesson.title)+" – "+tr("Cluck Norris School"); } catch(_){} },[lessonIdx,phase]);
 
   // Quiz auto-scroll refs — see "quiz auto-scroll" near the top of this file.
   const quizHeadRef = useRef(null);
@@ -1523,7 +1525,7 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
         <div {...progressProps(completed.length, LESSONS.length, "Course progress")} style={{height:6,background:"rgba(255,122,24,0.18)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:"#FF7A18",borderRadius:3}}/></div>
         {/* Passed vs not-yet is a glyph AND a word for screen readers, not colour alone. */}
         <ul style={{marginTop:10,display:"flex",gap:8,justifyContent:"flex-start",flexWrap:"wrap",padding:0,listStyle:"none",marginBottom:0}}>
-          {LESSONS.map(l=><li key={l.id} style={{fontSize:12.5,color:completed.includes(l.id)?"#FFB627":"var(--muted)",fontFamily:"'Anton',sans-serif"}}><Deco>{completed.includes(l.id)?"✓":"○"} </Deco>{l.title.split(" ")[0]}<Sr>{completed.includes(l.id)?"Passed":"Not yet"}</Sr></li>)}
+          {LESSONS.map(l=><li key={l.id} style={{fontSize:12.5,color:completed.includes(l.id)?"#FFB627":"var(--muted)",fontFamily:"'Anton',sans-serif"}}><Deco>{completed.includes(l.id)?"✓":"○"} </Deco><span aria-hidden="true">{l.title.split(" ")[0]}</span><Sr>{l.title}. {completed.includes(l.id)?"Passed":"Not yet"}</Sr></li>)}
         </ul>
       </div>
       {/* Rank */}
@@ -1645,7 +1647,7 @@ function Select({onSelect,completed}){
                 <span style={{display:"block",fontSize:13,color:locked?"var(--muted)":"#A88A73",fontStyle:"italic"}}>"{l.quote.split("…")[0]}…"</span>
               </span>
               {locked
-                ? <span style={{fontFamily:"'Anton',sans-serif",fontSize:12,letterSpacing:1.5,color:"var(--muted)"}}>LOCKED</span>
+                ? <><span aria-hidden="true" style={{fontFamily:"'Anton',sans-serif",fontSize:12,letterSpacing:1.5,color:"var(--muted)"}}>LOCKED</span><Sr>Locked. Pass the class before it first.</Sr></>
                 : <span aria-hidden="true" style={{color:l.color,fontSize:16}}>→</span>}
             </button>
             </li>

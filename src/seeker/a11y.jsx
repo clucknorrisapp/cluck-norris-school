@@ -99,3 +99,30 @@ export function FormError({ error, tick, id, className }) {
 export function fieldErr(error, errId) {
   return error ? { "aria-invalid": "true", "aria-describedby": errId } : {};
 }
+
+// "Pause animations" for the footer (WCAG 2.2.2), the same control and the same stored choice
+// (`ck_calm`, html.ck-calm) as the web footer in public/cluck-nav.js, which the Seeker bundle does
+// not load. theme.css stops every CSS animation under html.ck-calm, including the "Cluck is
+// thinking" blink. The stored choice is applied as soon as this mounts.
+export function PauseAnimations() {
+  const [calm, setCalm] = React.useState(() => {
+    try { return localStorage.getItem("ck_calm") === "1"; } catch (_) { return false; }
+  });
+  React.useEffect(() => {
+    document.documentElement.classList.toggle("ck-calm", calm);
+  }, [calm]);
+  return (
+    <button
+      type="button"
+      className="seeker-calm-btn"
+      id="ck-calm-btn"
+      aria-pressed={calm ? "true" : "false"}
+      onClick={() => {
+        const on = !calm;
+        try { localStorage.setItem("ck_calm", on ? "1" : "0"); } catch (_) {}
+        try { window.dispatchEvent(new CustomEvent("ck:motion", { detail: { calm: on } })); } catch (_) {}
+        setCalm(on);
+      }}
+    >{t("Pause animations")}</button>
+  );
+}
