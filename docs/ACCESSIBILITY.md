@@ -91,6 +91,8 @@ CluckUtil.announce(alreadyTranslated, { lang: "es" });                  // you t
   it has no translation on a non-English page it is read with `lang="en"`. Add the English string to
   `public/i18n/*.json` if you want it translated, keyed on the exact English text (the i18n trap in
   `docs/HANDOFF_2026-08-02.md`).
+- Pictographs (emoji) are **stripped** from what is spoken, so text taken from `textContent` of a
+  node that holds an `aria-hidden` emoji does not read "crystal ball". Say clean text anyway.
 - Do **not** add your own `aria-live` to a results container that you rebuild with `innerHTML`.
   Screen readers either read nothing or read the whole thing. Use `announce()`.
 
@@ -100,6 +102,23 @@ CluckUtil.announce(alreadyTranslated, { lang: "es" });                  // you t
 CluckUtil.liveRegion("#passStatus");          // once, while it is still EMPTY
 passStatus.textContent = "Pass active until 29 Dec";
 ```
+
+**A page that writes status text in many places** (`el.className = "msg err"; el.textContent = …`
+in dozens of handlers) should not call `announce()` from each one. Watch them once:
+
+```js
+CluckUtil.watchStatus("main", ".msg, #tokenInfo");                 // errors (class err/bad/error) are assertive
+CluckUtil.watchStatus(cards, null, {                                // a list that gains a card at a time
+  subtree: false, pick: function (root) { return root.lastElementChild; },
+  text: function (card) { return card.querySelector(".k").textContent; },
+  assertive: function (card) { return !!card.querySelector(".bad"); }
+});
+```
+
+It skips a node that is already `role="alert"`, says the same text once within 1.5 s, and returns the
+`MutationObserver`. Options: `assertive` (`true` / `false` / `function(el)`), `text(el)`,
+`pick(root, records)` (replaces the selector), `subtree` (default true). `locker-room` and
+`token-lock` used to carry private copies of this; do not write a third.
 
 ### 3.2 Dialogs: `CluckUtil.dialog.open(el, opts)` / `.close(el)` (4.1.2, 2.4.3, 2.1.2)
 
@@ -244,6 +263,44 @@ window.addEventListener("ck:motion", function (e) { e.detail.calm ? stopEmbers()
 Anything that moves for more than 5 seconds needs a way to stop it. The footer's Pause animations
 is that way, provided your loop listens to it.
 
+### 3.10 Wallet pickers (`cluck-wallet.js`) and the tools-pass card (`cluck-gate.js`)
+
+**Pickers.** Draw the buttons from the registry; never hand-type `icon + " " + name` (the copies drifted,
+and a screen reader read "crystal ball Phantom").
+
+```js
+CluckWallet.labelHTML(w)                      // '<span aria-hidden="true">🔮</span> <span translate="no">Phantom</span>'
+CluckWallet.optionHTML(w, { className: "wallet-btn", attrs: {} })   // a whole <button type="button" data-wallet-id="phantom">
+box.innerHTML = CluckWallet.available().map(function (w) { return CluckWallet.optionHTML(w); }).join("");
+CluckWallet.mobileLinksHTML({ what: "Firepit" })   // the open-in-a-wallet links; icons aria-hidden, each link described by the hint
+```
+
+- `CluckWallet.watch(cb)` re-renders a picker when a late wallet injects; it now **keeps focus** across that render.
+- `CluckWallet.keepFocus(render)` does the same for any other wallet-UI re-render. It only acts when the
+  focused control was removed, and matches its replacement by id, then `data-wallet-id`, then tag + `aria-label`,
+  then tag + text. (A row list that rebuilds a table needs an `aria-label` on each control to be matched.)
+- After a connect, `CluckUtil.focusAfter(<the Disconnect button>)`; after a disconnect,
+  `CluckUtil.focusAfter(<the first wallet option>)`. The control the user pressed has just been hidden.
+- Route the page's status helper through `announce(msg, { assertive: isError })` (or `watchStatus`).
+
+**The tools-pass card** (`CluckGate.guard(fn, { tool, anchor, returnFocus })`). On a user-initiated RUN it
+moves focus to the card's `h2`, announces every status line it writes, offers **TRY AGAIN** on any error
+(a declined signature, an expired sign-in, an RPC outage), returns focus to `returnFocus` (default the tool's
+control) once the pass is granted and the run is replayed, and **closes a `CluckUtil.dialog` / `drawer`
+that does not contain the card** (an Ask drawer left open would sit over it). A page whose guarded action
+lives in a drawer reopens it from the replayed function:
+
+```js
+const askRaw = sendChat;
+sendChat = CluckGate.guard(function () { if (!askDrawer.isOpen()) askDrawer.open(); return askRaw.apply(this, arguments); },
+                           { tool: "Wallet X-Ray", anchor: "#gateSlot" });
+```
+
+**Run buttons stay enabled.** Do not `disabled` a RUN button until the form is valid: a disabled button says
+nothing to a screen reader. Validate on press and put the reason on the field with `CluckUtil.fieldError(...,
+{ focus: true })` (validate before the guard, so a bad address never opens the pass card). `disabled` only while
+a request is in flight.
+
 ---
 
 ## 4. Patterns (no helper needed)
@@ -314,6 +371,12 @@ console.log(snap);   // every control has a name, headings in order, no "button"
 Check: every `button`/`link`/`textbox` line has a quoted name; headings form an outline; the
 dialog (while open) is `dialog "Its title"`; your results announce. To watch announcements, read
 `#ck-live-polite` / `#ck-live-assertive` after an action.
+
+**CI gate:** `scripts/a11y-gate-test.cjs` (smoke-test job) walks the routes in its `ROUTES` array at 390x844 and
+1280x800 and fails on a missing or duplicate `h1`, no `main`, no `html[lang]`, an unnamed control, button or
+link, an `img` without `alt`, a viewport that blocks zoom, a skip link with no target, or a first Tab stop that
+is not the skip link. Add a page to `ROUTES` when you add one. It uses Playwright's own accessibility
+APIs; it does not replace axe, which is run by hand.
 
 **Automated:** axe-core (`wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa`). Axe **cannot** measure text
 over a gradient (it reports "incomplete"), so measure those yourself: the nav pill was 2.61:1 for
