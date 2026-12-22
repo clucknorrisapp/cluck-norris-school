@@ -28,7 +28,7 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
   .fact b, .fact code { color:var(--text); }
@@ -74,6 +74,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as
@@ -105,30 +108,30 @@
     html += '<div class="card"><div class="intro">' + esc(t('"Solana fees" isn\'t one number. A base fee, an optional priority fee, and the rent-exempt deposit covered elsewhere in this room are three different charges that get lumped together under one word. Here\'s which is which, in lamports — the smallest unit of SOL, one billionth of one.')) + '</div></div>';
 
     html += '<div class="card" data-section="base-fee">';
-    html += '<div class="sec-title">' + esc(t('The base fee: 5,000 lamports per signature')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('The base fee: 5,000 lamports per signature')) + '</h2>';
     html += '<div class="fact">' + esc(t("Every transaction pays a base fee of 5,000 lamports for each signature it needs — this compensates validators for the cryptographic work of checking that signature. It isn't negotiable or optional, and half of it is burned outright rather than paid to anyone.")) + '</div>';
     html += '<div class="fact">' + esc(t("5,000 lamports is a fixed, stable number written into the protocol. What that's worth in your own currency moves with SOL's price, so quoting it in cents would go stale — the lamport figure is the part that doesn't.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="priority-fee">';
-    html += '<div class="sec-title">' + esc(t('Priority fees: paying to matter more when block space is contested')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Priority fees: paying to matter more when block space is contested')) + '</h2>';
     html += '<div class="fact">' + esc(t("Block space is limited and, at busy moments, contested — many transactions want into the same block. A priority fee is an optional extra payment, on top of the base fee, that makes your transaction more attractive to include and order sooner. It's zero by default.")) + '</div>';
     html += '<div class="fact">' + esc(t('It\'s calculated as your chosen "price" per compute unit, multiplied by how many compute units your transaction is allowed to use, converted from millionths of a lamport into lamports. Every lamport of it goes to the validator, not to the protocol.')) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="compute-units">';
-    html += '<div class="sec-title">' + esc(t("Compute units: the meter your transaction runs on")) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t("Compute units: the meter your transaction runs on")) + '</h2>';
     html += '<div class="fact">' + esc(t("Every instruction in a transaction consumes compute units as it runs — a budget for how much computation the network will do for it. An instruction gets 200,000 compute units by default, a transaction can request up to 1,400,000 in total, and Solana's own built-in instructions default to a much smaller 3,000.")) + '</div>';
     html += '<div class="fact">' + esc(t("A transaction with several instructions, like a multi-step swap, may need more compute than the default gives it — and because the priority fee is calculated from the compute-unit limit you request, asking for exactly what you need, not the maximum, keeps that fee honest.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card scam" data-section="failed-tx-fee">';
-    html += '<div class="sec-title">' + esc(t('A failed transaction can still cost you')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('A failed transaction can still cost you')) + '</h2>';
     html += '<div class="fact"><b>' + esc(t("If any instruction in a transaction fails, the whole transaction fails and every state change in it reverts — but the fee is still charged. A swap that missed its slippage tolerance, or a transaction that ran out of compute, still cost you the base fee, and any priority fee you attached, even though nothing else about it happened.")) + '</b></div>';
     html += '</div>';
 
     html += '<div class="card" data-section="need-sol-to-move-tokens">';
-    html += '<div class="sec-title">' + esc(t("Why a wallet needs a little SOL, even to move a token it already holds")) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t("Why a wallet needs a little SOL, even to move a token it already holds")) + '</h2>';
     html += '<div class="fact">' + esc(t("Every transaction fee — the base fee and any priority fee — is paid in lamports, straight out of whichever account is named as the fee payer. There's no other currency the base protocol accepts for it.")) + '</div>';
     html += '<div class="fact">' + esc(t("So a wallet holding plenty of some other token but zero SOL can't sign and send anything at all — not even a plain transfer of a token it already owns — until it has at least a small amount of SOL to pay that fee with.")) + '</div>';
     html += '</div>';
@@ -140,9 +143,9 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Sources')) + '</div>';
-    html += '<div class="small"><a href="https://solana.com/docs/core/fees" target="_blank" rel="noopener">' + esc(t('Fees — the base fee, priority fees and compute unit limits, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/core/transactions" target="_blank" rel="noopener">' + esc(t('Transactions — why fees are still charged when a transaction fails, on solana.com →')) + '</a></div>';
+    html += '<h2 class="sec-title">' + esc(t('Sources')) + '</h2>';
+    html += '<div class="small"><a href="https://solana.com/docs/core/fees" target="_blank" rel="noopener">' + esc(t('Fees — the base fee, priority fees and compute unit limits, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/core/transactions" target="_blank" rel="noopener">' + esc(t('Transactions — why fees are still charged when a transaction fails, on solana.com →')) + NT + '</a></div>';
     html += '</div>';
 
     html += '<div class="small" style="text-align:center"><a href="/solana">' + esc(t('Back to the Solana Room →')) + '</a></div>';

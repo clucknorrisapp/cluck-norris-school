@@ -28,7 +28,7 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
   .fact b, .fact code { color:var(--text); }
@@ -65,6 +65,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as
@@ -124,28 +127,28 @@
     html += '<div class="card"><div class="intro">' + esc(t("This page doesn't tell you what to buy. It tells you what you actually hold in each of three common cases — an exchange balance, a self-custody wallet, or a share of a fund — because most people who own any of the three have never been told the difference, and the difference is exactly what matters the day something goes wrong.")) + '</div></div>';
 
     html += '<div class="card" data-section="on-exchange">';
-    html += '<div class="sec-title">' + esc(t('On an exchange: you hold an entry in their database')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('On an exchange: you hold an entry in their database')) + '</h2>';
     html += '<div class="fact">' + esc(t("Buy SOL on a centralized exchange and leave it there, and what you hold is a line in that exchange's own internal ledger saying you're owed a certain amount. The exchange holds the actual keys, pooled together with everyone else's balances.")) + '</div>';
     html += '<div class="fact">' + esc(t("That works exactly as expected while the exchange is solvent and operating normally — the balance shows up, you can trade it, and you can usually withdraw it. It stops working the moment the exchange freezes withdrawals, restricts an account, or becomes insolvent, because your claim on that SOL was only ever a promise from the exchange, not the asset itself.")) + '</div>';
     html += '<div class="fact"><b>' + esc(t("Withdrawing it to a wallet only you control is the step that turns that promise into the real thing.")) + '</b> ' + esc(t("The SOL moves from the exchange's keys to keys only you hold. Until that step happens, what you hold is a claim on SOL, not SOL.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="self-custody">';
-    html += '<div class="sec-title">' + esc(t('Self-custody: you hold the keys')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Self-custody: you hold the keys')) + '</h2>';
     html += '<div class="fact">' + esc(t("In a wallet where you hold the private key — a hardware wallet, a seed phrase kept in a wallet app, whatever the form — the SOL sits on-chain under an address only you can sign for. Nobody else holds a matching claim on it.")) + '</div>';
     html += '<div class="fact"><b>' + esc(t('Nobody can freeze it, and nobody can recover it for you.')) + '</b> ' + esc(t("Those are the same fact seen from two directions. There's no admin key and no support line built into the protocol — the same design that stops anyone from freezing your funds is what means there's no one to call if you lose the key yourself.")) + '</div>';
     html += '<div class="fact">' + esc(t("This is also the only one of the three cases where you can actually use SOL on-chain: send it to someone else, pay a transaction fee with it, or move it into a stake account and delegate it to a validator yourself (solana.com's own staking overview, linked below, walks through that last one). A fund share or an exchange balance can't do any of that directly.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="fund-etf">';
-    html += '<div class="sec-title">' + esc(t('A fund, ETP or ETF: you hold a share of a fund that holds the asset')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('A fund, ETP or ETF: you hold a share of a fund that holds the asset')) + '</h2>';
     html += '<div class="fact">' + esc(t("The first US spot Solana exchange-traded product began trading on the NYSE on 28 October 2025 — its issuer's own launch announcement is linked below — and others have followed since. \"Spot\" means the fund actually holds SOL rather than tracking it with contracts. What you buy is a share of that fund. It gives you exposure to SOL's price. It does not give you SOL.")) + '</div>';
     html += '<div class="fact">' + esc(t("You cannot send it and you cannot use it on-chain — there's no wallet address behind a brokerage position, and nothing for you to delegate to a validator. Whether a given fund stakes the SOL it holds and passes any of that reward back into the fund is specific to that product and is stated in its own prospectus and fact sheet. Check those documents, not a headline about the category.")) + '</div>';
     html += '<div class="fact">' + esc(t("There is a management fee, charged as a percentage of the fund's assets over time regardless of how the price moves. And because the fund only trades during that exchange's market hours while SOL itself trades everywhere, all the time, the fund's share price and the underlying SOL price can drift apart — most visibly overnight or over a weekend — and settle back into line once the market reopens.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="comparison-table">';
-    html += '<div class="sec-title">' + esc(t('The same three cases, side by side')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('The same three cases, side by side')) + '</h2>';
     for (var i = 0; i < AXES.length; i++) {
       var row = AXES[i];
       html += '<div class="stage-row"><div class="stage-name">' + esc(t(row.axis)) + '</div><div class="stage-vals">';
@@ -157,7 +160,7 @@
     html += '</div>';
 
     html += '<div class="card" data-section="institutional-interest">';
-    html += '<div class="sec-title">' + esc(t("What institutional interest does and doesn't tell you")) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t("What institutional interest does and doesn't tell you")) + '</h2>';
     html += '<div class="fact">' + esc(t("When a bank, a fund manager or a public company holds SOL, files paperwork for a fund built around it, or lists a product that trades it, that's a fact about products and capital flows: legal, custody and compliance work happened, and a new channel now exists for money to move in or out.")) + '</div>';
     html += '<div class="fact">' + esc(t("It is not a statement about price, and it is not a signal about whether holding SOL is right for you personally. A headline about institutional interest tells you the category got bigger and more accessible, in plain terms. It does not tell you what happens to the price next, and this school will not pretend it does.")) + '</div>';
     html += '</div>';
@@ -173,10 +176,10 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Sources')) + '</div>';
-    html += '<div class="small"><a href="https://bitwiseinvestments.com/newsroom/bitwise-launches-bsol-first-spot-solana-etp-in-us" target="_blank" rel="noopener noreferrer">' + esc(t('The first US spot Solana ETP\'s own launch announcement — the source for the 28 October 2025 date above. Linked as evidence for a date, not as a suggestion to buy anything →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://www.fidelity.com/learning-center/trading-investing/spot-solana-ETP" target="_blank" rel="noopener noreferrer">' + esc(t("What is a spot Solana ETP? — trading hours, tracking and fees, on fidelity.com →")) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/references/staking" target="_blank" rel="noopener noreferrer">' + esc(t('Staking on Solana — moving SOL into a stake account and delegating it, on solana.com →')) + '</a></div>';
+    html += '<h2 class="sec-title">' + esc(t('Sources')) + '</h2>';
+    html += '<div class="small"><a href="https://bitwiseinvestments.com/newsroom/bitwise-launches-bsol-first-spot-solana-etp-in-us" target="_blank" rel="noopener noreferrer">' + esc(t('The first US spot Solana ETP\'s own launch announcement — the source for the 28 October 2025 date above. Linked as evidence for a date, not as a suggestion to buy anything →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://www.fidelity.com/learning-center/trading-investing/spot-solana-ETP" target="_blank" rel="noopener noreferrer">' + esc(t("What is a spot Solana ETP? — trading hours, tracking and fees, on fidelity.com →")) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/references/staking" target="_blank" rel="noopener noreferrer">' + esc(t('Staking on Solana — moving SOL into a stake account and delegating it, on solana.com →')) + NT + '</a></div>';
     html += '</div>';
 
     html += '<div class="maintained">' + esc(t('Last checked 19 September 2026 · maintained by Cluck Norris')) + '</div>';
