@@ -463,25 +463,7 @@
   // ---- Status messages: every .msg on the page is spoken when its text changes. The pages write
   // results with className+textContent in dozens of places; one observer says them all (errors
   // assertively). role=alert boxes already announce themselves and are skipped.
-  (function(){
-    var lastT='', lastAt=0;
-    function say(el){
-      if(!el||el.getAttribute('role')==='alert') return;
-      var t=(el.textContent||'').replace(/\s+/g,' ').trim(); if(!t) return;
-      var now=Date.now(); if(t===lastT && now-lastAt<1500) return; lastT=t; lastAt=now;
-      CluckUtil.announce(t,{assertive:el.classList.contains('err')});
-    }
-    new MutationObserver(function(ms){
-      var el=null;
-      ms.forEach(function(m){
-        var n=m.target.nodeType===3?m.target.parentNode:m.target;
-        var hit=n&&n.closest&&n.closest('.msg,#cTokenInfo');
-        if(hit){ el=hit; return; }
-        Array.prototype.forEach.call(m.addedNodes||[],function(a){ if(a.nodeType===1){ var q=a.matches('.msg')?a:a.querySelector('.msg'); if(q&&(q.textContent||'').trim()) el=q; } });
-      });
-      say(el);
-    }).observe(document.querySelector('main'),{childList:true,characterData:true,subtree:true});
-  })();
+  CluckUtil.watchStatus('main', '.msg, #cTokenInfo');
 
   // ---- tabs (WAI-ARIA tablist: arrows move between tabs, the selected tab is the one tab stop) ----
   var tabs=document.querySelectorAll('.tab');

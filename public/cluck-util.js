@@ -180,6 +180,7 @@
   //   labelField(input, textOrElement) / bindLabels(root)      name a field from visible text
   //   focusAfter(target, {...})                 focus a heading/region after a render (never <body>)
   //   liveRegion(el, {assertive})               make an existing status box a live region
+  //   watchStatus(root, selector, {...})        say every status node a page's own code rewrites
   //   srText(text) / copyButton(text, label)    small template helpers
   //   reducedMotion()                           OS setting OR the shell's "Pause animations" choice
   //
@@ -286,6 +287,11 @@
     return { text: msg, lang: "en" };
   }
   var annTimers = {};
+  var PICTO = null;
+  try { PICTO = new RegExp("[\\p{Extended_Pictographic}\\u200d\\ufe0f]", "gu"); } catch (_) {}
+  function stripPictographs(text) {
+    return PICTO ? String(text).replace(PICTO, "").replace(/\s+/g, " ").trim() : String(text);
+  }
   function announce(message, opts) {
     opts = opts || {};
     var msg = String(message == null ? "" : message).replace(/\s+/g, " ").trim();
@@ -295,6 +301,9 @@
       var kind = opts.assertive ? "assertive" : "polite";
       var region = doc.getElementById(LIVE_HOST + "-" + kind); if (!region) return;
       var t = opts.lang ? { text: msg, lang: opts.lang } : translateMsg(msg);
+      // A pictograph in an announcement is read as its name ("crystal ball", "warning sign"). The
+      // markup keeps its emoji aria-hidden; text taken from textContent still carries them.
+      t = { text: stripPictographs(t.text) || t.text, lang: t.lang };
       clearTimeout(annTimers[kind]); clearTimeout(annTimers[kind + ":clear"]);
       region.textContent = "";
       var fresh = Date.now() - (host.__ckBorn || 0) < 400;
@@ -316,6 +325,54 @@
     el.setAttribute("aria-live", opts.assertive ? "assertive" : "polite");
     el.setAttribute("aria-atomic", opts.atomic === false ? "false" : "true");
     return el;
+  }
+
+  // watchStatus(root, selector, opts) — for a page that writes results with className + textContent
+  // in many places: ONE MutationObserver on `root` says each status node that changes. Returns the
+  // observer (call .disconnect() to stop). A node with role="alert" is skipped (it announces itself)
+  // and the same text twice within 1.5 s is said once.
+  //   selector        what a status node is, e.g. ".msg, #tokenInfo"; changes inside a match count
+  //   opts.assertive  true | false | function(el) -> boolean   (default: el has class err, bad or error)
+  //   opts.text       function(el) -> string                     (default: the node's own text)
+  //   opts.pick       function(root, records) -> element|null    replaces `selector` (e.g. the newest card)
+  //   opts.subtree    watch descendants too (default true)
+  function watchStatus(root, selector, opts) {
+    root = resolve(root); opts = opts || {};
+    if (!root || typeof global.MutationObserver !== "function") return null;
+    var lastT = "", lastAt = 0;
+    function loud(el) {
+      if (typeof opts.assertive === "function") return !!opts.assertive(el);
+      if (opts.assertive === true || opts.assertive === false) return opts.assertive;
+      return !!(el.classList && /(^|\s)(err|bad|error)(\s|$)/.test(el.className));
+    }
+    function say(el) {
+      if (!el || (el.getAttribute && el.getAttribute("role") === "alert")) return;
+      var t = String(opts.text ? opts.text(el) : el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400);
+      if (!t) return;
+      var now = Date.now();
+      if (t === lastT && now - lastAt < 1500) return;
+      lastT = t; lastAt = now;
+      announce(t, { assertive: loud(el) });
+    }
+    var mo = new global.MutationObserver(function (records) {
+      var el = null;
+      if (typeof opts.pick === "function") { el = opts.pick(root, records); }
+      else {
+        records.forEach(function (m) {
+          var n = m.target && m.target.nodeType === 3 ? m.target.parentNode : m.target;
+          var hit = n && n.closest && selector ? n.closest(selector) : null;
+          if (hit) { el = hit; return; }
+          Array.prototype.forEach.call(m.addedNodes || [], function (a) {
+            if (a.nodeType !== 1 || !selector) return;
+            var q = a.matches(selector) ? a : a.querySelector(selector);
+            if (q && (q.textContent || "").trim()) el = q;
+          });
+        });
+      }
+      say(el);
+    });
+    mo.observe(root, { childList: true, characterData: true, subtree: opts.subtree !== false });
+    return mo;
   }
 
   // ── dialog: 4.1.2 / 2.4.3 / 2.1.2 ────────────────────────────────────────────────────────────
@@ -657,6 +714,7 @@
 
   U.announce = announce;
   U.liveRegion = liveRegion;
+  U.watchStatus = watchStatus;
   U.dialog = dialog;
   U.drawer = drawer;
   U.labelField = labelField;

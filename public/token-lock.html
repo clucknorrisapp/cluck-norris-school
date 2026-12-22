@@ -94,15 +94,17 @@
   // The three result areas are rebuilt with innerHTML. A screen reader needs the NEW card said:
   // its title (or, for an error card, its message), and errors assertively.
   function watchCards(el, skipTitled){
-    new MutationObserver(function(){
-      var card = el.lastElementChild; if (!card) return;
-      var k = card.querySelector('.k');
-      if (k && skipTitled) return;
-      var p = card.querySelector('p.muted'), t;
-      if (!k) t = card.textContent; else { t = k.textContent; if (p && !/WHAT THIS|UNSIGNED|ON-CHAIN NOW/.test(t)) t += '. ' + p.textContent; }
-      t = t.replace(/\s+/g, ' ').trim().slice(0, 320); if (!t) return;
-      CluckUtil.announce(t, { assertive: !k && !!card.querySelector('.bad') });
-    }).observe(el, { childList: true });
+    CluckUtil.watchStatus(el, null, {
+      subtree: false,
+      pick: function(root){ var c = root.lastElementChild; return c && skipTitled && c.querySelector('.k') ? null : c; },
+      text: function(card){
+        var k = card.querySelector('.k'), p = card.querySelector('p.muted'), t;
+        if (!k) return card.textContent;
+        t = k.textContent; if (p && !/WHAT THIS|UNSIGNED|ON-CHAIN NOW/.test(t)) t += '. ' + p.textContent;
+        return t;
+      },
+      assertive: function(card){ return !card.querySelector('.k') && !!card.querySelector('.bad'); }
+    });
   }
   watchCards($('state'), true); watchCards($('plan'), false); watchCards($('out'), false);
 
@@ -112,6 +114,7 @@
       provider = res.provider; wallet = res.pubkey;
       $('walletLine').innerHTML = 'Connected: <b>' + esc(res.name || '') + '</b> — ' + esc(wallet);
       $('connect').hidden = true; $('disconnect').hidden = false;
+      CluckUtil.focusAfter('#disconnect');
       render();
     }).catch(function(e){ $('walletLine').innerHTML = '<span class="bad">' + esc(e.message || 'connect failed') + '</span>'; });
   });
@@ -122,6 +125,7 @@
     provider = null; wallet = null;
     $('walletLine').textContent = 'Wallet disconnected.';
     $('connect').hidden = false; $('disconnect').hidden = true;
+    CluckUtil.focusAfter('#connect');
     render();
   });
 
