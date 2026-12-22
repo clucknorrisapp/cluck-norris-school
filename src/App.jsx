@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { CLKN_MINT, JUPITER_TRADE_LINK, LOGO_B64, COL, READ, MintAddress, JupiterSwapButton, AskCluck, LP_LESSONS_COUNT, RootCrakBadge, ROOTCRAK,
-  Sr, Deco, say, tr, focusNoScroll, onColor, progressProps, focusScreenHeading, H1, QuizOptions, useQuizFocus } from "./shared.jsx";
+  Sr, Deco, say, sayT, tr, focusNoScroll, onColor, textOn, progressProps, focusScreenHeading, H1, QuizOptions, useQuizFocus } from "./shared.jsx";
 import { STORE, api, STORE_PAGES } from "./edition.js";
 import { revealQuizResult, revealUnderClear } from "./shared/scrollReveal.js";
 import WebLessonStepper from "./shared/WebLessonStepper.jsx";
@@ -107,15 +107,15 @@ const LESSON_READ={
 function LessonLinks({lesson:l}){
   const tool=LESSON_TOOLS[l.id], read=LESSON_READ[l.id];
   const items=[];
-  if(tool) items.push({href:tool.href,label:"🔧 "+tool.label,kind:"tool"});
-  if(read) items.push({href:(STORE?"./":"/school")+"#library="+read.id,label:"📚 "+read.label,kind:"read"});
+  if(tool) items.push({href:tool.href,icon:"🔧",label:tool.label,kind:"tool"});
+  if(read) items.push({href:(STORE?"./":"/school")+"#library="+read.id,icon:"📚",label:read.label,kind:"read"});
   if(!items.length) return null;
   return(
     <div style={{background:"rgba(255,182,39,0.06)",border:"1px solid rgba(255,182,39,0.22)",borderRadius:12,padding:"12px 14px",margin:"0 0 14px",textAlign:"left"}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,color:"#FFB627",marginBottom:8}}>NOW GO LOOK AT A REAL ONE</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:2,color:"#FFB627",margin:"0 0 8px"}}>NOW GO LOOK AT A REAL ONE</h3>
       <div style={{display:"flex",flexDirection:"column",gap:6}}>
         {items.map(it=>(
-          <a key={it.kind} href={it.href} onClick={()=>trackId("lesson_link_"+it.kind,l.id)} style={{display:"block",color:"#FFEFE0",textDecoration:"none",fontSize:14.5,lineHeight:1.5,padding:"8px 10px",background:"rgba(0,0,0,0.25)",borderRadius:8,border:"1px solid rgba(255,182,39,0.14)"}}>{it.label} →</a>
+          <a key={it.kind} href={it.href} onClick={()=>trackId("lesson_link_"+it.kind,l.id)} style={{display:"block",color:"#FFEFE0",textDecoration:"none",fontSize:14.5,lineHeight:1.5,padding:"8px 10px",background:"rgba(0,0,0,0.25)",borderRadius:8,border:"1px solid rgba(255,182,39,0.3)"}}><Deco>{it.icon} </Deco>{it.label}<Deco> →</Deco></a>
         ))}
       </div>
     </div>
@@ -140,8 +140,8 @@ function HubBridge({lesson:l,hubFrom}){
   if(!LOCK_LESSON_IDS.has(l.id)) return null;
   return STORE ? null : (
     <div style={{background:"rgba(103,232,249,0.06)",border:"1px solid rgba(103,232,249,0.25)",borderRadius:12,padding:"12px 14px",margin:"0 0 14px",textAlign:"left"}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,color:"#67E8F9",marginBottom:8}}>READY TO LOCK?</div>
-      <a href={hubFrom?("/hub/"+encodeURIComponent(hubFrom)):"/hub"} onClick={()=>trackId("hub_bridge_click",l.id)} style={{display:"block",color:"#FFEFE0",textDecoration:"none",fontSize:14.5,lineHeight:1.5,padding:"8px 10px",background:"rgba(0,0,0,0.25)",borderRadius:8,border:"1px solid rgba(103,232,249,0.18)"}}>{"See a project's published terms and receipts"} →</a>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:2,color:"#67E8F9",margin:"0 0 8px"}}>READY TO LOCK?</h3>
+      <a href={hubFrom?("/hub/"+encodeURIComponent(hubFrom)):"/hub"} onClick={()=>trackId("hub_bridge_click",l.id)} style={{display:"block",color:"#FFEFE0",textDecoration:"none",fontSize:14.5,lineHeight:1.5,padding:"8px 10px",background:"rgba(0,0,0,0.25)",borderRadius:8,border:"1px solid rgba(103,232,249,0.18)"}}>{"See a project's published terms and receipts"}<Deco> →</Deco></a>
     </div>
   );
 }
@@ -157,7 +157,7 @@ function HubBridge({lesson:l,hubFrom}){
 function HubDemoDoor(){
   return STORE ? null : (
     <div style={{background:"rgba(103,232,249,0.05)",border:"1px solid rgba(103,232,249,0.16)",borderRadius:12,padding:"10px 14px",margin:"0 0 14px",textAlign:"left"}}>
-      <a href="/hub/demo" onClick={()=>track("hub_door_click:school")} style={{display:"block",color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"See how a project's rewards are actually paid"} →</a>
+      <a href="/hub/demo" onClick={()=>track("hub_door_click:school")} style={{display:"block",color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"See how a project's rewards are actually paid"}<Deco> →</Deco></a>
     </div>
   );
 }
@@ -175,9 +175,9 @@ function ReceiptLessonBridge({lesson:l}){
   if(l.id!=="receipt") return null;
   return STORE ? null : (
     <div style={{background:"rgba(103,232,249,0.05)",border:"1px solid rgba(103,232,249,0.16)",borderRadius:12,padding:"10px 14px",margin:"0 0 14px",textAlign:"left",display:"flex",flexDirection:"column",gap:6}}>
-      <a href="/hub/demo/r/rcpt-a" onClick={()=>track("hub_bridge_click",{from:"receipt",to:"demo-receipt"})} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"Open a real receipt and check it, line by line"} →</a>
-      <a href="/hub/verify" onClick={()=>track("hub_bridge_click",{from:"receipt",to:"verify"})} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"Reproduce it yourself, in your own browser"} →</a>
-      <a href="/hub/trust" onClick={()=>track("hub_bridge_click",{from:"receipt",to:"trust"})} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"See what none of this proves"} →</a>
+      <a href="/hub/demo/r/rcpt-a" onClick={()=>track("hub_bridge_click",{from:"receipt",to:"demo-receipt"})} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"Open a real receipt and check it, line by line"}<Deco> →</Deco></a>
+      <a href="/hub/verify" onClick={()=>track("hub_bridge_click",{from:"receipt",to:"verify"})} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"Reproduce it yourself, in your own browser"}<Deco> →</Deco></a>
+      <a href="/hub/trust" onClick={()=>track("hub_bridge_click",{from:"receipt",to:"trust"})} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"See what none of this proves"}<Deco> →</Deco></a>
     </div>
   );
 }
@@ -196,8 +196,8 @@ function RentLessonBridge({lesson:l}){
   if(l.id!=="rent") return null;
   return STORE ? null : (
     <div style={{background:"rgba(103,232,249,0.05)",border:"1px solid rgba(103,232,249,0.16)",borderRadius:12,padding:"10px 14px",margin:"0 0 14px",textAlign:"left",display:"flex",flexDirection:"column",gap:6}}>
-      <a href="/solana/rent" onClick={()=>track("rent_lesson_link:mechanics")} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"See the full mechanics — the byte math, the rollout schedule, the sources"} →</a>
-      <a href="/firepit" onClick={()=>track("rent_lesson_link:firepit")} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"Close an account you're finished with, safely"} →</a>
+      <a href="/solana/rent" onClick={()=>track("rent_lesson_link:mechanics")} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"See the full mechanics — the byte math, the rollout schedule, the sources"}<Deco> →</Deco></a>
+      <a href="/firepit" onClick={()=>track("rent_lesson_link:firepit")} style={{color:"#67E8F9",textDecoration:"none",fontSize:14,lineHeight:1.5}}>{"Close an account you're finished with, safely"}<Deco> →</Deco></a>
     </div>
   );
 }
@@ -704,7 +704,7 @@ function shuffleOptions(question) {
 
 const BELT_BG   = { "FRESHMAN":"#F0F0F0","SOPHOMORE":"#FFB627","JUNIOR":"#FF7A18","SENIOR":"#10B981","GRADUATE":"#06B6D4","POST-GRAD":"#92400E","TENURED":"#DC2626","HEADMASTER":"#1a0f08","PROFESSOR":"#14B8A6","DEAN":"#84CC16","CHANCELLOR":"#FF7A18","EMERITUS":"#A855F7","LAUREATE":"#C026D3","LEGACY":"#7C3AED","BURSAR":"#67E8F9","REGISTRAR":"#FBBF24" };
 const BELT_TEXT = { "FRESHMAN":"#1a0f08","SOPHOMORE":"#1a0f08","JUNIOR":"#fff","SENIOR":"#fff","GRADUATE":"#fff","POST-GRAD":"#fff","TENURED":"#fff","HEADMASTER":"#FFB627","PROFESSOR":"#fff","DEAN":"#1a0f08","CHANCELLOR":"#fff","EMERITUS":"#fff","LAUREATE":"#fff","LEGACY":"#fff","BURSAR":"#1a0f08","REGISTRAR":"#1a0f08" };
-function Belt({belt,small}){return(<span data-read-skip="1" style={{display:"inline-block",background:BELT_BG[belt],color:BELT_TEXT[belt],fontFamily:"'Anton',sans-serif",fontSize:small?9:10,fontWeight:700,letterSpacing:1.5,padding:small?"2px 6px":"3px 10px",borderRadius:3,border:"none",textTransform:"uppercase"}}>{belt}</span>);}
+function Belt({belt,small}){return(<span data-read-skip="1" style={{display:"inline-block",background:BELT_BG[belt],color:textOn(BELT_BG[belt]||"#1a0f08",BELT_TEXT[belt]||"#fff"),fontFamily:"'Anton',sans-serif",fontSize:small?11:12,fontWeight:700,letterSpacing:1.5,padding:small?"2px 6px":"3px 10px",borderRadius:3,border:"none",textTransform:"uppercase"}}>{belt}</span>);}
 
 
 
@@ -1069,6 +1069,7 @@ function Incubator({ onComplete, onBack }) {
       {showExp&&(<div ref={explainRef} data-quiz-explain="1">
         <div style={{background:sel===q.correct?"rgba(16,185,129,0.08)":"rgba(239,68,68,0.08)",border:`1px solid ${sel===q.correct?"#10B981":"#EF4444"}`,borderRadius:10,padding:14,marginBottom:12}}>
           <h3 ref={verdictRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:1,color:sel===q.correct?"#34D399":"#F87171",margin:"0 0 5px"}}>{sel===q.correct?"✓ CORRECT!":"✗ NOT QUITE — HERE'S WHY:"}</h3>
+          {sel!==q.correct&&<Sr><span>Correct answer</span>: {q.options[q.correct]}.</Sr>}
           <p style={{margin:0,color:"#D1D5DB",fontSize:15,lineHeight:1.6}}>{q.explanation}</p>
         </div>
         <AskCluck context={lesson.title} compact={true}/>
@@ -1122,8 +1123,8 @@ function ReinvestmentFeed() {
   if (!claims || claims.length === 0) return null;
   return (
     <details style={{background:"rgba(16,185,129,0.04)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:12,padding:16,marginBottom:12}}>
-      <summary style={{cursor:"pointer",fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#6EE7B7"}}>🔁 100% FEE REINVESTMENT · {claimCount} CLAIMS</summary>
-      <div style={{fontFamily:"system-ui,sans-serif",fontSize:13,color:"#9CA3AF",lineHeight:1.6,marginBottom:10}}>
+      <summary style={{cursor:"pointer",minHeight:24,fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#6EE7B7"}}><Deco>🔁 </Deco>100% FEE REINVESTMENT · {claimCount} CLAIMS</summary>
+      <div style={{fontFamily:"var(--body)",fontSize:13,color:"#9CA3AF",lineHeight:1.6,marginBottom:10}}>
         Every creator fee the project claims off Bags goes straight back into buying CLKN. Each row is a real on-chain claim — tap to verify it.
       </div>
       <div style={{maxHeight:260,overflowY:"auto"}}>
@@ -1135,7 +1136,7 @@ function ReinvestmentFeed() {
             style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"8px 0",borderTop:"1px solid rgba(255,122,24,0.16)",textDecoration:"none"}}>
             <span style={{fontFamily:"'Courier New',monospace",fontSize:13,color:"#9CA3AF"}}>{date}</span>
             <span style={{fontFamily:"'Courier New',monospace",fontSize:13.5,color:"#6EE7B7",fontWeight:700}}>{Number(c.sol).toFixed(4)} SOL</span>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,letterSpacing:1,color:"#FFB627"}}>VERIFY ↗</span>
+            <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:1,color:"#FFB627"}}>VERIFY<Deco> ↗</Deco><Sr> (opens in a new tab)</Sr></span>
           </a>
         );
       })}
@@ -1197,7 +1198,7 @@ function CLKNWidget() {
 
   async function fetchQuote(sol) {
     const num = parseFloat(sol);
-    if (!num || num <= 0) { setQuote(null); return; }
+    if (!num || num <= 0) { setQuote(null); return null; }
     try {
       setQuoteLoading(true);
       setQuoteError(null);
@@ -1206,13 +1207,23 @@ function CLKNWidget() {
       const url = `https://lite-api.jup.ag/swap/v1/quote?inputMint=${SOL_MINT}&outputMint=${CLKN_MINT}&amount=${lamports}&slippageBps=${slippageBps}`;
       const res = await fetch(url);
       const data = await res.json();
-      if (data.outAmount) setQuote(data);
-      else setQuoteError("Quote unavailable");
+      if (data.outAmount) { setQuote(data); return data; }
+      setQuoteError("Quote unavailable");
+      return false;
     } catch (e) {
       setQuoteError("Could not fetch quote");
+      return false;
     } finally {
       setQuoteLoading(false);
     }
+  }
+
+  // fetchQuote resolves to the new quote (or false) so the learner's OWN press can say the result;
+  // the 30 s background refresh never announces (docs/ACCESSIBILITY.md 3.4).
+  async function askQuote() {
+    const q = await fetchQuote(solAmount);
+    if (q && q.outAmount) sayT("Quote updated", `${parseFloat(solAmount)||1} SOL → ${parseInt(parseFloat(q.outAmount) / Math.pow(10, 9)).toLocaleString()} CLKN`);
+    else if (q === false) say("Quote unavailable", { assertive: true });
   }
 
   useEffect(() => { fetchData(); const i = setInterval(fetchData, 30000); return () => clearInterval(i); }, []);
@@ -1236,34 +1247,37 @@ function CLKNWidget() {
   const realMc = (supply && price > 0) ? supply * price
     : (dexData ? (parseFloat(dexData.marketCap) || parseFloat(dexData.fdv) || null) : null);
   const liqUsd = dexData?.liquidity?.usd || 0;
-  function copyMint(){ try { navigator.clipboard.writeText(CLKN_MINT); setCopied(true); setTimeout(()=>setCopied(false),1500); } catch(_){} }
+  function copyMint(){
+    const done=(ok)=>{ say(ok?"Copied":"Copy failed — select the text and copy it by hand",{assertive:!ok}); if(ok){ setCopied(true); setTimeout(()=>setCopied(false),1500); } };
+    try { const p=navigator.clipboard&&navigator.clipboard.writeText(CLKN_MINT); if(p&&p.then) p.then(()=>done(true),()=>done(false)); else done(!!p); } catch(_){ done(false); }
+  }
 
   return (
     <div style={{padding:"0 16px 40px",maxWidth:COL,margin:"0 auto"}}>
       <div style={{textAlign:"center",marginBottom:18}}>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:5,color:"#FF7A18",marginBottom:8}}>LIVE TOKEN DATA</div>
         <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,marginBottom:10}}>
-          <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:30,color:"#F9FAFB",margin:0,letterSpacing:1}}>CLUCK NORRIS</h2>
+          <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:30,fontWeight:400,color:"#F9FAFB",margin:0,letterSpacing:1}}>CLUCK NORRIS</H1>
           <span style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,color:"#FFB627",background:"rgba(255,182,39,0.12)",border:"1px solid rgba(255,182,39,0.35)",borderRadius:6,padding:"3px 9px",letterSpacing:1}}>CLKN</span>
         </div>
         <div style={{display:"inline-flex",alignItems:"center",gap:7,background:"rgba(16,185,129,0.1)",border:"1px solid rgba(16,185,129,0.4)",borderRadius:20,padding:"4px 12px"}}>
-          <div style={{width:7,height:7,borderRadius:"50%",background:"#10B981",boxShadow:"0 0 8px #10B981",animation:"pulse 2s infinite"}}/>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,letterSpacing:2,color:"#10B981"}}>LIVE{lastUpdated?` · ${lastUpdated.toLocaleTimeString()}`:""}</span>
+          <div aria-hidden="true" style={{width:7,height:7,borderRadius:"50%",background:"#10B981",boxShadow:"0 0 8px #10B981",animation:"pulse 2s infinite"}}/>
+          <span style={{fontFamily:"'Anton',sans-serif",fontSize:11.5,letterSpacing:2,color:"#10B981"}}>LIVE{lastUpdated?` · ${lastUpdated.toLocaleTimeString()}`:""}</span>
         </div>
       </div>
 
       {/* Hero price */}
       <div style={{background:"rgba(255,122,24,0.13)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:16,padding:"22px 18px",marginBottom:12,textAlign:"center",boxShadow:"0 0 30px rgba(255,122,24,0.08)"}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:3,color:"#6B7280",marginBottom:8}}>CLKN PRICE (USD)</div>
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:3,color:"var(--muted)",marginBottom:8}}>CLKN PRICE (USD)</div>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:38,fontWeight:900,color:"#FFB627",lineHeight:1}}>{price>0?`$${price.toFixed(8)}`:"—"}</div>
         {(() => {
           const ch24 = dexData ? parseFloat(dexData.priceChange?.h24) : NaN;
           const ok = Number.isFinite(ch24);
-          const c = !ok ? "#9CA3AF" : ch24>0?"#10B981":ch24<0?"#EF4444":"#9CA3AF";
+          const c = !ok ? "#9CA3AF" : ch24>0?"#10B981":ch24<0?"var(--red-text)":"#9CA3AF";
           return (
             <div style={{display:"flex",justifyContent:"center",gap:18,marginTop:12,flexWrap:"wrap"}}>
-              <span style={{fontFamily:"'Anton',sans-serif",fontSize:14,fontWeight:700,color:c}}>{ok?`${ch24>0?"▲ +":ch24<0?"▼ ":""}${ch24.toFixed(2)}%`:"—"} <span style={{color:"#6B7280",fontSize:10}}>24H</span></span>
-              <span style={{fontFamily:"'Anton',sans-serif",fontSize:14,fontWeight:700,color:"#10B981"}}>{realMc?`$${fmtNum(realMc,0)}`:"—"} <span style={{color:"#6B7280",fontSize:10}}>MKT CAP</span></span>
+              <span style={{fontFamily:"'Anton',sans-serif",fontSize:14,fontWeight:700,color:c}}>{ok?<><Deco>{ch24>0?"▲ ":ch24<0?"▼ ":""}</Deco>{`${ch24>0?"+":""}${ch24.toFixed(2)}%`}</>:"—"} <span style={{color:"var(--muted)",fontSize:11}}>24H</span></span>
+              <span style={{fontFamily:"'Anton',sans-serif",fontSize:14,fontWeight:700,color:"#10B981"}}>{realMc?`$${fmtNum(realMc,0)}`:"—"} <span style={{color:"var(--muted)",fontSize:11}}>MKT CAP</span></span>
             </div>
           );
         })()}
@@ -1272,12 +1286,12 @@ function CLKNWidget() {
       {/* Key stats */}
       <div style={{display:"flex",gap:8,marginBottom:12}}>
         {[
-          {label:"24H VOLUME", value: dexData?.volume?.h24 ? `$${fmtNum(dexData.volume.h24,0)}` : "—", color:"#8B5CF6"},
+          {label:"24H VOLUME", value: dexData?.volume?.h24 ? `$${fmtNum(dexData.volume.h24,0)}` : "—", color:"#A78BFA"},
           {label:"LIQUIDITY", value: liqUsd ? `$${fmtNum(liqUsd,0)}` : "—", color:"#06B6D4"},
           {label:"HOLDERS", value: holderCount!==null ? holderCount.toLocaleString() : "—", color:"#FFB627"},
         ].map(s=>(
           <div key={s.label} style={{flex:1,background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:12,padding:"16px 6px",textAlign:"center"}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,letterSpacing:1,color:"#6B7280",marginBottom:8}}>{s.label}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:1,color:"var(--muted)",marginBottom:8}}>{s.label}</div>
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:21,fontWeight:700,color:s.color,lineHeight:1.05,whiteSpace:"nowrap"}}>{s.value}</div>
           </div>
         ))}
@@ -1286,7 +1300,7 @@ function CLKNWidget() {
       {/* Creator fees -> CLKN buybacks */}
       <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:12,padding:16,marginBottom:12}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:10}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,color:"#FF7A18"}}>💰 CREATOR FEES → CLKN BUYBACKS</div>
+          <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:2,color:"#FF7A18",margin:0}}><Deco>💰 </Deco>CREATOR FEES → CLKN BUYBACKS</h2>
           <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#FFB627",letterSpacing:1}}>{fees ? `${(parseInt(fees)/1_000_000_000).toFixed(3)} SOL` : "—"}</div>
         </div>
         <ReinvestmentFeed />
@@ -1295,7 +1309,7 @@ function CLKNWidget() {
       {/* Market Activity — multi-timeframe price change + 24h buy/sell ratio */}
       {dexData && (
         <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:12,padding:16,marginBottom:12}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#FF7A18",marginBottom:12}}>📊 MARKET ACTIVITY</div>
+          <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:3,color:"#FF7A18",margin:"0 0 12px"}}><Deco>📊 </Deco>MARKET ACTIVITY</h2>
           <div style={{display:"flex",gap:6,marginBottom:14}}>
             {[
               {label:"5M",  v: dexData.priceChange?.m5},
@@ -1305,10 +1319,10 @@ function CLKNWidget() {
             ].map(t => {
               const n = parseFloat(t.v);
               const ok = Number.isFinite(n);
-              const color = !ok ? "#6B7280" : n > 0 ? "#10B981" : n < 0 ? "#EF4444" : "#9CA3AF";
+              const color = !ok ? "var(--muted)" : n > 0 ? "#10B981" : n < 0 ? "var(--red-text)" : "#9CA3AF";
               return (
                 <div key={t.label} style={{flex:1,background:"rgba(255,122,24,0.06)",borderRadius:8,padding:"8px 4px",textAlign:"center"}}>
-                  <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,letterSpacing:1,color:"#6B7280",marginBottom:4}}>{t.label}</div>
+                  <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:1,color:"var(--muted)",marginBottom:4}}>{t.label}</div>
                   <div style={{fontFamily:"'Anton',sans-serif",fontSize:16,fontWeight:700,color,whiteSpace:"nowrap"}}>
                     {ok ? `${n>0?"+":""}${n.toFixed(2)}%` : "—"}
                   </div>
@@ -1323,12 +1337,12 @@ function CLKNWidget() {
             const buyPct = total > 0 ? (buys / total) * 100 : 50;
             return (
               <div>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,fontFamily:"'Anton',sans-serif",fontSize:9,letterSpacing:1}}>
-                  <span style={{color:"#10B981"}}>🟢 {buys.toLocaleString()} BUYS</span>
-                  <span style={{color:"#6B7280"}}>24H · {total.toLocaleString()} TXNS</span>
-                  <span style={{color:"#EF4444"}}>{sells.toLocaleString()} SELLS 🔴</span>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,fontFamily:"'Anton',sans-serif",fontSize:11.5,letterSpacing:1}}>
+                  <span style={{color:"#10B981"}}><Deco>🟢 </Deco>{buys.toLocaleString()} BUYS</span>
+                  <span style={{color:"var(--muted)"}}>24H · {total.toLocaleString()} TXNS</span>
+                  <span style={{color:"var(--red-text)"}}>{sells.toLocaleString()} SELLS<Deco> 🔴</Deco></span>
                 </div>
-                <div style={{height:6,background:"#EF4444",borderRadius:3,overflow:"hidden"}}>
+                <div aria-hidden="true" style={{height:6,background:"#EF4444",borderRadius:3,overflow:"hidden"}}>
                   <div style={{width:`${buyPct}%`,height:"100%",background:"#10B981",transition:"width 0.5s"}}/>
                 </div>
               </div>
@@ -1339,46 +1353,48 @@ function CLKNWidget() {
 
       {/* Token Details */}
       <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:12,padding:16,marginBottom:12}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#FF7A18",marginBottom:12}}>🔎 TOKEN DETAILS</div>
+        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:3,color:"#FF7A18",margin:"0 0 12px"}}><Deco>🔎 </Deco>TOKEN DETAILS</h2>
         <div style={{display:"flex",flexDirection:"column",gap:6}}>
           {[
             {label:"CIRCULATING", value: supply ? `${fmtNum(supply,0)} CLKN` : "—", color:"#A78BFA"},
             {label:"FDV", value: (dexData && parseFloat(dexData.fdv)) ? `$${fmtNum(parseFloat(dexData.fdv),0)}` : "—", color:"#6EE7B7"},
-            {label:"24H VOLUME", value: dexData?.volume?.h24 ? `$${fmtNum(dexData.volume.h24,0)}` : "—", color:"#8B5CF6"},
+            {label:"24H VOLUME", value: dexData?.volume?.h24 ? `$${fmtNum(dexData.volume.h24,0)}` : "—", color:"#A78BFA"},
           ].map(r=>(
             <div key={r.label} style={{background:"rgba(255,122,24,0.05)",borderRadius:8,padding:"9px 12px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-              <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:2,color:"#6B7280"}}>{r.label}</span>
+              <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:2,color:"var(--muted)"}}>{r.label}</span>
               <span style={{fontFamily:"monospace",fontSize:14,fontWeight:600,color:r.color}}>{r.value}</span>
             </div>
           ))}
-          <button onClick={copyMint} style={{background:"rgba(255,122,24,0.05)",border:"none",borderRadius:8,padding:"9px 12px",display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer",width:"100%",textAlign:"left"}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:2,color:"#6B7280"}}>MINT</span>
-            <span style={{fontFamily:"monospace",fontSize:13,color:copied?"#10B981":"#06B6D4"}}>{copied?"✓ COPIED":shortKey(CLKN_MINT)}</span>
+          <button type="button" onClick={copyMint} style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.35)",borderRadius:8,padding:"9px 12px",display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer",width:"100%",textAlign:"left"}}>
+            <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:2,color:"var(--muted)"}}>MINT</span>
+            <span style={{fontFamily:"monospace",fontSize:13,color:copied?"#10B981":"#06B6D4"}}>{copied?"✓ COPIED":<>{shortKey(CLKN_MINT)} <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:1,color:"#FFB627"}}>COPY</span></>}</span>
           </button>
         </div>
         <div style={{display:"flex",gap:8,marginTop:12}}>
-          <a href={`https://dexscreener.com/solana/${CLKN_MINT}`} target="_blank" rel="noreferrer" style={{flex:1,textAlign:"center",background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.25)",borderRadius:8,padding:"10px",fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:1,color:"#FF7A18",textDecoration:"none"}}>📈 CHART</a>
-          <a href={`https://solscan.io/token/${CLKN_MINT}`} target="_blank" rel="noreferrer" style={{flex:1,textAlign:"center",background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.25)",borderRadius:8,padding:"10px",fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:1,color:"#FF7A18",textDecoration:"none"}}>🔗 SOLSCAN</a>
+          <a href={`https://dexscreener.com/solana/${CLKN_MINT}`} target="_blank" rel="noreferrer" style={{flex:1,textAlign:"center",background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.4)",borderRadius:8,padding:"10px",fontFamily:"'Anton',sans-serif",fontSize:12,letterSpacing:1,color:"#FF7A18",textDecoration:"none"}}><Deco>📈 </Deco>CHART<Sr> (opens in a new tab)</Sr></a>
+          <a href={`https://solscan.io/token/${CLKN_MINT}`} target="_blank" rel="noreferrer" style={{flex:1,textAlign:"center",background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.4)",borderRadius:8,padding:"10px",fontFamily:"'Anton',sans-serif",fontSize:12,letterSpacing:1,color:"#FF7A18",textDecoration:"none"}}><Deco>🔗 </Deco>SOLSCAN<Sr> (opens in a new tab)</Sr></a>
         </div>
       </div>
 
       {/* Live Quote */}
       <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.25)",borderRadius:12,padding:16,marginBottom:12}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#FF7A18"}}>💱 LIVE TRADE QUOTE</div>
+          <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:3,color:"#FF7A18",margin:0}}><Deco>💱 </Deco>LIVE TRADE QUOTE</h2>
           <div style={{display:"flex",alignItems:"center",gap:6}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",letterSpacing:1}}>SLIPPAGE</span>
+            <span id="clkn-slip-lbl" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>SLIPPAGE</span>
+            <span role="group" aria-labelledby="clkn-slip-lbl" style={{display:"flex",gap:6}}>
             {[0.5,1,2,5].map(s=>(
-              <button key={s} onClick={()=>setSlippage(s)} style={{background:slippage===s?"rgba(255,122,24,0.3)":"rgba(255,122,24,0.07)",border:`1px solid ${slippage===s?"rgba(255,122,24,0.6)":"rgba(255,122,24,0.2)"}`,borderRadius:4,padding:"2px 6px",color:slippage===s?"#FF7A18":"#6B7280",fontFamily:"'Anton',sans-serif",fontSize:9,cursor:"pointer"}}>
+              <button type="button" key={s} aria-pressed={slippage===s} onClick={()=>setSlippage(s)} style={{minWidth:28,minHeight:26,background:slippage===s?"rgba(255,122,24,0.3)":"rgba(255,122,24,0.07)",border:`${slippage===s?2:1}px solid ${slippage===s?"rgba(255,122,24,0.85)":"rgba(255,255,255,0.3)"}`,borderRadius:4,padding:"2px 6px",color:slippage===s?"#FFB627":"#B8BEC8",fontFamily:"'Anton',sans-serif",fontSize:11.5,cursor:"pointer"}}>
                 {s}%
               </button>
             ))}
+            </span>
           </div>
         </div>
         <div style={{background:"rgba(255,122,24,0.08)",borderRadius:10,padding:"14px 16px",marginBottom:12,textAlign:"center",border:"1px solid rgba(255,122,24,0.2)"}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",letterSpacing:2,marginBottom:6}}>{parseFloat(solAmount)||1} SOL CURRENTLY BUYS</div>
+          <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:2,marginBottom:6}}>{parseFloat(solAmount)||1} SOL CURRENTLY BUYS</div>
           {quoteLoading && !quote ? (
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:24,color:"#4B5563"}}>...</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:24,color:"var(--muted)"}}><span aria-hidden="true">...</span><Sr>Loading</Sr></div>
           ) : quote ? (
             <div>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:900,color:"#FFB627",lineHeight:1}}>
@@ -1390,20 +1406,20 @@ function CLKNWidget() {
                   const tradeSizeUsd = parseFloat(solAmount||1) * SOL_PRICE_USD;
                   const liquidity = dexData?.liquidity?.usd || 0;
                   const realImpact = liquidity > 0 ? (tradeSizeUsd / liquidity) * 100 : null;
-                  const impactColor = realImpact > 10 ? "#EF4444" : realImpact > 5 ? "#FFB627" : "#10B981";
+                  const impactColor = realImpact > 10 ? "var(--red-text)" : realImpact > 5 ? "#FFB627" : "#10B981";
                   return (
                     <>
                       {realImpact !== null && (
-                        <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:impactColor,letterSpacing:1,fontWeight:700}}>
+                        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11.5,color:impactColor,letterSpacing:1,fontWeight:700}}>
                           IMPACT: ~{realImpact.toFixed(1)}%
                         </div>
                       )}
                       {quote.otherAmountThreshold && (
-                        <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#FFB627",letterSpacing:1}}>
+                        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11.5,color:"#FFB627",letterSpacing:1}}>
                           MIN: {parseInt(parseFloat(quote.otherAmountThreshold) / Math.pow(10,9)).toLocaleString()} CLKN
                         </div>
                       )}
-                      <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>
+                      <div style={{fontFamily:"'Anton',sans-serif",fontSize:11.5,color:"var(--muted)",letterSpacing:1}}>
                         SLIP: {quote.slippageBps ? (quote.slippageBps/100).toFixed(1) : slippage}%
                       </div>
                     </>
@@ -1412,20 +1428,23 @@ function CLKNWidget() {
               </div>
             </div>
           ) : quoteError ? (
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#EF4444"}}>{quoteError}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"var(--red-text)"}}><Deco>⚠ </Deco>{quoteError}</div>
           ) : null}
         </div>
+        <label htmlFor="clkn-sol-amount" style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,fontWeight:600,color:"var(--sub)",marginBottom:6}}>Amount of SOL</label>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <div style={{position:"relative",flex:1}}>
             <input
-              type="number" min="0.001" step="0.1" value={solAmount}
+              id="clkn-sol-amount"
+              type="number" min="0.001" step="0.1" value={solAmount} inputMode="decimal"
               onChange={e => setSolAmount(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") askQuote(); }}
               placeholder="Enter SOL amount"
-              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:8,padding:"10px 40px 10px 14px",color:"#F9FAFB",fontFamily:"'Anton',sans-serif",fontSize:15.5,outline:"none",boxSizing:"border-box"}}
+              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"10px 40px 10px 14px",color:"#F9FAFB",fontFamily:"'Anton',sans-serif",fontSize:15.5,boxSizing:"border-box"}}
             />
-            <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280"}}>SOL</span>
+            <span aria-hidden="true" style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)"}}>SOL</span>
           </div>
-          <button onClick={() => fetchQuote(solAmount)} style={{background:"rgba(255,122,24,0.2)",border:"1px solid rgba(255,122,24,0.4)",borderRadius:8,padding:"10px 16px",color:"#FF7A18",fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,cursor:"pointer",whiteSpace:"nowrap"}}>
+          <button type="button" onClick={askQuote} aria-busy={quoteLoading?"true":undefined} style={{background:"rgba(255,122,24,0.2)",border:"1px solid rgba(255,122,24,0.4)",borderRadius:8,padding:"10px 16px",color:"#FF7A18",fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,cursor:"pointer",whiteSpace:"nowrap"}}>
             GET QUOTE
           </button>
         </div>
@@ -1434,16 +1453,16 @@ function CLKNWidget() {
       {/* Buy CLKN */}
       <JupiterSwapButton
         label="⚡ BUY CLKN ON JUPITER"
-        style={{display:"block",width:"100%",background:"#FF7A18",border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#fff",letterSpacing:3,textAlign:"center",marginBottom:10,boxSizing:"border-box",cursor:"pointer",boxShadow:"0 0 28px rgba(255,122,24,0.45)"}}
+        style={{display:"block",width:"100%",background:"var(--cta-grad)",border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"var(--on-cta)",letterSpacing:3,textAlign:"center",marginBottom:10,boxSizing:"border-box",cursor:"pointer",boxShadow:"0 0 28px rgba(255,122,24,0.45)"}}
       />
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"0 4px"}}>
-        <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#4B5563",letterSpacing:1}}>
+        <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>
           {lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : ""}
         </span>
-        <button onClick={fetchData} style={{background:"none",border:"none",color:"#FF7A18",fontFamily:"'Anton',sans-serif",fontSize:8,letterSpacing:2,cursor:"pointer"}}>
-          ↻ REFRESH
+        <button type="button" onClick={()=>{fetchData();say("Token data refreshed");}} style={{minHeight:28,padding:"2px 6px",background:"none",border:"none",color:"#FF7A18",fontFamily:"'Anton',sans-serif",fontSize:11.5,letterSpacing:2,cursor:"pointer"}}>
+          <Deco>↻ </Deco>REFRESH
         </button>
-        <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#4B5563",letterSpacing:1}}>via DexScreener · Helius · Jupiter</span>
+        <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>via DexScreener · Helius · Jupiter</span>
       </div>
     </div>
   );
@@ -1486,7 +1505,7 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
         {completed.length===0?`🏫 Start the ${LESSONS.length}-Class Course`:"📚 Continue Class"}
       </button>
       <p style={{marginTop:12,fontSize:13.5,color:"var(--muted)",fontFamily:"'Anton',sans-serif",letterSpacing:2}}>{LESSONS.length} CLASSES • {QUIZ_QUESTION_COUNT} EXAMS • NO EXTRA CREDIT</p>
-      {!STORE && (<a href="/classroom" style={{display:"inline-block",marginTop:2,fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:1,color:"#FF7A18",textDecoration:"none"}}>🎓 Prefer a live teacher? Take it in the Classroom →</a>)}
+      {!STORE && (<a href="/classroom" style={{display:"inline-block",marginTop:2,fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:1,color:"#FF7A18",textDecoration:"underline",textUnderlineOffset:3}}>🎓 Prefer a live teacher? Take it in the Classroom →</a>)}
       {STORE && (
         <button type="button" onClick={onStartHere} style={{width:"100%",boxSizing:"border-box",marginTop:14,background:"rgba(255,182,39,0.10)",border:"2px solid rgba(255,182,39,0.5)",borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer",textAlign:"left",boxShadow:"0 0 22px rgba(255,182,39,0.12)"}}>
           <img src={LOGO_B64} alt="" style={{width:40,height:40,borderRadius:"50%",objectFit:"cover",border:"2px solid #FFB627",flexShrink:0}}/>
@@ -1735,14 +1754,14 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
             </div>
           </>)},
           {label:"The terms that matter", node:(
-            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            <dl style={{display:"flex",flexDirection:"column",gap:8,margin:0}}>
               {l.concepts.map((c,i)=>(
                 <div key={i} style={{background:"rgba(255,122,24,0.04)",borderLeft:`3px solid ${l.color}`,borderRadius:8,padding:"10px 14px"}}>
-                  <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:l.color,letterSpacing:1,marginBottom:3}}>{c.term}</div>
-                  <div style={{fontSize:13.5,color:"#9CA3AF",lineHeight:1.5}}>{c.def}</div>
+                  <dt style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:l.color,letterSpacing:1,marginBottom:3}}>{c.term}</dt>
+                  <dd style={{fontSize:13.5,color:"#9CA3AF",lineHeight:1.5,margin:0}}>{c.def}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           )},
         ]}
         finish={
@@ -1780,6 +1799,7 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
       {showExp&&(<div ref={explainRef} data-quiz-explain="1">
         <div style={{background:sel===q.correct?"rgba(16,185,129,0.08)":"rgba(239,68,68,0.08)",border:`1px solid ${sel===q.correct?"#10B981":"#EF4444"}`,borderRadius:10,padding:14,marginBottom:12}}>
           <h3 ref={verdictRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:1,color:sel===q.correct?"#34D399":"#F87171",margin:"0 0 5px"}}>{sel===q.correct?"✓ CORRECT  -  PROFESSOR NORRIS NOTES:":"✗ WRONG  -  PROFESSOR NORRIS CORRECTS YOU:"}</h3>
+          {sel!==q.correct&&<Sr><span>Correct answer</span>: {String.fromCharCode(65+q.correct)}, {q.options[q.correct]}.</Sr>}
           <p style={{margin:0,color:"#D1D5DB",fontSize:15,lineHeight:1.6}}>{q.explanation}</p>
         </div>
         <AskCluck context={l.title} compact={true}/>
@@ -1800,7 +1820,7 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:30,color:"#F9FAFB",margin:"0 0 8px"}}>{score}/{l.questions.length} Correct</p>
       <Belt belt={l.belt}/>
       <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:12,padding:18,margin:"20px 0",textAlign:"left"}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,color:l.color,marginBottom:6}}>PROFESSOR NORRIS REMARKS:</div>
+        <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:2,color:l.color,margin:"0 0 6px"}}>PROFESSOR NORRIS REMARKS:</h3>
         <p style={{fontFamily:"Georgia,serif",fontStyle:"italic",color:"#D1D5DB",fontSize:15,margin:0,lineHeight:1.6}}>
           {passed?`"${l.quote} Now you know why."`:`"This school has no participation trophies. Hit the books. Try again."`}
         </p>
@@ -1852,31 +1872,31 @@ function StoreCertificate({onRestart}){
   };
   return(
     <div style={{maxWidth:COL,margin:"0 auto",padding:"0 18px 48px",textAlign:"center"}}>
-      <div style={{fontSize:44,marginBottom:6}}>🎓</div>
-      <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,letterSpacing:1,margin:"0 0 6px",color:"#FFB627"}}>YOU GRADUATED</h2>
+      <div aria-hidden="true" style={{fontSize:44,marginBottom:6}}>🎓</div>
+      <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,letterSpacing:1,margin:"0 0 6px",color:"#FFB627"}}>YOU GRADUATED</H1>
       <p style={{color:"#9CA3AF",fontSize:15,lineHeight:1.6,margin:"0 0 18px"}}>All {LESSONS.length} classes of the School of Crypto Hard Knocks. Free, no wallet, no sign-up — and nothing to buy.</p>
       <div style={{background:"rgba(212,175,55,0.08)",border:"1px solid rgba(212,175,55,0.35)",borderRadius:12,padding:18,marginBottom:14,textAlign:"left"}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,color:"#FFB627",marginBottom:8}}>CERTIFICATE OF COMPLETION</div>
-        <label style={{display:"block",fontSize:12.5,color:"#9CA3AF",marginBottom:4}}>Name on the certificate (stays on this device — never sent anywhere)</label>
-        <input value={name} onChange={e=>saveName(e.target.value.slice(0,60))} placeholder="Your name (optional)" style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:8,padding:"9px 12px",color:"#F9FAFB",fontSize:15,marginBottom:12}}/>
+        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,letterSpacing:2,color:"#FFB627",margin:"0 0 8px"}}>CERTIFICATE OF COMPLETION</h2>
+        <label htmlFor="cert-name" style={{display:"block",fontSize:12.5,color:"#9CA3AF",marginBottom:4}}>Name on the certificate (stays on this device — never sent anywhere)</label>
+        <input id="cert-name" autoComplete="name" value={name} onChange={e=>saveName(e.target.value.slice(0,60))} placeholder="Your name (optional)" style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"9px 12px",color:"#F9FAFB",fontSize:15,marginBottom:12}}/>
         {cert ? (
           <div style={{background:"#0f0a05",border:"1px solid rgba(255,182,39,0.35)",borderRadius:10,padding:"16px 14px"}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:3,color:"#6B7280",marginBottom:6}}>CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:3,color:"var(--muted)",marginBottom:6}}>CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div>
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"#F9FAFB",marginBottom:4}}>{name.trim() || "A Hard Knocks graduate"}</div>
             <div style={{fontSize:14,color:"#D1D5DB",lineHeight:1.6}}>completed the {LESSONS.length}-class curriculum{cert.coursework && cert.coursework.lpLab ? ` and ${cert.coursework.lpLab} LP Lab lessons` : ""}.</div>
             <div style={{fontSize:12.5,color:"#9CA3AF",marginTop:8}}>Issued {new Date(cert.issuedAt).toLocaleDateString()} · Certificate ID <code style={{color:"#FFB627"}}>{cert.id}</code></div>
-            <div style={{fontSize:12,color:"#6B7280",marginTop:4,wordBreak:"break-all"}}>Verify: {cert.verifyUrl}</div>
+            <div style={{fontSize:12.5,color:"var(--muted)",marginTop:4,wordBreak:"break-all"}}>Verify: {cert.verifyUrl}</div>
           </div>
         ) : (
-          <div style={{fontSize:14,color:"#9CA3AF"}}>{busy ? "Issuing your certificate…" : "Your certificate is not issued yet."}</div>
+          <div role="status" style={{fontSize:14,color:"#9CA3AF"}}>{busy ? "Issuing your certificate…" : "Your certificate is not issued yet."}</div>
         )}
-        {err && <div style={{marginTop:10,fontSize:13,color:"#FCD34D",lineHeight:1.5}}>{err}</div>}
+        <div role="status" aria-live="polite" style={{marginTop:err?10:0,fontSize:13,color:"#FCD34D",lineHeight:1.5}}>{err}</div>
         <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}>
-          {cert ? <button onClick={share} style={{flex:1,background:"#FF7A18",border:"none",borderRadius:8,padding:"10px 14px",fontFamily:"'Anton',sans-serif",fontSize:14,color:"#fff",letterSpacing:1,cursor:"pointer"}}>SHARE</button>
-                : <button onClick={issue} disabled={busy} style={{flex:1,background:"#FF7A18",border:"none",borderRadius:8,padding:"10px 14px",fontFamily:"'Anton',sans-serif",fontSize:14,color:"#fff",letterSpacing:1,cursor:"pointer",opacity:busy?0.6:1}}>{busy?"…":"TRY AGAIN"}</button>}
+          {cert ? <button type="button" onClick={share} style={{flex:1,background:"var(--cta-grad)",border:"none",borderRadius:8,padding:"10px 14px",fontFamily:"'Anton',sans-serif",fontSize:14,color:"var(--on-cta)",letterSpacing:1,cursor:"pointer"}}>SHARE</button>
+                : <button type="button" onClick={()=>{ if(!busy) issue(); }} aria-disabled={busy?"true":undefined} style={{flex:1,background:busy?"#3a3a3f":"var(--cta-grad)",border:"none",borderRadius:8,padding:"10px 14px",fontFamily:"'Anton',sans-serif",fontSize:14,color:busy?"#D1D5DB":"var(--on-cta)",letterSpacing:1,cursor:busy?"default":"pointer"}}>{busy?"ISSUING…":"TRY AGAIN"}</button>}
         </div>
       </div>
-      <button onClick={onRestart} style={{width:"100%",background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,color:"#D1D5DB",cursor:"pointer"}}>🔄 REPEAT THE YEAR</button>
+      <button type="button" onClick={onRestart} style={{width:"100%",background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.35)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,color:"#D1D5DB",cursor:"pointer"}}>🔄 REPEAT THE YEAR</button>
     </div>
   );
 }
@@ -2074,7 +2094,7 @@ function CompleteFull({onRestart}){
 // hand it to the system browser.
 function WebPointer(){
   return (
-    <a href="https://clucknorris.app" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",background:"rgba(255,182,39,0.08)",border:"1px solid rgba(255,182,39,0.3)",borderRadius:8,padding:"9px 14px",fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:700,color:"#FFB627",letterSpacing:0.5,textDecoration:"none",margin:"0 6px 6px 0"}}>🌐 The full toolkit lives on clucknorris.app →</a>
+    <a href="https://clucknorris.app" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",background:"rgba(255,182,39,0.08)",border:"1px solid rgba(255,182,39,0.4)",borderRadius:8,padding:"9px 14px",fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:700,color:"#FFB627",letterSpacing:0.5,textDecoration:"none",margin:"0 6px 6px 0"}}><Deco>🌐 </Deco>The full toolkit lives on clucknorris.app<Deco> →</Deco><Sr> (opens in a new tab)</Sr></a>
   );
 }
 function StartHere({ onGo }){
@@ -2083,14 +2103,17 @@ function StartHere({ onGo }){
   // files beside index.html (see STORE_PAGES); everything else is compiled out below.
   const goIn=(url)=>()=>{ window.location.href = STORE ? (STORE_PAGES[url] || "./") : url; };
   const goExt=(url)=>()=>{ window.open(url,"_blank","noopener"); }; // external (Jupiter)
+  // A leading emoji/symbol in a label is decoration (a screen reader would read "hatching chick").
+  const splitIcon=(label)=>{ const m=/^([^\p{L}\p{N}"'(]+?)\s+(.+)$/u.exec(label); return m?[m[1],m[2]]:[null,label]; };
   const txt={color:"#D1D5DB",fontSize:13.5,lineHeight:1.7,margin:"0 0 10px"};
-  const Act=({label,onClick,color="#FFB627",bg="rgba(255,182,39,0.08)",bd="rgba(255,182,39,0.3)"})=>(
-    <button onClick={onClick} style={{background:bg,border:`1px solid ${bd}`,borderRadius:8,padding:"9px 14px",fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:700,color,letterSpacing:0.5,cursor:"pointer",margin:"0 6px 6px 0"}}>{label}</button>
-  );
+  const Act=({label,onClick,ext,color="#FFB627",bg="rgba(255,182,39,0.08)",bd="rgba(255,182,39,0.4)"})=>{
+    const [icon,text]=splitIcon(label);
+    return <button type="button" onClick={onClick} style={{background:bg,border:`1px solid ${bd}`,borderRadius:8,padding:"9px 14px",fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:700,color,letterSpacing:0.5,cursor:"pointer",margin:"0 6px 6px 0"}}>{icon&&<Deco>{icon} </Deco>}{text}{ext&&<Sr> (opens in a new tab)</Sr>}</button>;
+  };
   const PATHS=[
     { key:"new", icon:"🐣", title:"Brand new to crypto", tag:"Start at the very beginning", body:()=>(<>
         <p style={txt}>Tiny, plain-English lessons first — what a wallet is, what a token is, how to stay safe. No wallet, no money, no sign-up needed to learn.</p>
-        <Act label="🥚 Open the Incubator" onClick={()=>onGo("incubator")} color="#5B8DD6" bg="rgba(91,141,214,0.1)" bd="rgba(91,141,214,0.4)"/>
+        <Act label="🥚 Open the Incubator" onClick={()=>onGo("incubator")} color="#7FA7E3" bg="rgba(91,141,214,0.1)" bd="rgba(91,141,214,0.5)"/>
         <Act label="📚 The 12-lesson course" onClick={()=>onGo("select")}/>
       </>)},
     ...(STORE ? [] : [{ key:"coins", icon:"🧠", title:"Learn about a specific coin or chain", tag:"BTC · ETH · SOL · XRP · XLM & more", body:()=>(<>
@@ -2127,7 +2150,7 @@ function StartHere({ onGo }){
       </>)}]),
     ...(STORE ? [] : [{ key:"about", icon:"🐔", title:"About Cluck Norris & CLKN", tag:"The story + where to buy", body:()=>(<>
         <p style={txt}>Cluck Norris is the free School of Crypto Hard Knocks + a Solana token-safety toolkit — born from the FireChicken (FCKN) community, now with real utility. CLKN unlocks premium tools — hold it and they're free. The school itself is always free.</p>
-        <Act label="💸 Buy CLKN on Jupiter" onClick={goExt(JUPITER_TRADE_LINK)} color="#34D399" bg="rgba(16,185,129,0.14)" bd="rgba(16,185,129,0.5)"/>
+        <Act label="💸 Buy CLKN on Jupiter" ext onClick={goExt(JUPITER_TRADE_LINK)} color="#34D399" bg="rgba(16,185,129,0.14)" bd="rgba(16,185,129,0.5)"/>
         <Act label="📊 Token data & chart" onClick={()=>onGo("clkn")}/>
         <Act label="📜 About the project" onClick={goIn("/about")}/>
       </>)}]),
@@ -2149,38 +2172,40 @@ function StartHere({ onGo }){
   return(
     <div style={{maxWidth:COL,margin:"0 auto",padding:"0 18px 48px"}}>
       <div style={{textAlign:"center",marginBottom:18}}>
-        <div style={{fontSize:38,marginBottom:4}}>🐥</div>
-        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,letterSpacing:1,margin:"0 0 4px",background:"#FFB627",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>WHERE DO I START?</h2>
+        <div aria-hidden="true" style={{fontSize:38,marginBottom:4}}>🐥</div>
+        <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,letterSpacing:1,margin:"0 0 4px",color:"#FFB627"}}>WHERE DO I START?</H1>
         <p style={{color:"#9CA3AF",fontSize:15.5,lineHeight:1.6,margin:0}}>The coop is a free crypto school + real token-research tools. Tell me where you're at and I'll point you the right way.</p>
       </div>
       {STORE && (
         <div style={{marginBottom:22}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,color:"#FFB627",textAlign:"center",marginBottom:2}}>🐔 ASK CLUCK — YOUR AI TUTOR</div>
+          <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,letterSpacing:2,color:"#FFB627",textAlign:"center",margin:"0 0 2px"}}>🐔 ASK CLUCK — YOUR AI TUTOR</h2>
           <AskCluck context="Where do I start — app navigation and crypto basics"/>
         </div>
       )}
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,color:"#FF7A18",textAlign:"center",marginBottom:10}}>WHERE ARE YOU ON YOUR CRYPTO JOURNEY?</div>
+      <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,letterSpacing:2,color:"#FF7A18",textAlign:"center",margin:"0 0 10px"}}>WHERE ARE YOU ON YOUR CRYPTO JOURNEY?</h2>
       <div style={{display:"flex",flexDirection:"column",gap:8}}>
         {PATHS.map(p=>{
           const isOpen=open===p.key;
           return(
-            <div key={p.key} style={{background:isOpen?"rgba(255,122,24,0.07)":"rgba(255,122,24,0.05)",border:`1px solid ${isOpen?"rgba(255,122,24,0.45)":"rgba(255,122,24,0.18)"}`,borderRadius:12,overflow:"hidden"}}>
-              <button onClick={()=>setOpen(isOpen?null:p.key)} style={{width:"100%",display:"flex",alignItems:"center",gap:12,background:"none",border:"none",padding:"14px 16px",cursor:"pointer",textAlign:"left"}}>
-                <span style={{fontSize:24,flexShrink:0}}>{p.icon}</span>
+            <div key={p.key} data-ck-clip-focus="1" style={{background:isOpen?"rgba(255,122,24,0.07)":"rgba(255,122,24,0.05)",border:`1px solid ${isOpen?"rgba(255,122,24,0.6)":"rgba(255,122,24,0.35)"}`,borderRadius:12,overflow:"hidden"}}>
+              <h3 style={{margin:0,font:"inherit"}}>
+              <button type="button" aria-expanded={isOpen} aria-controls={"start-"+p.key} onClick={()=>setOpen(isOpen?null:p.key)} style={{width:"100%",display:"flex",alignItems:"center",gap:12,background:"none",border:"none",padding:"14px 16px",cursor:"pointer",textAlign:"left"}}>
+                <span aria-hidden="true" style={{fontSize:24,flexShrink:0}}>{p.icon}</span>
                 <span style={{flex:1}}>
                   <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#F9FAFB",letterSpacing:0.5}}>{p.title}</span>
-                  <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:10.5,color:"#6B7280",letterSpacing:0.5}}>{p.tag}</span>
+                  <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:12,color:"var(--muted)",letterSpacing:0.5}}>{p.tag}</span>
                 </span>
-                <span style={{color:"#FF7A18",fontSize:15.5,transform:isOpen?"rotate(90deg)":"none",transition:"transform .15s"}}>›</span>
+                <span aria-hidden="true" style={{color:"#FF7A18",fontSize:15.5,transform:isOpen?"rotate(90deg)":"none",transition:"transform .15s"}}>›</span>
               </button>
-              {isOpen&&<div style={{padding:"0 16px 16px"}}>{p.body()}</div>}
+              </h3>
+              <div id={"start-"+p.key} hidden={!isOpen} style={{padding:"0 16px 16px"}}>{isOpen&&p.body()}</div>
             </div>
           );
         })}
       </div>
       {!STORE && (
       <div style={{marginTop:22,borderTop:"1px solid rgba(255,122,24,0.16)",paddingTop:16}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,color:"#FF7A18",textAlign:"center",marginBottom:8}}>🐔 STILL NOT SURE? ASK CLUCK ANYTHING</div>
+        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,letterSpacing:2,color:"#FF7A18",textAlign:"center",margin:"0 0 8px"}}>🐔 STILL NOT SURE? ASK CLUCK ANYTHING</h2>
         <AskCluck context="Where do I start — app navigation and crypto basics" compact={true}/>
       </div>
       )}

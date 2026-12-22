@@ -17,6 +17,10 @@
     <link rel="apple-touch-icon" href="/cluck-norris.png" />
     <!-- Shared fire theme: loads Anton + Chakra Petch and the warm ember ground -->
     <link rel="stylesheet" href="/theme.css" />
+    <!-- The shared accessibility helpers (docs/ACCESSIBILITY.md): the school's announcements
+         (quiz verdicts, claim errors, "Copied") go through CluckUtil.announce. Synchronous and
+         before the bundle, so the live regions exist before the first message. -->
+    <script src="/cluck-util.js"></script>
     <meta property="og:title" content="Cluck Norris: School of Crypto Hard Knocks" />
     <meta property="og:description" content="Learn crypto, beginner to advanced — from your first wallet to advanced strategy. Free, on Solana. Powered by CLKN." />
     <meta property="og:image" content="https://clucknorris.app/cluck-norris.png" />

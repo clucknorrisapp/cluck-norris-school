@@ -51,10 +51,30 @@ export function onColor(hex) {
   if (L == null) return "#fff";
   return 1.05 / (L + 0.05) >= 4.5 ? "#fff" : INK;
 }
+// The designed text colour on a fill when it reaches 4.5:1, else onColor(fill) — so a chip keeps
+// its look wherever it already passes (gold on the HEADMASTER black) and only the failing ones move.
+export function textOn(fill, preferred) {
+  const a = lum(fill), b = lum(preferred);
+  if (a == null || b == null) return onColor(fill);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5 ? preferred : onColor(fill);
+}
 // role=progressbar props for a drawn bar. The label is an English i18n key (aria-label is
 // translated by public/i18n.js); the numbers are read by the screen reader itself.
 export function progressProps(now, max, label) {
-  return { role: "progressbar", "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": Math.max(0, Math.min(now, max)), "aria-label": label };
+  const n = Math.max(0, Math.min(now, max));
+  // valuetext as bare numbers ("3 / 21"), like the stepper's counter — read instead of a bare
+  // percentage, and it needs no translation per count.
+  return { role: "progressbar", "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": n, "aria-valuetext": n + " / " + max, "aria-label": label };
+}
+// Announce a translated English key followed by a language-neutral tail (numbers, a symbol):
+// sayT("Quote updated", "192,000 CLKN"). The key is translated here so the whole message is read
+// in the page's voice when a translation exists, and in English when it does not.
+export function sayT(key, tail, opts) {
+  const t = tr(key);
+  const msg = tail ? t + ": " + tail : t;
+  let lang;
+  try { const I = window.CLKN_I18N; if (I && I.lang && I.lang !== "en") lang = t !== key ? I.lang : "en"; } catch (e) {}
+  say(msg, Object.assign({}, opts || {}, lang ? { lang } : {}));
 }
 
 // Screen focus (2.4.3): when the learner moves to another screen, focus goes to that screen's h1
