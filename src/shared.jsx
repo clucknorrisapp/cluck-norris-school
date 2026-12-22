@@ -76,6 +76,30 @@ export function sayT(key, tail, opts) {
   try { const I = window.CLKN_I18N; if (I && I.lang && I.lang !== "en") lang = t !== key ? I.lang : "en"; } catch (e) {}
   say(msg, Object.assign({}, opts || {}, lang ? { lang } : {}));
 }
+// A calculator's results, said once the learner stops moving a control (4.1.3). An aria-live on
+// the results grid would read every step of a held arrow key; this waits for a pause, then says
+// what those elements show now (label, value, label, value… and any warning). The text is read
+// from the screen AFTER i18n.js has translated it, so it goes out with the page's own lang rather
+// than being looked up again. Skips the first render: nothing has changed yet.
+export function useSayResult(refs, deps, delay = 900) {
+  let key = "";
+  try { key = JSON.stringify(deps); } catch (e) { key = String(Math.random()); }
+  const untouched = useRef(key);   // a value compare, not a "mounted" flag: StrictMode re-runs effects
+  useEffect(() => {
+    if (untouched.current === key) return;
+    untouched.current = null;
+    const id = setTimeout(() => {
+      const parts = [];
+      for (const r of refs) { const el = r && r.current; if (el && el.isConnected) parts.push(...String(el.innerText || "").split(/\n+/)); }
+      const t = parts.map((x) => x.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").replace(/\s+/g, " ").trim())
+        .filter((x) => /[\p{L}\p{N}]/u.test(x)).join(", ");
+      let lang = "en";
+      try { lang = document.documentElement.getAttribute("lang") || "en"; } catch (e) {}
+      if (t) say(t, { lang });
+    }, delay);
+    return () => clearTimeout(id);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 // Screen focus (2.4.3): when the learner moves to another screen, focus goes to that screen's h1
 // so a screen reader starts there and Tab continues from the top of the new content. App calls

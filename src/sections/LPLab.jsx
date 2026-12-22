@@ -1,6 +1,6 @@
 // LP Lab — lessons + calculators (~2,800 lines) — lazy-loaded section.
 import { useState, useMemo, useEffect, useRef, Component } from "react";
-import { LOGO_B64, COLW, READ, AskCluck, H1, Sr, Deco, QuizOptions, useQuizFocus, focusNoScroll, onColor, tr } from "../shared.jsx";
+import { LOGO_B64, COLW, READ, AskCluck, H1, Sr, Deco, QuizOptions, useQuizFocus, focusNoScroll, onColor, tr, useSayResult } from "../shared.jsx";
 import { STORE } from "../edition.js";
 import { revealQuizResult, revealUnderClear } from "../shared/scrollReveal.js";
 import WebLessonStepper from "../shared/WebLessonStepper.jsx";
@@ -2278,6 +2278,7 @@ function StrategyMatcher() {
     { label: "LP EXPERIENCE", low: "Complete beginner", high: "Expert", val: experience, set: setExperience },
   ];
 
+  const sayA = useRef(null); useSayResult([sayA], [time, volatility, capital, experience]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — LP STRATEGY MATCHER</h3>
@@ -2298,7 +2299,7 @@ function StrategyMatcher() {
       ))}
 
       <div style={{background:`${color}15`,border:`1px solid ${color}40`,borderRadius:10,padding:14,marginTop:4}}>
-        <div aria-live="polite" aria-atomic="true">
+        <div ref={sayA}>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:2,marginBottom:6}}>RECOMMENDED STRATEGY</div>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:20,fontWeight:900,color,letterSpacing:2,marginBottom:8}}>{strategy}</div>
         </div>
@@ -2339,6 +2340,7 @@ function DCACalculator() {
   const singleBuyTokens = capital / currentPrice;
   const improvement = ((tokensAccumulated - singleBuyTokens) / singleBuyTokens * 100);
 
+  const sayA = useRef(null); const sayB = useRef(null); const sayC = useRef(null); useSayResult([sayA, sayB, sayC], [currentPrice, rangeBottom, rangeTop, capital]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — DCA ACCUMULATION CALCULATOR</h3>
@@ -2400,7 +2402,7 @@ function DCACalculator() {
       </div>
 
       {/* Results */}
-      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
+      <div ref={sayA} style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
         {[
           {label:"AVG BUY PRICE", value:`$${avgPrice.toFixed(2)}`, color:"#10B981"},
           {label:"TOKENS VIA LP", value:tokensAccumulated.toFixed(1), color:"#FFB627"},
@@ -2415,14 +2417,14 @@ function DCACalculator() {
 
       {rangeTop < currentPrice && improvement > 0 && (
         <div style={{background:"rgba(16,185,129,0.1)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",lineHeight:1.6}}>
+          <p ref={sayB} style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",lineHeight:1.6}}>
             ✅ LP DCA gets you {improvement.toFixed(1)}% more tokens than buying at current price — plus fees earned during accumulation.
           </p>
         </div>
       )}
       {rangeTop >= currentPrice && (
         <div style={{background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
+          <p ref={sayC} style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
             ⚠️ Range top is at or above current price — this is not a true single-sided deposit. Set your entire range below current price to accumulate.
           </p>
         </div>
@@ -2459,6 +2461,7 @@ function BinVisualizer() {
     return { binLow, binHigh, isActive, distFromActive };
   });
 
+  const sayA = useRef(null); useSayResult([sayA], [currentPrice, rangeWidth, binStep, mode]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — BIN & TICK RANGE VISUALIZER</h3>
@@ -2526,7 +2529,7 @@ function BinVisualizer() {
       </div>
 
       {/* Stats */}
-      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+      <div ref={sayA} style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
         {[
           {label:"TOTAL BINS/TICKS", value: mode==="dlmm" ? `~${Math.max(1,totalBins)}` : `~${Math.floor(rangeWidth*2/0.01)}`, color:"#9CA3AF"},
           {label:"EARNING NOW", value: mode==="dlmm" ? "1 BIN" : "ALL IN RANGE", color:"#10B981"},
@@ -2558,6 +2561,7 @@ function ILCalculator() {
   const lpValue = holdValue * (2 * Math.sqrt(priceRatio) / (1 + priceRatio));
   const ilDollar = holdValue - lpValue;
 
+  const sayA = useRef(null); useSayResult([sayA], [entryPrice, currentPrice]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — IL CALCULATOR</h3>
@@ -2578,7 +2582,7 @@ function ILCalculator() {
         ))}
       </div>
 
-      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
+      <div ref={sayA} style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
         {[
           {label:"PRICE CHANGE", value:`${priceRatio.toFixed(2)}x`, color:"#9CA3AF"},
           {label:"IL %", value:`${Math.abs(il).toFixed(2)}%`, color: Math.abs(il) > 10 ? "#EF4444" : Math.abs(il) > 5 ? "#FFB627" : "#10B981"},
@@ -2626,6 +2630,7 @@ function LPvsHODLCalculator() {
     </div>
   );
 
+  const sayA = useRef(null); const sayB = useRef(null); useSayResult([sayA, sayB], [deposit, priceChange, feeAPR, days]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — LP vs HODL</h3>
@@ -2657,7 +2662,7 @@ function LPvsHODLCalculator() {
           style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
-      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
+      <div ref={sayA} style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
         {cell("IF YOU JUST HELD", `$${hodl.toFixed(0)}`, "#9CA3AF")}
         {cell("LP + FEES", `$${net.toFixed(0)}`, winning ? "#10B981" : "#EF4444")}
         {cell(winning ? "YOU BEAT HOLDING BY" : "HOLDING WON BY", `$${Math.abs(diff).toFixed(0)}`, winning ? "#10B981" : "#EF4444")}
@@ -2668,7 +2673,7 @@ function LPvsHODLCalculator() {
       </div>
 
       <div style={{marginTop:10,background:winning?"rgba(16,185,129,0.1)":"rgba(239,68,68,0.1)",border:`1px solid ${winning?"rgba(16,185,129,0.3)":"rgba(239,68,68,0.3)"}`,borderRadius:8,padding:"8px 12px"}}>
-        <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:winning?"#10B981":"var(--red-text)",lineHeight:1.6}}>
+        <p ref={sayB} style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:winning?"#10B981":"var(--red-text)",lineHeight:1.6}}>
           {winning
             ? `✅ Fees covered the impermanent loss with $${Math.abs(diff).toFixed(0)} to spare. This position earned its keep.`
             : `⚠️ You earned $${fees.toFixed(0)} in fees and still finished $${Math.abs(diff).toFixed(0)} behind a wallet that did nothing. You needed about ${breakevenAPR.toFixed(0)}% APR over ${days} days just to break even.`}
@@ -2702,6 +2707,7 @@ function FeeILCalculator() {
   // The APR this pool would have to pay to break even against this much IL over this window.
   const breakevenAPR = ilPct / years;
 
+  const sayA = useRef(null); const sayZ = useRef(null); const sayB = useRef(null); const sayC = useRef(null); useSayResult([sayA, sayZ, sayB, sayC], [feeAPR, priceChange, days]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — FEE vs IL CALCULATOR</h3>
@@ -2742,7 +2748,7 @@ function FeeILCalculator() {
         <div id="lp-feeil-days-help" style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"var(--muted)",marginTop:2}}>Fees are a RATE — they accrue with time. IL is not — it is set by the price ratio alone. So the two only compare over the same window, and a shorter hold earns less fee income against exactly the same IL.</div>
       </div>
 
-      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+      <div ref={sayA} style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
         {[
           {label:`FEES · ${days}D`, value:`+${feesPct.toFixed(1)}%`, color:"#10B981"},
           {label:`IL · ${priceChange}x`, value:`−${ilPct.toFixed(1)}%`, color:"#EF4444"},
@@ -2754,18 +2760,18 @@ function FeeILCalculator() {
           </div>
         ))}
       </div>
-      <div style={{fontFamily:"monospace",fontSize:12,color:"#9CA3AF",marginTop:8,textAlign:"center"}}>
+      <div ref={sayZ} style={{fontFamily:"monospace",fontSize:12,color:"#9CA3AF",marginTop:8,textAlign:"center"}}>
         annualised ≈ {netAPR >= 0 ? "+" : "−"}{Math.abs(netAPR).toFixed(0)}% APR · break-even needs {breakevenAPR.toFixed(0)}% APR over {days}d
       </div>
 
       {netReturn < 0 && (
         <div style={{marginTop:10,background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>⚠️ Over {days} days, a {feeAPR}% APR pool only earns {feesPct.toFixed(1)}% — less than the {ilPct.toFixed(1)}% the price move costs you. Holding wins. You would need about {breakevenAPR.toFixed(0)}% APR to break even on this move in this much time.</p>
+          <p ref={sayB} style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>⚠️ Over {days} days, a {feeAPR}% APR pool only earns {feesPct.toFixed(1)}% — less than the {ilPct.toFixed(1)}% the price move costs you. Holding wins. You would need about {breakevenAPR.toFixed(0)}% APR to break even on this move in this much time.</p>
         </div>
       )}
       {netReturn > 0 && netAPR < 20 && (
         <div style={{marginTop:10,background:"rgba(255,182,39,0.1)",border:"1px solid rgba(255,182,39,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#FFB627",lineHeight:1.6}}>⚠️ Marginal — {netReturn.toFixed(1)}% over {days} days is only about {netAPR.toFixed(0)}% APR once you annualise it. Rebalancing costs and gas can erase a margin this thin.</p>
+          <p ref={sayC} style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#FFB627",lineHeight:1.6}}>⚠️ Marginal — {netReturn.toFixed(1)}% over {days} days is only about {netAPR.toFixed(0)}% APR once you annualise it. Rebalancing costs and gas can erase a margin this thin.</p>
         </div>
       )}
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"var(--muted)",margin:"10px 0 0",lineHeight:1.6}}>
@@ -2795,6 +2801,7 @@ function CapitalEfficiencyCalc() {
   // wildly overstated case for concentrating, on a page people size real positions from.
   const fullRangeFeeAPR = poolFeeAPR;
 
+  const sayA = useRef(null); useSayResult([sayA], [capital, rangeWidth, poolFeeAPR]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — CAPITAL EFFICIENCY CALCULATOR</h3>
@@ -2824,7 +2831,7 @@ function CapitalEfficiencyCalc() {
         <input id="lp-ce-apr" type="range" min="10" max="200" step="10" value={poolFeeAPR} aria-valuetext={poolFeeAPR+"%"} onChange={e=>setPoolFeeAPR(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
-      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+      <div ref={sayA} style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
         {[
           {label:"FULL RANGE", apr:`~${fullRangeFeeAPR.toFixed(0)}%`, annual:`$${(capital * fullRangeFeeAPR / 100).toFixed(0)}`, color:"#AA8B74", bg:"rgba(255,122,24,0.06)"},
           {label:`CONCENTRATED (${concentratedMultiplier.toFixed(1)}x)`, apr:`~${Math.min(concentratedFeeAPR, 9999).toFixed(0)}%`, annual:`$${Math.min(capital * concentratedFeeAPR / 100, 9999999).toFixed(0)}`, color:"#10B981", bg:"rgba(16,185,129,0.08)"},
@@ -2871,6 +2878,7 @@ function AMMCalculator() {
     priceImpact = ((newPrice - startPrice) / startPrice * 100);
   }
 
+  const sayA = useRef(null); const sayB = useRef(null); useSayResult([sayA, sayB], [solInPool, tokenInPool, tradeAmount, tradeDir]);
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — AMM PRICE CALCULATOR</h3>
@@ -2910,7 +2918,7 @@ function AMMCalculator() {
       </div>
 
       {/* Results */}
-      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+      <div ref={sayA} style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
         {[
           {label:"YOU RECEIVE", value: tradeDir==="buyToken" ? `${Math.floor(receive).toLocaleString()}` : `${receive.toFixed(2)} SOL`, color:"#FFB627"},
           {label:"PRICE IMPACT", value:`${Math.abs(priceImpact).toFixed(2)}%`, color: priceImpact > 5 ? "#EF4444" : priceImpact > 2 ? "#FFB627" : "#10B981"},
@@ -2924,7 +2932,7 @@ function AMMCalculator() {
       </div>
       {Math.abs(priceImpact) > 5 && (
         <div style={{marginTop:10,background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
+          <p ref={sayB} style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
             ⚠️ {Math.abs(priceImpact).toFixed(1)}% price impact. That is significant. Cluck Norris would not make this trade without checking alternatives first.
           </p>
         </div>
@@ -2956,6 +2964,7 @@ function PositionSizer() {
   const box = {borderRadius:8,padding:"12px",textAlign:"center"};
   const cap = {fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#9CA3AF",letterSpacing:1,marginBottom:4};
   const num = {fontFamily:"'Anton',sans-serif",fontSize:19,fontWeight:900};
+  const sayA = useRef(null); useSayResult([sayA], [capital, pct, drawdown]);
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 14px",textAlign:"center"}}>🛡️ POSITION SIZER</h3>
@@ -2964,7 +2973,7 @@ function PositionSizer() {
         <div><label htmlFor="lp-ps-pct" style={lab}>THIS POSITION: {pct}% of LP capital</label><input id="lp-ps-pct" aria-valuetext={pct+"%"} type="range" min="1" max="100" step="1" value={pct} onChange={e=>setPct(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
         <div><label htmlFor="lp-ps-drawdown" style={lab}>STRESS TEST: riskier token drops {drawdown}%</label><input id="lp-ps-drawdown" aria-valuetext={drawdown+"%"} type="range" min="10" max="100" step="5" value={drawdown} onChange={e=>setDrawdown(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
       </div>
-      <div aria-live="polite" aria-atomic="true">
+      <div ref={sayA}>
       <div style={{marginTop:16,display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
         <div style={{...box,background:"rgba(255,122,24,0.07)"}}><div style={cap}>POSITION</div><div style={{...num,color:"#F9FAFB"}}>${Math.round(positionUSD).toLocaleString()}</div></div>
         <div style={{...box,background:"rgba(239,68,68,0.08)"}}><div style={cap}>STRESS LOSS</div><div style={{...num,color:"#EF4444"}}>${Math.round(stressLoss).toLocaleString()}</div></div>
@@ -2993,6 +3002,7 @@ function PoolHealthCalc() {
   const box = {borderRadius:8,padding:"12px",textAlign:"center"};
   const cap = {fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#9CA3AF",letterSpacing:1,marginBottom:4};
   const num = {fontFamily:"'Anton',sans-serif",fontSize:19,fontWeight:900};
+  const sayA = useRef(null); useSayResult([sayA], [tvl, volume, feeTier]);
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 14px",textAlign:"center"}}>🔍 POOL HEALTH CHECK</h3>
@@ -3008,7 +3018,7 @@ function PoolHealthCalc() {
           </div>
         </div>
       </div>
-      <div aria-live="polite" aria-atomic="true">
+      <div ref={sayA}>
       <div style={{marginTop:16,display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
         <div style={{...box,background:"rgba(16,185,129,0.08)"}}><div style={cap}>VOL / TVL</div><div style={{...num,color:vcolor}}>{ratio.toFixed(2)}x</div></div>
         <div style={{...box,background:"rgba(255,122,24,0.07)"}}><div style={cap}>FEES / $1K·DAY</div><div style={{...num,color:"#F9FAFB"}}>${feesPer1k.toFixed(2)}</div></div>
@@ -3039,6 +3049,7 @@ function LaunchRiskGate() {
   if (allGood) { gauge="GO"; verdict="Cleared for a disciplined, tiny launch LP — now manage it like a hawk."; vcolor="#10B981"; }
   else if (criticalFail) { gauge="NO-GO"; verdict="A critical safety check failed. Do not provide liquidity until every critical box is true."; vcolor="#EF4444"; }
   else { gauge="CAUTION"; verdict="Critical safety checks pass, but discipline checks are missing. Proceed only with extreme care."; vcolor="#FFB627"; }
+  const sayA = useRef(null); useSayResult([sayA], [state]);
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 6px",textAlign:"center"}}>🚀 LAUNCH LP GO / NO-GO</h3>
@@ -3054,7 +3065,7 @@ function LaunchRiskGate() {
           );
         })}
       </div>
-      <div aria-live="polite" aria-atomic="true" style={{marginTop:16,textAlign:"center"}}>
+      <div ref={sayA} style={{marginTop:16,textAlign:"center"}}>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:30,fontWeight:900,color:vcolor,letterSpacing:2}}>{gauge}</div>
         <div style={{marginTop:6,fontFamily:"'Anton',sans-serif",fontSize:13,color:vcolor,letterSpacing:0.5,lineHeight:1.5}}>{verdict}</div>
       </div>
@@ -3085,6 +3096,7 @@ function TierAllocationBuilder() {
   const box = {borderRadius:8,padding:"12px",textAlign:"center"};
   const cap = {fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#9CA3AF",letterSpacing:1,marginBottom:4};
   const num = {fontFamily:"'Anton',sans-serif",fontSize:18,fontWeight:900};
+  const sayA = useRef(null); useSayResult([sayA], [capital, core, degen]);
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
       <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 14px",textAlign:"center"}}>♟️ THREE-TIER PORTFOLIO BUILDER</h3>
@@ -3102,7 +3114,7 @@ function TierAllocationBuilder() {
         <div style={{...box,background:"rgba(96,165,250,0.08)"}}><div style={cap}>GROWTH {growth}%</div><div style={{...num,color:"#60A5FA"}}>${Math.round(growthUSD).toLocaleString()}</div></div>
         <div style={{...box,background:"rgba(239,68,68,0.08)"}}><div style={cap}>DEGEN {degen}%</div><div style={{...num,color:"#EF4444"}}>${Math.round(degenUSD).toLocaleString()}</div></div>
       </div>
-      <div aria-live="polite" aria-atomic="true">
+      <div ref={sayA}>
       {over && <div style={{marginTop:8,fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--red-text)",textAlign:"center"}}><Deco>⚠ </Deco>These figures total {core+degen}% of your capital — not a valid split.</div>}
       <div style={{marginTop:12,fontFamily:"'Anton',sans-serif",fontSize:13,color:vcolor,textAlign:"center",letterSpacing:0.5,lineHeight:1.5}}>{verdict}</div>
       </div>
@@ -3136,6 +3148,8 @@ function LPLessonView({ lesson, onBack, onComplete }) {
   const verdictRef = useRef(null);
   const resultHeadRef = useRef(null);
   useQuizFocus(sel, qi, verdictRef, questionRef, phase === "quiz");
+  const sayDepth = useRef(null), sayDepthWarn = useRef(null);
+  useSayResult([sayDepth, sayDepthWarn], [tradeSize]);
   useEffect(() => {
     const prev = document.title;
     try { document.title = tr(lesson.title) + " – " + tr("Cluck Norris School"); } catch (e) {}
@@ -3394,7 +3408,7 @@ function LPLessonView({ lesson, onBack, onComplete }) {
           </div>
         </div>
 
-        <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <div ref={sayDepth} style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
           {[
             {label:"SHALLOW POOL",tvl:"$10,000 TVL",impact:shallowImpact,color:"#F87171",bg:"rgba(239,68,68,0.08)",border:"rgba(239,68,68,0.3)"},
             {label:"DEEP POOL",tvl:"$500,000 TVL",impact:deepImpact,color:"#10B981",bg:"rgba(16,185,129,0.08)",border:"rgba(16,185,129,0.3)"},
@@ -3412,7 +3426,7 @@ function LPLessonView({ lesson, onBack, onComplete }) {
         </div>
         {parseFloat(shallowImpact) > 5 && (
           <div style={{marginTop:10,background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-            <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
+            <p ref={sayDepthWarn} style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
               ⚠️ That's a {shallowImpact}% price impact in the shallow pool. Cluck Norris would not make that trade.
             </p>
           </div>
