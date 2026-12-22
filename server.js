@@ -17462,7 +17462,7 @@ app.get("/solana/phone", (req, res) => {
 // returns UNSIGNED transactions; the owner's wallet signs. Never accept or log
 // key material. Engine: lib/lp-rescue/meteora-dlmm.js (blockchain is the source
 // of truth — Meteora's indexer is probed only to explain frontend invisibility).
-const lpRescue = require("./lib/lp-rescue"); // dispatcher: Meteora DLMM + Orca + Raydium CLMM
+const lpRescue = require("./lib/lp-rescue"); // dispatcher: Meteora DLMM + Meteora DAMM v2 + Orca + Raydium CLMM
 
 app.get(["/lp-rescue", "/tools/lp-rescue"], (req, res) => {
   res.sendFile(join(__dirname, "public", "lp-rescue.html"));
@@ -17535,6 +17535,7 @@ const LP_RESCUE_ALLOWED_PROGRAMS = new Set([
   lpRescue.DLMM_PROGRAM_ID,                              // Meteora DLMM
   lpRescue.ORCA_PROGRAM_ID,                              // Orca Whirlpool (close = decrease + collect + close position)
   lpRescue.RAYDIUM_CLMM_PROGRAM_ID,                      // Raydium CLMM (decrease_liquidity_v2 collects fees + rewards, then close_position)
+  lpRescue.DAMM_V2_PROGRAM_ID,                           // Meteora DAMM v2 (claim fee / remove all / claim reward / refresh vesting / close)
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",         // SPL Token
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",         // Token-2022
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",        // Associated Token Account
@@ -17550,8 +17551,8 @@ const LP_RESCUE_ALLOWED_PROGRAMS = new Set([
 app.post("/api/lp-rescue/build-withdraw", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const { pool, position, owner, slippageBps } = req.body || {};
-  // pool is required for Meteora DLMM; for an Orca Whirlpool or Raydium CLMM position
-  // it is optional (derived from the position, and checked against it if given).
+  // pool is required for Meteora DLMM; for an Orca Whirlpool, Raydium CLMM or Meteora DAMM v2
+  // position it is optional (derived from the position, and checked against it if given).
   if (!position || !owner) return res.status(400).json({ success: false, error: "position and owner are required" });
   try {
     const { transactions, preview } = await lpRescue.buildFullWithdrawal({ pool, position, owner, slippageBps });
@@ -17561,8 +17562,8 @@ app.post("/api/lp-rescue/build-withdraw", async (req, res) => {
     for (const tx of transactions) {
       tx.feePayer = ownerKeyForTx;
       tx.recentBlockhash = blockhash;
-      // Orca / Raydium CLMM: the owner is the ONLY signer any transaction may require.
-      if (preview.protocol === "orca-whirlpool" || preview.protocol === "raydium-clmm") lpRescue.assertOnlyOwnerSigns(tx, ownerKeyForTx);
+      // Orca / Raydium CLMM / Meteora DAMM v2: the owner is the ONLY signer any transaction may require.
+      if (preview.protocol === "orca-whirlpool" || preview.protocol === "raydium-clmm" || preview.protocol === "meteora-damm-v2") lpRescue.assertOnlyOwnerSigns(tx, ownerKeyForTx);
       // Guardrail: every instruction must target an expected program.
       for (const ix of tx.instructions) {
         const pid = ix.programId.toBase58();
@@ -17581,7 +17582,7 @@ app.post("/api/lp-rescue/build-withdraw", async (req, res) => {
     return res.json({ success: true, preview, lastValidBlockHeight, transactions: txsB64 });
   } catch (e) {
     const code = (e && e.code) || "BUILD_FAILED";
-    const status = ["NOT_POSITION_OWNER", "POSITION_LOCKED", "BAD_ADDRESS", "BAD_SLIPPAGE", "NOT_ORCA_POSITION", "NOT_RAYDIUM_POSITION", "POSITION_NOT_FOUND", "POOL_MISMATCH", "NFT_NOT_IN_ATA"].includes(code) ? 400 : 500;
+    const status = ["NOT_POSITION_OWNER", "POSITION_LOCKED", "BAD_ADDRESS", "BAD_SLIPPAGE", "NOT_ORCA_POSITION", "NOT_RAYDIUM_POSITION", "NOT_DAMM_POSITION", "NOTHING_TO_DO", "POSITION_NOT_FOUND", "POOL_MISMATCH", "NFT_NOT_IN_ATA", "DESTINATION_UNSAFE"].includes(code) ? 400 : 500;
     return res.status(status).json({ success: false, code, error: publicErrMsg(e) });
   }
 });

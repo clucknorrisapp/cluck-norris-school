@@ -105,6 +105,10 @@ jobs:
       # price-band minimums, allowlist, dispatch, scan flags. Synthetic accounts in the SDK's own layouts, offline.
       - name: LP Rescue Raydium CLMM withdrawal
         run: node scripts/lp-rescue-raydium-test.cjs
+      # LP Rescue Meteora DAMM v2: full / claim-fees-on-locked / vesting / close-only plans, owner-only signing,
+      # hostile instruction shapes, price-band minimums net of transfer fees, scans, dispatch and page copy. Offline.
+      - name: LP Rescue Meteora DAMM v2
+        run: node scripts/lp-rescue-damm-test.cjs
       - name: CUNA staking split + qualification
         run: node scripts/cuna-staking-test.cjs
       # The firstSeenAt ledger the qualification horizon is measured against. Every case is a way
