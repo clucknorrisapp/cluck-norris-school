@@ -24,6 +24,7 @@ import React from "react";
 import { t, useI18nReady } from "./i18n.js";
 import { shortAddr } from "./addr.js";
 import { forgetReceiptSession } from "./receipt-session.js";
+import { focusEl } from "./a11y.jsx";
 
 function clearDevicePass() {
   try { const g = window.CluckGate; if (g && typeof g.clear === "function") g.clear(); } catch (_) {}
@@ -32,6 +33,10 @@ function clearDevicePass() {
 export default function DisconnectCard({ wallet }) {
   useI18nReady();
   const [done, setDone] = React.useState(null); // { address } after the button
+  const doneRef = React.useRef(null);
+  // The button that was pressed disappears (the wallet is no longer connected), so focus would fall
+  // to <body>. It moves to the confirmation instead, which is also what gets read out (WCAG 2.4.3).
+  React.useEffect(() => { if (done) focusEl(doneRef.current); }, [done]);
 
   if (!wallet) return null;
 
@@ -59,7 +64,7 @@ export default function DisconnectCard({ wallet }) {
           </button>
         </>
       ) : done ? (
-        <p className="seeker-disconnect-done" role="status">
+        <p className="seeker-disconnect-done" role="status" tabIndex={-1} ref={doneRef}>
           {t("Disconnected. This device no longer holds a tools pass or a receipt sign-in for that wallet. A receipt for a pass you paid for is kept, so you don't lose it.")}
         </p>
       ) : (

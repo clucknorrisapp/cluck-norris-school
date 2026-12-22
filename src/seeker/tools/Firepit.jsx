@@ -742,13 +742,13 @@ export default function FirepitPane({ wallet }) {
           {data && data.capped ? <p className="seeker-tool-note">{t("More accounts exist in this wallet than are shown here (first 200).")}</p> : null}
 
           <section className="seeker-firepit-section">
-            <h2 className="seeker-firepit-section-title">{t("Reclaim rent — empty accounts")}</h2>
+            <h2 className="seeker-firepit-section-title" id="fp-h-empty">{t("Reclaim rent — empty accounts")}</h2>
             <p className="seeker-tool-note">{t("These accounts hold a zero balance but still lock a small SOL deposit. Closing them is risk-free — nothing of value is destroyed, only the deposit comes back to you.")}</p>
             {emptyAccts.length === 0 ? (
               <Empty quiet>{t("No empty accounts to reclaim right now.")}</Empty>
             ) : (
               <>
-                <div className="seeker-firepit-toolbar">
+                <div className="seeker-firepit-toolbar" role="group" aria-labelledby="fp-h-empty">
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => selectAllEmpty(emptyAccts.filter(actionable).map((a) => a.tokenAccount))}>{t("Select all")}</button>
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={clearEmpty}>{t("Clear")}</button>
                 </div>
@@ -764,7 +764,7 @@ export default function FirepitPane({ wallet }) {
           </section>
 
           <section className="seeker-firepit-section">
-            <h2 className="seeker-firepit-section-title">{t("Reclaim surplus rent — keep accounts open")}</h2>
+            <h2 className="seeker-firepit-section-title" id="fp-h-surplus">{t("Reclaim surplus rent — keep accounts open")}</h2>
             <p className="seeker-tool-note">{t("A network rent cut means some of your older token accounts hold more SOL than today's minimum requires. This keeps the account and its tokens exactly as they are — it only withdraws the part Solana no longer requires. You pay the normal network fee, so a very small surplus may not be worth reclaiming on its own.")}</p>
             {surplusUnavailable ? (
               <p className="seeker-tool-note seeker-passgate-err" role="alert">{t("Couldn't check today's rent-exempt minimum right now — hit Rescan to try again. This is never reported as \"nothing to reclaim.\"")}</p>
@@ -773,7 +773,7 @@ export default function FirepitPane({ wallet }) {
               <Empty quiet>{surplusUnavailable ? t("Couldn't check surplus rent right now.") : t("No surplus rent to reclaim right now — every account is already at today's minimum.")}</Empty>
             ) : (
               <>
-                <div className="seeker-firepit-toolbar">
+                <div className="seeker-firepit-toolbar" role="group" aria-labelledby="fp-h-surplus">
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => selectAllSurplus(surplusAccts.map((a) => a.tokenAccount))}>{t("Select all")}</button>
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={clearSurplus}>{t("Clear")}</button>
                 </div>
@@ -793,13 +793,13 @@ export default function FirepitPane({ wallet }) {
           </section>
 
           <section className="seeker-firepit-section">
-            <h2 className="seeker-firepit-section-title">{t("Burn tokens — and reclaim rent too")}</h2>
+            <h2 className="seeker-firepit-section-title" id="fp-h-burn">{t("Burn tokens — and reclaim rent too")}</h2>
             <p className="seeker-tool-note">{t("These accounts hold a balance. Burning it is permanent — read the confirm step carefully before anything is destroyed.")}</p>
             {burnAccts.length === 0 ? (
               <Empty quiet>{t("No tokens with a balance found.")}</Empty>
             ) : (
               <>
-                <div className="seeker-firepit-toolbar">
+                <div className="seeker-firepit-toolbar" role="group" aria-labelledby="fp-h-burn">
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => selectAllBurn(burnAccts.filter(actionable).map((a) => a.tokenAccount))}>{t("Select all")}</button>
                   <button type="button" className="seeker-btn seeker-btn-quiet" onClick={clearBurn}>{t("Clear")}</button>
                 </div>

@@ -383,6 +383,7 @@
    rather than dimmed — here the options are not CTAs, they are the answers being reviewed, so
    they keep full contrast and only lose their pointer. Fading them would hide the explanation
    the learner is reading. */
+.seeker-school-option[aria-disabled="true"],
 .seeker-school-option:disabled { cursor: default; opacity: 1; }
 .seeker-school-option.correct {
   border-color: var(--green);

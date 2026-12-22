@@ -50,3 +50,11 @@
 /* Wallet Checkup: the quiet control under the connected wallet's own result that opens the
    paste-an-address form (FullCheckup, edition/full.jsx). */
 .seeker-checkup-another { display: block; width: auto; margin: 4px auto 0; }
+
+/* Help and legal line, at the foot of every screen (Footer in full.jsx). Links are 44px targets;
+   the text colour is --sub (6:1 or better on --bg) and the links are underlined, so they are not
+   marked by colour alone. */
+.seeker-legal { max-width: 480px; margin: 28px auto 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--sub); }
+.seeker-legal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; }
+.seeker-legal li { display: flex; align-items: center; min-height: 44px; }
+.seeker-legal a { color: var(--gold); text-decoration: underline; display: inline-flex; align-items: center; min-height: 44px; }
