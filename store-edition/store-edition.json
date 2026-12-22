@@ -877,7 +877,12 @@
     "{n} still show a delegate — rescan and revoke again.",
     "{n} tools match.",
     "{n}h ago",
-    "{n}h old"
+    "{n}h old",
+    "This tool needs the tools pass. Run it again to unlock it.",
+    "Your tools pass has expired. Run the tool again to renew it.",
+    "Your tools pass could not be read. Run the tool again to unlock it.",
+    "To run {tool}, unlock the tools pass first.",
+    "The tools pass can’t be issued right now. Please try again later."
   ],
   "dirs": [
     "i18n",
@@ -955,6 +960,7 @@
   ],
   "allowedHosts": [
     "clucknorris.app",
+    "x.com",
     "www.w3.org",
     "rootcrak.com",
     "solscan.io",
