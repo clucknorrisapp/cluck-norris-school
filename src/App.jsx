@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
-import { CLKN_MINT, JUPITER_TRADE_LINK, LOGO_B64, COL, READ, MintAddress, JupiterSwapButton, AskCluck, LP_LESSONS_COUNT, RootCrakBadge, ROOTCRAK } from "./shared.jsx";
+import { CLKN_MINT, JUPITER_TRADE_LINK, LOGO_B64, COL, READ, MintAddress, JupiterSwapButton, AskCluck, LP_LESSONS_COUNT, RootCrakBadge, ROOTCRAK,
+  Sr, Deco, say, tr, focusNoScroll, onColor, progressProps, focusScreenHeading, H1, QuizOptions, useQuizFocus } from "./shared.jsx";
 import { STORE, api, STORE_PAGES } from "./edition.js";
 import { revealQuizResult, revealUnderClear } from "./shared/scrollReveal.js";
 import WebLessonStepper from "./shared/WebLessonStepper.jsx";
@@ -882,6 +883,19 @@ function Incubator({ onComplete, onBack }) {
   const explainRef = useRef(null);
   const nextBtnRef = useRef(null);
   const completeRef = useRef(null);
+  // Focus targets (2.4.3): the question heading, the verdict after an answer, and the next
+  // lesson's title / the completion heading when the screen under the learner changes.
+  const questionRef = useRef(null);
+  const verdictRef = useRef(null);
+  const completeHeadRef = useRef(null);
+  useQuizFocus(sel, qi, verdictRef, questionRef, phase === "quiz");
+  const acted = useRef(false);   // set by next(): only a learner's own step moves focus, never a mount
+  useEffect(() => {
+    if (!acted.current || phase !== "intro") return;
+    window.scrollTo(0, 0);
+    const id = requestAnimationFrame(() => focusNoScroll(document.querySelector("main h1")));
+    return () => cancelAnimationFrame(id);
+  }, [lessonIdx]);
 
   useEffect(() => {
     if (phase !== "quiz" || sel === null) return;
@@ -911,6 +925,7 @@ function Incubator({ onComplete, onBack }) {
       raf1 = requestAnimationFrame(() => {
         if (!completeRef.current) return;
         revealUnderClear({ scrollEl: window, el: completeRef.current, topClearY: quizTopClearY() });
+        if (acted.current) focusNoScroll(completeHeadRef.current);
       });
     });
     return () => cancelAnimationFrame(raf1);
@@ -923,6 +938,7 @@ function Incubator({ onComplete, onBack }) {
   }
 
   function next() {
+    acted.current = true;
     if (qi + 1 < lesson.questions.length) {
       setQi(qi + 1);
       setSel(null);
@@ -948,27 +964,27 @@ function Incubator({ onComplete, onBack }) {
   // Completion screen
   if (phase === "complete") return (
     <div style={{padding:"0 16px 40px",maxWidth:READ,margin:"0 auto",textAlign:"center"}} ref={completeRef}>
-      <div style={{fontSize:60,marginBottom:16}}>🐔</div>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:4,color:"#5B8DD6",marginBottom:8}}>INCUBATOR COMPLETE</div>
-      <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:900,color:"#F9FAFB",margin:"0 0 8px",lineHeight:1}}>YOU'VE HATCHED!</h2>
+      <div aria-hidden="true" style={{fontSize:60,marginBottom:16}}>🐔</div>
+      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:4,color:"#7FA7E3",marginBottom:8}}>INCUBATOR COMPLETE</div>
+      <h1 ref={completeHeadRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:900,color:"#F9FAFB",margin:"0 0 8px",lineHeight:1}}>YOU'VE HATCHED!</h1>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,color:"#9CA3AF",marginBottom:24,fontStyle:"italic",lineHeight:1.6}}>
         "Every legend started somewhere. Now step into the real Hard Knocks."
       </p>
       <div style={{background:"rgba(91,141,214,0.08)",border:"1px solid rgba(91,141,214,0.3)",borderRadius:12,padding:20,marginBottom:24}}>
-        <div style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap"}}>
+        <div aria-hidden="true" style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap"}}>
           {INCUBATOR_LESSONS.map(l=>(
             <div key={l.id} style={{textAlign:"center"}}>
               <div style={{fontSize:24}}>{l.icon}</div>
-              <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#5B8DD6",letterSpacing:1,marginTop:2}}>✓</div>
+              <div style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"#7FA7E3",letterSpacing:1,marginTop:2}}>✓</div>
             </div>
           ))}
         </div>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,color:"#9CA3AF",marginTop:12,letterSpacing:1}}>{INCUBATOR_LESSONS.length} LESSONS COMPLETED</div>
       </div>
-      <button onClick={onComplete} style={{width:"100%",background:"#5B8DD6",border:"none",borderRadius:10,padding:"16px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",letterSpacing:3,cursor:"pointer",boxShadow:"0 6px 20px rgba(91,141,214,0.22)",marginBottom:10}}>
+      <button type="button" onClick={onComplete} style={{width:"100%",background:"#5B8DD6",border:"none",borderRadius:10,padding:"16px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:onColor("#5B8DD6"),letterSpacing:3,cursor:"pointer",boxShadow:"0 6px 20px rgba(91,141,214,0.22)",marginBottom:10}}>
         🏫 ENTER THE SCHOOL OF HARD KNOCKS
       </button>
-      <button onClick={onBack} style={{background:"none",border:"none",color:"#6B7280",fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,cursor:"pointer"}}>
+      <button type="button" onClick={onBack} style={{minHeight:32,background:"none",border:"none",color:"var(--muted)",fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,cursor:"pointer"}}>
         ← BACK
       </button>
     </div>
@@ -978,13 +994,14 @@ function Incubator({ onComplete, onBack }) {
   if (phase === "intro") return (
     <div style={{padding:"0 16px 40px",maxWidth:READ,margin:"0 auto"}}>
       {/* Progress dots */}
-      <div style={{display:"flex",gap:6,justifyContent:"center",marginBottom:20}}>
+      <ol aria-label="Incubator lessons" style={{display:"flex",gap:6,justifyContent:"center",marginBottom:20,padding:0,listStyle:"none"}}>
         {INCUBATOR_LESSONS.map((l,i)=>(
-          <div key={l.id} style={{width:28,height:28,borderRadius:"50%",background:completed.includes(l.id)?"rgba(91,141,214,0.3)":i===lessonIdx?lesson.color:"rgba(255,122,24,0.18)",border:`2px solid ${completed.includes(l.id)?"#5B8DD6":i===lessonIdx?lesson.color:"rgba(255,122,24,0.2)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13.5}}>
-            {completed.includes(l.id) ? "✓" : l.icon}
-          </div>
+          <li key={l.id} aria-current={i===lessonIdx?"step":undefined} style={{width:28,height:28,borderRadius:"50%",background:completed.includes(l.id)?"rgba(91,141,214,0.3)":i===lessonIdx?lesson.color:"rgba(255,122,24,0.18)",border:`2px solid ${completed.includes(l.id)?"#5B8DD6":i===lessonIdx?lesson.color:"rgba(255,255,255,0.35)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13.5}}>
+            <Deco>{completed.includes(l.id) ? "✓" : l.icon}</Deco>
+            <Sr>{l.title}</Sr>{completed.includes(l.id) && <Sr>Completed</Sr>}
+          </li>
         ))}
-      </div>
+      </ol>
       {/* Lesson stepper (owner 2026-09-25: "Yes all of website"): the opening, whose intro is the
           explanation, then the terms, which carry the quick check. src/shared/WebLessonStepper.jsx. */}
       <WebLessonStepper
@@ -992,12 +1009,13 @@ function Incubator({ onComplete, onBack }) {
         storeKey={"basics:"+lesson.id}
         color={lesson.color}
         onStepChange={stopRead}
+        hiddenTitle={<H1 className="ck-sr-only">{lesson.title}</H1>}
         steps={[
           {label:"", node:(
             <div style={{textAlign:"center"}}>
-              <div style={{fontSize:40,marginBottom:8}}>{lesson.icon}</div>
+              <div aria-hidden="true" style={{fontSize:40,marginBottom:8}}>{lesson.icon}</div>
               <div data-read-skip="1" style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:lesson.color,marginBottom:4}}>LESSON {lessonIdx+1} OF {INCUBATOR_LESSONS.length}</div>
-              <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,color:"#F9FAFB",margin:"0 0 12px"}}>{lesson.title}</h2>
+              <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,color:"#F9FAFB",margin:"0 0 12px"}}>{lesson.title}</H1>
               <p style={{color:"#9CA3AF",fontSize:15.5,lineHeight:1.7,margin:0}}>{lesson.intro}</p>
             </div>
           )},
@@ -1014,12 +1032,12 @@ function Incubator({ onComplete, onBack }) {
           </>)},
         ]}
         finish={
-          <button onClick={()=>setPhase("quiz")} style={{width:"100%",height:"100%",background:lesson.color,border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",letterSpacing:3,cursor:"pointer"}}>
+          <button type="button" onClick={()=>setPhase("quiz")} style={{width:"100%",height:"100%",background:lesson.color,border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:onColor(lesson.color),letterSpacing:3,cursor:"pointer"}}>
             ✅ QUICK CHECK →
           </button>
         }
       />
-      <button onClick={onBack} style={{display:"block",margin:"12px auto 0",background:"none",border:"none",color:"#6B7280",fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,cursor:"pointer"}}>
+      <button type="button" onClick={onBack} style={{display:"block",margin:"12px auto 0",minHeight:32,background:"none",border:"none",color:"var(--muted)",fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,cursor:"pointer"}}>
         ← BACK TO ENTRANCE
       </button>
     </div>
@@ -1029,36 +1047,32 @@ function Incubator({ onComplete, onBack }) {
   return (
     <div style={{padding:"0 16px 40px",maxWidth:READ,margin:"0 auto"}}>
       <div style={{marginBottom:16}} ref={quizHeadRef}>
-        <div data-read-skip="1" style={{display:"flex",justifyContent:"space-between",fontSize:12.5,color:"#6B7280",fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:5}}>
-          <span style={{color:lesson.color}}>{lesson.icon} {lesson.title.toUpperCase()}</span>
+        <div data-read-skip="1" style={{display:"flex",justifyContent:"space-between",fontSize:12.5,color:"var(--muted)",fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:5}}>
+          <H1 style={{margin:0,font:"inherit",color:lesson.color}}><Deco>{lesson.icon} </Deco>{lesson.title.toUpperCase()}</H1>
           <span>Q {qi+1} OF {lesson.questions.length}</span>
         </div>
-        <div style={{height:4,background:"rgba(255,122,24,0.18)",borderRadius:2}}>
+        <div {...progressProps(qi, lesson.questions.length, "Quiz progress")} style={{height:4,background:"rgba(255,122,24,0.18)",borderRadius:2}}>
           <div style={{height:"100%",width:`${(qi/lesson.questions.length)*100}%`,background:lesson.color,borderRadius:2}}/>
         </div>
       </div>
       <div style={{background:"rgba(255,122,24,0.05)",border:`1px solid ${lesson.color}40`,borderRadius:12,padding:20,marginBottom:14}}>
-        <p style={{fontFamily:"'Anton',sans-serif",fontSize:18,color:"#F9FAFB",margin:0,lineHeight:1.4}}>{q.q}</p>
+        <h2 id={"incq-"+lesson.id+"-"+qi} ref={questionRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:18,fontWeight:400,color:"#F9FAFB",margin:0,lineHeight:1.4}}>{q.q}</h2>
       </div>
-      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
-        {q.options.map((opt,i)=>{
-          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.18)",color="#D1D5DB";
-          if(sel!==null){
-            if(i===q.correct){bg="rgba(16,185,129,0.15)";border="1px solid #10B981";color="#10B981";}
-            else if(i===sel){bg="rgba(239,68,68,0.15)";border="1px solid #EF4444";color="#EF4444";}
-          }
-          return(<button key={i} data-quiz-option="1" onClick={()=>pick(i)} style={{background:bg,border,borderRadius:10,padding:"14px",color,cursor:sel!==null?"default":"pointer",textAlign:"left",fontSize:15,fontWeight:600}}>
-            {opt}
-          </button>);
-        })}
-      </div>
+      <QuizOptions labelledBy={"incq-"+lesson.id+"-"+qi} options={q.options} correct={q.correct} sel={sel} onPick={pick}
+        style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}
+        optionStyle={(i,{answered,isRight,isMine})=>{
+          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.35)",color="#D1D5DB";
+          if(isRight){bg="rgba(16,185,129,0.15)";border="2px solid #10B981";color="#6EE7B7";}
+          else if(isMine){bg="rgba(239,68,68,0.15)";border="2px solid #EF4444";color="#FCA5A5";}
+          return {background:bg,border,borderRadius:10,padding:"14px",color,cursor:answered?"default":"pointer",textAlign:"left",fontSize:15,fontWeight:600};
+        }}/>
       {showExp&&(<div ref={explainRef} data-quiz-explain="1">
         <div style={{background:sel===q.correct?"rgba(16,185,129,0.08)":"rgba(239,68,68,0.08)",border:`1px solid ${sel===q.correct?"#10B981":"#EF4444"}`,borderRadius:10,padding:14,marginBottom:12}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:1,color:sel===q.correct?"#10B981":"#EF4444",marginBottom:5}}>{sel===q.correct?"✓ CORRECT!":"✗ NOT QUITE — HERE'S WHY:"}</div>
+          <h3 ref={verdictRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:1,color:sel===q.correct?"#34D399":"#F87171",margin:"0 0 5px"}}>{sel===q.correct?"✓ CORRECT!":"✗ NOT QUITE — HERE'S WHY:"}</h3>
           <p style={{margin:0,color:"#D1D5DB",fontSize:15,lineHeight:1.6}}>{q.explanation}</p>
         </div>
         <AskCluck context={lesson.title} compact={true}/>
-        <button ref={nextBtnRef} data-quiz-next="1" onClick={next} style={{width:"100%",background:lesson.color,border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#fff",letterSpacing:2,cursor:"pointer",marginTop:8}}>
+        <button type="button" ref={nextBtnRef} data-quiz-next="1" onClick={next} style={{width:"100%",background:lesson.color,border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:onColor(lesson.color),letterSpacing:2,cursor:"pointer",marginTop:8}}>
           {qi+1<lesson.questions.length?"NEXT QUESTION →":"NEXT LESSON →"}
         </button>
       </div>)}
@@ -1444,47 +1458,58 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
   const nextLesson = consecutive<LESSONS.length ? LESSONS[consecutive] : null;
   const allDone = !nextLesson;
   const [lookupAddr, setLookupAddr] = useState("");
+  // The transcript lookup used to grey VIEW out under 32 characters and do nothing on Enter — a
+  // silent no-op. Now a short address says why, on the field, and is announced (3.3.1).
+  const [lookupErr, setLookupErr] = useState("");
+  const lookup = () => {
+    const a = lookupAddr.trim();
+    if (a.length < 32) { setLookupErr("Enter a full Solana wallet address (32 to 44 characters)."); say("Enter a full Solana wallet address (32 to 44 characters).", { assertive: true }); return; }
+    setLookupErr("");
+    window.open("/transcript/"+encodeURIComponent(a),"_blank","noopener");
+  };
+  const sectionH = {fontWeight:400,margin:0};
   return(
     <div style={{textAlign:"center",padding:"0 20px 40px",maxWidth:COL,margin:"0 auto"}}>
       {/* School header (slim — the big brand hero lives on the homepage now) */}
       <div style={{position:"relative",display:"inline-block",marginTop:6,marginBottom:8}}>
         <div style={{position:"absolute",inset:-14,background:"rgba(255,122,24,.22)",borderRadius:"50%"}}/>
-        <img src={LOGO_B64} alt="Cluck Norris" style={{width:134,height:134,objectFit:"cover",borderRadius:"50%",border:"3px solid #FF7A18",position:"relative",zIndex:1,filter:"drop-shadow(0 0 16px rgba(255,122,24,0.55))"}}/>
+        <img src={LOGO_B64} alt="" style={{width:134,height:134,objectFit:"cover",borderRadius:"50%",border:"3px solid #FF7A18",position:"relative",zIndex:1,filter:"drop-shadow(0 0 16px rgba(255,122,24,0.55))"}}/>
       </div>
       <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:4,color:"#FF7A18",marginBottom:6}}>SCHOOL OF CRYPTO HARD KNOCKS</div>
-      <h1 style={{fontFamily:"'Anton',sans-serif",fontSize:42,margin:"0 0 8px",color:"#FFB627",textTransform:"uppercase",letterSpacing:1,lineHeight:1}}>The School</h1>
+      <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:42,fontWeight:400,margin:"0 0 8px",color:"#FFB627",textTransform:"uppercase",letterSpacing:1,lineHeight:1}}>The School</H1>
       <p style={{color:"#9CA3AF",fontSize:15.5,lineHeight:1.6,margin:"0 auto 20px",maxWidth:420,fontStyle:"italic"}}>"No participation trophies. No hand-holding. Just hard knocks."</p>
 
       {/* Primary CTA — the course. The class count is DERIVED here: this button used to carry a
           typed-in number three lines above a strapline already rendering LESSONS.length, so
           adding one lesson would have put two different totals on the same screen. */}
-      <button onClick={onStart} style={{background:"#FF7A18",border:"none",borderRadius:10,padding:"14px 40px",fontFamily:"'Anton',sans-serif",fontSize:16,fontWeight:700,color:"#fff",letterSpacing:2,textTransform:"uppercase",cursor:"pointer",boxShadow:"0 0 28px rgba(255,122,24,0.45)"}}>
+      <button type="button" onClick={onStart} style={{background:"var(--cta-grad)",border:"none",borderRadius:10,padding:"14px 40px",fontFamily:"'Anton',sans-serif",fontSize:16,fontWeight:700,color:"var(--on-cta)",letterSpacing:2,textTransform:"uppercase",cursor:"pointer",boxShadow:"0 0 28px rgba(255,122,24,0.45)"}}>
         {completed.length===0?`🏫 Start the ${LESSONS.length}-Class Course`:"📚 Continue Class"}
       </button>
-      <p style={{marginTop:12,fontSize:13.5,color:"#6B7280",fontFamily:"'Anton',sans-serif",letterSpacing:2}}>{LESSONS.length} CLASSES • {QUIZ_QUESTION_COUNT} EXAMS • NO EXTRA CREDIT</p>
+      <p style={{marginTop:12,fontSize:13.5,color:"var(--muted)",fontFamily:"'Anton',sans-serif",letterSpacing:2}}>{LESSONS.length} CLASSES • {QUIZ_QUESTION_COUNT} EXAMS • NO EXTRA CREDIT</p>
       {!STORE && (<a href="/classroom" style={{display:"inline-block",marginTop:2,fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:1,color:"#FF7A18",textDecoration:"none"}}>🎓 Prefer a live teacher? Take it in the Classroom →</a>)}
       {STORE && (
-        <button onClick={onStartHere} style={{width:"100%",boxSizing:"border-box",marginTop:14,background:"rgba(255,182,39,0.10)",border:"2px solid rgba(255,182,39,0.5)",borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer",textAlign:"left",boxShadow:"0 0 22px rgba(255,182,39,0.12)"}}>
-          <img src={LOGO_B64} alt="Cluck Norris" style={{width:40,height:40,borderRadius:"50%",objectFit:"cover",border:"2px solid #FFB627",flexShrink:0}}/>
+        <button type="button" onClick={onStartHere} style={{width:"100%",boxSizing:"border-box",marginTop:14,background:"rgba(255,182,39,0.10)",border:"2px solid rgba(255,182,39,0.5)",borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer",textAlign:"left",boxShadow:"0 0 22px rgba(255,182,39,0.12)"}}>
+          <img src={LOGO_B64} alt="" style={{width:40,height:40,borderRadius:"50%",objectFit:"cover",border:"2px solid #FFB627",flexShrink:0}}/>
           <span style={{flex:1}}>
             <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FFB627",letterSpacing:1}}>🐔 ASK CLUCK — YOUR AI TUTOR</span>
-            <span style={{display:"block",fontFamily:"system-ui,sans-serif",fontSize:13.5,color:"#D1D5DB",lineHeight:1.5}}>Not sure where to start? Ask anything about crypto, or let the concierge point you to the right lesson.</span>
+            <span style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,color:"#D1D5DB",lineHeight:1.5}}>Not sure where to start? Ask anything about crypto, or let the concierge point you to the right lesson.</span>
           </span>
-          <span style={{color:"#FFB627",fontSize:18}}>›</span>
+          <span aria-hidden="true" style={{color:"#FFB627",fontSize:18}}>›</span>
         </button>
       )}
 
       {/* YOUR PROGRESS — transcript (always shown so newcomers see where they're headed) */}
       <div style={{background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:10,padding:"14px 16px",marginTop:18,marginBottom:12,textAlign:"left"}}>
-        <div style={{display:"flex",justifyContent:"space-between",fontSize:13.5,color:"#9CA3AF",fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:6}}><span>📋 YOUR TRANSCRIPT</span><span>{completed.length}/{LESSONS.length} CLASSES PASSED</span></div>
-        <div style={{height:6,background:"rgba(255,122,24,0.18)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:"#FF7A18",borderRadius:3}}/></div>
-        <div style={{marginTop:10,display:"flex",gap:8,justifyContent:"flex-start",flexWrap:"wrap"}}>
-          {LESSONS.map(l=><span key={l.id} style={{fontSize:12.5,color:completed.includes(l.id)?"#FFB627":"#4B5563",fontFamily:"'Anton',sans-serif"}}>{completed.includes(l.id)?"✓":"○"} {l.title.split(" ")[0]}</span>)}
-        </div>
+        <h2 style={{...sectionH,display:"flex",justifyContent:"space-between",fontSize:13.5,color:"#9CA3AF",fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:6}}><span>📋 YOUR TRANSCRIPT</span><span>{completed.length}/{LESSONS.length} CLASSES PASSED</span></h2>
+        <div {...progressProps(completed.length, LESSONS.length, "Course progress")} style={{height:6,background:"rgba(255,122,24,0.18)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:"#FF7A18",borderRadius:3}}/></div>
+        {/* Passed vs not-yet is a glyph AND a word for screen readers, not colour alone. */}
+        <ul style={{marginTop:10,display:"flex",gap:8,justifyContent:"flex-start",flexWrap:"wrap",padding:0,listStyle:"none",marginBottom:0}}>
+          {LESSONS.map(l=><li key={l.id} style={{fontSize:12.5,color:completed.includes(l.id)?"#FFB627":"var(--muted)",fontFamily:"'Anton',sans-serif"}}><Deco>{completed.includes(l.id)?"✓":"○"} </Deco>{l.title.split(" ")[0]}<Sr>{completed.includes(l.id)?"Passed":"Not yet"}</Sr></li>)}
+        </ul>
       </div>
       {/* Rank */}
       <div style={{background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:10,padding:"12px 16px",marginBottom:12}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#FF7A18",marginBottom:8}}>CURRENT RANK</div>
+        <h2 style={{...sectionH,fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#FF7A18",marginBottom:8}}>CURRENT RANK</h2>
         {allDone ? (
           <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,flexWrap:"wrap"}}>
             <Belt belt="EMERITUS"/>
@@ -1498,7 +1523,7 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
                 YEAR", which wipes all 12. They had done everything right and could not be
                 graduated. This button is the fix, and it is derived from `completed` rather than
                 from a one-shot transition, so it survives any reload. */}
-            <button onClick={onClaim} style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:1.5,
+            <button type="button" onClick={onClaim} style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:1.5,
               background:"linear-gradient(90deg,#FF7A18,#FFB627)",color:"#1a1200",border:"none",
               borderRadius:8,padding:"8px 16px",cursor:"pointer"}}>🎓 CLAIM YOUR DIPLOMA</button>
           </div>
@@ -1521,16 +1546,16 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
           and paying fake wallets dilutes real holders. State it plainly rather than deleting
           silently — honesty is the brand. Don't re-add a token reward without the owner asking. */}
       <div style={{background:"rgba(255,182,39,0.12)",border:"1px solid rgba(255,182,39,0.45)",borderRadius:12,padding:"16px 18px",marginBottom:14,textAlign:"left",boxShadow:"0 0 22px rgba(255,182,39,0.12)"}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,letterSpacing:1,color:"#FFB627",marginBottom:6}}>{STORE ? "🎓 CERTIFICATE OF COMPLETION" : "🎓 GRADUATE NFT + TRANSCRIPT"}</div>
+        <h2 style={{...sectionH,fontFamily:"'Anton',sans-serif",fontSize:15.5,letterSpacing:1,color:"#FFB627",marginBottom:6}}>{STORE ? "🎓 CERTIFICATE OF COMPLETION" : "🎓 GRADUATE NFT + TRANSCRIPT"}</h2>
         {STORE ? (
-        <p style={{fontFamily:"system-ui,sans-serif",fontSize:15,color:"#D1D5DB",lineHeight:1.6,margin:0}}>
+        <p style={{fontFamily:"var(--body)",fontSize:15,color:"#D1D5DB",lineHeight:1.6,margin:0}}>
           Finish all {LESSONS.length} classes to earn a <b style={{color:"#FFB627"}}>certificate of completion</b> with a verification code — free, no wallet, no sign-up, nothing to buy.
         </p>
         ) : (<>
-        <p style={{fontFamily:"system-ui,sans-serif",fontSize:15,color:"#D1D5DB",lineHeight:1.6,margin:"0 0 11px"}}>
+        <p style={{fontFamily:"var(--body)",fontSize:15,color:"#D1D5DB",lineHeight:1.6,margin:"0 0 11px"}}>
           Finish all {LESSONS.length} classes to mint an <b style={{color:"#FFB627"}}>on-chain graduation NFT</b> and a permanent, shareable transcript — free, minted to any Solana address you drop.
         </p>
-        <p style={{fontFamily:"system-ui,sans-serif",fontSize:13,color:"#9CA3AF",lineHeight:1.6,margin:0}}>
+        <p style={{fontFamily:"var(--body)",fontSize:13,color:"#9CA3AF",lineHeight:1.6,margin:0}}>
           The CLKN airdrop reward was taken down due to farming efforts — fake wallets were claiming it, and paying them would dilute real holders. The education stays free for everyone.
         </p>
         </>)}
@@ -1542,18 +1567,24 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
       <HubDemoDoor/>
 
       {/* Incubator — beginners */}
-      <button onClick={onIncubator} style={{width:"100%",boxSizing:"border-box",background:"rgba(255,122,24,0.08)",border:"2px solid rgba(255,122,24,0.4)",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FF7A18",letterSpacing:2,cursor:"pointer",marginBottom:4}}>
+      <button type="button" onClick={onIncubator} aria-describedby="incubator-sub" style={{width:"100%",boxSizing:"border-box",background:"rgba(255,122,24,0.08)",border:"2px solid rgba(255,122,24,0.4)",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FF7A18",letterSpacing:2,cursor:"pointer",marginBottom:4}}>
         🥚 CLKN INCUBATOR — NEW? START HERE
       </button>
-      <p style={{marginTop:2,fontSize:13,color:"#4B5563",fontFamily:"'Anton',sans-serif",letterSpacing:1}}>{INCUBATOR_LESSONS.length} BEGINNER LESSONS · WALLETS, TOKENS &amp; SAFETY</p>
+      <p id="incubator-sub" style={{marginTop:2,fontSize:13,color:"var(--muted)",fontFamily:"'Anton',sans-serif",letterSpacing:1}}>{INCUBATOR_LESSONS.length} BEGINNER LESSONS · WALLETS, TOKENS &amp; SAFETY</p>
 
       {!STORE && (<>
       {/* Transcript lookup */}
       <div style={{marginTop:22,paddingTop:18,borderTop:"1px solid rgba(255,122,24,0.09)"}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",letterSpacing:3,marginBottom:10}}>🎓 LOOK UP ANY TRANSCRIPT</div>
-        <div style={{maxWidth:440,margin:"0 auto",display:"flex",gap:6}}>
-          <input value={lookupAddr} onChange={e=>setLookupAddr(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter" && lookupAddr.trim().length>=32) window.open("/transcript/"+encodeURIComponent(lookupAddr.trim()),"_blank","noopener"); }} placeholder="🎓 Look up a transcript by wallet address…" style={{flex:1,background:"rgba(255,122,24,0.07)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:8,padding:"9px 12px",color:"#F9FAFB",fontFamily:"monospace",fontSize:13,outline:"none"}}/>
-          <button onClick={()=>{ if(lookupAddr.trim().length>=32) window.open("/transcript/"+encodeURIComponent(lookupAddr.trim()),"_blank","noopener"); }} disabled={lookupAddr.trim().length<32} style={{background:lookupAddr.trim().length>=32?"rgba(16,185,129,0.18)":"rgba(255,122,24,0.07)",border:"1px solid rgba(16,185,129,0.4)",borderRadius:8,padding:"9px 14px",fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,color:lookupAddr.trim().length>=32?"#6EE7B7":"#4B5563",letterSpacing:1,cursor:lookupAddr.trim().length>=32?"pointer":"default"}}>VIEW</button>
+        <h2 style={{...sectionH,fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:3,marginBottom:10}}>🎓 LOOK UP ANY TRANSCRIPT</h2>
+        <div style={{maxWidth:440,margin:"0 auto",textAlign:"left"}}>
+          <label htmlFor="transcript-lookup" style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,fontWeight:600,color:"var(--sub)",marginBottom:6}}>Wallet address</label>
+          <div style={{display:"flex",gap:6}}>
+            <input id="transcript-lookup" value={lookupAddr} onChange={e=>{setLookupAddr(e.target.value); if(lookupErr) setLookupErr("");}} onKeyDown={e=>{ if(e.key==="Enter") lookup(); }} placeholder="🎓 Look up a transcript by wallet address…" autoComplete="off" spellCheck={false}
+              aria-invalid={lookupErr?"true":undefined} aria-describedby={lookupErr?"transcript-lookup-error":undefined}
+              style={{flex:1,minWidth:0,background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"9px 12px",color:"#F9FAFB",fontFamily:"monospace",fontSize:13}}/>
+            <button type="button" onClick={lookup} style={{background:"rgba(16,185,129,0.18)",border:"1px solid rgba(16,185,129,0.5)",borderRadius:8,padding:"9px 14px",fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,color:"#6EE7B7",letterSpacing:1,cursor:"pointer"}}>VIEW<Sr> (opens in a new tab)</Sr></button>
+          </div>
+          <div id="transcript-lookup-error" className="ck-field-error">{lookupErr}</div>
         </div>
       </div>
       </>)}
@@ -1565,36 +1596,43 @@ function Select({onSelect,completed}){
   return(
     <div style={{padding:"0 16px 40px",maxWidth:COL,margin:"0 auto"}}>
       <div style={{textAlign:"center",marginBottom:16}}>
-        <img src={LOGO_B64} alt="Cluck Norris" style={{width:72,height:72,objectFit:"cover",borderRadius:"50%",border:"2px solid #FF7A18",filter:"drop-shadow(0 0 12px rgba(255,122,24,0.5))",marginBottom:8}}/>
+        <img src={LOGO_B64} alt="" style={{width:72,height:72,objectFit:"cover",borderRadius:"50%",border:"2px solid #FF7A18",filter:"drop-shadow(0 0 12px rgba(255,122,24,0.5))",marginBottom:8}}/>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:4,color:"#FF7A18",marginBottom:4}}>PICK YOUR POISON</div>
-        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:28,color:"#FFB627",margin:0,letterSpacing:1}}>The Schoolyard</h2>
+        <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:400,color:"#FFB627",margin:0,letterSpacing:1}}>The Schoolyard</H1>
       </div>
       <div style={{background:"#1d110a",border:"1px solid rgba(255,122,24,0.28)",borderRadius:14,padding:"13px 16px",marginBottom:18,boxShadow:"0 8px 24px rgba(0,0,0,.4)"}}>
         <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:1,color:"#C9A892",marginBottom:8}}><span>📋 YOUR PROGRESS</span><span>{completed.length}/{LESSONS.length} CLASSES PASSED</span></div>
-        <div style={{height:6,background:"rgba(255,122,24,0.12)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.round((completed.length/LESSONS.length)*100)}%`,background:"#FF7A18",borderRadius:3}}/></div>
+        <div {...progressProps(completed.length, LESSONS.length, "Course progress")} style={{height:6,background:"rgba(255,122,24,0.12)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.round((completed.length/LESSONS.length)*100)}%`,background:"#FF7A18",borderRadius:3}}/></div>
       </div>
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      <ol aria-label="Classes" style={{display:"flex",flexDirection:"column",gap:10,margin:0,padding:0,listStyle:"none"}}>
         {LESSONS.map((l,i)=>{
           const done=completed.includes(l.id);
           // Full-prefix check, not just the immediately preceding lesson — a #lesson=<id> deep
           // link (Project Hub) can open and pass a lesson out of order without unlocking the
           // ones before it (P2-105).
           const locked=i>0&&!LESSONS.slice(0,i).every(pl=>completed.includes(pl.id));
+          // A locked class used to be a silent no-op at half opacity (its text fell to ~2.5:1).
+          // Now it stays readable, says LOCKED in words, is aria-disabled, and a press explains why.
           return(
-            <button key={l.id} onClick={()=>!locked&&onSelect(l.id)} style={{background:"#1d110a",border:`1px solid ${done?l.color:locked?"rgba(255,122,24,0.12)":"rgba(255,122,24,0.28)"}`,borderRadius:14,padding:"15px 18px",cursor:locked?"not-allowed":"pointer",textAlign:"left",display:"flex",alignItems:"center",gap:14,opacity:locked?0.5:1,boxShadow:done?`0 0 16px ${l.glow}`:"0 6px 18px rgba(0,0,0,.35)"}}>
-              <div style={{fontSize:24,minWidth:36,textAlign:"center"}}>{done?"✅":locked?"🔒":l.icon}</div>
-              <div style={{flex:1}}>
-                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:3}}>
-                  <span style={{fontFamily:"'Anton',sans-serif",fontSize:15,color:"#FFEFE0",fontWeight:600}}><span style={{color:"#FF7A18"}}>{i+1}.</span> {l.title}</span>
+            <li key={l.id}>
+            <button type="button" aria-disabled={locked?"true":undefined} onClick={()=>{ if(locked) say("Locked. Pass the class before it first."); else onSelect(l.id); }} style={{width:"100%",background:locked?"#140b06":"#1d110a",border:`1px ${locked?"dashed":"solid"} ${done?l.color:locked?"rgba(255,255,255,0.28)":"rgba(255,122,24,0.4)"}`,borderRadius:14,padding:"15px 18px",cursor:locked?"not-allowed":"pointer",textAlign:"left",display:"flex",alignItems:"center",gap:14,boxShadow:done?`0 0 16px ${l.glow}`:"0 6px 18px rgba(0,0,0,.35)"}}>
+              <span aria-hidden="true" style={{fontSize:24,minWidth:36,textAlign:"center",filter:locked?"grayscale(1)":"none"}}>{done?"✅":locked?"🔒":l.icon}</span>
+              <span style={{display:"block",flex:1}}>
+                <span style={{display:"flex",alignItems:"center",gap:8,marginBottom:3,flexWrap:"wrap"}}>
+                  <span style={{fontFamily:"'Anton',sans-serif",fontSize:15,color:locked?"#C9A892":"#FFEFE0",fontWeight:600}}><span style={{color:locked?"#C9A892":"#FF7A18"}}>{i+1}.</span> {l.title}</span>
                   <Belt belt={l.belt} small/>
-                </div>
-                <div style={{fontSize:13,color:"#9C7E68",fontStyle:"italic"}}>"{l.quote.split("…")[0]}…"</div>
-              </div>
-              {!locked&&<div style={{color:l.color,fontSize:16}}>→</div>}
+                  {done&&<Sr>Passed</Sr>}
+                </span>
+                <span style={{display:"block",fontSize:13,color:locked?"var(--muted)":"#A88A73",fontStyle:"italic"}}>"{l.quote.split("…")[0]}…"</span>
+              </span>
+              {locked
+                ? <span style={{fontFamily:"'Anton',sans-serif",fontSize:12,letterSpacing:1.5,color:"var(--muted)"}}>LOCKED</span>
+                : <span aria-hidden="true" style={{color:l.color,fontSize:16}}>→</span>}
             </button>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }
@@ -1624,6 +1662,11 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
   const explainRef=useRef(null);
   const nextBtnRef=useRef(null);
   const resultRef=useRef(null);
+  // Focus targets (2.4.3): question heading → verdict after answering → report-card heading.
+  const questionRef=useRef(null);
+  const verdictRef=useRef(null);
+  const resultHeadRef=useRef(null);
+  useQuizFocus(sel, qi, verdictRef, questionRef, phase==="quiz");
 
   useEffect(() => {
     if (phase !== "quiz" || sel === null) return;
@@ -1653,6 +1696,7 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
       raf1 = requestAnimationFrame(() => {
         if (!resultRef.current) return;
         revealUnderClear({ scrollEl: window, el: resultRef.current, topClearY: quizTopClearY() });
+        focusNoScroll(resultHeadRef.current);
       });
     });
     return () => cancelAnimationFrame(raf1);
@@ -1671,18 +1715,19 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
   // src/shared/WebLessonStepper.jsx. A pass clears the remembered step (effect above).
   if(phase==="intro") return(
     <div style={{padding:"0 16px 40px",maxWidth:READ,margin:"0 auto"}}>
-      <button onClick={onBack} style={{background:"none",border:"none",color:"#6B7280",cursor:"pointer",fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,marginBottom:18,padding:0}}>← BACK</button>
+      <button type="button" onClick={onBack} style={{background:"none",border:"none",color:"var(--muted)",cursor:"pointer",fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,marginBottom:18,padding:"4px 0",minHeight:32}}>← BACK</button>
       <WebLessonStepper
         key={"fundamentals:"+l.id}
         storeKey={"fundamentals:"+l.id}
         color={l.color}
         onStepChange={stopRead}
+        hiddenTitle={<H1 className="ck-sr-only">{l.title}</H1>}
         steps={[
           {label:"", node:(<>
             <div style={{textAlign:"center",marginBottom:20}}>
-              <div style={{fontSize:40,marginBottom:6}}>{l.icon}</div>
+              <div aria-hidden="true" style={{fontSize:40,marginBottom:6}}>{l.icon}</div>
               <Belt belt={l.belt}/>
-              <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:28,color:"#F9FAFB",margin:"8px 0 4px"}}>{l.title}</h2>
+              <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:400,color:"#F9FAFB",margin:"8px 0 4px"}}>{l.title}</H1>
               <p style={{fontFamily:"Georgia,serif",fontStyle:"italic",color:l.color,fontSize:15.5,margin:0,lineHeight:1.5}}>"{l.quote}"</p>
             </div>
             <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.16)",borderRadius:10,padding:16}}>
@@ -1701,7 +1746,7 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
           )},
         ]}
         finish={
-          <button onClick={()=>{trackId("quiz_start",l.id);setPhase("quiz");}} style={{width:"100%",height:"100%",background:l.color,border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",letterSpacing:3,cursor:"pointer",boxShadow:`0 0 20px ${l.glow}`}}>
+          <button type="button" onClick={()=>{trackId("quiz_start",l.id);setPhase("quiz");}} style={{width:"100%",height:"100%",background:l.color,border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:onColor(l.color),letterSpacing:3,cursor:"pointer",boxShadow:`0 0 20px ${l.glow}`}}>
             📝 TAKE THE EXAM
           </button>
         }
@@ -1713,35 +1758,32 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
     <div style={{padding:"0 16px 40px",maxWidth:READ,margin:"0 auto"}}>
       <div style={{marginBottom:20}} ref={quizHeadRef}>
         <div data-read-skip="1" style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10,fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:5}}>
-          <span style={{color:l.color,fontSize:15,fontWeight:700,letterSpacing:1.5}}>{l.title.toUpperCase()}</span><span style={{color:l.color,fontSize:13.5,fontWeight:700,whiteSpace:"nowrap"}}>QUESTION {qi+1} OF {shuffledQuestions.length} • {answers.filter(Boolean).length + (sel!==null && sel===q.correct ? 1 : 0)}/{shuffledQuestions.length} CORRECT</span>
+          <H1 style={{margin:0,font:"inherit",color:l.color,fontSize:15,fontWeight:700,letterSpacing:1.5}}>{l.title.toUpperCase()}</H1><span style={{color:l.color,fontSize:13.5,fontWeight:700,whiteSpace:"nowrap"}}>QUESTION {qi+1} OF {shuffledQuestions.length} • {answers.filter(Boolean).length + (sel!==null && sel===q.correct ? 1 : 0)}/{shuffledQuestions.length} CORRECT</span>
         </div>
-        <div style={{height:4,background:"rgba(255,122,24,0.18)",borderRadius:2}}>
+        <div {...progressProps(qi, l.questions.length, "Exam progress")} style={{height:4,background:"rgba(255,122,24,0.18)",borderRadius:2}}>
           <div style={{height:"100%",width:`${(qi/l.questions.length)*100}%`,background:l.color,borderRadius:2}}/>
         </div>
       </div>
       <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:12,padding:20,marginBottom:14}}>
         <div data-read-skip="1" style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:l.color,letterSpacing:2,marginBottom:8}}>QUESTION {qi+1}</div>
-        <p style={{fontFamily:"'Anton',sans-serif",fontSize:18,color:"#F9FAFB",margin:0,lineHeight:1.4}}>{q.q}</p>
+        <h2 id={"q-"+l.id+"-"+qi} ref={questionRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:18,fontWeight:400,color:"#F9FAFB",margin:0,lineHeight:1.4}}>{q.q}</h2>
       </div>
-      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
-        {q.options.map((opt,i)=>{
-          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.18)",color="#D1D5DB";
-          if(sel!==null){
-            if(i===q.correct){bg="rgba(16,185,129,0.15)";border="1px solid #10B981";color="#10B981";}
-            else if(i===sel){bg="rgba(239,68,68,0.15)";border="1px solid #EF4444";color="#EF4444";}
-          }
-          return(<button key={i} data-quiz-option="1" onClick={()=>pick(i)} style={{background:bg,border,borderRadius:10,padding:"12px 14px",color,cursor:sel!==null?"default":"pointer",textAlign:"left",fontSize:15.5,display:"flex",gap:10,alignItems:"center"}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:13,opacity:0.6,minWidth:18}}>{String.fromCharCode(65+i)}</span>{opt}
-          </button>);
-        })}
-      </div>
+      <QuizOptions labelledBy={"q-"+l.id+"-"+qi} options={q.options} correct={q.correct} sel={sel} onPick={pick} letter
+        style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}
+        letterStyle={()=>({fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--muted)",minWidth:18})}
+        optionStyle={(i,{answered,isRight,isMine})=>{
+          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.35)",color="#D1D5DB";
+          if(isRight){bg="rgba(16,185,129,0.15)";border="2px solid #10B981";color="#6EE7B7";}
+          else if(isMine){bg="rgba(239,68,68,0.15)";border="2px solid #EF4444";color="#FCA5A5";}
+          return {background:bg,border,borderRadius:10,padding:"12px 14px",color,cursor:answered?"default":"pointer",textAlign:"left",fontSize:15.5,display:"flex",flexWrap:"wrap",gap:10,alignItems:"center"};
+        }}/>
       {showExp&&(<div ref={explainRef} data-quiz-explain="1">
         <div style={{background:sel===q.correct?"rgba(16,185,129,0.08)":"rgba(239,68,68,0.08)",border:`1px solid ${sel===q.correct?"#10B981":"#EF4444"}`,borderRadius:10,padding:14,marginBottom:12}}>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:1,color:sel===q.correct?"#10B981":"#EF4444",marginBottom:5}}>{sel===q.correct?"✓ CORRECT  -  PROFESSOR NORRIS NOTES:":"✗ WRONG  -  PROFESSOR NORRIS CORRECTS YOU:"}</div>
+          <h3 ref={verdictRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,letterSpacing:1,color:sel===q.correct?"#34D399":"#F87171",margin:"0 0 5px"}}>{sel===q.correct?"✓ CORRECT  -  PROFESSOR NORRIS NOTES:":"✗ WRONG  -  PROFESSOR NORRIS CORRECTS YOU:"}</h3>
           <p style={{margin:0,color:"#D1D5DB",fontSize:15,lineHeight:1.6}}>{q.explanation}</p>
         </div>
         <AskCluck context={l.title} compact={true}/>
-        <button ref={nextBtnRef} data-quiz-next="1" onClick={next} style={{width:"100%",background:l.color,border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#fff",letterSpacing:2,cursor:"pointer",marginTop:8}}>
+        <button type="button" ref={nextBtnRef} data-quiz-next="1" onClick={next} style={{width:"100%",background:l.color,border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:onColor(l.color),letterSpacing:2,cursor:"pointer",marginTop:8}}>
           {qi+1<l.questions.length?"NEXT QUESTION →":"SEE REPORT CARD →"}
         </button>
       </div>)}
@@ -1750,9 +1792,12 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
 
   return(
     <div style={{padding:"0 16px 40px",maxWidth:READ,margin:"0 auto",textAlign:"center"}} ref={resultRef}>
-      <div style={{fontSize:56,marginBottom:12}}>{passed?"🏆":"💀"}</div>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:4,color:passed?"#10B981":"#EF4444",marginBottom:6}}>{passed?"CLASS PASSED":"DETENTION"}</div>
-      <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:30,color:"#F9FAFB",margin:"0 0 8px"}}>{score}/{l.questions.length} Correct</h2>
+      {/* The report card: the lesson's h1 (visually hidden — the verdict below is the headline),
+          then the verdict as the heading that takes focus, then the score. */}
+      <H1 className="ck-sr-only">{l.title}</H1>
+      <div aria-hidden="true" style={{fontSize:56,marginBottom:12}}>{passed?"🏆":"💀"}</div>
+      <h2 ref={resultHeadRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,letterSpacing:4,color:passed?"#34D399":"#F87171",margin:"0 0 6px"}}>{passed?"CLASS PASSED":"DETENTION"}</h2>
+      <p style={{fontFamily:"'Anton',sans-serif",fontSize:30,color:"#F9FAFB",margin:"0 0 8px"}}>{score}/{l.questions.length} Correct</p>
       <Belt belt={l.belt}/>
       <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:12,padding:18,margin:"20px 0",textAlign:"left"}}>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,color:l.color,marginBottom:6}}>PROFESSOR NORRIS REMARKS:</div>
@@ -1766,8 +1811,8 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
       <RentLessonBridge lesson={l}/>
       <HubDemoDoor/>
       <div style={{display:"flex",gap:10}}>
-        {!passed&&<button onClick={retry} style={{flex:1,background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,color:"#D1D5DB",cursor:"pointer",letterSpacing:2}}>↩ RETAKE</button>}
-        <button onClick={()=>onComplete(l.id,passed)} style={{flex:2,background:passed?`#FF7A18`:"rgba(239,68,68,0.2)",border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",cursor:"pointer",letterSpacing:2,boxShadow:passed?`0 0 20px ${l.glow}`:"none"}}>
+        {!passed&&<button type="button" onClick={retry} style={{flex:1,background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,color:"#D1D5DB",cursor:"pointer",letterSpacing:2}}>↩ RETAKE</button>}
+        <button type="button" onClick={()=>onComplete(l.id,passed)} style={{flex:2,background:passed?"var(--cta-grad)":"rgba(239,68,68,0.2)",border:passed?"none":"1px solid rgba(248,113,113,0.5)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",cursor:"pointer",letterSpacing:2,boxShadow:passed?`0 0 20px ${l.glow}`:"none"}}>
           {passed?"NEXT CLASS →":"BACK TO SCHOOLYARD"}
         </button>
       </div>
@@ -1844,13 +1889,21 @@ function CompleteFull({onRestart}){
   const [slug, setSlug] = useState("");
   const [nft, setNft] = useState(null);
   const [claimError, setClaimError] = useState("");
+  const walletRef = useRef(null);
+  // An error is tied to the field (aria-invalid + aria-describedby), shown in words beside it, and
+  // announced (3.3.1 / 4.1.3); the field takes focus so the learner can fix it straight away.
+  const fail = (msg) => { setClaimError(msg); say(msg, { assertive: true }); focusNoScroll(walletRef.current); };
+  // Success and the mint states are announced too — they appear far from the button pressed.
+  const announced = useRef(false);
 
   async function claimSpot() {
     // Trim before both the check and the send. The client used to gate on raw length while
     // the server validates base58 — so an address pasted from mobile with a trailing space
     // or newline passed here and was rejected there.
     const addr = (wallet || "").trim();
-    if (addr.length < 32) return;
+    if (claiming) return;
+    // The CLAIM button used to be disabled under 32 characters with no reason given.
+    if (addr.length < 32) { fail(addr ? "That address is too short — a Solana wallet address is 32 to 44 characters." : "Enter your Solana wallet address first."); return; }
     setClaiming(true);
     setClaimError("");
     try {
@@ -1865,7 +1918,7 @@ function CompleteFull({onRestart}){
       // or a redeploy mid-request showed "WALLET SUBMITTED — YOU'RE IN THE FLOCK" while
       // nothing had been recorded, with no error and no way to retry.
       if (!res.ok || !data.success) {
-        setClaimError(data.error || "Couldn't submit that — check the address and try again.");
+        fail(data.error || "Couldn't submit that — check the address and try again.");
         setClaiming(false);
         return;
       }
@@ -1885,8 +1938,12 @@ function CompleteFull({onRestart}){
       setHolderBalance(data.balance || 0);
       setSlug(data.slug || "");
       setNft(data.nft || null);
+      const n = data.nft || null;
+      say(n && n.ok ? "Wallet submitted. Diploma minted to your wallet." : (n && (n.reason || n.error)) ? "Wallet submitted. Diploma mint pending: " + (n.reason || n.error) : "Wallet submitted — you're in the flock.");
+      // The form unmounts on success: focus the result heading, never <body>.
+      requestAnimationFrame(() => focusNoScroll(document.getElementById("claim-result")));
     } catch(e) {
-      setClaimError("Network error — your progress is safe. Try again in a moment.");
+      fail("Network error — your progress is safe. Try again in a moment.");
     }
     setClaiming(false);
   }
@@ -1894,12 +1951,12 @@ function CompleteFull({onRestart}){
   return(
     <div style={{padding:"0 16px 40px",maxWidth:COL,margin:"0 auto",textAlign:"center"}}>
       <div style={{position:"relative",display:"inline-block",marginBottom:12}}>
-        <div style={{position:"absolute",inset:-24,background:"rgba(255,122,24,.4)",borderRadius:"50%",animation:"pulse 2s infinite"}}/>
-        <img src={LOGO_B64} alt="Cluck Norris" style={{width:150,height:150,objectFit:"cover",borderRadius:"50%",border:"3px solid #FF7A18",position:"relative",zIndex:1,filter:"drop-shadow(0 0 30px rgba(255,122,24,0.8))"}}/>
+        <div aria-hidden="true" style={{position:"absolute",inset:-24,background:"rgba(255,122,24,.4)",borderRadius:"50%",animation:"pulse 2s infinite"}}/>
+        <img src={LOGO_B64} alt="" style={{width:150,height:150,objectFit:"cover",borderRadius:"50%",border:"3px solid #FF7A18",position:"relative",zIndex:1,filter:"drop-shadow(0 0 30px rgba(255,122,24,0.8))"}}/>
       </div>
       <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:6,color:"#FF7A18",marginBottom:6}}>GRADUATED. FEW MAKE IT.</div>
-      <h1 style={{fontFamily:"'Anton',sans-serif",fontSize:34,fontWeight:900,background:"#FFB627",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",margin:"0 0 6px"}}>HEADMASTER CERTIFIED</h1>
-      <div style={{fontSize:24,margin:"8px 0 16px"}}>🎓📜🏆</div>
+      <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:34,fontWeight:900,color:"#FFB627",margin:"0 0 6px"}}>HEADMASTER CERTIFIED</H1>
+      <div aria-hidden="true" style={{fontSize:24,margin:"8px 0 16px"}}>🎓📜🏆</div>
       <div style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:12,padding:18,marginBottom:20,boxShadow:"0 0 28px rgba(255,122,24,0.2)"}}>
         <p style={{fontFamily:"Georgia,serif",fontStyle:"italic",color:"#FFB627",fontSize:16,margin:"0 0 10px",lineHeight:1.5}}>"You graduated from the Hard Knocks. Most dropped out. The blockchain remembers those who stayed."</p>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#FF7A18",letterSpacing:2}}> -  PROFESSOR NORRIS</div>
@@ -1908,7 +1965,7 @@ function CompleteFull({onRestart}){
         {[[String(LESSONS.length),"CLASSES"],[String(QUIZ_QUESTION_COUNT),"EXAMS"],[String(LP_LESSONS_COUNT),"LP LAB LESSONS"]].map(([n,lb])=>(
           <div key={lb} style={{background:"rgba(255,122,24,0.06)",borderRadius:10,padding:"10px 6px",border:"1px solid rgba(255,122,24,0.16)"}}>
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"#FFB627"}}>{n}</div>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,letterSpacing:2,color:"#6B7280"}}>{lb}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,letterSpacing:2,color:"var(--muted)"}}>{lb}</div>
           </div>
         ))}
       </div>
@@ -1916,26 +1973,31 @@ function CompleteFull({onRestart}){
       {/* Wallet claim section */}
       <div style={{background:"rgba(212,175,55,0.08)",border:"1px solid rgba(212,175,55,0.3)",borderRadius:12,padding:18,marginBottom:16,textAlign:"left"}}>
         <div style={{textAlign:"center",marginBottom:12}}>
-          <div style={{fontSize:28,marginBottom:6}}>🏆</div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FFB627",letterSpacing:2,marginBottom:4}}>YOU EARNED YOUR SPOT IN THE FLOCK</div>
+          <div aria-hidden="true" style={{fontSize:28,marginBottom:6}}>🏆</div>
+          <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FFB627",letterSpacing:2,margin:"0 0 4px"}}>YOU EARNED YOUR SPOT IN THE FLOCK</h2>
           <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:0,lineHeight:1.6}}>
             Completing all {LESSONS.length} lessons is no small feat. Submit your Solana wallet to mint your on-chain graduation NFT and permanent transcript.
           </p>
         </div>
         {!claimed ? (
           <>
+            <label htmlFor="claim-wallet" style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,fontWeight:600,color:"var(--sub)",marginBottom:6}}>Your Solana wallet address</label>
             <input
+              ref={walletRef}
+              id="claim-wallet"
               value={wallet}
-              onChange={e=>setWallet(e.target.value)}
+              onChange={e=>{setWallet(e.target.value); if(claimError) setClaimError("");}}
+              onKeyDown={e=>{ if(e.key==="Enter") claimSpot(); }}
               placeholder="Your Solana wallet address..."
-              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(212,175,55,0.3)",borderRadius:8,padding:"10px 12px",color:"#F9FAFB",fontFamily:"monospace",fontSize:13,marginBottom:10,boxSizing:"border-box",outline:"none"}}
+              autoComplete="off" spellCheck={false}
+              aria-invalid={claimError?"true":undefined}
+              aria-describedby={claimError?"claim-wallet-error":undefined}
+              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"10px 12px",color:"#F9FAFB",fontFamily:"monospace",fontSize:13,marginBottom:claimError?0:10,boxSizing:"border-box"}}
             />
-            {claimError && (
-              <div style={{background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.35)",borderRadius:8,padding:"9px 12px",marginBottom:8,fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#EF4444",lineHeight:1.5}}>
-                ⚠️ {claimError}
-              </div>
-            )}
-            <button onClick={claimSpot} disabled={!wallet||wallet.trim().length<32||claiming} style={{width:"100%",background:wallet&&wallet.length>=32?"#FFB627":"rgba(255,122,24,0.07)",border:"none",borderRadius:8,padding:"12px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:wallet&&wallet.length>=32?"#1a0f08":"#4B5563",letterSpacing:2,cursor:wallet&&wallet.length>=32?"pointer":"default"}}>
+            <div id="claim-wallet-error" className="ck-field-error" style={{marginBottom:claimError?10:0}}>{claimError}</div>
+            {/* Never disabled: a short address now gets a reason instead of a dead button.
+                Busy = aria-disabled so focus stays on it while the claim is in flight. */}
+            <button type="button" onClick={claimSpot} aria-disabled={claiming?"true":undefined} style={{width:"100%",background:wallet.trim().length>=32&&!claiming?"#FFB627":"#3a3a3f",border:"none",borderRadius:8,padding:"12px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:wallet.trim().length>=32&&!claiming?"#1a0f08":"#D1D5DB",letterSpacing:2,cursor:claiming?"default":"pointer"}}>
               {claiming ? "SUBMITTING..." : "🏆 CLAIM YOUR SPOT"}
             </button>
           </>
@@ -1943,20 +2005,20 @@ function CompleteFull({onRestart}){
           <div style={{textAlign:"center",padding:"8px 0"}}>
             {isHolder ? (
               <div>
-                <div style={{fontSize:36,marginBottom:8}}>🐔🔥</div>
-                <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:900,color:"#FFB627",letterSpacing:2,marginBottom:6}}>YOU'RE ALREADY IN THE FLOCK!</div>
+                <div aria-hidden="true" style={{fontSize:36,marginBottom:8}}>🐔🔥</div>
+                <h3 id="claim-result" tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:900,color:"#FFB627",letterSpacing:2,margin:"0 0 6px"}}>YOU'RE ALREADY IN THE FLOCK!</h3>
                 <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#FFB627",marginBottom:8}}>HOLDING {parseInt(holderBalance).toLocaleString()} CLKN</div>
                 <p style={{fontSize:13.5,color:"#9CA3AF",lineHeight:1.7,margin:0}}>Cluck Norris sees you. You finished the whole curriculum AND you hold CLKN. The flock appreciates you. 🙏</p>
               </div>
             ) : (
               <div>
-                <div style={{fontSize:28,marginBottom:6}}>✅</div>
-                <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#10B981",letterSpacing:2,marginBottom:6}}>WALLET SUBMITTED — YOU'RE IN THE FLOCK</div>
-                <p style={{fontSize:13,color:"#6B7280",lineHeight:1.7,margin:0}}>
+                <div aria-hidden="true" style={{fontSize:28,marginBottom:6}}>✅</div>
+                <h3 id="claim-result" tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:400,color:"#34D399",letterSpacing:2,margin:"0 0 6px"}}>WALLET SUBMITTED — YOU'RE IN THE FLOCK</h3>
+                <p style={{fontSize:13,color:"var(--muted)",lineHeight:1.7,margin:0}}>
                   You finished the Hard Knocks but don't hold CLKN yet. Pick some up and become a full member of the flock. 🐔
                 </p>
                 <div style={{display:"flex",gap:8,marginTop:10,justifyContent:"center"}}>
-                  <a href={JUPITER_TRADE_LINK} target="_blank" rel="noreferrer" style={{background:"rgba(74,222,128,0.1)",border:"1px solid rgba(74,222,128,0.3)",borderRadius:8,padding:"6px 12px",textDecoration:"none",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#4ADE80",letterSpacing:1}}>⚡ JUPITER</a>
+                  <a href={JUPITER_TRADE_LINK} target="_blank" rel="noreferrer" style={{background:"rgba(74,222,128,0.1)",border:"1px solid rgba(74,222,128,0.3)",borderRadius:8,padding:"6px 12px",textDecoration:"none",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#4ADE80",letterSpacing:1}}>⚡ JUPITER<Sr> (opens in a new tab)</Sr></a>
                 </div>
               </div>
             )}
@@ -1966,9 +2028,9 @@ function CompleteFull({onRestart}){
 
       {claimed && nft && nft.ok && (
         <div style={{background:"rgba(16,185,129,0.08)",border:"1px solid rgba(16,185,129,0.45)",borderRadius:10,padding:"14px",marginBottom:12,textAlign:"center",boxShadow:"0 0 24px rgba(16,185,129,0.18)"}}>
-          <div style={{fontSize:26,marginBottom:4}}>🎓⛓️</div>
+          <div aria-hidden="true" style={{fontSize:26,marginBottom:4}}>🎓⛓️</div>
           <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:900,color:"#6EE7B7",letterSpacing:1,marginBottom:5}}>DIPLOMA MINTED TO YOUR WALLET</div>
-          <p style={{fontSize:11.5,color:"#9CA3AF",lineHeight:1.65,margin:0}}>Your graduation diploma is now an on-chain NFT in your Solana wallet — permanent, verifiable, yours. Open Phantom or Solflare to see it. Earned, not bought. 🐔</p>
+          <p style={{fontSize:13,color:"#9CA3AF",lineHeight:1.65,margin:0}}>Your graduation diploma is now an on-chain NFT in your Solana wallet — permanent, verifiable, yours. Open Phantom or Solflare to see it. Earned, not bought. 🐔</p>
         </div>
       )}
 
@@ -1977,10 +2039,10 @@ function CompleteFull({onRestart}){
           before, which read as "no NFT for you" with no explanation. */}
       {claimed && nft && !nft.ok && (nft.reason || nft.error) && (
         <div style={{background:"rgba(255,182,39,0.07)",border:"1px solid rgba(255,182,39,0.35)",borderRadius:10,padding:"14px",marginBottom:12,textAlign:"center"}}>
-          <div style={{fontSize:24,marginBottom:4}}>⏳</div>
+          <div aria-hidden="true" style={{fontSize:24,marginBottom:4}}>⏳</div>
           <div style={{fontFamily:"'Anton',sans-serif",fontSize:14,fontWeight:900,color:"#FFB627",letterSpacing:1,marginBottom:5}}>DIPLOMA MINT PENDING</div>
           <p style={{fontSize:12.5,color:"#9CA3AF",lineHeight:1.65,margin:"0 0 10px"}}>{nft.reason || nft.error}</p>
-          <button onClick={claimSpot} disabled={claiming} style={{background:"rgba(255,182,39,0.12)",border:"1px solid rgba(255,182,39,0.4)",borderRadius:8,padding:"8px 16px",fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,color:"#FFB627",letterSpacing:1,cursor:claiming?"default":"pointer"}}>
+          <button type="button" onClick={claimSpot} aria-disabled={claiming?"true":undefined} style={{background:"rgba(255,182,39,0.12)",border:"1px solid rgba(255,182,39,0.4)",borderRadius:8,padding:"8px 16px",fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,color:"#FFB627",letterSpacing:1,cursor:claiming?"default":"pointer"}}>
             {claiming ? "RETRYING..." : "↻ TRY THE MINT AGAIN"}
           </button>
         </div>
@@ -1988,15 +2050,15 @@ function CompleteFull({onRestart}){
 
       {claimed && slug && (
         <a href={`/transcript/${slug}`} target="_blank" rel="noreferrer" style={{display:"block",textDecoration:"none",background:"rgba(212,175,55,0.1)",border:"1px solid rgba(212,175,55,0.4)",borderRadius:10,padding:"12px",marginBottom:16,textAlign:"center",fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:700,color:"#FFB627",letterSpacing:2}}>
-          🎓 VIEW YOUR PERMANENT TRANSCRIPT →
+          🎓 VIEW YOUR PERMANENT TRANSCRIPT →<Sr> (opens in a new tab)</Sr>
         </a>
       )}
 
       <div style={{display:"flex",gap:10,marginBottom:16}}>
-        <a href={JUPITER_TRADE_LINK} target="_blank" rel="noreferrer" style={{flex:1,background:"#FF7A18",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",letterSpacing:2,textDecoration:"none",textAlign:"center",boxShadow:"0 0 20px rgba(255,122,24,0.4)"}}>
-          🔥 TRADE CLKN
+        <a href={JUPITER_TRADE_LINK} target="_blank" rel="noreferrer" style={{flex:1,background:"var(--cta-grad)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"var(--on-cta)",letterSpacing:2,textDecoration:"none",textAlign:"center",boxShadow:"0 0 20px rgba(255,122,24,0.4)"}}>
+          🔥 TRADE CLKN<Sr> (opens in a new tab)</Sr>
         </a>
-        <button onClick={onRestart} style={{flex:1,background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,color:"#D1D5DB",cursor:"pointer",letterSpacing:2}}>
+        <button type="button" onClick={onRestart} style={{flex:1,background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,color:"#D1D5DB",cursor:"pointer",letterSpacing:2}}>
           🔄 REPEAT THE YEAR
         </button>
       </div>
@@ -2126,35 +2188,55 @@ function StartHere({ onGo }){
   );
 }
 
+// Where the URL says the learner is: the /lp-lab path, #lesson=<id>, #library[=<id>] or a screen
+// name in the hash. Used on load AND on Back/Forward (popstate), so the browser's own history
+// walks the school's screens.
+const SCREENS_WEB=STORE?["library","incubator","lplab","select","start"]:["library","incubator","lplab","clkn","select","start"];
+function screenFromLocation(){
+  try {
+    // Shareable deep-link PATHS, so a section can be sent as a clean URL instead of a #hash.
+    // A hash is invisible to the server, which means it can't be given its own link-preview card
+    // and gets dropped by anything that rewrites URLs. The server routes these paths to the SPA
+    // shell (see the /lp-lab route in server.js); this is the client half that opens the section.
+    const PATHS={"/lp-lab":"lplab","/lplab":"lplab"};
+    const path=(window.location.pathname||"").replace(/\/+$/,"").toLowerCase();
+    if(PATHS[path]) return {screen:"lplab",lessonId:null};
+    const h=(window.location.hash||"").replace(/^#/,"");
+    // #lesson=<id>[&from=hub:<project>] opens one lesson directly. The Project Hub links a
+    // holder to the lesson that explains the button they are about to press (Addendum C); an
+    // unknown id falls through to the normal landing rather than an empty lesson screen.
+    const lp=hashParam("lesson");
+    if(lp!=null&&LESSONS.some(l=>l.id===lp)) return {screen:"lesson",lessonId:lp};
+    if(h.startsWith("library=")) return {screen:"library",lessonId:null};
+    // STORE edition (1.0.3, "AI-correct"): the Concierge — journey cards + Ask Cluck — is the
+    // landing surface, so the AI tutor is the first thing a new user meets. The website keeps
+    // the school landing (its concierge lives on the homepage).
+    return {screen:SCREENS_WEB.includes(h)?h:(STORE?"start":"landing"),lessonId:null};
+  }
+  catch(e){ return {screen:STORE?"start":"landing",lessonId:null}; }
+}
+// The URL a screen lives at. The path is kept (so /school stays /school, and a dev server's "/"
+// stays "/"), except that leaving the /lp-lab path for another screen goes back to /school.
+function screenUrl(screen,lessonId,hubFrom){
+  const p=window.location.pathname||"/";
+  const onLp=/^\/lp-?lab\/?$/i.test(p);
+  if(screen==="lplab"&&onLp) return p+window.location.search;
+  const base=(onLp?"/school":p)+window.location.search;
+  if(screen==="landing") return base;
+  if(screen==="lesson"&&lessonId) return base+"#lesson="+encodeURIComponent(lessonId)+(hubFrom?"&from=hub:"+hubFrom:"");
+  return base+"#"+screen;
+}
+// document.title per screen (2.4.2) — "<screen> – Cluck Norris School"; a lesson is titled by name.
+const BASE_TITLE=typeof document!=="undefined"?document.title:"Cluck Norris: School of Crypto Hard Knocks";
+const SCREEN_TITLES={start:"Where do I start?",incubator:"The Incubator",clkn:"CLKN token data",lplab:"The LP Lab",library:"The Library",select:"The Schoolyard",complete:"Graduation"};
+
 export default function App(){
-  const [screen,setScreen]=useState(()=>{
-    try {
-      const SCREENS=STORE?["library","incubator","lplab","select","start"]:["library","incubator","lplab","clkn","select","start"];
-      // Shareable deep-link PATHS, so a section can be sent as a clean URL instead of a #hash.
-      // A hash is invisible to the server, which means it can't be given its own link-preview card
-      // and gets dropped by anything that rewrites URLs. The server routes these paths to the SPA
-      // shell (see the /lp-lab route in server.js); this is the client half that opens the section.
-      const PATHS={"/lp-lab":"lplab","/lplab":"lplab"};
-      const path=(window.location.pathname||"").replace(/\/+$/,"").toLowerCase();
-      if(PATHS[path]) return PATHS[path];
-      const h=(window.location.hash||"").replace(/^#/,"");
-      // #lesson=<id>[&from=hub:<project>] opens one lesson directly. The Project Hub links a
-      // holder to the lesson that explains the button they are about to press (Addendum C); an
-      // unknown id falls through to the normal landing rather than an empty lesson screen.
-      const lp=hashParam("lesson");
-      if(lp!=null&&LESSONS.some(l=>l.id===lp)) return "lesson";
-      if(h.startsWith("library=")) return "library";
-      // STORE edition (1.0.3, "AI-correct"): the Concierge — journey cards + Ask Cluck — is the
-      // landing surface, so the AI tutor is the first thing a new user meets. The website keeps
-      // the school landing (its concierge lives on the homepage).
-      return SCREENS.includes(h)?h:(STORE?"start":"landing");
-    }
-    catch(e){ return STORE?"start":"landing"; }
-  });
-  const [lessonId,setLessonId]=useState(()=>{
-    try { const lp=hashParam("lesson"); if(lp!=null&&LESSONS.some(l=>l.id===lp)) return lp; } catch(e){}
-    return null;
-  });
+  const [route,setRoute]=useState(screenFromLocation);
+  const screen=route.screen;
+  // setScreen keeps its old shape for every call site; a lesson id is set alongside it.
+  const setScreen=(s)=>setRoute(r=>({screen:s,lessonId:r.lessonId}));
+  const lessonId=route.lessonId;
+  const setLessonId=(id)=>setRoute(r=>({screen:r.screen,lessonId:id}));
   // E6: which Hub project (if any) the learner arrived from, captured once on load — see
   // hubFromParam() above. Read the same way lessonId is: a lazy initializer, not a hashchange
   // listener, matching how deep links are handled everywhere else in this component.
@@ -2168,6 +2250,37 @@ export default function App(){
     } catch(e){ return []; }
   });
   const lesson=LESSONS.find(l=>l.id===lessonId);
+
+  // Every screen change (2.4.2 / 2.4.3): a history entry (so Back returns to the previous screen
+  // instead of leaving the school), a title naming the screen, the new screen opened at its top,
+  // and focus on its h1 — never left on the control that just unmounted. The first render only
+  // records the entry it booted on; Back/Forward (popstate) re-routes without pushing again.
+  const popping=useRef(null);
+  const firstRoute=useRef(true);
+  useEffect(()=>{
+    const onPop=(e)=>{
+      const st=(e.state&&e.state.ckSchool)?{screen:e.state.screen,lessonId:e.state.lessonId||null}:screenFromLocation();
+      if(st.screen==="lesson"&&!LESSONS.some(l=>l.id===st.lessonId)) return;
+      popping.current=st.screen+"|"+(st.lessonId||"");
+      setRoute(st);
+    };
+    window.addEventListener("popstate",onPop);
+    return()=>window.removeEventListener("popstate",onPop);
+  },[]);
+  useEffect(()=>{
+    const name=screen==="lesson"&&lesson?lesson.title:SCREEN_TITLES[screen];
+    try { document.title=name?(tr(name)+" – "+tr("Cluck Norris School")):BASE_TITLE; } catch(_){}
+    if(firstRoute.current){
+      firstRoute.current=false;
+      try { window.history.replaceState({...(window.history.state||{}),ckSchool:1,screen,lessonId},""); } catch(_){}
+      return;
+    }
+    const key=screen+"|"+(lessonId||"");
+    if(popping.current!==key){ try { window.history.pushState({ckSchool:1,screen,lessonId},"",screenUrl(screen,lessonId,hubFrom)); } catch(_){} }
+    popping.current=null;
+    window.scrollTo(0,0);
+    focusScreenHeading();
+  },[screen,lessonId]);
 
   // Stop any in-progress read-aloud on every top-level screen change (P2-106) — covers
   // setScreen/finish() everywhere they're called, without hunting down every call site.
@@ -2211,6 +2324,19 @@ export default function App(){
     setScreen("select");
   }
 
+  // One nav tab. aria-current marks the screen you are on; the cue on screen is the filled tab
+  // PLUS a bar under it (not colour alone). The emoji is decoration.
+  const tab=({id,go,icon,label,rgb,fg,extra})=>{
+    const on=screen===id;
+    return(
+      <li key={id} style={{flex:1,display:"flex"}}>
+        <button type="button" onClick={go} aria-current={on?"page":undefined} style={{flex:1,minHeight:36,background:on?`rgba(${rgb},0.25)`:`rgba(${rgb},0.06)`,border:`1px solid ${on?`rgba(${rgb},0.7)`:`rgba(${rgb},0.3)`}`,boxShadow:on?`inset 0 -3px 0 rgb(${rgb})`:"none",borderRadius:7,padding:"7px 2px",fontFamily:"var(--disp)",fontSize:12.5,fontWeight:700,color:on?"#FFEFE0":fg,letterSpacing:0.5,cursor:"pointer",...extra}}>
+          <Deco>{icon} </Deco>{label}
+        </button>
+      </li>
+    );
+  };
+
   return(
     <div style={{minHeight:"100vh",background:"#0a0503",color:"#F9FAFB"}}>
       <style>{`
@@ -2219,49 +2345,61 @@ export default function App(){
       `}</style>
       {/* Header — hidden on the Token Data (clkn) screen, which uses only the floating Home/Ask Cluck bar */}
       {screen!=="clkn" && (
-      <div data-read-skip="1" data-cluck-top-clear="1" style={{borderBottom:"1px solid rgba(255,122,24,0.18)",background:"rgba(0,0,0,0.6)",backdropFilter:"blur(10px)",padding:"calc(50px + env(safe-area-inset-top, 0px)) 18px 12px",position:"sticky",top:0,zIndex:100}}>
-        {/* Brand row — compact, matching the homepage nav (no subtitle / contract / progress dots) */}
-        <div onClick={()=>setScreen("landing")} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,cursor:"pointer"}}>
-          <img src={LOGO_B64} alt="Cluck Norris" style={{width:30,height:30,objectFit:"cover",borderRadius:"50%",border:"1.5px solid #FF7A18",flexShrink:0}}/>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:17,fontWeight:700,letterSpacing:0.5,lineHeight:1}}><span style={{color:"#FF7A18"}}>CLUCK</span> <span style={{color:"#F9FAFB"}}>NORRIS</span></div>
-        </div>
+      <header data-read-skip="1" data-cluck-top-clear="1" style={{borderBottom:"1px solid rgba(255,122,24,0.18)",background:"rgba(0,0,0,0.6)",backdropFilter:"blur(10px)",padding:"calc(50px + env(safe-area-inset-top, 0px)) 18px 12px",position:"sticky",top:0,zIndex:100}}>
+        {/* Brand row — compact, matching the homepage nav (no subtitle / contract / progress dots).
+            A real button now (it was a clickable <div>: no keyboard, no name). */}
+        <button type="button" className="ck-reset-btn" onClick={()=>setScreen("landing")} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,minHeight:32}}>
+          <img src={LOGO_B64} alt="" style={{width:30,height:30,objectFit:"cover",borderRadius:"50%",border:"1.5px solid #FF7A18",flexShrink:0}}/>
+          <span style={{fontFamily:"var(--disp)",fontSize:17,fontWeight:700,letterSpacing:0.5,lineHeight:1}}><span style={{color:"#FF7A18"}}>CLUCK</span> <span style={{color:"#F9FAFB"}}>NORRIS</span></span>
+          <Sr>School home</Sr>
+        </button>
         {/* Nav tabs — school sections only (top-level routing lives on the homepage) */}
-        <div style={{display:"flex",gap:5}}>
-          {STORE && <button onClick={()=>setScreen("start")} style={{flex:1,background:screen==="start"?"rgba(255,182,39,0.25)":"rgba(255,182,39,0.07)",border:`1px solid ${screen==="start"?"rgba(255,182,39,0.65)":"rgba(255,182,39,0.22)"}`,borderRadius:7,padding:"7px 2px",fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:700,color:"#FFB627",letterSpacing:0.5,cursor:"pointer"}}>🐔 ASK</button>}
-          <button onClick={()=>setScreen("landing")} style={{flex:1,background:screen==="landing"?"rgba(255,122,24,0.22)":"rgba(255,122,24,0.06)",border:`1px solid ${screen==="landing"?"rgba(255,255,255,0.25)":"rgba(255,122,24,0.18)"}`,borderRadius:7,padding:"7px 2px",fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:700,color:screen==="landing"?"#F9FAFB":"#6B7280",letterSpacing:0.5,cursor:"pointer"}}>🏫 SCHOOL</button>
-          <button onClick={()=>setScreen("incubator")} style={{flex:1,background:screen==="incubator"?"rgba(91,141,214,0.25)":"rgba(91,141,214,0.06)",border:`1px solid ${screen==="incubator"?"rgba(91,141,214,0.6)":"rgba(91,141,214,0.2)"}`,borderRadius:7,padding:"7px 2px",fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:700,color:"#5B8DD6",letterSpacing:0.5,cursor:"pointer"}}>🥚 INCUBATOR</button>
-          <button onClick={()=>setScreen(screen==="library"?"landing":"library")} style={{flex:1,background:screen==="library"?"rgba(255,122,24,0.25)":"rgba(255,122,24,0.06)",border:`1px solid ${screen==="library"?"rgba(255,122,24,0.6)":"rgba(255,122,24,0.2)"}`,borderRadius:7,padding:"7px 2px",fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:700,color:"#FF7A18",letterSpacing:0.5,cursor:"pointer"}}>📚 LIBRARY</button>
-          <button onClick={()=>setScreen(screen==="lplab"?"landing":"lplab")} style={{flex:1,background:screen==="lplab"?"rgba(16,185,129,0.25)":"rgba(16,185,129,0.06)",border:`1px solid ${screen==="lplab"?"rgba(16,185,129,0.6)":"rgba(16,185,129,0.2)"}`,borderRadius:7,padding:"7px 2px",fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:700,color:"#10B981",letterSpacing:0.5,cursor:"pointer"}}>⚗️ LP LAB</button>
-        </div>
-      </div>
+        <nav aria-label="School sections">
+          <ul style={{display:"flex",gap:5,margin:0,padding:0,listStyle:"none"}}>
+            {STORE && tab({id:"start",go:()=>setScreen("start"),icon:"🐔",label:"ASK",rgb:"255,182,39",fg:"#FFB627"})}
+            {tab({id:"landing",go:()=>setScreen("landing"),icon:"🏫",label:"SCHOOL",rgb:"255,122,24",fg:"#D1D5DB"})}
+            {tab({id:"incubator",go:()=>setScreen("incubator"),icon:"🥚",label:"INCUBATOR",rgb:"91,141,214",fg:"#7FA7E3"})}
+            {tab({id:"library",go:()=>setScreen(screen==="library"?"landing":"library"),icon:"📚",label:"LIBRARY",rgb:"255,122,24",fg:"#FF7A18"})}
+            {tab({id:"lplab",go:()=>setScreen(screen==="lplab"?"landing":"lplab"),icon:"⚗️",label:"LP LAB",rgb:"16,185,129",fg:"#10B981"})}
+          </ul>
+        </nav>
+      </header>
       )}
-      <div style={{paddingTop:screen==="clkn"?"calc(64px + env(safe-area-inset-top, 0px))":28}}>
+      {/* The one main landmark (it was a plain <div>, so the page had none). tabIndex -1 lets the
+          shell's skip link land on it. */}
+      <main id="main" tabIndex={-1} style={{display:"block",paddingTop:screen==="clkn"?"calc(64px + env(safe-area-inset-top, 0px))":28}}>
         {screen==="landing"&&<Landing onStart={()=>{track("school_start");setScreen("select");}} onIncubator={()=>{track("incubator_start");setScreen("incubator");}} onStartHere={()=>setScreen("start")} onClaim={()=>setScreen("complete")} completed={completed}/>}
         {screen==="start"&&<StartHere onGo={(s)=>setScreen(s)}/>}
         {screen==="incubator"&&<Incubator onComplete={()=>{track("incubator_complete");setScreen("select");}} onBack={()=>setScreen("landing")}/>}
         {screen==="clkn"&&!STORE&&<CLKNWidget/>}
-        {screen==="lplab"&&<Suspense fallback={<div style={{padding:40,textAlign:"center",color:"#9CA3AF"}}>LOADING…</div>}><LPLab/></Suspense>}
-        {screen==="library"&&<Suspense fallback={<div style={{padding:40,textAlign:"center",color:"#9CA3AF"}}>LOADING…</div>}><Library initialTopic={hashParam("library")}/></Suspense>}
+        {screen==="lplab"&&<Suspense fallback={<Loading/>}><LPLab/></Suspense>}
+        {screen==="library"&&<Suspense fallback={<Loading/>}><Library initialTopic={hashParam("library")}/></Suspense>}
         {screen==="select"&&<Select onSelect={id=>{trackId("lesson_start",id);setLessonId(id);setScreen("lesson");}} completed={completed}/>}
         {screen==="lesson"&&lesson&&<Lesson lesson={lesson} onComplete={finish} onBack={()=>setScreen("select")} hubFrom={hubFrom}/>}
         {screen==="complete"&&<Complete onRestart={()=>{setCompleted([]);setScreen("landing");}}/>}
-      </div>
+      </main>
       {/* Footer — third-party security verification. Badge + score live in shared.jsx (ROOTCRAK),
-          so this can't drift. Links to the live verify page. The caption will point at /rootcrak
-          once that page ships. */}
-      <div data-read-skip="1" style={{borderTop:"1px solid rgba(255,122,24,0.14)",marginTop:40,padding:"22px 18px calc(28px + env(safe-area-inset-bottom, 0px))",display:"flex",flexDirection:"column",alignItems:"center",gap:8}}>
+          so this can't drift. Links to the live verify page. An <aside>, not a <footer>: the
+          shell appends the site-wide help/legal footer after the app, and a page has one
+          contentinfo. */}
+      <aside aria-label="Security verification" data-read-skip="1" style={{borderTop:"1px solid rgba(255,122,24,0.14)",marginTop:40,padding:"22px 18px calc(28px + env(safe-area-inset-bottom, 0px))",display:"flex",flexDirection:"column",alignItems:"center",gap:8}}>
         <RootCrakBadge/>
-        <a href={ROOTCRAK.verifyUrl} target="_blank" rel="noopener noreferrer" style={{fontFamily:"'Anton',sans-serif",fontSize:10.5,letterSpacing:1,color:"#6B7280",textDecoration:"none"}}>SECURITY VERIFIED · {ROOTCRAK.grade} · {ROOTCRAK.score}/100 — VIEW REPORT →</a>
-        <a href={ROOTCRAK.referral} target="_blank" rel="noopener noreferrer" style={{fontFamily:"var(--body)",fontSize:11,color:"#6B7280",textDecoration:"none"}}>Security scans by RootCrak</a>
+        <a href={ROOTCRAK.verifyUrl} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",minHeight:24,fontFamily:"var(--disp)",fontSize:12,letterSpacing:1,color:"var(--sub)",textDecoration:"underline",textUnderlineOffset:3}}>SECURITY VERIFIED · {ROOTCRAK.grade} · {ROOTCRAK.score}/100 — VIEW REPORT <Deco>→</Deco><Sr> (opens in a new tab)</Sr></a>
+        <a href={ROOTCRAK.referral} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",minHeight:24,fontFamily:"var(--body)",fontSize:12.5,color:"var(--sub)",textDecoration:"underline",textUnderlineOffset:3}}>Security scans by RootCrak<Sr> (opens in a new tab)</Sr></a>
         {STORE && (   /* the store edition's own legal pages; the website's live in the nav pill, which the store strips */
           <div style={{display:"flex",gap:16,marginTop:4}}>
-            <a href="https://clucknorris.app/privacy/store" target="_blank" rel="noopener noreferrer" style={{fontFamily:"var(--body)",fontSize:11,color:"#6B7280",textDecoration:"underline"}}>Privacy policy</a>
-            <a href="https://clucknorris.app/terms/store" target="_blank" rel="noopener noreferrer" style={{fontFamily:"var(--body)",fontSize:11,color:"#6B7280",textDecoration:"underline"}}>Terms of use</a>
+            <a href="https://clucknorris.app/privacy/store" target="_blank" rel="noopener noreferrer" style={{fontFamily:"var(--body)",fontSize:12.5,color:"var(--sub)",textDecoration:"underline"}}>Privacy policy</a>
+            <a href="https://clucknorris.app/terms/store" target="_blank" rel="noopener noreferrer" style={{fontFamily:"var(--body)",fontSize:12.5,color:"var(--sub)",textDecoration:"underline"}}>Terms of use</a>
           </div>
         )}
-      </div>
+      </aside>
     </div>
   );
+}
+
+// The lazy chunks' placeholder — a status, so a screen reader hears that something is coming.
+function Loading(){
+  return <div role="status" style={{padding:40,textAlign:"center",color:"#B8BEC8"}}>LOADING…</div>;
 }
 
 // ── LP LAB ──
