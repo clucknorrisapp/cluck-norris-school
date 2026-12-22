@@ -1,6 +1,6 @@
 // LP Lab — lessons + calculators (~2,800 lines) — lazy-loaded section.
 import { useState, useMemo, useEffect, useRef, Component } from "react";
-import { LOGO_B64, COLW, READ, AskCluck } from "../shared.jsx";
+import { LOGO_B64, COLW, READ, AskCluck, H1, Sr, Deco, QuizOptions, useQuizFocus, focusNoScroll, onColor, tr } from "../shared.jsx";
 import { STORE } from "../edition.js";
 import { revealQuizResult, revealUnderClear } from "../shared/scrollReveal.js";
 import WebLessonStepper from "../shared/WebLessonStepper.jsx";
@@ -2280,28 +2280,30 @@ function StrategyMatcher() {
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — LP STRATEGY MATCHER</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — LP STRATEGY MATCHER</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>Answer 4 questions and get your recommended LP strategy.</p>
 
       {questions.map((q,i)=>(
         <div key={i} style={{marginBottom:14}}>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>{q.label}</span>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#FFB627"}}>{["1","2","3","4"][q.val-1]}/4</span>
+            <label htmlFor={"lp-sm-"+i} style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>{q.label}</label>
+            <span aria-hidden="true" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"#FFB627"}}>{["1","2","3","4"][q.val-1]}/4</span>
           </div>
-          <input type="range" min="1" max="4" step="1" value={q.val} onChange={e=>q.set(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981",marginBottom:4}}/>
-          <div style={{display:"flex",justifyContent:"space-between"}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#4B5563"}}>{q.low}</span>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#4B5563"}}>{q.high}</span>
+          <input id={"lp-sm-"+i} type="range" min="1" max="4" step="1" value={q.val} aria-valuetext={q.val+" / 4"} aria-describedby={"lp-sm-"+i+"-ends"} onChange={e=>q.set(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981",marginBottom:4}}/>
+          <div id={"lp-sm-"+i+"-ends"} style={{display:"flex",justifyContent:"space-between"}}>
+            <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)"}}>{q.low}</span>
+            <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)"}}>{q.high}</span>
           </div>
         </div>
       ))}
 
       <div style={{background:`${color}15`,border:`1px solid ${color}40`,borderRadius:10,padding:14,marginTop:4}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:2,marginBottom:6}}>RECOMMENDED STRATEGY</div>
+        <div aria-live="polite" aria-atomic="true">
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:2,marginBottom:6}}>RECOMMENDED STRATEGY</div>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:20,fontWeight:900,color,letterSpacing:2,marginBottom:8}}>{strategy}</div>
+        </div>
         <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#D1D5DB",margin:"0 0 10px",lineHeight:1.7}}>{details}</p>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:4}}>BEST PROTOCOLS FOR YOU:</div>
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>BEST PROTOCOLS FOR YOU:</div>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color,lineHeight:1.8}}>{protocols}</div>
         {capped && (
           /* Say WHY we held you back, or a capped answer just looks like the tool ignored you. */
@@ -2339,42 +2341,42 @@ function DCACalculator() {
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — DCA ACCUMULATION CALCULATOR</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — DCA ACCUMULATION CALCULATOR</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>Set your accumulation range and see how many tokens you collect vs buying at current price.</p>
 
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
         <div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:4}}>CURRENT PRICE ($)</div>
-          <input type="number" value={currentPrice} min={0} step="any" onChange={e=>setCurrentPrice(clampPrice(e.target.value))}
-            style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box",outline:"none"}}/>
+          <label htmlFor="lp-dca-price" style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>CURRENT PRICE ($)</label>
+          <input id="lp-dca-price" type="number" value={currentPrice} min={0} step="any" onChange={e=>setCurrentPrice(clampPrice(e.target.value))}
+            style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box"}}/>
         </div>
         <div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:4}}>CAPITAL TO DEPLOY ($)</div>
-          <input type="number" value={capital} min={100} onChange={e=>setCapital(Math.max(100,Number(e.target.value)))}
-            style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box",outline:"none"}}/>
+          <label htmlFor="lp-dca-capital" style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>CAPITAL TO DEPLOY ($)</label>
+          <input id="lp-dca-capital" type="number" value={capital} min={100} onChange={e=>setCapital(Math.max(100,Number(e.target.value)))}
+            style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box"}}/>
         </div>
       </div>
 
-      <div style={{marginBottom:12}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:8}}>ACCUMULATION RANGE ($)</div>
+      <div role="group" aria-labelledby="lp-dca-range" style={{marginBottom:12}}>
+        <div id="lp-dca-range" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:8}}>ACCUMULATION RANGE ($)</div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
           <div>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",marginBottom:4}}>RANGE BOTTOM</div>
-            <input type="number" value={rangeBottom} min={0} step="any" onChange={e=>setRangeBottom(clampPrice(e.target.value))}
-              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box",outline:"none"}}/>
+            <label htmlFor="lp-dca-bottom" style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",marginBottom:4}}>RANGE BOTTOM</label>
+            <input id="lp-dca-bottom" type="number" value={rangeBottom} min={0} step="any" onChange={e=>setRangeBottom(clampPrice(e.target.value))}
+              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box"}}/>
           </div>
           <div>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",marginBottom:4}}>RANGE TOP</div>
-            <input type="number" value={rangeTop} min={0} step="any" onChange={e=>setRangeTop(clampPrice(e.target.value))}
-              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(255,182,39,0.3)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box",outline:"none"}}/>
+            <label htmlFor="lp-dca-top" style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",marginBottom:4}}>RANGE TOP</label>
+            <input id="lp-dca-top" type="number" value={rangeTop} min={0} step="any" onChange={e=>setRangeTop(clampPrice(e.target.value))}
+              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box"}}/>
           </div>
         </div>
       </div>
 
       {/* Visual range bar */}
       <div style={{marginBottom:14,background:"rgba(0,0,0,0.3)",borderRadius:8,padding:"10px 12px"}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",letterSpacing:1,marginBottom:6}}>PRICE VISUALIZATION</div>
-        <div style={{position:"relative",height:24,background:"rgba(255,122,24,0.07)",borderRadius:4}}>
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:6}}>PRICE VISUALIZATION</div>
+        <div aria-hidden="true" style={{position:"relative",height:24,background:"rgba(255,122,24,0.07)",borderRadius:4}}>
           {/* Range bar */}
           {inRange && (() => {
             const min = Math.min(rangeBottom * 0.8, 1);
@@ -2386,26 +2388,26 @@ function DCACalculator() {
               <>
                 <div style={{position:"absolute",left:`${rangeLeftPct}%`,width:`${rangeWidthPct}%`,height:"100%",background:"rgba(16,185,129,0.4)",borderRadius:4}}/>
                 <div style={{position:"absolute",left:`${currentPct}%`,top:0,bottom:0,width:2,background:"#FFB627",transform:"translateX(-50%)"}}/>
-                <div style={{position:"absolute",left:`${currentPct}%`,top:-16,fontFamily:"monospace",fontSize:8,color:"#FFB627",transform:"translateX(-50%)",whiteSpace:"nowrap"}}>NOW ${currentPrice}</div>
+                <div style={{position:"absolute",left:`${currentPct}%`,top:-16,fontFamily:"monospace",fontSize:11,color:"#FFB627",transform:"translateX(-50%)",whiteSpace:"nowrap"}}>NOW ${currentPrice}</div>
               </>
             );
           })()}
         </div>
         <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
-          <span style={{fontFamily:"monospace",fontSize:8,color:"#EF4444"}}>${rangeBottom} (buy zone start)</span>
-          <span style={{fontFamily:"monospace",fontSize:8,color:"#FFB627"}}>${rangeTop} (buy zone end)</span>
+          <span style={{fontFamily:"monospace",fontSize:11,color:"var(--red-text)"}}>${rangeBottom} (buy zone start)</span>
+          <span style={{fontFamily:"monospace",fontSize:11,color:"#FFB627"}}>${rangeTop} (buy zone end)</span>
         </div>
       </div>
 
       {/* Results */}
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
+      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
         {[
           {label:"AVG BUY PRICE", value:`$${avgPrice.toFixed(2)}`, color:"#10B981"},
           {label:"TOKENS VIA LP", value:tokensAccumulated.toFixed(1), color:"#FFB627"},
           {label:"TOKENS IF BUY NOW", value:singleBuyTokens.toFixed(1), color:"#9CA3AF"},
         ].map((r,i)=>(
           <div key={i} style={{background:"rgba(0,0,0,0.3)",borderRadius:8,padding:"10px 8px",textAlign:"center"}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:7,color:"#6B7280",letterSpacing:1,marginBottom:4}}>{r.label}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>{r.label}</div>
             <div style={{fontFamily:"monospace",fontSize:15.5,color:r.color,fontWeight:700}}>{r.value}</div>
           </div>
         ))}
@@ -2420,7 +2422,7 @@ function DCACalculator() {
       )}
       {rangeTop >= currentPrice && (
         <div style={{background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#EF4444",lineHeight:1.6}}>
+          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
             ⚠️ Range top is at or above current price — this is not a true single-sided deposit. Set your entire range below current price to accumulate.
           </p>
         </div>
@@ -2459,13 +2461,13 @@ function BinVisualizer() {
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — BIN & TICK RANGE VISUALIZER</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — BIN & TICK RANGE VISUALIZER</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>See how bins and ticks work at different range widths and bin steps. Watch how much of your range is actually earning.</p>
 
-      {/* Mode toggle */}
-      <div style={{display:"flex",gap:8,marginBottom:12}}>
+      {/* Mode toggle — the pressed one is filled AND has a thicker edge (not colour alone) */}
+      <div role="group" aria-label="Pool type" style={{display:"flex",gap:8,marginBottom:12}}>
         {[{id:"dlmm",label:"METEORA DLMM (BINS)"},{id:"tick",label:"RAYDIUM/ORCA (TICKS)"}].map(m=>(
-          <button key={m.id} onClick={()=>setMode(m.id)} style={{flex:1,background:mode===m.id?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.06)",border:`1px solid ${mode===m.id?"#10B981":"rgba(255,122,24,0.2)"}`,borderRadius:8,padding:"8px",fontFamily:"'Anton',sans-serif",fontSize:9,color:mode===m.id?"#10B981":"#6B7280",cursor:"pointer",letterSpacing:1}}>
+          <button type="button" key={m.id} aria-pressed={mode===m.id} onClick={()=>setMode(m.id)} style={{flex:1,minHeight:36,background:mode===m.id?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.06)",border:`${mode===m.id?2:1}px solid ${mode===m.id?"#10B981":"rgba(255,255,255,0.3)"}`,borderRadius:8,padding:"8px",fontFamily:"'Anton',sans-serif",fontSize:11.5,color:mode===m.id?"#10B981":"#B8BEC8",cursor:"pointer",letterSpacing:1}}>
             {m.label}
           </button>
         ))}
@@ -2474,28 +2476,29 @@ function BinVisualizer() {
       {/* Controls */}
       <div style={{marginBottom:10}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>RANGE WIDTH (each side)</span>
-          <span style={{fontFamily:"monospace",fontSize:13.5,color:"#FFB627"}}>±{rangeWidth}%</span>
+          <label htmlFor="lp-bin-width" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>RANGE WIDTH (each side)</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:13.5,color:"#FFB627"}}>±{rangeWidth}%</span>
         </div>
-        <input type="range" min="5" max="50" step="5" value={rangeWidth} onChange={e=>setRangeWidth(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+        <input id="lp-bin-width" type="range" min="5" max="50" step="5" value={rangeWidth} aria-valuetext={"±"+rangeWidth+"%"} onChange={e=>setRangeWidth(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
       {mode === "dlmm" && (
         <div style={{marginBottom:14}}>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>BIN STEP</span>
-            <span style={{fontFamily:"monospace",fontSize:13.5,color:"#FFB627"}}>{binStep} ({(binStep/100).toFixed(2)}% per bin)</span>
+            <label htmlFor="lp-bin-step" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>BIN STEP</label>
+            <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:13.5,color:"#FFB627"}}>{binStep} ({(binStep/100).toFixed(2)}% per bin)</span>
           </div>
-          <input type="range" min="1" max="100" step="1" value={binStep} onChange={e=>setBinStep(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+          <input id="lp-bin-step" type="range" min="1" max="100" step="1" value={binStep} aria-valuetext={binStep+" ("+(binStep/100).toFixed(2)+"%)"} onChange={e=>setBinStep(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
         </div>
       )}
 
       {/* Bin visualization */}
       <div style={{marginBottom:12}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:8,textAlign:"center"}}>
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:8,textAlign:"center"}}>
           {mode==="dlmm" ? "BINS (only 🟢 ACTIVE bin earns fees)" : "TICKS (all 🟢 IN-RANGE ticks earn fees)"}
         </div>
-        <div style={{display:"flex",gap:2,alignItems:"flex-end",height:60,justifyContent:"center"}}>
+        {/* The bars are a picture of the stats below them (which say it in words). */}
+        <div aria-hidden="true" style={{display:"flex",gap:2,alignItems:"flex-end",height:60,justifyContent:"center"}}>
           {bins.map((bin,i)=>{
             const isActive = bin.isActive;
             const height = mode==="dlmm"
@@ -2507,7 +2510,7 @@ function BinVisualizer() {
             return (
               <div key={i} style={{flex:1,background:color,borderRadius:"3px 3px 0 0",height:`${height}px`,minWidth:4,position:"relative",transition:"height 0.2s"}}>
                 {isActive && (
-                  <div style={{position:"absolute",top:-16,left:"50%",transform:"translateX(-50%)",fontFamily:"'Anton',sans-serif",fontSize:8,color:"#10B981",whiteSpace:"nowrap"}}>
+                  <div style={{position:"absolute",top:-16,left:"50%",transform:"translateX(-50%)",fontFamily:"'Anton',sans-serif",fontSize:11,color:"#10B981",whiteSpace:"nowrap"}}>
                     {mode==="dlmm"?"ACTIVE":"CURRENT"}
                   </div>
                 )}
@@ -2516,14 +2519,14 @@ function BinVisualizer() {
           })}
         </div>
         <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
-          <span style={{fontFamily:"monospace",fontSize:9,color:"#6B7280"}}>${lowerPrice.toFixed(1)}</span>
+          <span style={{fontFamily:"monospace",fontSize:11,color:"var(--muted)"}}>${lowerPrice.toFixed(1)}</span>
           <span style={{fontFamily:"monospace",fontSize:12.5,color:"#FFB627",fontWeight:700}}>${currentPrice}</span>
-          <span style={{fontFamily:"monospace",fontSize:9,color:"#6B7280"}}>${upperPrice.toFixed(1)}</span>
+          <span style={{fontFamily:"monospace",fontSize:11,color:"var(--muted)"}}>${upperPrice.toFixed(1)}</span>
         </div>
       </div>
 
       {/* Stats */}
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
         {[
           {label:"TOTAL BINS/TICKS", value: mode==="dlmm" ? `~${Math.max(1,totalBins)}` : `~${Math.floor(rangeWidth*2/0.01)}`, color:"#9CA3AF"},
           {label:"EARNING NOW", value: mode==="dlmm" ? "1 BIN" : "ALL IN RANGE", color:"#10B981"},
@@ -2533,7 +2536,7 @@ function BinVisualizer() {
           {label:"YOUR RANGE EARNING NOW", value: mode==="dlmm" ? `${activeBinPct < 0.1 ? activeBinPct.toFixed(2) : activeBinPct.toFixed(1)}%` : "ALL IN-RANGE", color: mode==="dlmm" ? (activeBinPct < 1 ? "#EF4444" : activeBinPct < 10 ? "#FFB627" : "#10B981") : "#FFB627"},
         ].map((r,i)=>(
           <div key={i} style={{background:"rgba(0,0,0,0.3)",borderRadius:8,padding:"8px",textAlign:"center"}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:7,color:"#6B7280",letterSpacing:1,marginBottom:4}}>{r.label}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>{r.label}</div>
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:r.color,fontWeight:700}}>{r.value}</div>
           </div>
         ))}
@@ -2557,7 +2560,7 @@ function ILCalculator() {
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — IL CALCULATOR</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — IL CALCULATOR</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>Enter your entry price and current price for one token to see your exact impermanent loss.</p>
 
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
@@ -2566,28 +2569,28 @@ function ILCalculator() {
           {label:"CURRENT PRICE ($)", val:currentPrice, set:setCurrentPrice, min:1, max:100000, step:1},
         ].map((f,i)=>(
           <div key={i}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:4}}>{f.label}</div>
+            <label htmlFor={"lp-il-"+i} style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>{f.label}</label>
             {/* Math.max(1, NaN) is NaN, so a half-typed value like "1e" used to poison every
                 readout below with NaN. Fall back to 1 unless the input is a real finite number. */}
-            <input type="number" value={f.val} min={f.min} max={f.max} step={f.step} onChange={e=>f.set(clampPrice(e.target.value))}
-              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box",outline:"none"}}/>
+            <input id={"lp-il-"+i} type="number" value={f.val} min={f.min} max={f.max} step={f.step} onChange={e=>f.set(clampPrice(e.target.value))}
+              style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"8px 10px",color:"#F9FAFB",fontFamily:"monospace",fontSize:15.5,boxSizing:"border-box"}}/>
           </div>
         ))}
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
+      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
         {[
           {label:"PRICE CHANGE", value:`${priceRatio.toFixed(2)}x`, color:"#9CA3AF"},
           {label:"IL %", value:`${Math.abs(il).toFixed(2)}%`, color: Math.abs(il) > 10 ? "#EF4444" : Math.abs(il) > 5 ? "#FFB627" : "#10B981"},
           {label:"IL IN $", value:`$${Math.abs(ilDollar).toFixed(2)}`, color:"#EF4444"},
         ].map((r,i)=>(
           <div key={i} style={{background:"rgba(0,0,0,0.3)",borderRadius:8,padding:"10px 8px",textAlign:"center"}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",letterSpacing:1,marginBottom:4}}>{r.label}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>{r.label}</div>
             <div style={{fontFamily:"monospace",fontSize:16,color:r.color,fontWeight:700}}>{r.value}</div>
           </div>
         ))}
       </div>
-      <p style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",margin:0,lineHeight:1.6}}>
+      <p style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",margin:0,lineHeight:1.6}}>
         Based on $1,000 deposit ($500 each token). Hold value: ${holdValue.toFixed(2)} vs LP value: ${lpValue.toFixed(2)}
       </p>
     </div>
@@ -2618,14 +2621,14 @@ function LPvsHODLCalculator() {
 
   const cell = (label, value, color) => (
     <div key={label} style={{background:"rgba(0,0,0,0.3)",borderRadius:8,padding:"10px 8px",textAlign:"center"}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",letterSpacing:1,marginBottom:4}}>{label}</div>
+      <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>{label}</div>
       <div style={{fontFamily:"monospace",fontSize:15,color,fontWeight:700}}>{value}</div>
     </div>
   );
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — LP vs HODL</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — LP vs HODL</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>Fees are not profit. The only question that matters is whether LPing beat doing nothing.</p>
 
       {[
@@ -2635,25 +2638,26 @@ function LPvsHODLCalculator() {
       ].map(f=>(
         <div key={f.label} style={{marginBottom:12}}>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>{f.label}</span>
-            <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{f.val}</span>
+            <label htmlFor={"lp-hodl-"+f.label.replace(/\W+/g,"-")} style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>{f.label}</label>
+            <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{f.val}</span>
           </div>
-          <input type="range" min={f.min} max={f.max} step={f.step} value={f.v} onChange={e=>f.set(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+          <input id={"lp-hodl-"+f.label.replace(/\W+/g,"-")} type="range" min={f.min} max={f.max} step={f.step} value={f.v} aria-valuetext={f.val} onChange={e=>f.set(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
         </div>
       ))}
 
       <div style={{marginBottom:14}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>PRICE CHANGE</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{priceChange}x{priceChange<1?" ↓":priceChange>1?" ↑":""}</span>
+          <label htmlFor="lp-hodl-price" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>PRICE CHANGE</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{priceChange}x{priceChange<1?" ↓":priceChange>1?" ↑":""}</span>
         </div>
-        {/* Log scale — a fall to 0.1x matters exactly as much as a rise to 10x. */}
-        <input type="range" min="-1" max="1" step="0.02" value={Math.log10(priceChange)}
+        {/* Log scale — a fall to 0.1x matters exactly as much as a rise to 10x. The raw value is a
+            log10, so the screen reader is given the multiple instead. */}
+        <input id="lp-hodl-price" type="range" min="-1" max="1" step="0.02" value={Math.log10(priceChange)} aria-valuetext={priceChange+"x"}
           onChange={e=>setPriceChange(Number((10 ** Number(e.target.value)).toFixed(3)))}
           style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
+      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
         {cell("IF YOU JUST HELD", `$${hodl.toFixed(0)}`, "#9CA3AF")}
         {cell("LP + FEES", `$${net.toFixed(0)}`, winning ? "#10B981" : "#EF4444")}
         {cell(winning ? "YOU BEAT HOLDING BY" : "HOLDING WON BY", `$${Math.abs(diff).toFixed(0)}`, winning ? "#10B981" : "#EF4444")}
@@ -2664,13 +2668,13 @@ function LPvsHODLCalculator() {
       </div>
 
       <div style={{marginTop:10,background:winning?"rgba(16,185,129,0.1)":"rgba(239,68,68,0.1)",border:`1px solid ${winning?"rgba(16,185,129,0.3)":"rgba(239,68,68,0.3)"}`,borderRadius:8,padding:"8px 12px"}}>
-        <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:winning?"#10B981":"#EF4444",lineHeight:1.6}}>
+        <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:winning?"#10B981":"var(--red-text)",lineHeight:1.6}}>
           {winning
             ? `✅ Fees covered the impermanent loss with $${Math.abs(diff).toFixed(0)} to spare. This position earned its keep.`
             : `⚠️ You earned $${fees.toFixed(0)} in fees and still finished $${Math.abs(diff).toFixed(0)} behind a wallet that did nothing. You needed about ${breakevenAPR.toFixed(0)}% APR over ${days} days just to break even.`}
         </p>
       </div>
-      <p style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"#6B7280",margin:"10px 0 0",lineHeight:1.6}}>
+      <p style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"var(--muted)",margin:"10px 0 0",lineHeight:1.6}}>
         Full-range model, fees estimated on the deposited amount, and it assumes you stayed in range the whole time. A concentrated position that drifts out of range earns nothing while the IL keeps accruing — so treat this as the optimistic case.
       </p>
     </div>
@@ -2700,21 +2704,21 @@ function FeeILCalculator() {
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — FEE vs IL CALCULATOR</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — FEE vs IL CALCULATOR</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>Enter the pool's fee APR, the price move you expect, and how long you plan to hold. Fees only out-earn IL if you are in the pool long enough to collect them.</p>
 
       <div style={{marginBottom:12}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>FEE APR</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{feeAPR}%</span>
+          <label htmlFor="lp-feeil-apr" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>FEE APR</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{feeAPR}%</span>
         </div>
-        <input type="range" min="0" max="500" step="5" value={feeAPR} onChange={e=>setFeeAPR(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+        <input id="lp-feeil-apr" type="range" min="0" max="500" step="5" value={feeAPR} aria-valuetext={feeAPR+"%"} onChange={e=>setFeeAPR(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
       <div style={{marginBottom:14}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>PRICE CHANGE (x)</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{priceChange}x{priceChange < 1 ? " ↓" : priceChange > 1 ? " ↑" : ""}</span>
+          <label htmlFor="lp-feeil-price" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>PRICE CHANGE (x)</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{priceChange}x{priceChange < 1 ? " ↓" : priceChange > 1 ? " ↑" : ""}</span>
         </div>
         {/* Starts at 0.1x, not 1x. The old floor of 1x meant this could only model the price going
             UP, so half of impermanent loss was invisible: IL is symmetric in the price RATIO, and a
@@ -2723,29 +2727,29 @@ function FeeILCalculator() {
         {/* LOG scale. On a linear 0.1-10 track 1.0x sat at 9% of the slider and one step at the
             bottom moved IL ~9.9pp vs 0.12pp at the top - 84x coarser exactly where IL is steepest.
             Log puts 1.0x at the midpoint so both halves are equally explorable. */}
-        <input type="range" min="-1" max="1" step="0.02" value={Math.log10(priceChange)}
+        <input id="lp-feeil-price" type="range" min="-1" max="1" step="0.02" value={Math.log10(priceChange)} aria-valuetext={priceChange+"x"} aria-describedby="lp-feeil-price-help"
           onChange={e=>setPriceChange(Number((10 ** Number(e.target.value)).toFixed(3)))}
           style={{width:"100%",accentColor:"#10B981"}}/>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"#6B7280",marginTop:2}}>Below 1x = the token fell. The IL RATE is symmetric — 0.5x and 2x both cost 5.7% — though the dollar amount differs because the position is worth less.</div>
+        <div id="lp-feeil-price-help" style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"var(--muted)",marginTop:2}}>Below 1x = the token fell. The IL RATE is symmetric — 0.5x and 2x both cost 5.7% — though the dollar amount differs because the position is worth less.</div>
       </div>
 
       <div style={{marginBottom:14}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>HOLDING PERIOD</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{days} {days === 1 ? "day" : "days"}</span>
+          <label htmlFor="lp-feeil-days" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>HOLDING PERIOD</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{days} {days === 1 ? "day" : "days"}</span>
         </div>
-        <input type="range" min="1" max="365" step="1" value={days} onChange={e=>setDays(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"#6B7280",marginTop:2}}>Fees are a RATE — they accrue with time. IL is not — it is set by the price ratio alone. So the two only compare over the same window, and a shorter hold earns less fee income against exactly the same IL.</div>
+        <input id="lp-feeil-days" type="range" min="1" max="365" step="1" value={days} aria-describedby="lp-feeil-days-help" onChange={e=>setDays(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+        <div id="lp-feeil-days-help" style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"var(--muted)",marginTop:2}}>Fees are a RATE — they accrue with time. IL is not — it is set by the price ratio alone. So the two only compare over the same window, and a shorter hold earns less fee income against exactly the same IL.</div>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
         {[
           {label:`FEES · ${days}D`, value:`+${feesPct.toFixed(1)}%`, color:"#10B981"},
           {label:`IL · ${priceChange}x`, value:`−${ilPct.toFixed(1)}%`, color:"#EF4444"},
           {label:`NET · ${days}D`, value:`${netReturn >= 0 ? "+" : "−"}${Math.abs(netReturn).toFixed(1)}%`, color: netReturn > 0 ? "#FFB627" : "#EF4444"},
         ].map((r,i)=>(
           <div key={i} style={{background:"rgba(0,0,0,0.3)",borderRadius:8,padding:"10px 8px",textAlign:"center"}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",letterSpacing:1,marginBottom:4}}>{r.label}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>{r.label}</div>
             <div style={{fontFamily:"monospace",fontSize:18,color:r.color,fontWeight:700}}>{r.value}</div>
           </div>
         ))}
@@ -2756,7 +2760,7 @@ function FeeILCalculator() {
 
       {netReturn < 0 && (
         <div style={{marginTop:10,background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#EF4444",lineHeight:1.6}}>⚠️ Over {days} days, a {feeAPR}% APR pool only earns {feesPct.toFixed(1)}% — less than the {ilPct.toFixed(1)}% the price move costs you. Holding wins. You would need about {breakevenAPR.toFixed(0)}% APR to break even on this move in this much time.</p>
+          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>⚠️ Over {days} days, a {feeAPR}% APR pool only earns {feesPct.toFixed(1)}% — less than the {ilPct.toFixed(1)}% the price move costs you. Holding wins. You would need about {breakevenAPR.toFixed(0)}% APR to break even on this move in this much time.</p>
         </div>
       )}
       {netReturn > 0 && netAPR < 20 && (
@@ -2764,7 +2768,7 @@ function FeeILCalculator() {
           <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#FFB627",lineHeight:1.6}}>⚠️ Marginal — {netReturn.toFixed(1)}% over {days} days is only about {netAPR.toFixed(0)}% APR once you annualise it. Rebalancing costs and gas can erase a margin this thin.</p>
         </div>
       )}
-      <p style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"#6B7280",margin:"10px 0 0",lineHeight:1.6}}>
+      <p style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"var(--muted)",margin:"10px 0 0",lineHeight:1.6}}>
         Fees are prorated straight from the APR and assume you stayed in range for the whole period — the optimistic case. IL is charged once, on the price ratio you set above, no matter how long you held.
       </p>
     </div>
@@ -2793,42 +2797,42 @@ function CapitalEfficiencyCalc() {
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — CAPITAL EFFICIENCY CALCULATOR</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — CAPITAL EFFICIENCY CALCULATOR</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>See how concentrated liquidity amplifies your fee earnings compared to full range.</p>
 
       <div style={{marginBottom:12}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>CAPITAL DEPLOYED</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>${capital.toLocaleString()}</span>
+          <label htmlFor="lp-ce-capital" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>CAPITAL DEPLOYED</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>${capital.toLocaleString()}</span>
         </div>
-        <input type="range" min="1000" max="100000" step="1000" value={capital} onChange={e=>setCapital(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+        <input id="lp-ce-capital" type="range" min="1000" max="100000" step="1000" value={capital} aria-valuetext={"$"+capital.toLocaleString()} onChange={e=>setCapital(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
       <div style={{marginBottom:12}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>RANGE WIDTH (% around current price)</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>±{rangeWidth}%</span>
+          <label htmlFor="lp-ce-width" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>RANGE WIDTH (% around current price)</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>±{rangeWidth}%</span>
         </div>
-        <input type="range" min="5" max="100" step="5" value={rangeWidth} onChange={e=>setRangeWidth(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+        <input id="lp-ce-width" type="range" min="5" max="100" step="5" value={rangeWidth} aria-valuetext={"±"+rangeWidth+"%"} onChange={e=>setRangeWidth(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
       <div style={{marginBottom:14}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>POOL BASE FEE APR (FULL RANGE)</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{poolFeeAPR}%</span>
+          <label htmlFor="lp-ce-apr" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>POOL BASE FEE APR (FULL RANGE)</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{poolFeeAPR}%</span>
         </div>
-        <input type="range" min="10" max="200" step="10" value={poolFeeAPR} onChange={e=>setPoolFeeAPR(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+        <input id="lp-ce-apr" type="range" min="10" max="200" step="10" value={poolFeeAPR} aria-valuetext={poolFeeAPR+"%"} onChange={e=>setPoolFeeAPR(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
         {[
-          {label:"FULL RANGE", apr:`~${fullRangeFeeAPR.toFixed(0)}%`, annual:`$${(capital * fullRangeFeeAPR / 100).toFixed(0)}`, color:"#6B7280", bg:"rgba(255,122,24,0.06)"},
+          {label:"FULL RANGE", apr:`~${fullRangeFeeAPR.toFixed(0)}%`, annual:`$${(capital * fullRangeFeeAPR / 100).toFixed(0)}`, color:"#AA8B74", bg:"rgba(255,122,24,0.06)"},
           {label:`CONCENTRATED (${concentratedMultiplier.toFixed(1)}x)`, apr:`~${Math.min(concentratedFeeAPR, 9999).toFixed(0)}%`, annual:`$${Math.min(capital * concentratedFeeAPR / 100, 9999999).toFixed(0)}`, color:"#10B981", bg:"rgba(16,185,129,0.08)"},
         ].map((r,i)=>(
           <div key={i} style={{background:r.bg,border:`1px solid ${r.color}40`,borderRadius:10,padding:12,textAlign:"center"}}>
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:r.color,letterSpacing:1,marginBottom:6}}>{r.label}</div>
             <div style={{fontFamily:"monospace",fontSize:24,color:r.color,fontWeight:700,marginBottom:2}}>{r.apr}</div>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",marginBottom:4}}>EST. APR · IN RANGE</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",marginBottom:4}}>EST. APR · IN RANGE</div>
             <div style={{fontFamily:"monospace",fontSize:15.5,color:"#FFB627"}}>{r.annual}/yr</div>
           </div>
         ))}
@@ -2869,29 +2873,29 @@ function AMMCalculator() {
 
   return (
     <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — AMM PRICE CALCULATOR</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — AMM PRICE CALCULATOR</h3>
       <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>Adjust the pool size and trade size to see how x*y=k works in practice.</p>
 
       {/* Pool setup */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
         <div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:4}}>SOL IN POOL</div>
-          <input type="range" min="100" max="10000" step="100" value={solInPool} onChange={e=>setSolInPool(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
-          <div style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",textAlign:"center"}}>{solInPool.toLocaleString()} SOL</div>
+          <label htmlFor="lp-amm-sol" style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>SOL IN POOL</label>
+          <input id="lp-amm-sol" type="range" min="100" max="10000" step="100" value={solInPool} aria-valuetext={solInPool.toLocaleString()+" SOL"} onChange={e=>setSolInPool(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+          <div aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",textAlign:"center"}}>{solInPool.toLocaleString()} SOL</div>
         </div>
         <div>
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1,marginBottom:4}}>TOKENS IN POOL</div>
-          <input type="range" min="1000000" max="500000000" step="1000000" value={tokenInPool} onChange={e=>setTokenInPool(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
-          <div style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",textAlign:"center"}}>{(tokenInPool/1000000).toFixed(0)}M</div>
+          <label htmlFor="lp-amm-tok" style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>TOKENS IN POOL</label>
+          <input id="lp-amm-tok" type="range" min="1000000" max="500000000" step="1000000" value={tokenInPool} aria-valuetext={(tokenInPool/1000000).toFixed(0)+"M"} onChange={e=>setTokenInPool(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+          <div aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",textAlign:"center"}}>{(tokenInPool/1000000).toFixed(0)}M</div>
         </div>
       </div>
 
       {/* Trade direction */}
-      <div style={{display:"flex",gap:8,marginBottom:12}}>
-        <button onClick={()=>setTradeDir("buyToken")} style={{flex:1,background:tradeDir==="buyToken"?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.06)",border:`1px solid ${tradeDir==="buyToken"?"#10B981":"rgba(255,122,24,0.2)"}`,borderRadius:8,padding:"8px",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:tradeDir==="buyToken"?"#10B981":"#6B7280",cursor:"pointer",letterSpacing:1}}>
+      <div role="group" aria-label="Trade direction" style={{display:"flex",gap:8,marginBottom:12}}>
+        <button type="button" aria-pressed={tradeDir==="buyToken"} onClick={()=>setTradeDir("buyToken")} style={{flex:1,minHeight:36,background:tradeDir==="buyToken"?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.06)",border:`${tradeDir==="buyToken"?2:1}px solid ${tradeDir==="buyToken"?"#10B981":"rgba(255,255,255,0.3)"}`,borderRadius:8,padding:"8px",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:tradeDir==="buyToken"?"#10B981":"#B8BEC8",cursor:"pointer",letterSpacing:1}}>
           BUY TOKENS WITH SOL
         </button>
-        <button onClick={()=>setTradeDir("buySOL")} style={{flex:1,background:tradeDir==="buySOL"?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.06)",border:`1px solid ${tradeDir==="buySOL"?"#10B981":"rgba(255,122,24,0.2)"}`,borderRadius:8,padding:"8px",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:tradeDir==="buySOL"?"#10B981":"#6B7280",cursor:"pointer",letterSpacing:1}}>
+        <button type="button" aria-pressed={tradeDir==="buySOL"} onClick={()=>setTradeDir("buySOL")} style={{flex:1,minHeight:36,background:tradeDir==="buySOL"?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.06)",border:`${tradeDir==="buySOL"?2:1}px solid ${tradeDir==="buySOL"?"#10B981":"rgba(255,255,255,0.3)"}`,borderRadius:8,padding:"8px",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:tradeDir==="buySOL"?"#10B981":"#B8BEC8",cursor:"pointer",letterSpacing:1}}>
           BUY SOL WITH TOKENS
         </button>
       </div>
@@ -2899,28 +2903,28 @@ function AMMCalculator() {
       {/* Trade size */}
       <div style={{marginBottom:14}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:1}}>TRADE SIZE ({tradeDir==="buyToken"?"SOL":"TOKENS"})</span>
-          <span style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{tradeDir==="buyToken"?`${tradeAmount} SOL`:`${tradeAmount.toLocaleString()} tokens`}</span>
+          <label htmlFor="lp-amm-trade" style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1}}>TRADE SIZE ({tradeDir==="buyToken"?"SOL":"TOKENS"})</label>
+          <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15,color:"#FFB627",fontWeight:700}}>{tradeDir==="buyToken"?`${tradeAmount} SOL`:`${tradeAmount.toLocaleString()} tokens`}</span>
         </div>
-        <input type="range" min={tradeDir==="buyToken"?1:100000} max={tradeDir==="buyToken"?solInPool*0.5:tokenInPool*0.5} step={tradeDir==="buyToken"?1:100000} value={tradeAmount} onChange={e=>setTradeAmount(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
+        <input id="lp-amm-trade" type="range" aria-valuetext={tradeDir==="buyToken"?`${tradeAmount} SOL`:`${tradeAmount.toLocaleString()} tokens`} min={tradeDir==="buyToken"?1:100000} max={tradeDir==="buyToken"?solInPool*0.5:tokenInPool*0.5} step={tradeDir==="buyToken"?1:100000} value={tradeAmount} onChange={e=>setTradeAmount(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/>
       </div>
 
       {/* Results */}
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+      <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
         {[
           {label:"YOU RECEIVE", value: tradeDir==="buyToken" ? `${Math.floor(receive).toLocaleString()}` : `${receive.toFixed(2)} SOL`, color:"#FFB627"},
           {label:"PRICE IMPACT", value:`${Math.abs(priceImpact).toFixed(2)}%`, color: priceImpact > 5 ? "#EF4444" : priceImpact > 2 ? "#FFB627" : "#10B981"},
           {label:"NEW PRICE", value:`${Math.floor(newPrice).toLocaleString()}`, color:"#9CA3AF"},
         ].map((r,i)=>(
           <div key={i} style={{background:"rgba(0,0,0,0.3)",borderRadius:8,padding:"10px 8px",textAlign:"center"}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#6B7280",letterSpacing:1,marginBottom:4}}>{r.label}</div>
+            <div style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)",letterSpacing:1,marginBottom:4}}>{r.label}</div>
             <div style={{fontFamily:"monospace",fontSize:15.5,color:r.color,fontWeight:700}}>{r.value}</div>
           </div>
         ))}
       </div>
       {Math.abs(priceImpact) > 5 && (
         <div style={{marginTop:10,background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#EF4444",lineHeight:1.6}}>
+          <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
             ⚠️ {Math.abs(priceImpact).toFixed(1)}% price impact. That is significant. Cluck Norris would not make this trade without checking alternatives first.
           </p>
         </div>
@@ -2928,7 +2932,7 @@ function AMMCalculator() {
       <div style={{marginTop:10,fontFamily:"'Anton',sans-serif",fontSize:11.5,color:"#9CA3AF",lineHeight:1.65,letterSpacing:0.3}}>
         📍 This is the textbook <b>full‑range</b> x*y=k model — the universal concept, the same on every chain. <b>Real concentrated‑liquidity pools</b> (Orca, Meteora) pack their depth into a tight band, so once a buy eats through that band the price moves <b>steeper</b> than this. Treat this number as a floor, not a promise.{" "}
         {!STORE && (   /* a swap link is a buy funnel — never in the store edition */
-          <a href="https://jup.ag/swap/SOL-DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer" style={{color:"#5B8DD6",fontWeight:700,textDecoration:"none"}}>See CLKN's live price impact on Jupiter →</a>
+          <a href="https://jup.ag/swap/SOL-DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer" style={{color:"#7FA7E3",fontWeight:700,textDecoration:"underline",textUnderlineOffset:2}}>See CLKN's live price impact on Jupiter →<Sr> (opens in a new tab)</Sr></a>
         )}
       </div>
     </div>
@@ -2954,18 +2958,20 @@ function PositionSizer() {
   const num = {fontFamily:"'Anton',sans-serif",fontSize:19,fontWeight:900};
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,marginBottom:14,textAlign:"center"}}>🛡️ POSITION SIZER</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 14px",textAlign:"center"}}>🛡️ POSITION SIZER</h3>
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
-        <div><label style={lab}>LP CAPITAL: ${capital.toLocaleString()}</label><input type="range" min="100" max="50000" step="100" value={capital} onChange={e=>setCapital(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
-        <div><label style={lab}>THIS POSITION: {pct}% of LP capital</label><input type="range" min="1" max="100" step="1" value={pct} onChange={e=>setPct(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
-        <div><label style={lab}>STRESS TEST: riskier token drops {drawdown}%</label><input type="range" min="10" max="100" step="5" value={drawdown} onChange={e=>setDrawdown(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
+        <div><label htmlFor="lp-ps-capital" style={lab}>LP CAPITAL: ${capital.toLocaleString()}</label><input id="lp-ps-capital" aria-valuetext={"$"+capital.toLocaleString()} type="range" min="100" max="50000" step="100" value={capital} onChange={e=>setCapital(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
+        <div><label htmlFor="lp-ps-pct" style={lab}>THIS POSITION: {pct}% of LP capital</label><input id="lp-ps-pct" aria-valuetext={pct+"%"} type="range" min="1" max="100" step="1" value={pct} onChange={e=>setPct(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
+        <div><label htmlFor="lp-ps-drawdown" style={lab}>STRESS TEST: riskier token drops {drawdown}%</label><input id="lp-ps-drawdown" aria-valuetext={drawdown+"%"} type="range" min="10" max="100" step="5" value={drawdown} onChange={e=>setDrawdown(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
       </div>
+      <div aria-live="polite" aria-atomic="true">
       <div style={{marginTop:16,display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
         <div style={{...box,background:"rgba(255,122,24,0.07)"}}><div style={cap}>POSITION</div><div style={{...num,color:"#F9FAFB"}}>${Math.round(positionUSD).toLocaleString()}</div></div>
         <div style={{...box,background:"rgba(239,68,68,0.08)"}}><div style={cap}>STRESS LOSS</div><div style={{...num,color:"#EF4444"}}>${Math.round(stressLoss).toLocaleString()}</div></div>
         <div style={{...box,background:"rgba(16,185,129,0.08)"}}><div style={cap}>OF CAPITAL</div><div style={{...num,color:vcolor}}>{lossPctOfCapital.toFixed(0)}%</div></div>
       </div>
       <div style={{marginTop:12,fontFamily:"'Anton',sans-serif",fontSize:13,color:vcolor,textAlign:"center",letterSpacing:0.5,lineHeight:1.5}}>{verdict}</div>
+      </div>
     </div>
   );
 }
@@ -2989,25 +2995,27 @@ function PoolHealthCalc() {
   const num = {fontFamily:"'Anton',sans-serif",fontSize:19,fontWeight:900};
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,marginBottom:14,textAlign:"center"}}>🔍 POOL HEALTH CHECK</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 14px",textAlign:"center"}}>🔍 POOL HEALTH CHECK</h3>
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
-        <div><label style={lab}>TVL: ${tvl.toLocaleString()}</label><input type="range" min="5000" max="2000000" step="5000" value={tvl} onChange={e=>setTvl(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
-        <div><label style={lab}>24H VOLUME: ${volume.toLocaleString()}</label><input type="range" min="0" max="5000000" step="5000" value={volume} onChange={e=>setVolume(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
+        <div><label htmlFor="lp-ph-tvl" style={lab}>TVL: ${tvl.toLocaleString()}</label><input id="lp-ph-tvl" aria-valuetext={"$"+tvl.toLocaleString()} type="range" min="5000" max="2000000" step="5000" value={tvl} onChange={e=>setTvl(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
+        <div><label htmlFor="lp-ph-vol" style={lab}>24H VOLUME: ${volume.toLocaleString()}</label><input id="lp-ph-vol" aria-valuetext={"$"+volume.toLocaleString()} type="range" min="0" max="5000000" step="5000" value={volume} onChange={e=>setVolume(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
         <div>
-          <label style={lab}>FEE TIER</label>
-          <div style={{display:"flex",gap:6}}>
+          <div id="lp-ph-fee" style={lab}>FEE TIER</div>
+          <div role="group" aria-labelledby="lp-ph-fee" style={{display:"flex",gap:6}}>
             {[{v:0.0001,l:"0.01%"},{v:0.0005,l:"0.05%"},{v:0.003,l:"0.30%"},{v:0.01,l:"1%"}].map(f=>(
-              <button key={f.v} onClick={()=>setFeeTier(f.v)} style={{flex:1,padding:"8px 0",borderRadius:7,border:`1px solid ${feeTier===f.v?"rgba(16,185,129,0.6)":"rgba(255,122,24,0.2)"}`,background:feeTier===f.v?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.05)",color:feeTier===f.v?"#10B981":"#9CA3AF",fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,letterSpacing:0.5,cursor:"pointer"}}>{f.l}</button>
+              <button type="button" key={f.v} aria-pressed={feeTier===f.v} onClick={()=>setFeeTier(f.v)} style={{flex:1,minHeight:36,padding:"8px 0",borderRadius:7,border:`${feeTier===f.v?2:1}px solid ${feeTier===f.v?"rgba(16,185,129,0.85)":"rgba(255,255,255,0.3)"}`,background:feeTier===f.v?"rgba(16,185,129,0.2)":"rgba(255,122,24,0.05)",color:feeTier===f.v?"#10B981":"#9CA3AF",fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:700,letterSpacing:0.5,cursor:"pointer"}}>{f.l}</button>
             ))}
           </div>
         </div>
       </div>
+      <div aria-live="polite" aria-atomic="true">
       <div style={{marginTop:16,display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
         <div style={{...box,background:"rgba(16,185,129,0.08)"}}><div style={cap}>VOL / TVL</div><div style={{...num,color:vcolor}}>{ratio.toFixed(2)}x</div></div>
         <div style={{...box,background:"rgba(255,122,24,0.07)"}}><div style={cap}>FEES / $1K·DAY</div><div style={{...num,color:"#F9FAFB"}}>${feesPer1k.toFixed(2)}</div></div>
         <div style={{...box,background:"rgba(255,122,24,0.07)"}}><div style={cap}>IMPLIED APR</div><div style={{...num,color:"#FFB627"}}>{apr>9999?"9999+":apr.toFixed(0)}%</div></div>
       </div>
       <div style={{marginTop:12,fontFamily:"'Anton',sans-serif",fontSize:13,color:vcolor,textAlign:"center",letterSpacing:0.5,lineHeight:1.5}}>{verdict}</div>
+      </div>
     </div>
   );
 }
@@ -3033,20 +3041,20 @@ function LaunchRiskGate() {
   else { gauge="CAUTION"; verdict="Critical safety checks pass, but discipline checks are missing. Proceed only with extreme care."; vcolor="#FFB627"; }
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,marginBottom:6,textAlign:"center"}}>🚀 LAUNCH LP GO / NO-GO</div>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",letterSpacing:0.5,textAlign:"center",marginBottom:14,lineHeight:1.5}}>Run Token Autopsy / Security Coop to fill these in. Critical checks marked •</div>
-      <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 6px",textAlign:"center"}}>🚀 LAUNCH LP GO / NO-GO</h3>
+      <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:0.5,textAlign:"center",marginBottom:14,lineHeight:1.5}}>Run Token Autopsy / Security Coop to fill these in. Critical checks marked •</div>
+      <div role="group" aria-label="Launch checks" style={{display:"flex",flexDirection:"column",gap:8}}>
         {checks.map(c=>{
           const on = !!state[c.key];
           return (
-            <button key={c.key} onClick={()=>toggle(c.key)} style={{display:"flex",alignItems:"center",gap:10,textAlign:"left",padding:"10px 12px",borderRadius:8,cursor:"pointer",border:`1px solid ${on?"rgba(16,185,129,0.5)":(c.critical?"rgba(239,68,68,0.3)":"rgba(255,122,24,0.2)")}`,background:on?"rgba(16,185,129,0.12)":"rgba(255,122,24,0.05)"}}>
-              <span style={{flexShrink:0,width:18,height:18,borderRadius:5,border:`1px solid ${on?"#10B981":"#4B5563"}`,background:on?"#10B981":"transparent",color:"#0a0503",fontSize:13.5,fontWeight:900,display:"flex",alignItems:"center",justifyContent:"center"}}>{on?"✓":""}</span>
-              <span style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:on?"#F9FAFB":"#9CA3AF",letterSpacing:0.3}}>{c.critical?"• ":""}{c.label}</span>
+            <button type="button" role="checkbox" aria-checked={on} key={c.key} onClick={()=>toggle(c.key)} style={{display:"flex",alignItems:"center",gap:10,textAlign:"left",padding:"10px 12px",borderRadius:8,cursor:"pointer",border:`1px solid ${on?"rgba(16,185,129,0.6)":(c.critical?"rgba(248,113,113,0.5)":"rgba(255,255,255,0.3)")}`,background:on?"rgba(16,185,129,0.12)":"rgba(255,122,24,0.05)"}}>
+              <span aria-hidden="true" style={{flexShrink:0,width:18,height:18,borderRadius:5,border:`1px solid ${on?"#10B981":"#9CA3AF"}`,background:on?"#10B981":"transparent",color:"#0a0503",fontSize:13.5,fontWeight:900,display:"flex",alignItems:"center",justifyContent:"center"}}>{on?"✓":""}</span>
+              <span style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:on?"#F9FAFB":"#9CA3AF",letterSpacing:0.3}}>{c.critical?<><Deco>• </Deco><Sr>Critical: </Sr></>:""}{c.label}</span>
             </button>
           );
         })}
       </div>
-      <div style={{marginTop:16,textAlign:"center"}}>
+      <div aria-live="polite" aria-atomic="true" style={{marginTop:16,textAlign:"center"}}>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:30,fontWeight:900,color:vcolor,letterSpacing:2}}>{gauge}</div>
         <div style={{marginTop:6,fontFamily:"'Anton',sans-serif",fontSize:13,color:vcolor,letterSpacing:0.5,lineHeight:1.5}}>{verdict}</div>
       </div>
@@ -3079,12 +3087,12 @@ function TierAllocationBuilder() {
   const num = {fontFamily:"'Anton',sans-serif",fontSize:18,fontWeight:900};
   return (
     <div style={{background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"18px 16px",marginTop:20}}>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,marginBottom:14,textAlign:"center"}}>♟️ THREE-TIER PORTFOLIO BUILDER</div>
+      <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#10B981",letterSpacing:1,margin:"0 0 14px",textAlign:"center"}}>♟️ THREE-TIER PORTFOLIO BUILDER</h3>
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
-        <div><label style={lab}>LP CAPITAL: ${capital.toLocaleString()}</label><input type="range" min="500" max="50000" step="500" value={capital} onChange={e=>setCapital(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
-        <div><label style={lab}>CORE (safe): {core}%</label><input type="range" min="0" max="100" step="5" value={core} onChange={e=>setCore(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
-        <div><label style={lab}>DEGEN (risky): {degen}%</label><input type="range" min="0" max="100" step="5" value={degen} onChange={e=>setDegen(Number(e.target.value))} style={{width:"100%",accentColor:"#EF4444"}}/></div>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#6B7280",letterSpacing:0.5,textAlign:"center"}}>Growth (middle) auto-fills the rest: {growth}%</div>
+        <div><label htmlFor="lp-tier-capital" style={lab}>LP CAPITAL: ${capital.toLocaleString()}</label><input id="lp-tier-capital" aria-valuetext={"$"+capital.toLocaleString()} type="range" min="500" max="50000" step="500" value={capital} onChange={e=>setCapital(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
+        <div><label htmlFor="lp-tier-core" style={lab}>CORE (safe): {core}%</label><input id="lp-tier-core" aria-valuetext={core+"%"} type="range" min="0" max="100" step="5" value={core} onChange={e=>setCore(Number(e.target.value))} style={{width:"100%",accentColor:"#10B981"}}/></div>
+        <div><label htmlFor="lp-tier-degen" style={lab}>DEGEN (risky): {degen}%</label><input id="lp-tier-degen" aria-valuetext={degen+"%"} type="range" min="0" max="100" step="5" value={degen} onChange={e=>setDegen(Number(e.target.value))} style={{width:"100%",accentColor:"#EF4444"}}/></div>
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--muted)",letterSpacing:0.5,textAlign:"center"}}>Growth (middle) auto-fills the rest: {growth}%</div>
       </div>
       {/* While core+degen > 100 these dollars cannot be an allocation — they summed to as much as
           $100,000 out of $50,000. A red warning exists below, but fully-styled numbers still read as
@@ -3094,8 +3102,10 @@ function TierAllocationBuilder() {
         <div style={{...box,background:"rgba(96,165,250,0.08)"}}><div style={cap}>GROWTH {growth}%</div><div style={{...num,color:"#60A5FA"}}>${Math.round(growthUSD).toLocaleString()}</div></div>
         <div style={{...box,background:"rgba(239,68,68,0.08)"}}><div style={cap}>DEGEN {degen}%</div><div style={{...num,color:"#EF4444"}}>${Math.round(degenUSD).toLocaleString()}</div></div>
       </div>
-      {over && <div style={{marginTop:8,fontFamily:"'Anton',sans-serif",fontSize:12,color:"#EF4444",textAlign:"center"}}>These figures total {core+degen}% of your capital — not a valid split.</div>}
+      <div aria-live="polite" aria-atomic="true">
+      {over && <div style={{marginTop:8,fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--red-text)",textAlign:"center"}}><Deco>⚠ </Deco>These figures total {core+degen}% of your capital — not a valid split.</div>}
       <div style={{marginTop:12,fontFamily:"'Anton',sans-serif",fontSize:13,color:vcolor,textAlign:"center",letterSpacing:0.5,lineHeight:1.5}}>{verdict}</div>
+      </div>
     </div>
   );
 }
@@ -3120,6 +3130,20 @@ function LPLessonView({ lesson, onBack, onComplete }) {
   }), [lesson.id]);
 
   const q = shuffledQuestions[qi];
+  // Focus (2.4.3): question heading on start and after Next, the verdict after an answer, the
+  // score heading on the result, and the lesson's title when it opens.
+  const questionRef = useRef(null);
+  const verdictRef = useRef(null);
+  const resultHeadRef = useRef(null);
+  useQuizFocus(sel, qi, verdictRef, questionRef, phase === "quiz");
+  useEffect(() => {
+    const prev = document.title;
+    try { document.title = tr(lesson.title) + " – " + tr("Cluck Norris School"); } catch (e) {}
+    window.scrollTo(0, 0);
+    const id = requestAnimationFrame(() => focusNoScroll(document.querySelector("main h1")));
+    return () => { cancelAnimationFrame(id); try { document.title = prev; } catch (e) {} };
+  }, [lesson.id]);
+  const backToContent = () => { setPhase("content"); requestAnimationFrame(() => focusNoScroll(document.querySelector("main h1"))); };
 
   // Price impact calculator
   const shallowPool = 10000;
@@ -3190,6 +3214,7 @@ function LPLessonView({ lesson, onBack, onComplete }) {
       raf1 = requestAnimationFrame(() => {
         if (!resultRef.current) return;
         revealUnderClear({ scrollEl: window, el: resultRef.current, topClearY: quizTopClearY() });
+        focusNoScroll(resultHeadRef.current);
       });
     });
     return () => cancelAnimationFrame(raf1);
@@ -3197,37 +3222,35 @@ function LPLessonView({ lesson, onBack, onComplete }) {
 
   if (phase === "quiz") return (
     <div style={{padding:"0 16px 40px",maxWidth:COLW,margin:"0 auto"}}>
-      <button onClick={()=>setPhase("content")} style={{background:"none",border:"none",color:"#6B7280",fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,cursor:"pointer",marginBottom:16}}>← BACK TO LESSON</button>
-      <div ref={quizHeadRef} style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#10B981",letterSpacing:2,marginBottom:4}}>⚗️ LP LAB — LESSON {lesson.id} QUIZ</div>
-      <div data-read-skip="1" style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",letterSpacing:1,marginBottom:16}}>QUESTION {qi+1} OF {shuffledQuestions.length}</div>
+      <button type="button" onClick={backToContent} style={{background:"none",border:"none",color:"var(--muted)",fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,cursor:"pointer",marginBottom:16,minHeight:32,padding:"4px 0"}}><Deco>← </Deco>BACK TO LESSON</button>
+      <div ref={quizHeadRef}>
+        <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}><Deco>⚗️ </Deco>LP LAB — LESSON {lesson.id} QUIZ<Sr>: {lesson.title}</Sr></H1>
+        <div data-read-skip="1" style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:1,marginBottom:16}}>QUESTION {qi+1} OF {shuffledQuestions.length}</div>
+      </div>
       <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:"14px 16px",marginBottom:16}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,color:"#F9FAFB",lineHeight:1.5}}>{q.q}</div>
+        <h2 id={"lpq-"+lesson.id+"-"+qi} ref={questionRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:400,color:"#F9FAFB",lineHeight:1.5,margin:0}}>{q.q}</h2>
       </div>
-      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>
-        {q.options.map((opt,i)=>{
-          let bg = "rgba(255,122,24,0.06)";
-          let border = "rgba(255,122,24,0.2)";
-          let color = "#D1D5DB";
-          if (sel !== null) {
-            if (i === q.correct) { bg="rgba(16,185,129,0.15)"; border="#10B981"; color="#10B981"; }
-            else if (i === sel) { bg="rgba(239,68,68,0.15)"; border="#EF4444"; color="#EF4444"; }
-          }
-          return (
-            <button key={i} data-quiz-option="1" onClick={()=>pickAnswer(i)} style={{background:bg,border:`1px solid ${border}`,borderRadius:10,padding:"12px 14px",textAlign:"left",fontFamily:"'Anton',sans-serif",fontSize:15,color,cursor:sel===null?"pointer":"default",letterSpacing:0.5}}>
-              <span style={{color:"#6B7280",marginRight:8}}>{String.fromCharCode(65+i)}.</span>{opt}
-            </button>
-          );
-        })}
-      </div>
+      {/* Shared with the belt course and the Incubator (src/shared.jsx QuizOptions): the chosen and
+          the correct option say so in words, not by green/red alone. */}
+      <QuizOptions labelledBy={"lpq-"+lesson.id+"-"+qi} options={q.options} correct={q.correct} sel={sel} onPick={pickAnswer}
+        letter letterSuffix="." letterStyle={()=>({color:"var(--muted)",marginRight:0,minWidth:18})}
+        style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}
+        optionStyle={(i,{answered,isRight,isMine})=>{
+          let bg = "rgba(255,122,24,0.06)", border = "1px solid rgba(255,122,24,0.35)", color = "#D1D5DB";
+          if (isRight) { bg="rgba(16,185,129,0.15)"; border="2px solid #10B981"; color="#6EE7B7"; }
+          else if (isMine) { bg="rgba(239,68,68,0.15)"; border="2px solid #EF4444"; color="#FCA5A5"; }
+          return {background:bg,border,borderRadius:10,padding:"12px 14px",textAlign:"left",fontFamily:"'Anton',sans-serif",fontSize:15,color,cursor:answered?"default":"pointer",letterSpacing:0.5,display:"flex",flexWrap:"wrap",gap:8,alignItems:"baseline"};
+        }}/>
       {showExp && (
         <div ref={explainRef} data-quiz-explain="1">
           <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:10,padding:14,marginBottom:12}}>
-            <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:sel===q.correct?"#10B981":"#EF4444",letterSpacing:1,marginBottom:6}}>{sel===q.correct?"✓ CORRECT":"✗ NOT QUITE"} — CLUCK EXPLAINS:</div>
+            <h3 ref={verdictRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,fontWeight:400,color:sel===q.correct?"#34D399":"#F87171",letterSpacing:1,margin:"0 0 6px"}}>{sel===q.correct?"✓ CORRECT":"✗ NOT QUITE"} — CLUCK EXPLAINS:</h3>
+            {sel!==q.correct&&<Sr><span>Correct answer</span>: {String.fromCharCode(65+q.correct)}, {q.options[q.correct]}.</Sr>}
             <p style={{margin:0,fontSize:15,color:"#D1D5DB",lineHeight:1.7}}>{q.explanation}</p>
           </div>
           <AskCluck context={`LP Lab Lesson ${lesson.id}: ${lesson.title}`} compact={true}/>
-          <button ref={nextBtnRef} data-quiz-next="1" onClick={nextQuestion} style={{width:"100%",background:"#10B981",border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#fff",letterSpacing:2,cursor:"pointer",marginTop:8}}>
-            {qi+1<shuffledQuestions.length?"NEXT QUESTION →":"SEE RESULTS →"}
+          <button type="button" ref={nextBtnRef} data-quiz-next="1" onClick={nextQuestion} style={{width:"100%",background:"#10B981",border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:onColor("#10B981"),letterSpacing:2,cursor:"pointer",marginTop:8}}>
+            {qi+1<shuffledQuestions.length?"NEXT QUESTION":"SEE RESULTS"}<Deco> →</Deco>
           </button>
         </div>
       )}
@@ -3236,10 +3259,11 @@ function LPLessonView({ lesson, onBack, onComplete }) {
 
   if (phase === "result") return (
     <div style={{padding:"0 16px 40px",maxWidth:COLW,margin:"0 auto",textAlign:"center"}} ref={resultRef}>
-      <div style={{fontSize:48,marginBottom:12}}>{score===shuffledQuestions.length?"🏆":score>=3?"✅":"📚"}</div>
-      <div style={{fontFamily:"'Anton',sans-serif",fontSize:20,fontWeight:900,color:"#10B981",letterSpacing:2,marginBottom:8}}>
+      <H1 className="ck-sr-only">{lesson.title}</H1>
+      <div aria-hidden="true" style={{fontSize:48,marginBottom:12}}>{score===shuffledQuestions.length?"🏆":score>=3?"✅":"📚"}</div>
+      <h2 ref={resultHeadRef} tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:20,fontWeight:900,color:"#10B981",letterSpacing:2,margin:"0 0 8px"}}>
         {score}/{shuffledQuestions.length} CORRECT
-      </div>
+      </h2>
       <div style={{background:"rgba(16,185,129,0.08)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginBottom:16}}>
         <p style={{fontFamily:"Georgia,serif",fontStyle:"italic",color:"#FFB627",fontSize:15.5,margin:"0 0 8px",lineHeight:1.6}}>
           {score===shuffledQuestions.length
@@ -3251,11 +3275,11 @@ function LPLessonView({ lesson, onBack, onComplete }) {
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#FF7A18",letterSpacing:2}}>— CLUCK NORRIS</div>
       </div>
       <div style={{display:"flex",gap:10}}>
-        <button onClick={()=>{clearStep("lp:" + lesson.id);setPhase("content");setQi(0);setSel(null);setAnswers([]);setShowExp(false);}} style={{flex:1,background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.22)",borderRadius:10,padding:"12px",fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#D1D5DB",cursor:"pointer",letterSpacing:1}}>
-          📖 REVIEW LESSON
+        <button type="button" onClick={()=>{clearStep("lp:" + lesson.id);setQi(0);setSel(null);setAnswers([]);setShowExp(false);backToContent();}} style={{flex:1,background:"rgba(255,122,24,0.09)",border:"1px solid rgba(255,122,24,0.35)",borderRadius:10,padding:"12px",fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#D1D5DB",cursor:"pointer",letterSpacing:1}}>
+          <Deco>📖 </Deco>REVIEW LESSON
         </button>
-        <button onClick={()=>{clearStep("lp:" + lesson.id);onComplete();}} style={{flex:1,background:"#10B981",border:"none",borderRadius:10,padding:"12px",fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:700,color:"#fff",letterSpacing:1,cursor:"pointer"}}>
-          NEXT LESSON →
+        <button type="button" onClick={()=>{clearStep("lp:" + lesson.id);onComplete();}} style={{flex:1,background:"#10B981",border:"none",borderRadius:10,padding:"12px",fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:700,color:onColor("#10B981"),letterSpacing:1,cursor:"pointer"}}>
+          NEXT LESSON<Deco> →</Deco>
         </button>
       </div>
     </div>
@@ -3273,15 +3297,15 @@ function LPLessonView({ lesson, onBack, onComplete }) {
     { label: "", node: (<>
       {/* Header */}
       <div style={{textAlign:"center",marginBottom:20}}>
-        <div style={{fontSize:40,marginBottom:6}}>{lesson.icon}</div>
+        <div aria-hidden="true" style={{fontSize:40,marginBottom:6}}>{lesson.icon}</div>
         <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#10B981",letterSpacing:3,marginBottom:4}}>⚗️ LP LAB — LESSON {lesson.id}</div>
-        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,color:"#F9FAFB",margin:"0 0 6px",letterSpacing:2}}>{lesson.title}</h2>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#6B7280",letterSpacing:2}}>{lesson.tagline}</div>
+        <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:26,fontWeight:900,color:"#F9FAFB",margin:"0 0 6px",letterSpacing:2}}>{lesson.title}</H1>
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--muted)",letterSpacing:2}}>{lesson.tagline}</div>
       </div>
 
       {/* Cluck hook */}
       <div style={{background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.25)",borderRadius:12,padding:"14px 16px",marginBottom:20,display:"flex",gap:12,alignItems:"flex-start"}}>
-        <img src={LOGO_B64} alt="CN" style={{width:36,height:36,borderRadius:"50%",objectFit:"cover",border:"2px solid #FF7A18",flexShrink:0}}/>
+        <img src={LOGO_B64} alt="" style={{width:36,height:36,borderRadius:"50%",objectFit:"cover",border:"2px solid #FF7A18",flexShrink:0}}/>
         <p style={{margin:0,fontFamily:"Georgia,serif",fontStyle:"italic",color:"#FFB627",fontSize:15,lineHeight:1.7}}>{lesson.cluckHook}</p>
       </div>
 
@@ -3290,19 +3314,21 @@ function LPLessonView({ lesson, onBack, onComplete }) {
       <div>
         <p style={{margin:"0 0 12px",fontSize:15,color:"#D1D5DB",lineHeight:1.8,whiteSpace:"pre-line"}}>{sec.body}</p>
               {sec.table && (
-                <div style={{overflowX:"auto",marginTop:8}}>
-                  <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
+                /* A table that can scroll sideways is a focusable, named region (keyboard scroll). */
+                <div tabIndex={0} role="region" aria-label={sec.heading} data-ck-clip-focus="1" style={{overflowX:"auto",marginTop:8}}>
+                  <table aria-label={sec.heading} style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
                     <thead>
                       <tr>{sec.table.headers.map((h,j)=>(
-                        <th key={j} style={{background:"rgba(16,185,129,0.15)",padding:"8px 10px",textAlign:"left",fontFamily:"'Anton',sans-serif",color:"#10B981",letterSpacing:1,borderBottom:"1px solid rgba(16,185,129,0.3)"}}>{h}</th>
+                        <th key={j} scope="col" style={{background:"rgba(16,185,129,0.15)",padding:"8px 10px",textAlign:"left",fontFamily:"'Anton',sans-serif",color:"#10B981",letterSpacing:1,borderBottom:"1px solid rgba(16,185,129,0.3)"}}>{h}</th>
                       ))}</tr>
                     </thead>
                     <tbody>
                       {sec.table.rows.map((row,j)=>(
                         <tr key={j} style={{borderBottom:"1px solid rgba(255,122,24,0.07)"}}>
-                          {row.map((cell,k)=>(
-                            <td key={k} style={{padding:"8px 10px",color:k===0?"#FFB627":"#D1D5DB",fontFamily:k===0?"'Anton',sans-serif":"inherit",letterSpacing:k===0?1:0}}>{cell}</td>
-                          ))}
+                          {row.map((cell,k)=>{
+                            const st={padding:"8px 10px",color:k===0?"#FFB627":"#D1D5DB",fontFamily:k===0?"'Anton',sans-serif":"inherit",letterSpacing:k===0?1:0,textAlign:"left",fontWeight:k===0?400:undefined};
+                            return k===0 ? <th key={k} scope="row" style={st}>{cell}</th> : <td key={k} style={st}>{cell}</td>;
+                          })}
                         </tr>
                       ))}
                     </tbody>
@@ -3352,25 +3378,25 @@ function LPLessonView({ lesson, onBack, onComplete }) {
 
       {/* Interactive: Liquidity Depth Visualizer */}
       <div style={{background:"rgba(16,185,129,0.06)",border:"1px solid rgba(16,185,129,0.25)",borderRadius:12,padding:16,marginTop:16,marginBottom:8}}>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",letterSpacing:2,marginBottom:4}}>🧮 INTERACTIVE — LIQUIDITY DEPTH VISUALIZER</div>
+        <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,color:"#10B981",letterSpacing:2,margin:"0 0 4px"}}>🧮 INTERACTIVE — LIQUIDITY DEPTH VISUALIZER</h3>
         <p style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#9CA3AF",margin:"0 0 14px",lineHeight:1.6}}>See how pool depth affects your trade. Drag the slider to change trade size.</p>
         
         <div style={{marginBottom:14}}>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#D1D5DB",letterSpacing:1}}>TRADE SIZE</span>
-            <span style={{fontFamily:"monospace",fontSize:15.5,color:"#FFB627",fontWeight:700}}>${tradeSize.toLocaleString()}</span>
+            <label htmlFor="lp-depth-trade" style={{fontFamily:"'Anton',sans-serif",fontSize:13,color:"#D1D5DB",letterSpacing:1}}>TRADE SIZE</label>
+            <span aria-hidden="true" style={{fontFamily:"monospace",fontSize:15.5,color:"#FFB627",fontWeight:700}}>${tradeSize.toLocaleString()}</span>
           </div>
-          <input type="range" min="50" max="50000" step="50" value={tradeSize} onChange={e=>setTradeSize(Number(e.target.value))}
+          <input id="lp-depth-trade" type="range" min="50" max="50000" step="50" value={tradeSize} aria-valuetext={"$"+tradeSize.toLocaleString()} onChange={e=>setTradeSize(Number(e.target.value))}
             style={{width:"100%",accentColor:"#10B981"}}/>
-          <div style={{display:"flex",justifyContent:"space-between"}}>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#4B5563"}}>$50</span>
-            <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#4B5563"}}>$50,000</span>
+          <div aria-hidden="true" style={{display:"flex",justifyContent:"space-between"}}>
+            <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)"}}>$50</span>
+            <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"var(--muted)"}}>$50,000</span>
           </div>
         </div>
 
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <div aria-live="polite" aria-atomic="true" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
           {[
-            {label:"SHALLOW POOL",tvl:"$10,000 TVL",impact:shallowImpact,color:"#EF4444",bg:"rgba(239,68,68,0.08)",border:"rgba(239,68,68,0.3)"},
+            {label:"SHALLOW POOL",tvl:"$10,000 TVL",impact:shallowImpact,color:"#F87171",bg:"rgba(239,68,68,0.08)",border:"rgba(239,68,68,0.3)"},
             {label:"DEEP POOL",tvl:"$500,000 TVL",impact:deepImpact,color:"#10B981",bg:"rgba(16,185,129,0.08)",border:"rgba(16,185,129,0.3)"},
           ].map((pool,i)=>(
             <div key={i} style={{background:pool.bg,border:`1px solid ${pool.border}`,borderRadius:10,padding:12,textAlign:"center"}}>
@@ -3386,7 +3412,7 @@ function LPLessonView({ lesson, onBack, onComplete }) {
         </div>
         {parseFloat(shallowImpact) > 5 && (
           <div style={{marginTop:10,background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.3)",borderRadius:8,padding:"8px 12px"}}>
-            <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#EF4444",lineHeight:1.6}}>
+            <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--red-text)",lineHeight:1.6}}>
               ⚠️ That's a {shallowImpact}% price impact in the shallow pool. Cluck Norris would not make that trade.
             </p>
           </div>
@@ -3404,15 +3430,16 @@ function LPLessonView({ lesson, onBack, onComplete }) {
 
   return (
     <div style={{padding:"0 16px 40px",maxWidth:COLW,margin:"0 auto"}}>
-      <button onClick={onBack} style={{background:"none",border:"none",color:"#6B7280",fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,cursor:"pointer",marginBottom:16}}>← BACK TO LP LAB</button>
+      <button type="button" onClick={onBack} style={{background:"none",border:"none",color:"var(--muted)",fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:2,cursor:"pointer",marginBottom:16,minHeight:32,padding:"4px 0"}}><Deco>← </Deco>BACK TO LP LAB</button>
       <WebLessonStepper
         key={stepKey}
         storeKey={stepKey}
         color="#10B981"
         steps={steps}
+        hiddenTitle={<H1 className="ck-sr-only">{lesson.title}</H1>}
         finish={
-          <button onClick={()=>{setPhase("quiz");setQi(0);setSel(null);setAnswers([]);setShowExp(false);}} style={{width:"100%",background:"#10B981",border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#fff",letterSpacing:3,cursor:"pointer",marginTop:0,height:"100%"}}>
-        ✅ TAKE THE QUIZ →
+          <button type="button" onClick={()=>{setPhase("quiz");setQi(0);setSel(null);setAnswers([]);setShowExp(false);}} style={{width:"100%",background:"#10B981",border:"none",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:onColor("#10B981"),letterSpacing:3,cursor:"pointer",marginTop:0,height:"100%"}}>
+        <Deco>✅ </Deco>TAKE THE QUIZ<Deco> →</Deco>
       </button>
         }
       />
@@ -3457,17 +3484,27 @@ function saveLPCompleted(ids) {
 function LPLab() {
   const [selectedLesson, setSelectedLesson] = useState(null);
   const [completed, setCompleted] = useState(() => getLPCompleted());
+  // Back on the list, focus returns to a lesson tile (the one left, or the next one after a pass)
+  // instead of <body> — the lesson view that had focus has just unmounted.
+  const returnTo = useRef(null);
+  useEffect(() => {
+    if (selectedLesson !== null || returnTo.current == null) return;
+    const i = returnTo.current; returnTo.current = null;
+    const id = requestAnimationFrame(() => focusNoScroll(document.getElementById("lp-tile-" + i)));
+    return () => cancelAnimationFrame(id);
+  }, [selectedLesson]);
 
   if (selectedLesson !== null) {
     return (
       <LPLessonView
         lesson={LP_LESSONS[selectedLesson]}
-        onBack={()=>setSelectedLesson(null)}
+        onBack={()=>{ returnTo.current = selectedLesson; setSelectedLesson(null); }}
         onComplete={()=>{
           const lesson = LP_LESSONS[selectedLesson];
           const updated = [...new Set([...completed, lesson && lesson.id])].filter((x) => x != null);
           setCompleted(updated);
           saveLPCompleted(updated);
+          returnTo.current = Math.min(selectedLesson + 1, LP_LESSONS.length - 1);
           setSelectedLesson(null);
         }}
       />
@@ -3478,9 +3515,9 @@ function LPLab() {
     <div style={{padding:"0 16px 40px",maxWidth:COLW,margin:"0 auto"}}>
       {/* Header */}
       <div style={{textAlign:"center",marginBottom:24}}>
-        <div style={{fontSize:36,marginBottom:6}}>⚗️</div>
-        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:900,color:"#F9FAFB",margin:"0 0 4px",letterSpacing:2}}>THE LP LAB</h2>
-        <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",letterSpacing:3,marginBottom:12}}>ADVANCED LIQUIDITY TRAINING</div>
+        <div aria-hidden="true" style={{fontSize:36,marginBottom:6}}>⚗️</div>
+        <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:900,color:"#F9FAFB",margin:"0 0 4px",letterSpacing:2}}>THE LP LAB</H1>
+        <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:3,marginBottom:12}}>ADVANCED LIQUIDITY TRAINING</div>
         <div style={{background:"rgba(16,185,129,0.08)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:10,padding:"10px 14px",display:"inline-block"}}>
           <p style={{margin:0,fontFamily:"'Anton',sans-serif",fontSize:13,color:"#10B981",lineHeight:1.6,letterSpacing:0.5}}>
             Protocol-agnostic. Works on Meteora, Raydium, Orca, Uniswap — anywhere. Master the mechanics, not just the buttons.
@@ -3489,25 +3526,27 @@ function LPLab() {
       </div>
 
       {/* Lessons list */}
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      <ol aria-label="LP Lab lessons" style={{display:"flex",flexDirection:"column",gap:10,listStyle:"none",margin:0,padding:0}}>
         {LP_LESSONS.map((lesson, i) => {
           const done = completed.includes(lesson.id);
           return (
-            <button key={i} onClick={()=>setSelectedLesson(i)} style={{background:done?"rgba(16,185,129,0.08)":"rgba(255,122,24,0.05)",border:`1px solid ${done?"rgba(16,185,129,0.4)":"rgba(255,122,24,0.18)"}`,borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",gap:14,cursor:"pointer",textAlign:"left"}}>
-              <div style={{fontSize:28,flexShrink:0}}>{lesson.icon}</div>
-              <div style={{flex:1}}>
-                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:3}}>
-                  <span style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#10B981",letterSpacing:2}}>LESSON {lesson.id}</span>
-                  {done && <span style={{fontFamily:"'Anton',sans-serif",fontSize:8,color:"#10B981",background:"rgba(16,185,129,0.15)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:10,padding:"1px 6px",letterSpacing:1}}>✓ DONE</span>}
-                </div>
-                <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#F9FAFB",marginBottom:2,letterSpacing:1}}>{lesson.title}</div>
-                <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",letterSpacing:0.5}}>{lesson.tagline}</div>
-              </div>
-              <span style={{color:"#10B981",fontSize:16,flexShrink:0}}>→</span>
+            <li key={i}>
+            <button type="button" id={"lp-tile-"+i} onClick={()=>setSelectedLesson(i)} style={{width:"100%",background:done?"rgba(16,185,129,0.08)":"rgba(255,122,24,0.05)",border:`1px solid ${done?"rgba(16,185,129,0.5)":"rgba(255,122,24,0.35)"}`,borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",gap:14,cursor:"pointer",textAlign:"left"}}>
+              <span aria-hidden="true" style={{fontSize:28,flexShrink:0}}>{lesson.icon}</span>
+              <span style={{display:"block",flex:1}}>
+                <span style={{display:"flex",alignItems:"center",gap:8,marginBottom:3}}>
+                  <span style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:"#10B981",letterSpacing:2}}>LESSON {lesson.id}</span>
+                  {done && <span style={{fontFamily:"'Anton',sans-serif",fontSize:11,color:"#6EE7B7",background:"rgba(16,185,129,0.15)",border:"1px solid rgba(16,185,129,0.45)",borderRadius:10,padding:"1px 6px",letterSpacing:1}}><Deco>✓ </Deco>DONE</span>}
+                </span>
+                <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#F9FAFB",marginBottom:2,letterSpacing:1}}>{lesson.title}</span>
+                <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:0.5}}>{lesson.tagline}</span>
+              </span>
+              <span aria-hidden="true" style={{color:"#10B981",fontSize:16,flexShrink:0}}>→</span>
             </button>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }
