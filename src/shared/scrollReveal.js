@@ -14,6 +14,9 @@
 /** True when the OS/browser asks for no non-essential motion. */
 export function prefersReducedMotion() {
   try {
+    // The shell's "Pause animations" footer control (html.ck-calm) counts the same as the OS
+    // setting (2.2.2 / 2.3.3) — a learner who paused motion gets instant jumps, not smooth scrolls.
+    if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList.contains("ck-calm")) return true;
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   } catch (_) {
     return false;

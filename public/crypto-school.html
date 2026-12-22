@@ -28,7 +28,7 @@
   .embers.off{display:none;}
   .header{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:15px;padding:16px 22px;border-bottom:1px solid rgba(255,122,24,.18);background:rgba(14,12,16,.92);backdrop-filter:blur(6px);}
   .avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:center 12%;border:2px solid var(--gold);animation:cluckGlow 2.6s ease-in-out infinite;flex:none;}
-  .wordmark{font-family:var(--disp);letter-spacing:1px;font-size:27px;line-height:1;}
+  .wordmark{font-family:var(--disp);font-weight:400;letter-spacing:1px;font-size:27px;line-height:1;margin:0;}
   .wordmark .c{color:var(--orange);} .wordmark .n{color:var(--text);}
   .home-btn{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;height:40px;padding:0 14px;border-radius:999px;background:rgba(26,15,8,.92);border:1px solid var(--orange);color:#FFD9A0;font-family:var(--disp);font-size:13px;letter-spacing:.5px;text-decoration:none;white-space:nowrap;transition:background .12s;}
   .home-btn:hover{background:rgba(255,122,24,.18);color:#fff;}
@@ -37,7 +37,10 @@
   .pill{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--green);border:1px solid rgba(123,226,107,.3);background:rgba(123,226,107,.08);padding:6px 11px;border-radius:999px;white-space:nowrap;}
   .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulseDot 1.8s ease-in-out infinite;}
   .feed{position:relative;z-index:2;flex:1;overflow-y:auto;padding:24px 20px 10px;display:flex;flex-direction:column;gap:16px;}
-  .user{align-self:flex-end;max-width:80%;background:var(--orange);color:#fff;font-weight:600;font-size:15px;line-height:1.45;padding:12px 16px;border-radius:16px 16px 4px 16px;box-shadow:0 6px 20px rgba(232,30,14,.35);animation:msgIn .35s ease both;word-wrap:break-word;}
+  /* The feed is a keyboard-scrollable region (2.1.1): draw its focus ring inside, not clipped. */
+  .feed:focus-visible{outline-offset:-3px !important;}
+  /* White on --orange was 2.6:1; the solid CTA fill is 5.0:1. */
+  .user{align-self:flex-end;max-width:80%;background:var(--cta-solid);color:var(--on-cta);font-weight:600;font-size:15px;line-height:1.45;padding:12px 16px;border-radius:16px 16px 4px 16px;box-shadow:0 6px 20px rgba(232,30,14,.35);animation:msgIn .35s ease both;word-wrap:break-word;}
   .cluck{align-self:flex-start;max-width:90%;display:flex;gap:10px;align-items:flex-start;animation:msgIn .4s ease both;}
   .cluck .mini{width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:center 12%;border:1.5px solid var(--orange);flex:none;margin-top:2px;}
   .card{background:#14131a;border:1px solid rgba(255,122,24,.28);border-radius:6px 16px 16px 16px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:0;}
@@ -45,7 +48,7 @@
   .loading .dots{display:flex;gap:5px;}
   .loading .dots i{width:6px;height:6px;border-radius:50%;background:var(--orange);animation:blink 1.2s infinite;}
   .loading .dots i:nth-child(2){animation-delay:.2s;} .loading .dots i:nth-child(3){animation-delay:.4s;}
-  .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--orange);text-transform:uppercase;margin-bottom:9px;}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--orange);text-transform:uppercase;margin:0 0 9px;}
   .fact{font-family:var(--disp);font-size:21px;color:var(--gold);line-height:1.18;text-transform:uppercase;letter-spacing:.5px;text-shadow:0 2px 10px rgba(255,90,10,.35);}
   .answer{font-size:14.5px;color:var(--body-text);line-height:1.6;white-space:pre-wrap;margin-top:2px;}
   .lecture{margin:15px 0 0;padding:0;list-style:none;}
@@ -58,73 +61,89 @@
   .chiplabel{flex:none;align-self:center;font-family:var(--body);font-size:12.5px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;white-space:nowrap;margin-right:4px;}
   .chip{flex:none;font-family:inherit;font-weight:600;font-size:13px;color:#FFD9A0;background:rgba(255,122,24,.08);border:1px solid rgba(255,122,24,.3);border-radius:999px;padding:8px 14px;white-space:nowrap;cursor:pointer;transition:all .15s;}
   .chip:hover{background:rgba(255,122,24,.2);border-color:var(--orange);color:#fff;}
-  .tweaks{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:14px;padding:6px 18px;background:rgba(13,12,16,.4);font-size:11px;color:var(--muted);letter-spacing:.5px;flex-wrap:wrap;}
+  .tweaks{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:8px 14px;padding:6px 18px;background:rgba(13,12,16,.4);font-size:12px;color:var(--muted);letter-spacing:.5px;flex-wrap:wrap;}
   .tweaks .grp{display:flex;align-items:center;gap:6px;}
-  .tweaks label{text-transform:uppercase;font-weight:700;letter-spacing:1px;}
-  .seg{display:inline-flex;border:1px solid rgba(255,122,24,.25);border-radius:999px;overflow:hidden;}
-  .seg button{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--sub);background:transparent;border:0;padding:4px 11px;cursor:pointer;transition:all .15s;}
-  .seg button.on{background:var(--orange);color:#fff;}
-  .tweaks .home{margin-left:auto;color:var(--orange);text-decoration:none;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
-  .inputbar{position:relative;z-index:3;flex:none;display:flex;gap:10px;padding:14px 18px calc(18px + env(safe-area-inset-bottom));background:rgba(13,12,16,.96);border-top:1px solid rgba(255,122,24,.14);}
-  .inputbar input{flex:1;font-family:inherit;font-size:15px;font-weight:500;color:var(--text);background:#131218;border:1px solid rgba(255,122,24,.28);border-radius:12px;padding:13px 16px;outline:none;transition:border-color .15s;min-width:0;}
+  .tweaks .lbl{text-transform:uppercase;font-weight:700;letter-spacing:1px;}
+  .seg{display:inline-flex;border:1px solid rgba(255,122,24,.55);border-radius:999px;overflow:hidden;}
+  /* 24px+ targets (2.5.8); the pressed one is a solid fill with white text at 5:1 (it was white on
+     --orange, 2.6:1), and aria-pressed says which one it is. */
+  .seg button{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--sub);background:transparent;border:0;padding:5px 12px;min-height:26px;cursor:pointer;transition:all .15s;}
+  .seg button.on{background:var(--cta-solid);color:var(--on-cta);}
+  .tweaks .home{margin-left:auto;color:var(--gold);text-decoration:underline;text-underline-offset:3px;font-weight:700;letter-spacing:1px;text-transform:uppercase;display:inline-flex;align-items:center;min-height:24px;}
+  /* Help + legal (3.2.6): a full-screen app gets the shared line only in a slot; here it sits behind
+     one small disclosure so it costs the composer no height until it is opened. */
+  .tw-help{flex:none;}
+  .tw-help[open]{flex-basis:100%;}
+  .tw-help summary{cursor:pointer;color:var(--gold);font-weight:700;letter-spacing:1px;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;min-height:24px;display:inline-flex;align-items:center;}
+  .tw-help .ck-site-footer.ck-inline{margin:4px 0 0;}
+  .inputbar{position:relative;z-index:3;flex:none;display:flex;flex-wrap:wrap;gap:6px 10px;padding:10px 18px calc(18px + env(safe-area-inset-bottom));background:rgba(13,12,16,.96);border-top:1px solid rgba(255,122,24,.14);}
+  .inputbar .ib-label{flex-basis:100%;font-size:12.5px;font-weight:700;letter-spacing:.5px;color:var(--sub);}
+  .inputbar input{flex:1;font-family:inherit;font-size:15px;font-weight:500;color:var(--text);background:#131218;border:1px solid var(--field-border);border-radius:12px;padding:13px 16px;transition:border-color .15s;min-width:0;}
   .inputbar input:focus{border-color:var(--orange);}
-  .inputbar input::placeholder{color:#7d5f4c;}
-  .ask{font-family:var(--disp);font-size:18px;letter-spacing:1.5px;color:#fff;background:var(--orange);border:0;border-radius:12px;padding:0 24px;box-shadow:0 6px 18px rgba(232,30,14,.4);cursor:pointer;transition:transform .1s;}
+  .inputbar input::placeholder{color:var(--placeholder);}
+  .ask{font-family:var(--disp);font-size:18px;letter-spacing:1.5px;color:var(--on-cta);background:var(--cta-grad);border:0;border-radius:12px;padding:0 24px;box-shadow:0 6px 18px rgba(232,30,14,.4);cursor:pointer;transition:transform .1s;}
   .ask:active{transform:scale(.95);}
-  .ask:disabled{background:rgba(255,255,255,.05);color:var(--muted);box-shadow:none;cursor:not-allowed;}
+  /* Busy: aria-disabled, not disabled — a disabled button drops the focus it holds to <body>. Neutral
+     grey, per AGENTS.md. */
+  .ask[aria-disabled="true"]{background:#3a3a3f;color:#C8C8CC;box-shadow:none;cursor:not-allowed;}
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="embers" id="embers"></div>
+<main class="app" id="main">
+  <div class="embers" id="embers" aria-hidden="true"></div>
 
   <div class="header">
-    <a href="/" class="home-btn" aria-label="Home" title="Home">🏠<span>HOME</span></a>
-    <img class="avatar" src="/cluck-norris-mascot.jpg" alt="Cluck Norris">
+    <a href="/" class="home-btn" aria-label="Home" title="Home"><span aria-hidden="true" style="display:inline">🏠</span><span>HOME</span></a>
+    <img class="avatar" src="/cluck-norris-mascot.jpg" alt="">
     <div>
-      <div class="wordmark"><span class="c">ASK</span> <span class="n">CLUCK</span></div>
+      <h1 class="wordmark"><span class="c">ASK</span> <span class="n">CLUCK</span></h1>
       <div class="subtitle">LIVE AI · ASK ANYTHING</div>
     </div>
-    <div class="pill"><span class="dot"></span>IN SESSION</div>
+    <div class="pill"><span class="dot" aria-hidden="true"></span>IN SESSION</div>
   </div>
 
-  <div class="feed" id="feed"></div>
+  <!-- A chat log (4.1.3): a new reply is read as it arrives. Focusable and named so a keyboard user
+       can scroll back through it (2.1.1). -->
+  <div class="feed" id="feed" role="log" aria-label="Conversation with Cluck" tabindex="0" data-ck-clip-focus="1"></div>
 
   <div class="tweaks">
-    <div class="grp"><label>Mode</label>
-      <span class="seg" id="modeSeg">
-        <button data-v="ask" class="on">💬 Ask</button>
-        <button data-v="lecture">📋 Lecture</button>
+    <div class="grp"><span class="lbl" id="modeLbl">Mode</span>
+      <span class="seg" id="modeSeg" role="group" aria-labelledby="modeLbl">
+        <button type="button" data-v="ask" class="on"><span aria-hidden="true">💬 </span>Ask</button>
+        <button type="button" data-v="lecture"><span aria-hidden="true">📋 </span>Lecture</button>
       </span>
     </div>
-    <div class="grp"><label>Depth</label>
-      <span class="seg" id="styleSeg">
-        <button data-v="punchy" class="on">Punchy</button>
-        <button data-v="professor">Professor</button>
+    <div class="grp"><span class="lbl" id="depthLbl">Depth</span>
+      <span class="seg" id="styleSeg" role="group" aria-labelledby="depthLbl">
+        <button type="button" data-v="punchy" class="on">Punchy</button>
+        <button type="button" data-v="professor">Professor</button>
       </span>
     </div>
-    <div class="grp"><label>Fire</label>
-      <span class="seg" id="fireSeg">
-        <button data-v="inferno" class="on">Inferno</button>
-        <button data-v="calm">Calm</button>
+    <div class="grp"><span class="lbl" id="fireLbl">Fire</span>
+      <span class="seg" id="fireSeg" role="group" aria-labelledby="fireLbl">
+        <button type="button" data-v="inferno" class="on">Inferno</button>
+        <button type="button" data-v="calm">Calm</button>
       </span>
     </div>
-    <div class="grp"><label>🔊 Auto-read</label>
-      <span class="seg" id="autoreadSeg">
-        <button data-v="off" class="on">Off</button>
-        <button data-v="on">On</button>
+    <div class="grp"><span class="lbl" id="autoreadLbl"><span aria-hidden="true">🔊 </span>Auto-read</span>
+      <span class="seg" id="autoreadSeg" role="group" aria-labelledby="autoreadLbl">
+        <button type="button" data-v="off" class="on">Off</button>
+        <button type="button" data-v="on">On</button>
       </span>
     </div>
-    <a class="home" href="/">← Home</a>
+    <a class="home" href="/"><span aria-hidden="true">← </span>Home</a>
+    <details class="tw-help"><summary>Help &amp; legal</summary><div data-ck-footer-slot></div></details>
   </div>
 
-  <div class="chips" id="chips"></div>
+  <div class="chips" id="chips" role="group" aria-labelledby="chipLbl" data-ck-clip-focus="1"></div>
 
   <form class="inputbar" id="form" autocomplete="off">
+    <label class="ib-label" for="input">Your question for Cluck</label>
     <input id="input" type="text" placeholder="Ask Cluck anything..." maxlength="2000">
     <button class="ask" id="askBtn" type="submit">ASK</button>
+    <div class="ck-field-error" id="input-error" style="flex-basis:100%;margin:0"></div>
   </form>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -171,8 +190,8 @@
     var lec = (MODE === 'lecture');
     chips.innerHTML = '';
     var label = document.createElement('span');
-    label.className = 'chiplabel';
-    label.textContent = lec ? '📋 Standardized lectures — tap to begin:' : 'Popular:';
+    label.className = 'chiplabel'; label.id = 'chipLbl';
+    label.textContent = lec ? 'Standardized lectures — tap to begin:' : 'Popular:';
     chips.appendChild(label);
     (lec ? LECTURE_TOPICS : ASK_TOPICS).forEach(function (t) {
       var b = document.createElement('button');
@@ -209,18 +228,33 @@
     });
   }
   buildEmbers();
+  // 2.2.2 / 2.3.3: the embers start off when the OS asks for less motion or Pause animations is on
+  // (read from storage too: the nav that sets html.ck-calm loads after this script), and follow
+  // the footer's Pause / Play animations button.
+  function calmNow() {
+    try { if (localStorage.getItem('ck_calm') === '1') return true; } catch (e) {}
+    return !!(window.CluckUtil && CluckUtil.reducedMotion && CluckUtil.reducedMotion());
+  }
+  function setFire(v) {
+    embers.classList.toggle('off', v === 'calm');
+    var seg = document.getElementById('fireSeg');
+    if (seg) [].forEach.call(seg.children, function (c) { var on = c.getAttribute('data-v') === v; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  }
 
   // --- Segmented toggles ---
   function wireSeg(id, onPick) {
     var seg = document.getElementById(id);
     seg.addEventListener('click', function (e) {
       var btn = e.target.closest('button'); if (!btn) return;
-      [].forEach.call(seg.children, function (c) { c.classList.remove('on'); });
-      btn.classList.add('on'); onPick(btn.getAttribute('data-v'));
+      [].forEach.call(seg.children, function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+      btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); onPick(btn.getAttribute('data-v'));
     });
+    [].forEach.call(seg.children, function (c) { c.setAttribute('aria-pressed', c.classList.contains('on') ? 'true' : 'false'); });
   }
   wireSeg('styleSeg', function (v) { STYLE = v; });
   wireSeg('fireSeg', function (v) { embers.classList.toggle('off', v === 'calm'); });
+  if (calmNow()) setFire('calm');
+  window.addEventListener('ck:motion', function (e) { setFire(e && e.detail && e.detail.calm ? 'calm' : 'inferno'); });
   wireSeg('modeSeg', function (v) { MODE = v; input.placeholder = v === 'lecture' ? 'Or type any lecture topic...' : 'Ask Cluck anything...'; renderChips(); });
   wireSeg('autoreadSeg', function (v) {
     AUTOREAD = v === 'on';
@@ -228,36 +262,38 @@
     if (!AUTOREAD && window.CLKN_READ) window.CLKN_READ.stop();   // turning off stops any read in progress
   });
   // reflect the persisted auto-read choice in the toggle on load
-  (function () { var seg = document.getElementById('autoreadSeg'); if (seg) [].forEach.call(seg.children, function (c) { c.classList.toggle('on', c.getAttribute('data-v') === (AUTOREAD ? 'on' : 'off')); }); })();
+  (function () { var seg = document.getElementById('autoreadSeg'); if (seg) [].forEach.call(seg.children, function (c) { var on = c.getAttribute('data-v') === (AUTOREAD ? 'on' : 'off'); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }); })();
 
   // --- Rendering ---
   function scrollDown() { feed.scrollTop = feed.scrollHeight; }
 
   function addUser(text) {
     var d = document.createElement('div');
-    d.className = 'user'; d.textContent = text;
+    d.className = 'user';
+    var who = document.createElement('span'); who.className = 'ck-sr-only'; who.textContent = 'You asked: ';
+    d.appendChild(who); d.appendChild(document.createTextNode(text));
     feed.appendChild(d); scrollDown();
   }
 
   function addCluckLoading() {
     var wrap = document.createElement('div');
     wrap.className = 'cluck';
-    wrap.innerHTML = '<img class="mini" src="/cluck-norris-mascot.jpg" alt="Cluck">' +
+    wrap.innerHTML = '<img class="mini" src="/cluck-norris-mascot.jpg" alt="">' +
       '<div class="card"><div class="loading">' + (MODE === 'lecture' ? 'Cluck is loading the lecture' : 'Cluck is thinking') +
-      '<span class="dots"><i></i><i></i><i></i></span></div></div>';
+      '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>';
     feed.appendChild(wrap); scrollDown();
     return wrap;
   }
 
   function renderLecture(wrap, data) {
     var lec = (data.lecture || []).map(function (p) {
-      return '<li><span class="mk">▸</span><span>' + esc(p) + '</span></li>';
+      return '<li><span class="mk" aria-hidden="true">▸</span><span>' + esc(p) + '</span></li>';
     }).join('');
-    var drill = data.drill ? '<div class="drill"><span>🪖</span><span>' + esc(data.drill) + '</span></div>' : '';
-    var grounded = data.grounded ? '<div class="grounded">📚 From the curriculum · <b>' + esc(data.grounded.lesson) + '</b></div>' : '';
-    wrap.innerHTML = '<img class="mini" src="/cluck-norris-mascot.jpg" alt="Cluck">' +
+    var drill = data.drill ? '<div class="drill"><span aria-hidden="true">🪖</span><span>' + esc(data.drill) + '</span></div>' : '';
+    var grounded = data.grounded ? '<div class="grounded"><span aria-hidden="true">📚 </span>From the curriculum<span aria-hidden="true"> · </span><b>' + esc(data.grounded.lesson) + '</b></div>' : '';
+    wrap.innerHTML = '<img class="mini" src="/cluck-norris-mascot.jpg" alt="">' +
       '<div class="card">' +
-        '<div class="eyebrow">🔥 Cluck Norris Fact</div>' +
+        '<h2 class="eyebrow"><span aria-hidden="true">🔥 </span>Cluck Norris Fact</h2>' +
         '<div class="fact">' + esc(data.fact) + '</div>' +
         '<ul class="lecture">' + lec + '</ul>' +
         drill + grounded +
@@ -270,9 +306,9 @@
   }
 
   function renderAnswer(wrap, text) {
-    wrap.innerHTML = '<img class="mini" src="/cluck-norris-mascot.jpg" alt="Cluck">' +
+    wrap.innerHTML = '<img class="mini" src="/cluck-norris-mascot.jpg" alt="">' +
       '<div class="card">' +
-        '<div class="eyebrow">🔥 Cluck Norris</div>' +
+        '<h2 class="eyebrow"><span aria-hidden="true">🔥 </span>Cluck Norris</h2>' +
         '<div class="answer">' + esc(text) + '</div>' +
       '</div>';
     scrollDown();
@@ -291,7 +327,7 @@
   function send(question) {
     question = String(question || '').trim();
     if (!question || busy) return;
-    busy = true; askBtn.disabled = true;
+    busy = true; askBtn.setAttribute('aria-disabled', 'true');
     // Prime the speech engine inside this user gesture so the reply can auto-read
     // even on strict mobile browsers (iOS/WebView require a gesture to unlock TTS).
     if (AUTOREAD && window.speechSynthesis) { try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) {} }
@@ -316,12 +352,15 @@
         }
       })
       .catch(function () { renderError(wrap, 'Comms down — check your connection and try again.'); })
-      .finally(function () { busy = false; askBtn.disabled = false; input.focus(); });
+      .finally(function () { busy = false; askBtn.removeAttribute('aria-disabled'); input.focus(); });
   }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var q = input.value.trim(); if (!q) return;
+    if (busy) return;
+    var q = input.value.trim();
+    // An empty question says so (3.3.1) instead of doing nothing.
+    if (!q) { if (window.CluckUtil && CluckUtil.fieldError) CluckUtil.fieldError(input, 'Type a question first, then press Ask.', { focus: true, errorEl: document.getElementById('input-error') }); else input.focus(); return; }
     input.value = ''; send(q);
   });
 
