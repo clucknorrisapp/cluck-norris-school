@@ -71,3 +71,31 @@ export function focusHeadingSoon(root, selector, done, quiet) {
     if (++tries < 12) requestAnimationFrame(attempt); else if (done) done(null);
   })();
 }
+
+// ── form errors (WCAG 3.3.1 / 3.3.3 / 4.1.3) ───────────────────────────────────────────────────
+// useFormError() is useState(null) with a tick, so the SAME message set twice in a row still
+// re-announces and re-focuses (pressing a submit button twice with the same bad input must not go
+// silent the second time).
+export function useFormError() {
+  const [st, setSt] = React.useState({ msg: null, n: 0 });
+  const set = React.useCallback((m) => setSt((p) => ({ msg: m || null, n: p.n + 1 })), []);
+  return [st.msg, set, st.n];
+}
+
+// The error line for a submit-time validation. role=alert announces it; focus moves to it (it is
+// tabindex=-1) so a keyboard or switch user lands on the sentence that says what to fix. `fieldId`
+// is the field it is about — that input gets aria-invalid and aria-describedby through the
+// `describe` helper below, so the sentence is read again when the field is focused.
+export function FormError({ error, tick, id, className }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (error && ref.current) { try { ref.current.focus({ preventScroll: false }); } catch (_) {} }
+  }, [error, tick]);
+  if (!error) return null;
+  return <p ref={ref} id={id} tabIndex={-1} className={className || "seeker-listing-formerror"} role="alert">{error}</p>;
+}
+
+// Spread onto the input a FormError is about: <input {...fieldErr(formError, "pb-mint-err")} />
+export function fieldErr(error, errId) {
+  return error ? { "aria-invalid": "true", "aria-describedby": errId } : {};
+}

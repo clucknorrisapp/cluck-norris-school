@@ -71,7 +71,7 @@ function CtaLink({ link }) {
   // Internal room/app routes use the router so no full reload happens; anything else (a
   // solana.com source, per Section) is a real external link.
   if (link.to) return <Link to={link.to}>{t(link.label)}</Link>;
-  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}</a>;
+  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>;
 }
 
 function Section({ block }) {
@@ -144,7 +144,7 @@ function LinkGroups({ block }) {
           {g.items.map((it, i) => (
             <div className="seeker-solana-linkrow" key={i}>
               <div className="seeker-solana-linkname">{t(it.name)}</div>
-              <a className="seeker-solana-linkdomain" href={it.href} target="_blank" rel="noopener noreferrer">{it.domain}</a>
+              <a className="seeker-solana-linkdomain" href={it.href} target="_blank" rel="noopener noreferrer">{it.domain}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
               <div className="seeker-solana-linkfor"><b>{t("For:")}</b> {t(it.for)}</div>
               <div className="seeker-solana-linkwont"><b>{t("Won't tell you:")}</b> {t(it.wont)}</div>
             </div>
@@ -161,7 +161,7 @@ function Sources({ block }) {
       <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t("Sources")}</div>
       {block.links.map((l, i) => (
         <div className="seeker-solana-cta" key={i}>
-          <a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}</a>
+          <a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
         </div>
       ))}
     </div>

@@ -144,7 +144,7 @@ function ReportAnswer({ turn }) {
       <div className={"seeker-ask-report seeker-ask-report-pick" + (state === "failed" ? " seeker-ask-report-failed" : "")} role="group" aria-label={t("Report this answer")}>
         {state === "failed" ? <div className="seeker-ask-report-err" role="alert">{t("Could not send the report. Try again in a moment.")}</div> : null}
         {[["inaccurate", "Inaccurate"], ["harmful", "Harmful"], ["offensive", "Offensive"], ["other", "Something else"]].map(([k, label]) => (
-          <button key={k} type="button" className="seeker-btn seeker-btn-quiet" disabled={state === "sending"} onClick={() => send(k)}>{t(label)}</button>
+          <button key={k} type="button" className="seeker-btn seeker-btn-quiet" aria-disabled={(state === "sending") ? "true" : undefined} onClick={(state === "sending") ? undefined : (() => send(k))}>{t(label)}</button>
         ))}
       </div>
     );

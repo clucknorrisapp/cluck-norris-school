@@ -11,7 +11,7 @@
 // to reclaim, when we could not actually look, is a lie about their money.
 import React from "react";
 import { t, tf, useI18nReady } from "./i18n.js";
-import { useDialog, announce } from "./a11y.js";
+import { useDialog, announce } from "./a11y.jsx";
 
 // ── connectivity ────────────────────────────────────────────────────────────
 // A phone loses signal in a lift. Every pane that fetches must know, and must recover on its own

@@ -36,6 +36,7 @@ import { Pane, Loading, Empty, Unavailable, Refused, useOnline } from "../pane.j
 import { usePass } from "../pass.js";
 import { PassGate, gatedToolFetch } from "../passgate.jsx";
 import { shortAddr } from "../addr.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -106,7 +107,7 @@ export default function TracePane({ wallet }) {
   const pass = usePass();
   const [walletInput, setWalletInput] = React.useState("");
   const [mintInput, setMintInput] = React.useState("");
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [phase, setPhase] = React.useState("form"); // form | loading | result | unavailable | refused
   const [errKind, setErrKind] = React.useState("unavailable");
   const [errMsg, setErrMsg] = React.useState(null);
@@ -192,8 +193,8 @@ export default function TracePane({ wallet }) {
           autoComplete="off"
           spellCheck="false"
         />
-        {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
-        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={run} disabled={runDisabled}>
+        <FormError error={formError} tick={formErrTick} id="trace-form-error" />
+        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(runDisabled) ? undefined : (run)} aria-disabled={(runDisabled) ? "true" : undefined}>
           {phase === "loading" ? t("Tracing…") : t("Run Trace")}
         </button>
         {pass.status === "unsignable" ? (
@@ -253,14 +254,14 @@ export default function TracePane({ wallet }) {
           {data.counterparties && data.counterparties.length ? (
             <div className="seeker-listing-card">
               <h2 className="seeker-listing-card-title">{t("Top counterparties")}</h2>
-              <div className="seeker-forensic-rows">{data.counterparties.slice(0, 20).map((c, i) => <CounterpartyRow key={i} c={c} />)}</div>
+              <div role="list" className="seeker-forensic-rows">{data.counterparties.slice(0, 20).map((c, i) => <CounterpartyRow key={i} c={c} />)}</div>
             </div>
           ) : null}
 
           {txDesc.length ? (
             <div className="seeker-listing-card">
               <h2 className="seeker-listing-card-title">{t("Transaction history")}</h2>
-              <div className="seeker-forensic-rows">{txDesc.slice(0, txShown).map((r) => <TxRow key={r.signature} r={r} />)}</div>
+              <div role="list" className="seeker-forensic-rows">{txDesc.slice(0, txShown).map((r) => <TxRow key={r.signature} r={r} />)}</div>
               {txDesc.length > txShown ? (
                 <button type="button" className="seeker-btn seeker-btn-quiet seeker-forensic-more" onClick={() => setTxShown((n) => n + 20)}>
                   {t("Show more")} ({txShown} {t("of")} {txDesc.length})
@@ -271,7 +272,7 @@ export default function TracePane({ wallet }) {
 
           {solscanAcct(data.wallet) ? (
             <p style={{ textAlign: "center" }}>
-              <a className="seeker-forensic-link" href={solscanAcct(data.wallet)} target="_blank" rel="noopener noreferrer">{t("View wallet on Solscan")} ↗</a>
+              <a className="seeker-forensic-link" href={solscanAcct(data.wallet)} target="_blank" rel="noopener noreferrer">{t("View wallet on Solscan")} <span aria-hidden="true">↗</span><span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
             </p>
           ) : null}
         </>

@@ -114,6 +114,7 @@ import { Pane, Loading, Unavailable, Confirm, toolFetch, useOnline } from "../pa
 import { NeedsWallet } from "../needswallet.jsx";
 import { shortAddr } from "../addr.js";
 import { confirmSignature, isUserRejection, rpcFn } from "../sign.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 // ── constants ────────────────────────────────────────────────────────────────────────────────
@@ -459,7 +460,7 @@ export default function HatcheryPane({ wallet }) {
   const [revokeMint, setRevokeMint] = React.useState(true);
   const [revokeFreeze, setRevokeFreeze] = React.useState(true);
   const [payWith, setPayWith] = React.useState("sol");
-  const [formError, setFormError] = React.useState(null);   // client-side validation, fixable inline
+  const [formError, setFormError, formErrTick] = useFormError();   // client-side validation, fixable inline
   const [buildError, setBuildError] = React.useState(null); // server refused /build, fixable inline
 
   // Once /config loads, don't leave payWith pointed at a method that isn't actually enabled.
@@ -922,7 +923,7 @@ export default function HatcheryPane({ wallet }) {
           <FeeLine cfg={cfg} payWith={payWith} />
           {cfgPhase === "offline" ? <p className="seeker-tool-note">{t("Offline — fee terms will load once you're back online.")}</p> : null}
 
-          {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
+          <FormError error={formError} tick={formErrTick} id="hatchery-form-error" />
           {buildError ? <p className="seeker-lock-simwarning" role="alert">{buildError}</p> : null}
 
           {/* ⚠️ Adversarial review P1-5, 2026-09-21. "Review mint" sounds like a preview, and the
@@ -981,7 +982,7 @@ export default function HatcheryPane({ wallet }) {
           <p>{t("A mint you approved was still being sent when you left this screen.")}</p>
           <p>{t("We lost track of whether this went through. Check the mint below on Solscan before doing anything else — starting a new mint now could create and pay for a second token.")}</p>
           {outcomeMsg ? <p className="seeker-tool-note">{outcomeMsg}</p> : null}
-          {mintHref(result.mintAddress) ? <a className="seeker-listing-link" href={mintHref(result.mintAddress)} target="_blank" rel="noopener noreferrer">{t("Check the mint on Solscan →")}</a> : null}
+          {mintHref(result.mintAddress) ? <a className="seeker-listing-link" href={mintHref(result.mintAddress)} target="_blank" rel="noopener noreferrer">{t("Check the mint on Solscan →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
           <button type="button" className="seeker-btn seeker-btn-quiet" onClick={startOver}>{t("Start a new mint")}</button>
         </div>
       ) : null}
@@ -991,7 +992,7 @@ export default function HatcheryPane({ wallet }) {
           <p className="seeker-hatch-outcome-title">{t("Nothing was created")}</p>
           <p>{t("The transaction landed and failed on-chain — because it's all-or-nothing, nothing was created and no fee was charged.")}</p>
           {outcomeMsg ? <p className="seeker-tool-note">{outcomeMsg}</p> : null}
-          {txHref(result.signature) ? <a className="seeker-listing-link" href={txHref(result.signature)} target="_blank" rel="noopener noreferrer">{t("View the transaction →")}</a> : null}
+          {txHref(result.signature) ? <a className="seeker-listing-link" href={txHref(result.signature)} target="_blank" rel="noopener noreferrer">{t("View the transaction →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
           <button type="button" className="seeker-btn" onClick={retryAfterFailure}>{t("Try again")}</button>
         </div>
       ) : null}
@@ -1001,8 +1002,8 @@ export default function HatcheryPane({ wallet }) {
           <p className="seeker-hatch-outcome-title">{t("Couldn't confirm what happened")}</p>
           <p>{t("We lost track of whether this went through. Check the mint below on Solscan before doing anything else — starting a new mint now could create and pay for a second token.")}</p>
           {outcomeMsg ? <p className="seeker-tool-note">{outcomeMsg}</p> : null}
-          {mintHref(result.mintAddress) ? <a className="seeker-listing-link" href={mintHref(result.mintAddress)} target="_blank" rel="noopener noreferrer">{t("Check the mint on Solscan →")}</a> : null}
-          {txHref(result.signature) ? <a className="seeker-listing-link" href={txHref(result.signature)} target="_blank" rel="noopener noreferrer">{t("View the transaction →")}</a> : null}
+          {mintHref(result.mintAddress) ? <a className="seeker-listing-link" href={mintHref(result.mintAddress)} target="_blank" rel="noopener noreferrer">{t("Check the mint on Solscan →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
+          {txHref(result.signature) ? <a className="seeker-listing-link" href={txHref(result.signature)} target="_blank" rel="noopener noreferrer">{t("View the transaction →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
           <button type="button" className="seeker-btn seeker-btn-quiet" onClick={startOver}>{t("Start a new mint")}</button>
         </div>
       ) : null}
@@ -1013,8 +1014,8 @@ export default function HatcheryPane({ wallet }) {
           <p>{result.name} · {result.symbol}</p>
           <p className="seeker-tool-note">{t("Mint")}: {shortAddr(result.mintAddress)}</p>
           <p className="seeker-tool-note">{t("This created the token only — it has no liquidity and isn't listed anywhere yet. Adding liquidity is a separate step you'd take yourself, elsewhere.")}</p>
-          {mintHref(result.mintAddress) ? <a className="seeker-listing-link" href={mintHref(result.mintAddress)} target="_blank" rel="noopener noreferrer">{t("View on Solscan →")}</a> : null}
-          {txHref(result.signature) ? <a className="seeker-listing-link" href={txHref(result.signature)} target="_blank" rel="noopener noreferrer">{t("View the transaction →")}</a> : null}
+          {mintHref(result.mintAddress) ? <a className="seeker-listing-link" href={mintHref(result.mintAddress)} target="_blank" rel="noopener noreferrer">{t("View on Solscan →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
+          {txHref(result.signature) ? <a className="seeker-listing-link" href={txHref(result.signature)} target="_blank" rel="noopener noreferrer">{t("View the transaction →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
           <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={startOver}>{t("Mint another")}</button>
         </div>
       ) : null}

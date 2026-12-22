@@ -20,7 +20,7 @@
 import React from "react";
 import { HashRouter, NavLink, useLocation } from "react-router-dom";
 import { t, useI18nReady } from "./i18n.js";
-import { focusHeadingSoon } from "./a11y.js";
+import { focusHeadingSoon } from "./a11y.jsx";
 // ⚠️ THE EDITION. vite.config.js aliases "@seeker-edition" to src/seeker/edition/full.jsx (the
 // Solana Seeker dApp Store app — every tool, a wallet) or to src/seeker/edition/edu.jsx (the
 // Google Play / iOS app — education only, no wallet, compiled out rather than hidden). Each

@@ -29,6 +29,7 @@ import React from "react";
 import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Empty, Unavailable, Refused, toolFetch, useOnline } from "../pane.jsx";
 import { shortAddr } from "../addr.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -102,7 +103,7 @@ function SourceCard({ row, open, onToggle, hosts }) {
                 <div className="seeker-listing-howto">
                   <p>{row.howToList.needs}</p>
                   <p className="seeker-tool-note">{t("As of")} {row.howToList.asOf}</p>
-                  {howtoHref ? <a className="seeker-listing-link" href={howtoHref} target="_blank" rel="noopener noreferrer">{t("Open")} →</a> : null}
+                  {howtoHref ? <a className="seeker-listing-link" href={howtoHref} target="_blank" rel="noopener noreferrer">{t("Open")} <span aria-hidden="true">→</span><span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
                 </div>
               ) : null}
             </>
@@ -111,8 +112,8 @@ function SourceCard({ row, open, onToggle, hosts }) {
           ) : (
             row.fields.map((f) => <FieldRow key={f.field} row={f} />)
           )}
-          {pageHref ? <a className="seeker-listing-link" href={pageHref} target="_blank" rel="noopener noreferrer">{t("View there")} →</a> : null}
-          {fixHref ? <a className="seeker-listing-link" href={fixHref} target="_blank" rel="noopener noreferrer">{t("Fix your record")} →</a> : null}
+          {pageHref ? <a className="seeker-listing-link" href={pageHref} target="_blank" rel="noopener noreferrer">{t("View there")} <span aria-hidden="true">→</span><span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
+          {fixHref ? <a className="seeker-listing-link" href={fixHref} target="_blank" rel="noopener noreferrer">{t("Fix your record")} <span aria-hidden="true">→</span><span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
         </div>
       ) : null}
     </div>
@@ -174,7 +175,7 @@ function ImpersonatorsCard({ data, hosts }) {
                 {shortAddr(m.mint)} · {t("matches on")} {(m.matchOn || []).map((x) => t(x)).join(", ")}
               </div>
               {m.liquidityUsd ? <div className="seeker-tool-note">{t("Liquidity")}: ${Math.round(m.liquidityUsd).toLocaleString()}</div> : null}
-              {href ? <a className="seeker-listing-link" href={href} target="_blank" rel="noopener noreferrer">{t("View")} →</a> : null}
+              {href ? <a className="seeker-listing-link" href={href} target="_blank" rel="noopener noreferrer">{t("View")} <span aria-hidden="true">→</span><span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
             </div>
           );
         })
@@ -239,7 +240,7 @@ export default function ListingCheckupPane({ linkHosts }) {
   const online = useOnline();
   const [form, setForm] = React.useState(emptyForm());
   const [more, setMore] = React.useState(false);
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [phase, setPhase] = React.useState("form"); // form | loading | result | unavailable | refused
   const [report, setReport] = React.useState(null);
   const [shareUrl, setShareUrl] = React.useState(null);
@@ -357,9 +358,9 @@ export default function ListingCheckupPane({ linkHosts }) {
           </div>
         ) : null}
 
-        {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
+        <FormError error={formError} tick={formErrTick} id="listingcheckup-form-error" />
 
-        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={run} disabled={phase === "loading"}>
+        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(phase === "loading") ? undefined : (run)} aria-disabled={(phase === "loading") ? "true" : undefined}>
           {phase === "loading" ? t("Checking…") : t("Run checkup")}
         </button>
       </div>

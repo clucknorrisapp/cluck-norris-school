@@ -61,6 +61,7 @@ import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Unavailable, Confirm, useOnline } from "../pane.jsx";
 import { NeedsWallet } from "../needswallet.jsx";
 import { shortAddr } from "../addr.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -96,14 +97,14 @@ const STATUS_CLASS = { sent: " seeker-drop-row-sent", failed: " seeker-drop-row-
 function ResultRow({ r }) {
   const href = solscanTx(r.sig);
   return (
-    <div className={"seeker-forensic-row" + (STATUS_CLASS[r.status] || "")}>
+    <div role="listitem" className={"seeker-forensic-row" + (STATUS_CLASS[r.status] || "")}>
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top"><span>{shortAddr(r.addr)}</span></div>
         <div className="seeker-forensic-row-sub">
           {t(STATUS_LABEL[r.status] || r.status)}
           {r.error ? ` · ${r.error}` : ""}
         </div>
-        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View on Solscan")}</a> : null}
+        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
       </div>
       <div className="seeker-forensic-row-value">{r.amount}</div>
     </div>
@@ -124,7 +125,7 @@ export default function AirdropperPane({ wallet }) {
   const [minAmount, setMinAmount] = React.useState("");
   const [memo, setMemo] = React.useState("");
 
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [parsed, setParsed] = React.useState(null);      // the plan module's full result
   const [cost, setCost] = React.useState(null);
   const [phase, setPhase] = React.useState("form");      // form | checking | review | sending | done | unavailable
@@ -512,7 +513,7 @@ export default function AirdropperPane({ wallet }) {
           <button type="button" className="seeker-btn seeker-btn-quiet seeker-drop-stop" onClick={() => { stopRef.current = true; setStopped(true); }}>
             {t("Stop before the next batch")}
           </button>
-          {results.length ? <div className="seeker-forensic-rows">{results.slice(-12).map((r, i) => <ResultRow key={i} r={r} />)}</div> : null}
+          {results.length ? <div role="list" className="seeker-forensic-rows">{results.slice(-12).map((r, i) => <ResultRow key={i} r={r} />)}</div> : null}
         </>
       ) : phase === "done" ? (
         <>
@@ -545,7 +546,7 @@ export default function AirdropperPane({ wallet }) {
             <>
               <p className="seeker-tool-note">
                 {t("Public receipt:")}{" "}
-                <a className="seeker-forensic-link" href={`https://clucknorris.app${receipt.url}`} target="_blank" rel="noopener noreferrer">{t("open it")}</a>
+                <a className="seeker-forensic-link" href={`https://clucknorris.app${receipt.url}`} target="_blank" rel="noopener noreferrer">{t("open it")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
               </p>
               {receipt.error ? (
                 <p className="seeker-tool-note seeker-passgate-err" role="alert">
@@ -558,7 +559,7 @@ export default function AirdropperPane({ wallet }) {
               {t("The tokens sent. The public receipt did not record them:")} {receipt.error}
             </p>
           ) : null}
-          <div className="seeker-forensic-rows">{results.map((r, i) => <ResultRow key={i} r={r} />)}</div>
+          <div role="list" className="seeker-forensic-rows">{results.map((r, i) => <ResultRow key={i} r={r} />)}</div>
           <button type="button" className="seeker-btn seeker-btn-quiet seeker-forensic-more" onClick={() => { resetRun(); setPhase("form"); }}>
             {t("Start another drop")}
           </button>
@@ -611,9 +612,9 @@ export default function AirdropperPane({ wallet }) {
             <input id="drop-memo" className="seeker-listing-input" value={memo} maxLength={80} autoComplete="off"
               onChange={(e) => setMemo(e.target.value)} placeholder={t("e.g. September rewards")} />
 
-            {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
+            <FormError error={formError} tick={formErrTick} id="airdropper-form-error" />
 
-            <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={review} disabled={runDisabled}>
+            <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(runDisabled) ? undefined : (review)} aria-disabled={(runDisabled) ? "true" : undefined}>
               {phase === "checking" ? t("Checking…") : t("Review the drop")}
             </button>
           </div>
@@ -694,7 +695,7 @@ export default function AirdropperPane({ wallet }) {
               {phase === "review" && parsed.rows.length ? (
                 !wallet.connected
                   ? <NeedsWallet why={t("Connect the wallet holding the tokens to send them.")} wallet={wallet} />
-                  : <button type="button" className="seeker-btn seeker-drop-send" onClick={askToSend} disabled={runDisabled}>
+                  : <button type="button" className="seeker-btn seeker-drop-send" onClick={(runDisabled) ? undefined : (askToSend)} aria-disabled={(runDisabled) ? "true" : undefined}>
                       {t("Send to")} {parsed.rows.length} {t("wallets")}
                     </button>
               ) : null}

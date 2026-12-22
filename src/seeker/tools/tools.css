@@ -113,6 +113,7 @@
 .seeker-btn:disabled { background: var(--card2, #1d1e26); color: var(--muted); cursor: not-allowed; }
 .seeker-btn-quiet { background: transparent; color: var(--orange); }
 .seeker-btn-quiet:active { background: rgba(255, 122, 24, .12); }
+.seeker-btn-quiet[aria-disabled="true"],
 .seeker-btn-quiet:disabled { color: var(--muted); background: transparent; }
 .seeker-btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
 

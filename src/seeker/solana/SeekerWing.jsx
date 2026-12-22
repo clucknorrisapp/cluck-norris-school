@@ -38,7 +38,7 @@ function Fact({ f }) {
 
 function CtaLink({ link }) {
   if (link.to) return <Link to={link.to}>{t(link.label)}</Link>;
-  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}</a>;
+  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>;
 }
 
 // The SKR page's live door figure — same tf() strings passgate.jsx already carries (already
@@ -106,7 +106,7 @@ function Sources({ block }) {
     <div className="seeker-solana-card">
       <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t("Sources")}</div>
       {block.links.map((l, i) => (
-        <div className="seeker-solana-cta" key={i}><a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}</a></div>
+        <div className="seeker-solana-cta" key={i}><a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></div>
       ))}
     </div>
   );

@@ -339,7 +339,7 @@ export default function WalletCheckupPane({ address, gate, revoke, footer }) {
           {typeof revoke === "function" ? null : (
             <p className="seeker-checkup-revokenote">
               {t("Revoking needs a wallet signature — not available in this app yet.")}{" "}
-              <a href={WEBSITE_CHECKUP_URL} target="_blank" rel="noreferrer">{t("Revoke on the website")}</a>
+              <a href={WEBSITE_CHECKUP_URL} target="_blank" rel="noreferrer">{t("Revoke on the website")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
             </p>
           )}
         </div>

@@ -21,7 +21,7 @@ import { Link } from "react-router-dom";
 import { t, tf, useI18nReady } from "./i18n.js";
 import { shortAddr } from "./addr.js";
 import { useOnline } from "./pane.jsx";
-import { useDialog, announce } from "./a11y.js";
+import { useDialog, announce } from "./a11y.jsx";
 import { NeedsWallet } from "./needswallet.jsx";
 import { runFullReclaim, prepareConfirmation } from "./reclaim-sign.js";
 
@@ -142,7 +142,7 @@ function ResultRow({ r }) {
       </div>
       {r.sig ? (
         <a className="seeker-reclaim-siglink" href={`https://solscan.io/tx/${encodeURIComponent(r.sig)}`} target="_blank" rel="noopener noreferrer">
-          {t("View signature")}<span className="ck-sr-only"> {shortAddr(r.mint)} — {t("opens in a new tab")}</span>
+          {t("View signature")}<span className="ck-sr-only"> {shortAddr(r.mint)} — {t("(opens in a new tab)")}</span>
         </a>
       ) : null}
     </div>

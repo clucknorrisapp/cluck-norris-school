@@ -29,7 +29,7 @@ import { Link } from "react-router-dom";
 import { t, tf } from "./i18n.js";
 import { shortAddr } from "./addr.js";
 import { Confirm } from "./pane.jsx";
-import { useDialog, announce } from "./a11y.js";
+import { useDialog, announce } from "./a11y.jsx";
 import { rpcFn } from "./sign.js";
 import { fetchQuote, quoteStale, readSkrAccounts, paySkr, loadRecord, loadStuck, dismissStuck, redeemRecord, checkPayment, rawToUi } from "./skr-pay.js";
 

@@ -220,7 +220,7 @@ export default function DailyBriefPane() {
                 drop. Do not add it back without reading cluckBrief()'s system prompt first. */}
             {payload.date ? <div className="seeker-brief-date">{payload.date}</div> : null}
 
-            <button type="button" className="seeker-btn seeker-btn-quiet seeker-brief-refresh" onClick={load} disabled={!online}>
+            <button type="button" className="seeker-btn seeker-btn-quiet seeker-brief-refresh" onClick={(!online) ? undefined : (load)} aria-disabled={(!online) ? "true" : undefined}>
               {t("Refresh")}
             </button>
           </>
