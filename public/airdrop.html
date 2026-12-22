@@ -907,7 +907,7 @@ async function parseRecipients() {
 
         const amount = parseFloat(amtStr.replace(/[^0-9.]/g, ''));
         if (!addr || isNaN(amount)) { skippedRows.push({ line: n, why: 'amount "' + clip(amtStr) + '" is not a number' }); continue; }
-        if (!isValidSolAddress(addr)) { invalid.push(addr); skippedRows.push({ line: n, why: 'address "' + clip(addr) + '" is not a valid Solana address' }); continue; } // reject typo'd/invalid addresses
+        if (!isValidSolAddress(addr)) { invalid.push(addr); skippedRows.push({ line: n, why: '"' + clip(line) + '" has no valid Solana address' }); continue; } // reject typo'd/invalid addresses
 
         const skip = amount < minThreshold;
         const skipReason = skip ? `Below minimum (${minThreshold})` : '';
