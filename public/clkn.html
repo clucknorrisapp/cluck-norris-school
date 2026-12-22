@@ -32,13 +32,13 @@
   /* header */
   .head{display:flex;align-items:center;gap:13px;margin-bottom:18px;}
   .head img{height:52px;width:52px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,138,51,.5);}
-  .head .nm{font-family:var(--disp);font-size:26px;letter-spacing:1px;line-height:1;}
+  .head .nm{margin:0;font-weight:400;font-family:var(--disp);font-size:26px;letter-spacing:1px;line-height:1;}
   .head .tk{font-family:var(--mono);font-size:12px;color:var(--sub);margin-top:4px;}
-  .vbadge{display:inline-flex;align-items:center;gap:5px;font-family:var(--disp);font-size:10px;letter-spacing:1px;color:var(--cyan);
+  .vbadge{display:inline-flex;align-items:center;gap:5px;font-family:var(--disp);font-size:11px;letter-spacing:1px;color:var(--cyan);
     background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:4px 10px;margin-left:auto;white-space:nowrap;}
 
   .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:13px;}
-  .ttl{font-family:var(--disp);font-size:11px;letter-spacing:2.5px;color:var(--sub);margin-bottom:13px;text-transform:uppercase;}
+  .ttl{margin:0 0 13px;font-weight:400;font-family:var(--disp);font-size:11px;letter-spacing:2.5px;color:var(--sub);text-transform:uppercase;}
 
   /* price */
   .price-card{text-align:center;background:linear-gradient(180deg,#161b25,#11151d);}
@@ -50,7 +50,7 @@
   .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;}
   @media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr);}}
   .m{background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:13px 12px;}
-  .m .k{font-family:var(--disp);font-size:9.5px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+  .m .k{font-family:var(--disp);font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
   .m .v{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--text);}
   .m .v.cy{color:var(--cyan);}
 
@@ -77,34 +77,32 @@
   .links{display:flex;gap:9px;}
   .links a{flex:1;text-align:center;font-family:var(--disp);font-size:11px;letter-spacing:1.5px;color:var(--sub);text-decoration:none;
     background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;}
-  .mint{font-family:var(--mono);font-size:12.5px;color:var(--muted);word-break:break-all;cursor:pointer;text-align:center;margin-top:14px;transition:color .12s;}
+  .mint{display:block;width:100%;background:none;border:0;padding:8px 0;font-family:var(--mono);font-size:12.5px;color:var(--muted);word-break:break-all;cursor:pointer;text-align:center;margin-top:14px;transition:color .12s;}
   .mint::after{content:"📋";font-size:10px;margin-left:6px;opacity:.7;}
   .mint:hover{color:var(--text);}
   .mint:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px;}
-  .mint.copied{color:#3dff9e;}
-  .mint.copied::after{content:"";margin:0;}
-  .live{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;margin-top:14px;}
+    .live{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:14px;}
   .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:5px;vertical-align:middle;animation:pulse 1.6s infinite;}
   @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
   .skel{color:var(--muted);}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <a class="back" href="/"><img src="/cluck-norris-logo.jpg" alt=""/>&larr; CLUCK NORRIS</a>
 
   <div class="head">
-    <img src="/cluck-norris-logo.jpg" alt="CLKN"/>
+    <img src="/cluck-norris-logo.jpg" alt=""/>
     <div>
-      <div class="nm">CLUCK NORRIS</div>
+      <h1 class="nm">CLUCK NORRIS <span class="ck-sr-only">(CLKN token)</span></h1>
       <div class="tk">CLKN · Solana</div>
     </div>
-    <span class="vbadge" id="vbadge" style="display:none">✓ Verified on Jupiter</span>
+    <span class="vbadge" id="vbadge" style="display:none"><span aria-hidden="true">✓</span> Verified on Jupiter</span>
   </div>
 
   <!-- Price -->
   <div class="card price-card">
-    <div class="ttl">CLKN Price (USD)</div>
+    <h2 class="ttl">CLKN Price (USD)</h2>
     <div class="price" id="price">—</div>
     <div class="price-sub">
       <span id="chg24" class="chg">—</span>
@@ -113,16 +111,16 @@
   </div>
 
   <!-- Buy -->
-  <button class="buy" id="buyBtn">⚡ Buy CLKN</button>
+  <button type="button" class="buy" id="buyBtn"><span aria-hidden="true">⚡</span> Buy CLKN</button>
   <div class="links">
-    <a href="https://dexscreener.com/solana/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer">📈 Chart</a>
-    <a href="https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer">🪐 Jupiter</a>
-    <a href="https://lock.jup.ag/token/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer">🔒 Locks</a>
+    <a href="https://dexscreener.com/solana/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer"><span aria-hidden="true">📈</span> Chart<span class="ck-sr-only"> (opens in a new tab)</span></a>
+    <a href="https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer"><span aria-hidden="true">🪐</span> Jupiter<span class="ck-sr-only"> (opens in a new tab)</span></a>
+    <a href="https://lock.jup.ag/token/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer"><span aria-hidden="true">🔒</span> Locks<span class="ck-sr-only"> (opens in a new tab)</span></a>
   </div>
 
   <!-- Metrics (all from Jupiter) -->
   <div class="card" style="margin-top:13px;">
-    <div class="ttl">Market — live via Jupiter</div>
+    <h2 class="ttl">Market — live via Jupiter</h2>
     <div class="grid">
       <div class="m"><div class="k">24h Volume</div><div class="v cy" id="vol">—</div></div>
       <div class="m"><div class="k">Liquidity</div><div class="v cy" id="liq">—</div></div>
@@ -133,17 +131,17 @@
 
   <!-- Organic score -->
   <div class="card">
-    <div class="ttl">Jupiter Organic Score</div>
+    <h2 class="ttl">Jupiter Organic Score</h2>
     <div class="org">
-      <span class="num" id="orgNum">—</span>
-      <div class="bar"><div class="fill" id="orgFill" style="width:0%"></div></div>
+      <span class="num" id="orgNum" role="img" aria-label="Organic score">—</span>
+      <div class="bar" aria-hidden="true"><div class="fill" id="orgFill" style="width:0%"></div></div>
     </div>
     <div style="font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.5">Jupiter's measure of real, non-manipulated trading. Higher = healthier organic demand.</div>
   </div>
 
   <!-- Price activity -->
   <div class="card">
-    <div class="ttl">Price Change</div>
+    <h2 class="ttl">Price Change</h2>
     <div class="act">
       <div class="a"><div class="t">5M</div><div class="p" id="c5">—</div></div>
       <div class="a"><div class="t">1H</div><div class="p" id="c1">—</div></div>
@@ -154,7 +152,7 @@
 
   <!-- Token details -->
   <div class="card">
-    <div class="ttl">Token Details</div>
+    <h2 class="ttl">Token Details</h2>
     <div class="row"><span class="k">FDV</span><span class="v" id="fdv">—</span></div>
     <div class="row"><span class="k">Circulating supply</span><span class="v" id="circ">—</span></div>
     <div class="row"><span class="k">Mint authority</span><span class="v" id="mintAuth">—</span></div>
@@ -162,9 +160,9 @@
     <div class="row"><span class="k">Top-10 holders</span><span class="v" id="topHolders">—</span></div>
   </div>
 
-  <div class="mint" id="mint" role="button" tabindex="0" title="Tap to copy the CLKN contract address">DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS</div>
-  <div class="live"><span class="dot"></span><span id="liveAt">loading live data…</span></div>
-</div>
+  <button type="button" class="mint" id="mint" data-ck-copy="DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" aria-label="Copy CLKN contract address DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" title="Tap to copy the CLKN contract address">DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS</button>
+  <div class="live"><span class="dot" aria-hidden="true"></span><span id="liveAt">loading live data…</span></div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -187,7 +185,7 @@
       var r = await fetch("https://lite-api.jup.ag/tokens/v2/search?query="+CLKN);
       var a = await r.json();
       var t = (Array.isArray(a)?a:(a.tokens||[])).find(function(x){return x.id===CLKN;}) || (Array.isArray(a)?a[0]:null);
-      if(!t){ $("liveAt").textContent="data unavailable — try the chart link"; return; }
+      if(!t){ $("liveAt").textContent="data unavailable — try the chart link"; CluckUtil.announce("Data unavailable — try the chart link"); return; }
       var s = t.stats24h||{};
       // price + mcap
       $("price").textContent = fmtUsd(t.usdPrice);
@@ -218,25 +216,15 @@
       // details
       $("fdv").textContent = fmtUsd(t.fdv||t.mcap);
       $("circ").textContent = (t.circSupply!=null? fmtNum(t.circSupply)+" CLKN":"—");
-      var au = t.audit||{};
-      $("mintAuth").innerHTML = au.mintAuthorityDisabled===true?'<span class="ok">✓ Renounced</span>':(au.mintAuthorityDisabled===false?"Active ⚠":"—");
-      $("freezeAuth").innerHTML = au.freezeAuthorityDisabled===true?'<span class="ok">✓ Renounced</span>':(au.freezeAuthorityDisabled===false?"Active ⚠":"—");
+      var au = t.audit||{}, ACT = 'Active <span aria-hidden="true">⚠</span><span class="ck-sr-only">(warning)</span>';
+      $("mintAuth").innerHTML = au.mintAuthorityDisabled===true?'<span class="ok"><span aria-hidden="true">✓</span> Renounced</span>':(au.mintAuthorityDisabled===false?'Active <span aria-hidden="true">⚠</span><span class="ck-sr-only">(warning)</span>':"—");
+      $("freezeAuth").innerHTML = au.freezeAuthorityDisabled===true?'<span class="ok"><span aria-hidden="true">✓</span> Renounced</span>':(au.freezeAuthorityDisabled===false?ACT:"—");
       $("topHolders").textContent = (au.topHoldersPercentage!=null? Number(au.topHoldersPercentage).toFixed(1)+"%":"—");
       $("liveAt").textContent = "live · updated "+new Date().toLocaleTimeString();
-    }catch(e){ $("liveAt").textContent="couldn't load live data — use the chart link"; }
+    }catch(e){ $("liveAt").textContent="couldn't load live data — use the chart link"; CluckUtil.announce("Couldn't load live data — use the chart link"); }
   }
   load();
   setInterval(load, 60000);
-
-  // Copy mint — keyboard-accessible, with a clear "copied" state. Clipboard
-  // plumbing (incl. the in-app-wallet-browser fallback) lives in CluckUtil.copyText.
-  (function(){
-    var el=$("mint"); if(!el) return; var orig=el.textContent, busy=false;
-    function flash(){ busy=true; el.classList.add("copied"); el.textContent="✓ copied"; setTimeout(function(){ el.textContent=orig; el.classList.remove("copied"); busy=false; },1400); }
-    function copy(){ if(busy) return; CluckUtil.copyText(CLKN).then(function(ok){ if(ok) flash(); }); }
-    el.addEventListener("click",copy);
-    el.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); copy(); } });
-  })();
 
   // Buy CLKN — Jupiter Plugin modal (init once, resume to open). Fallback to jup.ag.
   (function(){
