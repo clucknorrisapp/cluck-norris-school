@@ -1853,6 +1853,7 @@ $("digDeeperBtn").addEventListener("click", () => {
   const f = document.createElement("iframe");
   f.src = "/premium?embed=1&mint=" + encodeURIComponent(mint);
   f.setAttribute("allow", "clipboard-write");
+  f.title = "Premium deep trace";
   f.style.cssText = "width:100%;border:0;border-radius:12px;background:transparent;min-height:440px";
   host.appendChild(f);
   $("digDeeperBtn").style.display = "none";
