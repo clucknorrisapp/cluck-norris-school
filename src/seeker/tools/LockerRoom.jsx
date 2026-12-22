@@ -194,7 +194,7 @@ function ViewLocksTab() {
 
               {(data.breakdown || []).length > 0 ? (
                 <>
-                  <div className="seeker-lock-toplocks-title">{t("BY PLATFORM")}</div>
+                  <div role="heading" aria-level="2" className="seeker-lock-toplocks-title">{t("BY PLATFORM")}</div>
                   {data.breakdown.map((b, i) => {
                     const w = data.totalLocked > 0 ? (b.tokens / data.totalLocked) * 100 : 0;
                     return (
@@ -212,7 +212,7 @@ function ViewLocksTab() {
 
               {(data.topLocks || []).length > 0 ? (
                 <>
-                  <div className="seeker-lock-toplocks-title">{t("BIGGEST LOCKS")}</div>
+                  <div role="heading" aria-level="2" className="seeker-lock-toplocks-title">{t("BIGGEST LOCKS")}</div>
                   {data.topLocks.slice(0, 8).map((l, i) => (
                     <div className="seeker-brief-pool-row" key={l.authority + i} style={{ borderTop: i === 0 ? "none" : undefined }}>
                       <span className="seeker-lock-toplock-rank">{i + 1}</span>

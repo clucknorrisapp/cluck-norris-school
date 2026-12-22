@@ -29,6 +29,7 @@ import { Link } from "react-router-dom";
 import { t, tf } from "./i18n.js";
 import { shortAddr } from "./addr.js";
 import { Confirm } from "./pane.jsx";
+import { useDialog, announce } from "./a11y.js";
 import { rpcFn } from "./sign.js";
 import { fetchQuote, quoteStale, readSkrAccounts, paySkr, loadRecord, loadStuck, dismissStuck, redeemRecord, checkPayment, rawToUi } from "./skr-pay.js";
 
@@ -287,10 +288,24 @@ export function PassGate({ pass, wallet, tool, onUnlocked, onClose }) {
   const cfg = pass.config;
   const skrPass = cfg && cfg.skr && cfg.skr.pass ? cfg.skr.pass : null;
   const payBusy = !!skrBusy;
+  // Focus moves into the sheet (to its title, so the terms are read first), Tab stays inside,
+  // Escape = "Not now" unless a payment is in flight, the page behind is inert, and focus returns
+  // to the button that opened it (WCAG 2.4.3 / 2.1.2 / 4.1.2).
+  const busyRef = React.useRef(false);
+  busyRef.current = busy || payBusy;
+  const dlgRef = useDialog({ onClose: () => { if (!busyRef.current) onClose(); } });
+  // Progress is said, not only shown on a button label (WCAG 4.1.3).
+  React.useEffect(() => {
+    if (busy) announce("Checking your wallet…");
+  }, [busy]);
+  React.useEffect(() => {
+    if (skrBusy === "sign") announce("Waiting for your wallet…");
+    else if (skrBusy === "check") announce("Checking your payment…");
+  }, [skrBusy]);
   return (
-    <div className="seeker-confirm-wrap" role="dialog" aria-modal="true" aria-label={t("Unlock the tools pass")}>
+    <div className="seeker-confirm-wrap" role="dialog" aria-modal="true" aria-labelledby="seeker-passgate-title" ref={dlgRef}>
       <div className="seeker-confirm seeker-passgate">
-        <h2>{t("Unlock the tools pass")}</h2>
+        <h2 id="seeker-passgate-title" tabIndex={-1}>{t("Unlock the tools pass")}</h2>
         <p className="seeker-tool-note">{t(TOOL_LINE[tool] || TOOL_LINE_FALLBACK)}</p>
         {/* ⚠️ WHOLE SENTENCES WITH THE VALUES INSIDE THEM, not fragments glued around <strong>.
             This paragraph used to be built from EIGHT separate t() calls — "Hold about", "(around",
@@ -336,7 +351,7 @@ export function PassGate({ pass, wallet, tool, onUnlocked, onClose }) {
         ) : (
           <>
             <p className="seeker-passgate-wallet">{shortAddr(wallet.address)}</p>
-            <button type="button" className="seeker-btn" disabled={busy || payBusy} onClick={checkHolder}>
+            <button type="button" className="seeker-btn" aria-disabled={busy || payBusy ? "true" : undefined} onClick={busy || payBusy ? undefined : checkHolder}>
               {busy ? t("Checking…") : t("Check my wallet")}
             </button>
           </>
@@ -346,10 +361,10 @@ export function PassGate({ pass, wallet, tool, onUnlocked, onClose }) {
             exists nothing else offers to pay (a second payment is how someone pays twice). */}
         {wallet.connected && rec ? (
           <div className="seeker-burn-outcome seeker-burn-outcome-unconfirmed" role="status">
-            <p className="seeker-burn-outcome-title">⏳ {t("Unconfirmed")}</p>
+            <p className="seeker-burn-outcome-title"><span aria-hidden="true">⏳</span> {t("Unconfirmed")}</p>
             <p>{t("Your payment may still be landing — check it before paying again.")}</p>
             <div className="seeker-burn-outcome-actions">
-              <button type="button" className="seeker-btn" disabled={payBusy} onClick={checkStored}>
+              <button type="button" className="seeker-btn" aria-disabled={payBusy ? "true" : undefined} onClick={payBusy ? undefined : checkStored}>
                 {skrBusy === "check" ? t("Checking…") : t("Check payment")}
               </button>
             </div>
@@ -361,7 +376,7 @@ export function PassGate({ pass, wallet, tool, onUnlocked, onClose }) {
             stays here, with the reason, until the person dismisses it. Does not block a new payment. */}
         {wallet.connected ? stuck.map((s) => (
           <div key={s.paySig} className="seeker-burn-outcome seeker-burn-outcome-failed" role="alert">
-            <p className="seeker-burn-outcome-title">⚠️ {t("Needs attention")}</p>
+            <p className="seeker-burn-outcome-title"><span aria-hidden="true">⚠️</span> {t("Needs attention")}</p>
             <p>{tf("A payment of {amount} SKR was sent but could not buy a pass: {reason}. Keep this signature and contact support: {sig}",
                    { amount: s.amountUi || "?", reason: s.error || s.code || "?", sig: s.paySig })}</p>
             <div className="seeker-burn-outcome-actions">
@@ -390,7 +405,7 @@ export function PassGate({ pass, wallet, tool, onUnlocked, onClose }) {
                 : tf("Pay about ${usd} worth of SKR for a {days}-day pass to all of them, in this app.",
                      { usd: fmtUsd(skrPass.usd), days: skrPass.days })}
             </p>
-            <button type="button" className="seeker-btn" disabled={payBusy} onClick={startSkrPay}>
+            <button type="button" className="seeker-btn" aria-disabled={payBusy ? "true" : undefined} onClick={payBusy ? undefined : startSkrPay}>
               {skrBusy === "quote" ? t("Getting a quote…") : skrBusy === "sign" ? t("Waiting for your wallet…") : t("Pay in SKR")}
             </button>
             {short ? (

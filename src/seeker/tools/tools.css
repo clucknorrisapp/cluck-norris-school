@@ -109,6 +109,7 @@
   cursor: pointer;
 }
 .seeker-btn:active { filter: brightness(.92); }
+.seeker-btn[aria-disabled="true"],
 .seeker-btn:disabled { background: var(--card2, #1d1e26); color: var(--muted); cursor: not-allowed; }
 .seeker-btn-quiet { background: transparent; color: var(--orange); }
 .seeker-btn-quiet:active { background: rgba(255, 122, 24, .12); }

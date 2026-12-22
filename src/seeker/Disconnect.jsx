@@ -45,7 +45,7 @@ export default function DisconnectCard({ wallet }) {
 
   return (
     <section className="seeker-disconnect" aria-label={t("Disconnect & clean up")}>
-      <div className="seeker-checkup-section-title">{t("Disconnect & clean up")}</div>
+      <div role="heading" aria-level="2" className="seeker-checkup-section-title">{t("Disconnect & clean up")}</div>
       {wallet.connected ? (
         <>
           <p className="seeker-disconnect-who">

@@ -135,7 +135,7 @@ function ReportAnswer({ turn }) {
       setState(r.ok ? "done" : "failed");
     } catch (_) { setState("failed"); }
   }
-  if (state === "done") return <div className="seeker-ask-report seeker-ask-report-done">{t("Thanks — reported.")}</div>;
+  if (state === "done") return <div className="seeker-ask-report seeker-ask-report-done" role="status">{t("Thanks — reported.")}</div>;
   // A failed send keeps the reason buttons on screen (Codex on #391: "Try again" with every
   // control removed was a dead end) — the answer is untouched above, and the same reason can be
   // sent again. `failed` is otherwise the `pick` state with an error line.
@@ -150,22 +150,23 @@ function ReportAnswer({ turn }) {
     );
   }
   return (
-    <button type="button" className="seeker-ask-reportbtn" onClick={() => setState("pick")}>⚑ {t("Report this answer")}</button>
+    <button type="button" className="seeker-ask-reportbtn" onClick={() => setState("pick")}><span aria-hidden="true">⚑</span> {t("Report this answer")}</button>
   );
 }
 
 function Bubble({ turn, report }) {
   return (
     <div className="seeker-ask-turn">
-      <div className="seeker-ask-bubble seeker-ask-bubble-user">{turn.question}</div>
+      <div className="seeker-ask-bubble seeker-ask-bubble-user"><span className="ck-sr-only">{t("You asked:")} </span>{turn.question}</div>
       {turn.status === "thinking" ? (
-        <div className="seeker-ask-bubble seeker-ask-bubble-cluck seeker-ask-bubble-thinking" role="status" aria-live="polite">
-          <span className="seeker-ask-dot" /><span className="seeker-ask-dot" /><span className="seeker-ask-dot" />
+        <div className="seeker-ask-bubble seeker-ask-bubble-cluck seeker-ask-bubble-thinking">
+          <span aria-hidden="true"><span className="seeker-ask-dot" /><span className="seeker-ask-dot" /><span className="seeker-ask-dot" /></span>
+          <span className="ck-sr-only">{t("Cluck is thinking…")}</span>
         </div>
       ) : null}
       {turn.status === "ok" ? (
         <>
-          <div className="seeker-ask-bubble seeker-ask-bubble-cluck">{turn.answer}</div>
+          <div className="seeker-ask-bubble seeker-ask-bubble-cluck"><span className="ck-sr-only">{t("Cluck answered:")} </span>{turn.answer}</div>
           {report ? <ReportAnswer turn={turn} /> : null}
         </>
       ) : null}
@@ -277,7 +278,7 @@ export default function AskCluckPane({ report }) {
           </div>
         </div>
       ) : (
-        <div className="seeker-ask-thread" ref={threadRef}>
+        <div className="seeker-ask-thread" ref={threadRef} role="log" aria-live="polite" aria-relevant="additions text" aria-label={t("Conversation with Cluck")}>
           {messages.map((turn) => <Bubble key={turn.id} turn={turn} report={report} />)}
         </div>
       )}
@@ -295,6 +296,8 @@ export default function AskCluckPane({ report }) {
           maxLength={MAX_QUESTION_LEN}
           rows={1}
           placeholder={t("Ask a question…")}
+          aria-label={t("Ask a question")}
+          aria-busy={busy ? "true" : undefined}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -302,7 +305,7 @@ export default function AskCluckPane({ report }) {
               send(input);
             }
           }}
-          disabled={busy}
+          readOnly={busy}
         />
         <button type="submit" className="seeker-ask-sendbtn" disabled={!canSend}>
           {t("Send")}

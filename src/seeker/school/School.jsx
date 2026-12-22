@@ -473,7 +473,7 @@ function LessonStepper({ course, lesson, steps, need, onStartQuiz, onMarkRead })
         ) : null}
         {lesson.intro ? <p className="seeker-school-intro">{lesson.intro}</p> : null}
         <div className="seeker-step-outline">
-          <div className="seeker-step-outline-title">{t("In this lesson")}</div>
+          <div role="heading" aria-level="2" className="seeker-step-outline-title">{t("In this lesson")}</div>
           <ol>
             {outlineSteps.map(({ s, n }) => (
               <li key={n}>
@@ -493,7 +493,7 @@ function LessonStepper({ course, lesson, steps, need, onStartQuiz, onMarkRead })
   } else if (step.kind === "terms") {
     body = (
       <div className="seeker-school-concepts">
-        <div className="seeker-school-concepts-title" ref={headRef} tabIndex={-1}>{t("The terms that matter")}</div>
+        <div role="heading" aria-level="2" className="seeker-school-concepts-title" ref={headRef} tabIndex={-1}>{t("The terms that matter")}</div>
         {lesson.concepts.map((c, k) => (
           <div className="seeker-school-concept" key={k}>
             <span className="seeker-school-concept-term">{c.term}</span>
@@ -845,7 +845,7 @@ export function SchoolLesson() {
 
       {lesson.concepts.length ? (
         <div className="seeker-school-concepts">
-          <div className="seeker-school-concepts-title">{t("The terms that matter")}</div>
+          <div role="heading" aria-level="2" className="seeker-school-concepts-title">{t("The terms that matter")}</div>
           {lesson.concepts.map((c, i) => (
             <div className="seeker-school-concept" key={i}>
               <span className="seeker-school-concept-term">{c.term}</span>

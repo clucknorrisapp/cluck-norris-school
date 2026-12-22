@@ -59,6 +59,7 @@ import React from "react";
 import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Empty, Unavailable, Refused, Confirm, toolFetch, useOnline } from "../pane.jsx";
 import { NeedsWallet } from "../needswallet.jsx";
+import { announce } from "../a11y.js";
 import { shortAddr } from "../addr.js";
 import { signSendConfirm, splTokenShim, rpcFn, signatureSlot } from "../sign.js";
 import "./tools.css";
@@ -160,7 +161,6 @@ function TokenRow({ a, checked, onToggle }) {
         checked={!!checked}
         disabled={!canAct}
         onChange={() => onToggle(a.tokenAccount)}
-        aria-label={t("Select")}
       />
       <div className="seeker-firepit-row-body">
         <div className="seeker-firepit-row-top">
@@ -190,7 +190,6 @@ function SurplusRow({ a, checked, onToggle }) {
         className="seeker-firepit-checkbox"
         checked={!!checked}
         onChange={() => onToggle(a.tokenAccount)}
-        aria-label={t("Select")}
       />
       <div className="seeker-firepit-row-body">
         <div className="seeker-firepit-row-top">
@@ -344,6 +343,22 @@ export default function FirepitPane({ wallet }) {
   }, [wallet.connected, wallet.address]);
 
   React.useEffect(() => () => { try { confirmAbortRef.current && confirmAbortRef.current.abort(); } catch (_) {} }, []);
+
+  // The scan and the run each end with a changed screen and no focus move: say what happened
+  // (WCAG 4.1.3). Each announcement is a summary, never the whole list.
+  React.useEffect(() => {
+    if (phase !== "result" || !data) return;
+    const list = data.accounts || [];
+    announce(list.length
+      ? tf("Scan finished: {n} token accounts found.", { n: list.length })
+      : "Scan finished: clean wallet, no token accounts to burn or reclaim.");
+  }, [phase]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (busy || !runResults.length) return;
+    const sent = runResults.filter((r) => r.status === "sent").length;
+    const failed = runResults.filter((r) => r.status === "failed").length;
+    announce(tf("Finished: {done} done, {failed} failed.", { done: sent, failed }), { assertive: failed > 0 });
+  }, [busy]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!wallet.connected) {
     return (
@@ -707,7 +722,7 @@ export default function FirepitPane({ wallet }) {
           </div>
           {counts.unconfirmed ? (
             <div className="seeker-drop-unconfirmed" role="alert">
-              <p className="seeker-tool-notyet-title">⏳ {counts.unconfirmed} {t("unconfirmed")}</p>
+              <p className="seeker-tool-notyet-title"><span aria-hidden="true">⏳</span> {counts.unconfirmed} {t("unconfirmed")}</p>
               <p>{runResults.some((r) => r.kind === "burn")
                 ? t("These were submitted but had no on-chain status after 30 seconds. They may still have landed. Hit Rescan to check — do not sign them again until you've confirmed they didn't land, or you risk trying to burn the same tokens twice.")
                 : t("These were submitted but had no on-chain status after 30 seconds. They may still have landed. Hit Rescan to check before signing them again.")}</p>
@@ -730,7 +745,7 @@ export default function FirepitPane({ wallet }) {
             <h2 className="seeker-firepit-section-title">{t("Reclaim rent — empty accounts")}</h2>
             <p className="seeker-tool-note">{t("These accounts hold a zero balance but still lock a small SOL deposit. Closing them is risk-free — nothing of value is destroyed, only the deposit comes back to you.")}</p>
             {emptyAccts.length === 0 ? (
-              <Empty>{t("No empty accounts to reclaim right now.")}</Empty>
+              <Empty quiet>{t("No empty accounts to reclaim right now.")}</Empty>
             ) : (
               <>
                 <div className="seeker-firepit-toolbar">
@@ -755,7 +770,7 @@ export default function FirepitPane({ wallet }) {
               <p className="seeker-tool-note seeker-passgate-err" role="alert">{t("Couldn't check today's rent-exempt minimum right now — hit Rescan to try again. This is never reported as \"nothing to reclaim.\"")}</p>
             ) : null}
             {surplusAccts.length === 0 ? (
-              <Empty>{surplusUnavailable ? t("Couldn't check surplus rent right now.") : t("No surplus rent to reclaim right now — every account is already at today's minimum.")}</Empty>
+              <Empty quiet>{surplusUnavailable ? t("Couldn't check surplus rent right now.") : t("No surplus rent to reclaim right now — every account is already at today's minimum.")}</Empty>
             ) : (
               <>
                 <div className="seeker-firepit-toolbar">
@@ -781,7 +796,7 @@ export default function FirepitPane({ wallet }) {
             <h2 className="seeker-firepit-section-title">{t("Burn tokens — and reclaim rent too")}</h2>
             <p className="seeker-tool-note">{t("These accounts hold a balance. Burning it is permanent — read the confirm step carefully before anything is destroyed.")}</p>
             {burnAccts.length === 0 ? (
-              <Empty>{t("No tokens with a balance found.")}</Empty>
+              <Empty quiet>{t("No tokens with a balance found.")}</Empty>
             ) : (
               <>
                 <div className="seeker-firepit-toolbar">

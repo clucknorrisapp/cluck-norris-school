@@ -74,7 +74,7 @@ function Section({ block, swapAvailable }) {
   const cls = "seeker-solana-card" + (block.scam ? " scam" : "");
   return (
     <div className={cls}>
-      {block.title ? <div className="seeker-solana-sectitle">{t(block.title)}</div> : null}
+      {block.title ? <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(block.title)}</div> : null}
       {(block.facts || []).map((f, i) => <Fact key={i} f={f} />)}
       {block.skrDoor ? <SkrDoorFacts swapAvailable={swapAvailable} /> : null}
       {(block.stageRows || []).map((row, i) => (
@@ -104,7 +104,7 @@ function Section({ block, swapAvailable }) {
 function Sources({ block }) {
   return (
     <div className="seeker-solana-card">
-      <div className="seeker-solana-sectitle">{t("Sources")}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t("Sources")}</div>
       {block.links.map((l, i) => (
         <div className="seeker-solana-cta" key={i}><a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}</a></div>
       ))}
@@ -138,7 +138,7 @@ export function SeekerWingIndexSection() {
     // SolanaRoomIndex: mark this card's own rows, not the whole card, so the pill only climbs
     // as far as the nearest actual row.
     <div className="seeker-solana-card" data-clkn-seeker-wing="1" data-clkn-avoid-kids="1">
-      <div className="seeker-solana-sectitle">{t(WING_INDEX.title)}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(WING_INDEX.title)}</div>
       <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(WING_INDEX.lede)}</div>
       {WING_TOPICS.map((topic) => (
         <div className="seeker-solana-topic" key={topic.id}>

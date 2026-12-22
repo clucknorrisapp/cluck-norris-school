@@ -78,7 +78,7 @@ function Section({ block }) {
   const cls = "seeker-solana-card" + (block.scam ? " scam" : "");
   return (
     <div className={cls}>
-      {block.title ? <div className="seeker-solana-sectitle">{t(block.title)}</div> : null}
+      {block.title ? <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(block.title)}</div> : null}
       {block.lede ? <div className="seeker-solana-fact" style={{ marginBottom: 8 }}>{t(block.lede)}</div> : null}
       {(block.facts || []).map((f, i) => <Fact key={i} f={f} />)}
       {block.rentStages ? <RentStages names={block.rentStages} /> : null}
@@ -116,7 +116,7 @@ function Section({ block }) {
 function Table({ block }) {
   return (
     <div className="seeker-solana-card">
-      <div className="seeker-solana-sectitle">{t(block.title)}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(block.title)}</div>
       {block.rows.map((row, i) => (
         <div className="seeker-solana-stagerow" key={i}>
           <div className="seeker-solana-stagename">{t(row.axis)}</div>
@@ -139,7 +139,7 @@ function LinkGroups({ block }) {
     <>
       {block.groups.map((g) => (
         <div className="seeker-solana-card" key={g.id}>
-          <div className="seeker-solana-sectitle">{t(g.title)}</div>
+          <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(g.title)}</div>
           <div className="seeker-solana-fact" style={{ marginBottom: 8 }}>{g.warn ? <b>{t(g.lede)}</b> : t(g.lede)}</div>
           {g.items.map((it, i) => (
             <div className="seeker-solana-linkrow" key={i}>
@@ -158,7 +158,7 @@ function LinkGroups({ block }) {
 function Sources({ block }) {
   return (
     <div className="seeker-solana-card">
-      <div className="seeker-solana-sectitle">{t("Sources")}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t("Sources")}</div>
       {block.links.map((l, i) => (
         <div className="seeker-solana-cta" key={i}>
           <a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}</a>
@@ -222,7 +222,7 @@ export function SolanaRoomIndex({ extra }) {
         </div>
       </div>
       <div className="seeker-solana-card" data-clkn-avoid-kids="1">
-        <div className="seeker-solana-sectitle">{t(INDEX.mechanicsTitle)}</div>
+        <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(INDEX.mechanicsTitle)}</div>
         <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(INDEX.mechanicsLede)}</div>
         {MECHANICS.map((topic) => (
           <div className="seeker-solana-topic" key={topic.id}>
@@ -233,7 +233,7 @@ export function SolanaRoomIndex({ extra }) {
         ))}
       </div>
       <div className="seeker-solana-card" data-clkn-avoid-kids="1">
-        <div className="seeker-solana-sectitle">{t(INDEX.biggerTitle)}</div>
+        <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(INDEX.biggerTitle)}</div>
         <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(INDEX.biggerLede)}</div>
         {BIGGER_PICTURE.map((topic) => (
           <div className="seeker-solana-topic" key={topic.id}>
