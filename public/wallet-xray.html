@@ -16,12 +16,12 @@
   .back img{height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid var(--orange);}
   .header{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);}
   .header-icon{font-size:38px;filter:drop-shadow(0 0 16px rgba(255,122,24,0.5));}
-  .brand-mini{font-family:var(--disp);font-size:11px;letter-spacing:4px;color:var(--orange);}
+  .brand-mini{font-family:var(--disp);font-size:12px;letter-spacing:4px;color:var(--orange);}
   h1{font-family:var(--disp);font-size:27px;letter-spacing:2px;line-height:1.05;
     background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
   .header p{font-family:var(--body);font-weight:500;font-size:12.5px;color:var(--sub);letter-spacing:.3px;margin-top:7px;}
   .hero{background:rgba(255,122,24,0.06);border:1px solid var(--border);border-radius:14px;padding:15px 17px;margin-bottom:16px;}
-  .hero-tag{font-family:var(--disp);font-size:11px;color:var(--gold);letter-spacing:3px;margin-bottom:7px;}
+  .hero-tag{font-weight:400;font-family:var(--disp);font-size:12px;color:var(--gold);letter-spacing:3px;margin-bottom:7px;}
   .hero-sub{font-family:var(--body);font-weight:500;font-size:13.5px;color:var(--body-text);line-height:1.65;}
   .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);}
   .card-title{font-family:var(--disp);font-size:19px;color:var(--gold);letter-spacing:1.2px;margin-bottom:14px;text-transform:uppercase;text-shadow:0 0 18px rgba(255,182,39,0.4);}
@@ -29,7 +29,7 @@
   .token-input{width:100%;background:#180d07;border:1px solid var(--border);border-radius:12px;padding:13px 15px;font-family:var(--mono);font-size:15px;color:var(--gold);font-weight:600;transition:border-color .15s;}
   .token-input::placeholder{color:var(--muted);font-weight:400;}
   .token-input:focus{outline:none;border-color:var(--orange);}
-  .run-btn{width:100%;margin-top:16px;padding:15px;background:linear-gradient(135deg,var(--orange),var(--red));border:none;border-radius:12px;font-family:var(--disp);font-size:15px;color:#fff;letter-spacing:2.5px;cursor:pointer;box-shadow:0 6px 18px rgba(232,30,14,.4);transition:transform .12s,box-shadow .12s;}
+  .run-btn{width:100%;margin-top:16px;padding:15px;background:var(--cta-grad);border:none;border-radius:12px;font-family:var(--disp);font-size:15px;color:var(--on-cta);letter-spacing:2.5px;cursor:pointer;box-shadow:0 6px 18px rgba(232,30,14,.4);transition:transform .12s,box-shadow .12s;}
   .run-btn:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(232,30,14,.5);}
   .run-btn:active{transform:scale(.985);}
   .run-btn:disabled{background:rgba(255,255,255,.05);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
@@ -45,18 +45,18 @@
   .result{display:none;}.result.show{display:block;}
   /* tabs */
   .tabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:rgba(10,10,10,0.92);backdrop-filter:blur(8px);padding:10px 0;margin-bottom:6px;border-bottom:1px solid var(--border);}
-  .tab{font-family:var(--disp);font-size:13px;letter-spacing:1px;padding:9px 15px;border-radius:999px;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,0.02);color:var(--sub);transition:all .15s;}
+  .tab{font-family:var(--disp);min-height:36px;font-size:13px;letter-spacing:1px;padding:9px 15px;border-radius:999px;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,0.02);color:var(--sub);transition:all .15s;}
   .tab:hover{border-color:var(--orange);color:#fff;}
   .tab.active{border-color:var(--orange);background:rgba(255,122,24,0.16);color:#fff;}
   .panel{display:none;}.panel.active{display:block;}
   /* verdict */
   .verdict{background:rgba(255,182,39,0.07);border:1px solid rgba(255,182,39,0.3);border-radius:14px;padding:16px 17px;margin-bottom:14px;}
-  .verdict .lbl{font-family:var(--disp);font-size:11.5px;color:var(--gold);letter-spacing:2px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+  .verdict .lbl{font-family:var(--disp);font-size:12px;color:var(--gold);letter-spacing:2px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
   .verdict .body{font-family:var(--body);font-size:14.5px;line-height:1.7;color:var(--body-text);}
   /* .soft = the behavioral read, deliberately quieter than the fact cards above it —
      same info, less visual weight, so a pattern-based read never outranks the evidence. */
   .verdict.soft{background:rgba(255,255,255,0.02);border:1px solid var(--border);}
-  .verdict.soft .lbl{color:var(--sub);font-size:10.5px;}
+  .verdict.soft .lbl{color:var(--sub);font-size:12px;}
   .verdict.soft .body{font-size:13px;color:var(--sub);}
   .miniask{font-family:var(--disp);font-size:12px;letter-spacing:.5px;color:#1a0d04;background:var(--gold);border:none;border-radius:999px;padding:6px 12px;cursor:pointer;}
   /* label chips */
@@ -65,30 +65,35 @@
   .chip{display:flex;flex-direction:column;gap:3px;border-radius:10px;padding:9px 12px;min-width:140px;flex:1 1 200px;border:1px solid var(--border);background:rgba(255,255,255,0.02);}
   .chip .t{font-family:var(--disp);font-size:14px;letter-spacing:0.5px;}
   .chip .e{font-family:var(--body);font-size:12.5px;color:var(--sub);line-height:1.5;}
-  .chip.high{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.07);}.chip.high .t{color:var(--red);}
+  .chip.high{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.07);}.chip.high .t{color:var(--red-text);}
   .chip.med{border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.07);}.chip.med .t{color:var(--amber);}
   .chip.info{border-color:rgba(96,165,250,0.35);background:rgba(96,165,250,0.06);}.chip.info .t{color:var(--blue);}
   .labels.soft .chip{padding:7px 10px;min-width:120px;}
   .labels.soft .chip .t{font-size:12.5px;}
-  .labels.soft .chip .e{font-size:11.5px;}
+  .labels.soft .chip .e{font-size:12px;}
   /* factual summary line + tool-boundary note — both plain facts, both lead the page/results */
   .xr-summary{font-family:var(--mono);font-size:12.5px;color:var(--text);background:rgba(255,182,39,0.05);border:1px solid rgba(255,182,39,0.25);border-radius:10px;padding:10px 13px;margin-bottom:12px;line-height:1.6;}
   .xr-boundary{font-family:var(--body);font-weight:500;font-size:12.5px;color:var(--sub);background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:9px 13px;margin-bottom:14px;line-height:1.55;}
   .xr-boundary b{color:var(--text);}
-  .xr-boundary a{color:var(--blue);text-decoration:none;font-weight:700;}
+  .xr-boundary a{color:var(--blue);font-weight:700;}
   .xr-boundary a:hover{text-decoration:underline;}
   /* stat grid */
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;}
   .stat{background:#0d0d0d;border:1px solid var(--border);border-radius:9px;padding:10px 11px;}
-  .stat .k{font-family:var(--body);font-weight:600;font-size:11px;color:var(--sub);letter-spacing:.8px;text-transform:uppercase;}
+  .stat .k{font-family:var(--body);font-weight:600;font-size:12px;color:var(--sub);letter-spacing:.8px;text-transform:uppercase;}
   .stat .v{font-family:var(--mono);font-weight:700;font-size:19px;margin-top:4px;}
-  .stat .s{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:3px;}
-  .g{color:var(--green);}.r{color:var(--red);}.b{color:var(--blue);}.a{color:var(--accent);}.p{color:var(--purple);}.am{color:var(--amber);}
+  .stat .s{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:3px;}
+  .g{color:var(--green);}.r{color:var(--red-text);}.b{color:var(--blue);}.a{color:var(--accent);}.p{color:var(--purple);}.am{color:var(--amber);}
   /* funding */
   .origin{background:rgba(34,211,238,0.05);border:1px solid rgba(34,211,238,0.3);border-radius:10px;padding:12px 14px;margin-bottom:14px;}
-  .origin .lbl{font-family:var(--disp);font-size:11px;color:var(--gold);letter-spacing:2px;margin-bottom:7px;}
+  .origin .lbl{font-family:var(--disp);font-size:12px;color:var(--gold);letter-spacing:2px;margin-bottom:7px;}
   .origin .body{font-family:var(--mono);font-size:12.5px;color:var(--body-text);line-height:1.65;word-break:break-all;}
-  .origin a{color:var(--blue);text-decoration:none;}
+  .origin a{color:var(--blue);text-decoration:underline;}
+  .tx-meta a,.tname a{text-decoration:underline;}
+  .xr-boundary a{text-decoration:underline;}
+  .tx-ask,.miniask,.csv-btn{min-height:28px;}
+  h2.card-title,h2.chart-h{font-weight:400;}
+  #resHead{font-family:var(--disp);font-size:19px;color:var(--gold);letter-spacing:1.2px;margin:6px 0 10px;text-transform:uppercase;}
   .pill{display:inline-block;font-family:var(--body);font-weight:500;font-size:12px;padding:5px 11px;border-radius:999px;margin:3px 5px 0 0;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--sub);}
   .cexpill{background:rgba(252,211,77,0.1);border-color:rgba(252,211,77,0.4);color:var(--accent);}
   /* token rows */
@@ -97,16 +102,16 @@
   .tlogo{width:30px;height:30px;border-radius:50%;flex-shrink:0;background:#1a1a1a;object-fit:cover;border:1px solid var(--border);}
   .tname{flex:1;min-width:0;}
   .tname .sym{font-family:var(--disp);font-size:15px;color:var(--text);}
-  .tname a{color:var(--gold);text-decoration:none;font-family:var(--mono);font-size:11.5px;}
+  .tname a{color:var(--gold);text-decoration:none;font-family:var(--mono);font-size:12px;}
   .tflow{font-family:var(--mono);font-size:12px;text-align:right;flex-shrink:0;line-height:1.5;}
-  .tcls{display:inline-block;font-family:var(--disp);font-size:10.5px;letter-spacing:0.5px;padding:3px 9px;border-radius:999px;margin-top:4px;}
+  .tcls{display:inline-block;font-family:var(--disp);font-size:12px;letter-spacing:0.5px;padding:3px 9px;border-radius:999px;margin-top:4px;}
   .cls-holding{background:rgba(16,185,129,0.14);color:var(--green);}
   .cls-fastflip,.cls-receivedsold,.cls-netseller{background:rgba(239,68,68,0.12);color:#FCA5A5;}
   .cls-traded,.cls-moved{background:rgba(96,165,250,0.12);color:var(--blue);}
   .cls-transferredout{background:rgba(245,158,11,0.12);color:var(--amber);}
   /* timeline */
   .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center;}
-  .fchip{font-family:var(--disp);font-size:12px;letter-spacing:0.5px;padding:7px 13px;border-radius:999px;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,0.02);color:var(--sub);user-select:none;transition:all .15s;}
+  .fchip{font-family:var(--disp);min-height:32px;font-size:12px;letter-spacing:0.5px;padding:7px 13px;border-radius:999px;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,0.02);color:var(--sub);user-select:none;transition:all .15s;}
   .fchip:hover{border-color:var(--orange);color:#fff;}
   .fchip.on{border-color:var(--purple);background:rgba(167,139,250,0.14);color:#fff;}
   .searchbox{flex:1;min-width:160px;background:#180d07;border:1px solid var(--border);border-radius:999px;padding:9px 14px;color:var(--text);font-family:var(--body);font-size:13px;}
@@ -114,20 +119,20 @@
   .csv-btn:hover{background:rgba(255,182,39,.18);color:#fff;}
   .tx{display:flex;gap:11px;padding:11px;border:1px solid var(--border);border-radius:10px;margin-bottom:7px;background:rgba(255,255,255,0.02);}
   .tx-badge{flex-shrink:0;width:62px;text-align:center;}
-  .tx-act{font-family:var(--disp);font-size:11px;letter-spacing:0.5px;padding:4px 0;border-radius:6px;display:block;}
+  .tx-act{font-family:var(--disp);font-size:12px;letter-spacing:0.5px;padding:4px 0;border-radius:6px;display:block;}
   .a-buy{background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:var(--green);}
-  .a-sell{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);color:var(--red);}
+  .a-sell{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);color:var(--red-text);}
   .a-receive,.a-sol_in{background:rgba(96,165,250,0.15);border:1px solid rgba(96,165,250,0.4);color:var(--blue);}
   .a-send,.a-sol_out{background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);color:var(--amber);}
   .a-lp_add,.a-lp_remove,.a-swap,.a-other{background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.4);color:var(--purple);}
-  .tx-usd{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:4px;}
+  .tx-usd{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px;}
   .tx-body{flex:1;min-width:0;}
   .tx-l1{display:flex;justify-content:space-between;gap:8px;align-items:baseline;}
   .tx-main{font-family:var(--mono);font-size:13px;color:var(--text);font-weight:700;word-break:break-word;}
-  .tx-time{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap;}
-  .tx-meta{font-family:var(--mono);font-size:11.5px;color:var(--sub);margin-top:6px;line-height:1.65;word-break:break-all;}
+  .tx-time{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;}
+  .tx-meta{font-family:var(--mono);font-size:12px;color:var(--sub);margin-top:6px;line-height:1.65;word-break:break-all;}
   .tx-meta a{color:var(--blue);text-decoration:none;}
-  .tx-ask{font-family:var(--disp);font-size:11px;letter-spacing:0.5px;color:#1a0d04;background:var(--gold);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;margin-left:8px;}
+  .tx-ask{font-family:var(--disp);font-size:12px;letter-spacing:0.5px;color:#1a0d04;background:var(--gold);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;margin-left:8px;}
   .loadmore{width:100%;padding:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;color:var(--sub);font-family:var(--disp);letter-spacing:1px;font-size:13px;cursor:pointer;margin-top:4px;transition:all .15s;}
   .loadmore:hover{border-color:var(--orange);color:#fff;background:rgba(255,122,24,.1);}
   /* charts */
@@ -137,38 +142,38 @@
   .bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;min-width:2px;}
   .bars .seg{width:100%;border-radius:1px 1px 0 0;}
   .seg-buy{background:var(--green);}.seg-sell{background:var(--red);}.seg-other{background:rgba(167,139,250,0.5);}
-  .baxis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:5px;}
+  .baxis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:5px;}
   .hbar{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
-  .hbar .hl{font-family:var(--mono);font-size:11px;color:var(--sub);width:74px;flex-shrink:0;text-align:right;}
+  .hbar .hl{font-family:var(--mono);font-size:12px;color:var(--sub);width:74px;flex-shrink:0;text-align:right;}
   .hbar .ht{flex:1;height:16px;background:rgba(255,255,255,0.04);border-radius:4px;overflow:hidden;}
   .hbar .hf{height:100%;border-radius:4px;}
-  .hbar .hn{font-family:var(--mono);font-size:11px;color:var(--text);width:42px;flex-shrink:0;}
+  .hbar .hn{font-family:var(--mono);font-size:12px;color:var(--text);width:42px;flex-shrink:0;}
   .legend{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:7px;}
   .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle;}
   .disc{font-family:var(--body);font-weight:500;font-size:13px;line-height:1.7;color:var(--sub);background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:14px;padding:15px 17px;margin-top:6px;}
   .foot{font-family:var(--body);font-size:12.5px;color:var(--muted);text-align:center;margin-top:16px;}
   .foot a{color:var(--sub);text-decoration:none;}
   /* ask cluck drawer */
-  .ask-fab{position:fixed;right:16px;bottom:16px;z-index:50;font-family:var(--disp);letter-spacing:1px;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--orange),var(--red));border:none;border-radius:999px;padding:14px 20px;cursor:pointer;box-shadow:0 8px 24px rgba(232,30,14,.45);display:none;}
+  .ask-fab{position:fixed;right:16px;bottom:16px;z-index:50;font-family:var(--disp);letter-spacing:1px;font-size:14px;color:var(--on-cta);background:var(--cta-grad);border:none;border-radius:999px;padding:14px 20px;cursor:pointer;box-shadow:0 8px 24px rgba(232,30,14,.45);display:none;}
   .ask-fab.show{display:block;}
   .drawer{position:fixed;right:0;bottom:0;top:0;width:min(440px,100%);z-index:60;background:#0d0d0d;border-left:1px solid var(--border);display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.22s ease;}
   .drawer.open{transform:translateX(0);}
   .drawer-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);}
   .drawer-h .t{font-family:var(--disp);letter-spacing:1px;color:var(--gold);font-size:16px;}
-  .drawer-x{background:none;border:none;color:var(--sub);font-size:22px;cursor:pointer;line-height:1;}
+  .drawer-x{background:none;border:none;color:var(--sub);font-size:22px;cursor:pointer;line-height:1;min-width:36px;min-height:36px;}
   .ctxpill{margin:10px 16px 0;font-family:var(--body);font-weight:500;font-size:12.5px;color:var(--gold);background:rgba(255,182,39,0.08);border:1px solid rgba(255,182,39,0.3);border-radius:10px;padding:7px 10px;display:none;justify-content:space-between;align-items:center;gap:8px;}
   .ctxpill.show{display:flex;}
-  .ctxpill button{background:none;border:none;color:var(--sub);cursor:pointer;font-size:14px;}
+  .ctxpill button{background:none;border:none;color:var(--sub);cursor:pointer;font-size:14px;min-width:28px;min-height:28px;}
   .chat{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
   .bub{max-width:88%;padding:11px 13px;border-radius:12px;font-size:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word;}
   .bub.u{align-self:flex-end;background:rgba(167,139,250,0.16);border:1px solid rgba(167,139,250,0.35);color:#fff;}
   .bub.c{align-self:flex-start;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:#E5E7EB;}
   .bub.sys{align-self:center;color:var(--muted);font-family:var(--body);font-size:12.5px;text-align:center;}
   .suggests{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 8px;}
-  .sug{font-family:var(--body);font-weight:500;font-size:12.5px;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,0.02);color:var(--sub);cursor:pointer;}
+  .sug{min-height:32px;font-family:var(--body);font-weight:500;font-size:12.5px;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,0.02);color:var(--sub);cursor:pointer;}
   .chat-in{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--border);}
   .chat-in input{flex:1;background:#180d07;border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text);font-family:var(--body);font-size:14px;}
-  .chat-in button{background:linear-gradient(135deg,var(--orange),var(--red));border:none;border-radius:10px;color:#fff;font-family:var(--disp);letter-spacing:1px;padding:0 18px;cursor:pointer;}
+  .chat-in button{background:var(--cta-grad);border:none;border-radius:10px;color:var(--on-cta);font-family:var(--disp);letter-spacing:1px;padding:0 18px;cursor:pointer;}
   .scrim{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:55;display:none;}
   .scrim.show{display:block;}
 
@@ -185,11 +190,11 @@ body{background:transparent;font-family:var(--body);}
   <meta name="description" content="Paste any Solana wallet: funding origin, every trade, behavior pattern, searchable timeline. Read-only — preview free, hold CLKN or a small SOL pass to run.">
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a href="/" class="back"><img src="/cluck-norris-logo.jpg" alt=""/>&larr; CLUCK NORRIS HOME</a>
 
   <div class="header">
-    <div class="header-icon">🩻</div>
+    <div class="header-icon" aria-hidden="true">🩻</div>
     <div>
       <div class="brand-mini">CLUCK NORRIS</div>
       <h1>WALLET X-RAY</h1>
@@ -198,15 +203,15 @@ body{background:transparent;font-family:var(--body);}
   </div>
 
   <div class="hero">
-    <div class="hero-tag">DEEP DIVE MODE</div>
+    <h2 class="hero-tag">DEEP DIVE MODE</h2>
     <div class="hero-sub">Paste any Solana wallet. X-Ray reads its whole recent history — where it was first funded, everything it bought / sold / transferred across <b>every</b> token, the behavior pattern (bot, dumper, cash-out, LP, holder), a full searchable timeline, charts — and you can <b>ask Cluck Norris about any specific transaction</b>.</div>
   </div>
 
-  <div class="xr-boundary">🩻 <b>X-Ray</b> = one wallet across all tokens. 🔍 <b>Trace</b> = one wallet's history with one token. <a href="/trace" id="xrTraceLink">Open Trace instead →</a></div>
+  <div class="xr-boundary"><span aria-hidden="true">🩻</span> <b>X-Ray</b> = one wallet across all tokens. <span aria-hidden="true">🔍</span> <b>Trace</b> = one wallet's history with one token. <a href="/trace" id="xrTraceLink">Open Trace instead →</a></div>
 
   <div class="card">
-    <div class="field-label">WALLET ADDRESS</div>
-    <input type="text" class="token-input" id="walletInput" placeholder="Paste any Solana wallet address…" autocomplete="off"/>
+    <label class="field-label" for="walletInput" style="display:block">WALLET ADDRESS</label>
+    <input type="text" class="token-input" id="walletInput" spellcheck="false" placeholder="Paste any Solana wallet address…" autocomplete="off"/>
 
     <!-- Trace folded in as a MODE, not a separate tool (owner's call, 2026-07-29).
          The two engines answer different questions and both are kept: leave the mint
@@ -214,11 +219,11 @@ body{background:transparent;font-family:var(--body);}
          you get the token-scoped ledger instead — every tx between this wallet and
          that mint, in order, with running balance. Trace can also recover a CLOSED
          token account, so a wallet that fully exited still shows its history. -->
-    <div class="field-label" style="margin-top:14px">TOKEN MINT <span style="color:var(--sub);font-weight:400">— optional, for a single-token ledger</span></div>
-    <input type="text" class="token-input" id="mintInput" placeholder="Leave blank to scan every token…" autocomplete="off"/>
+    <label class="field-label" for="mintInput" style="display:block;margin-top:14px">TOKEN MINT <span style="color:var(--sub);font-weight:400">— optional, for a single-token ledger</span></label>
+    <input type="text" class="token-input" id="mintInput" spellcheck="false" placeholder="Leave blank to scan every token…" autocomplete="off"/>
 
-    <button class="run-btn" id="runBtn" onclick="run()" disabled>🩻 RUN DEEP DIVE</button>
-    <div id="modeHint" style="margin-top:9px;font-size:12.5px;color:var(--sub);line-height:1.5">
+    <button type="button" class="run-btn" id="runBtn" onclick="run()" disabled><span aria-hidden="true">🩻</span> RUN DEEP DIVE</button>
+    <div id="modeHint" aria-live="polite" style="margin-top:9px;font-size:12.5px;color:var(--sub);line-height:1.5">
       Scanning <b>every token</b> this wallet has touched — behaviour, funding origin, risk.
     </div>
   </div>
@@ -226,40 +231,42 @@ body{background:transparent;font-family:var(--body);}
   <div class="err" id="err"></div>
 
   <div class="loading" id="loading">
-    <div class="spinner">🐔</div>
+    <div class="spinner" aria-hidden="true">🐔</div>
     <div class="loading-stage" id="stage">Pulling the wallet's full transaction history…</div>
     <div class="loading-timer" id="timer">0s</div>
     <div class="loading-note">A busy wallet has thousands of txns — this can take up to a minute.</div>
   </div>
 
   <div class="result" id="result">
-    <div class="tabs" id="tabs">
-      <div class="tab active" data-tab="overview">OVERVIEW</div>
-      <div class="tab" data-tab="timeline">TIMELINE</div>
-      <div class="tab" data-tab="charts">CHARTS</div>
-      <div class="tab" data-tab="tokens">TOKENS</div>
+    <h2 id="resHead" tabindex="-1">Wallet report</h2>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Report sections">
+      <button type="button" class="tab active" role="tab" id="t-overview" aria-selected="true" aria-controls="p-overview" data-tab="overview">OVERVIEW</button>
+      <button type="button" class="tab" role="tab" id="t-timeline" aria-selected="false" tabindex="-1" aria-controls="p-timeline" data-tab="timeline">TIMELINE</button>
+      <button type="button" class="tab" role="tab" id="t-charts" aria-selected="false" tabindex="-1" aria-controls="p-charts" data-tab="charts">CHARTS</button>
+      <button type="button" class="tab" role="tab" id="t-tokens" aria-selected="false" tabindex="-1" aria-controls="p-tokens" data-tab="tokens">TOKENS</button>
     </div>
-    <div class="panel active" id="p-overview"></div>
-    <div class="panel" id="p-timeline"></div>
-    <div class="panel" id="p-charts"></div>
-    <div class="panel" id="p-tokens"></div>
+    <div class="panel active" id="p-overview" role="tabpanel" aria-labelledby="t-overview"></div>
+    <div class="panel" id="p-timeline" role="tabpanel" aria-labelledby="t-timeline"></div>
+    <div class="panel" id="p-charts" role="tabpanel" aria-labelledby="t-charts"></div>
+    <div class="panel" id="p-tokens" role="tabpanel" aria-labelledby="t-tokens"></div>
     <div class="disc" id="discBox"></div>
   </div>
 
   <div class="foot"><a href="/tools">← all Cluck tools</a> · read-only · preview free, hold CLKN or a small SOL pass to run</div>
-</div>
+</main>
 
-<!-- Ask Cluck -->
-<button class="ask-fab" id="askFab" onclick="openChat(null,null)">🐔 ASK CLUCK</button>
+<!-- Ask Cluck: a dialog drawer (CluckUtil.drawer) — closed means gone from the Tab order and the reading order -->
+<button type="button" class="ask-fab" id="askFab" onclick="openChat(null,null)" aria-haspopup="dialog"><span aria-hidden="true">🐔</span> ASK CLUCK</button>
 <div class="scrim" id="scrim" onclick="closeChat()"></div>
-<div class="drawer" id="drawer">
-  <div class="drawer-h"><div class="t">🐔 ASK CLUCK</div><button class="drawer-x" onclick="closeChat()">✕</button></div>
-  <div class="ctxpill" id="ctxPill"><span id="ctxText"></span><button onclick="clearCtx()">✕</button></div>
-  <div class="chat" id="chat"></div>
+<div class="drawer" id="drawer" aria-labelledby="drawerTitle">
+  <div class="drawer-h"><h2 class="t" id="drawerTitle" style="font-weight:400"><span aria-hidden="true">🐔</span> ASK CLUCK</h2><button type="button" class="drawer-x" onclick="closeChat()" aria-label="Close Ask Cluck"><span aria-hidden="true">✕</span></button></div>
+  <div class="ctxpill" id="ctxPill"><span id="ctxText"></span><button type="button" onclick="clearCtx()" aria-label="Clear context"><span aria-hidden="true">✕</span></button></div>
+  <div class="scan-card" id="gateSlot" style="display:contents"></div>
+  <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation with Cluck"></div>
   <div class="suggests" id="suggests"></div>
   <div class="chat-in">
-    <input id="chatInput" placeholder="Ask about this wallet or a transaction…" autocomplete="off"/>
-    <button onclick="sendChat()">ASK</button>
+    <input id="chatInput" aria-label="Ask about this wallet or a transaction" placeholder="Ask about this wallet or a transaction…" autocomplete="off"/>
+    <button type="button" onclick="sendChat()">ASK</button>
   </div>
 </div>
 
@@ -279,7 +286,7 @@ const mi=document.getElementById('mintInput');
 function syncMode(){
   const hasMint=!!(mi&&mi.value.trim());
   const btn=document.getElementById('runBtn'), hint=document.getElementById('modeHint');
-  if(btn) btn.innerHTML = hasMint ? '🔍 TRACE THIS TOKEN' : '🩻 RUN DEEP DIVE';
+  if(btn) btn.innerHTML = hasMint ? '<span aria-hidden="true">🔍</span> TRACE THIS TOKEN' : '<span aria-hidden="true">🩻</span> RUN DEEP DIVE';
   if(hint) hint.innerHTML = hasMint
     ? 'Tracing <b>one token</b> — every buy, sell and transfer between this wallet and that mint, in order, with running balance.'
     : 'Scanning <b>every token</b> this wallet has touched — behaviour, funding origin, risk.';
@@ -295,7 +302,9 @@ syncTraceLink();
 
 // esc/rpc/shortAddr/fmt/copyText live in /cluck-util.js — hand-typed copies of
 // esc() had drifted and four pages weren't escaping the single quote.
-const esc = CluckUtil.esc, shortAddr = CluckUtil.shortAddr;
+const esc = CluckUtil.esc, shortAddr = CluckUtil.shortAddr, sr = CluckUtil.srText;
+// External link: the name says where it goes, the arrow is decoration, new-tab is announced.
+function extLink(href,text,what,style){return '<a href="'+href+'" target="_blank" rel="noopener noreferrer"'+(style?' style="'+style+'"':'')+'>'+text+sr(' — '+what+' (opens in a new tab)')+' <span aria-hidden="true">↗</span></a>';}
 // K/M/B abbreviation is CluckUtil.fmt's. The wrapper exists because this page formats
 // SIGNED token/SOL deltas and fractional amounts, which the shared integer-rounding
 // fmt() would mangle (-2.3M would lose its sign, 0.05 SOL would round to "0").
@@ -311,13 +320,13 @@ function dur(sec){sec=Math.max(0,Math.round(sec||0));if(sec<90)return sec+'s';if
 let stageTimer,secTimer,startedAt;
 const STAGES=["Pulling the wallet's full transaction history…","Parsing buys, sells and transfers across every token…","Measuring trade cadence and hold times…","Checking funding origin and exchange flows…","Reading the behavior pattern…"];
 const STAGES_DEEP=["⛏ Coal Miner mode — descending into the full history…","⛏ Digging deep — paging thousands of transactions…","⛏ This is a heavy wallet — keep the pickaxe swinging…","⛏ Parsing every buy, sell and transfer…","⛏ Reading the behavior pattern from the full dig…"];
-function startLoading(deep){let i=0;startedAt=Date.now();const S=deep?STAGES_DEEP:STAGES;document.getElementById('stage').textContent=S[0];document.getElementById('timer').textContent='0s';
+function startLoading(deep){CluckUtil.announce(deep?'Coal Miner deep dig started. This can take a few minutes.':'Scanning the wallet. This can take up to a minute.');document.getElementById('loading').setAttribute('aria-busy','true');let i=0;startedAt=Date.now();const S=deep?STAGES_DEEP:STAGES;document.getElementById('stage').textContent=S[0];document.getElementById('timer').textContent='0s';
   document.querySelector('.loading-note').textContent=deep?'Coal Miner mode digs up to ~5,000 transactions — this can take a few minutes. Worth it.':"A busy wallet has thousands of txns — this can take up to a minute.";
   document.getElementById('loading').classList.add('show');document.getElementById('result').classList.remove('show');
   stageTimer=setInterval(()=>{i=Math.min(i+1,S.length-1);document.getElementById('stage').textContent=S[i];},deep?14000:6000);
   secTimer=setInterval(()=>{document.getElementById('timer').textContent=Math.round((Date.now()-startedAt)/1000)+'s';},1000);}
-function stopLoading(){document.getElementById('loading').classList.remove('show');clearInterval(stageTimer);clearInterval(secTimer);}
-function showErr(m){const e=document.getElementById('err');e.textContent=m;e.classList.add('show');}
+function stopLoading(){document.getElementById('loading').classList.remove('show');document.getElementById('loading').setAttribute('aria-busy','false');clearInterval(stageTimer);clearInterval(secTimer);}
+function showErr(m){const e=document.getElementById('err');e.textContent=m;e.classList.add('show');CluckUtil.announce(m,{assertive:true});if(runBtn&&!runBtn.disabled&&!document.querySelector('.ckg-card'))runBtn.focus();}
 
 async function run(deep){
   document.getElementById('err').classList.remove('show');
@@ -345,22 +354,36 @@ function renderAll(){
     document.getElementById('tabs').style.display='none';
     document.getElementById('p-overview').innerHTML='<div class="verdict"><div class="lbl">CLUCK\'S READ</div><div class="body">'+esc(DATA.verdict)+'</div></div>';
     document.getElementById('discBox').textContent='';
-    R.classList.add('show');document.getElementById('askFab').classList.add('show');R.scrollIntoView({behavior:'smooth'});return;
+    R.classList.add('show');document.getElementById('askFab').classList.add('show');setResHead();CluckUtil.focusAfter('#resHead',{announce:'Scan finished: no activity found for this wallet'});return;
   }
   document.getElementById('tabs').style.display='flex';
   renderOverview();renderTimeline();renderCharts();renderTokens();
-  document.getElementById('discBox').innerHTML='📜 '+esc(DATA.disclaimer);
+  document.getElementById('discBox').innerHTML='<span aria-hidden="true">📜</span> '+esc(DATA.disclaimer);
   R.classList.add('show');
   document.getElementById('askFab').classList.add('show');
-  R.scrollIntoView({behavior:'smooth',block:'start'});
+  setResHead();
+  const sc=DATA.scanned||{};
+  CluckUtil.focusAfter('#resHead',{announce:'Scan finished: '+(sc.txCount||0)+' transactions read. Report sections: overview, timeline, charts, tokens.'});
 }
+function setResHead(){document.getElementById('resHead').textContent='Wallet report — '+shortAddr(DATA.wallet||wi.value.trim());}
 
 /* ---------- tabs ---------- */
-document.getElementById('tabs').addEventListener('click',e=>{
-  const t=e.target.closest('.tab');if(!t)return;
-  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
+function selectTab(t,focus){
+  document.querySelectorAll('.tab').forEach(x=>{const on=x===t;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');x.tabIndex=on?0:-1;});
   const id=t.dataset.tab;
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='p-'+id));
+  if(focus)t.focus();
+}
+document.getElementById('tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.tab');if(!t)return;selectTab(t,false);
+});
+// Arrow keys / Home / End move between tabs (roving tabindex); Tab then enters the panel.
+document.getElementById('tabs').addEventListener('keydown',e=>{
+  const tabs=[...document.querySelectorAll('#tabs .tab')];const i=tabs.indexOf(document.activeElement);if(i<0)return;
+  let n=-1;
+  if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i-1+tabs.length)%tabs.length;
+  else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;
+  if(n<0)return;e.preventDefault();selectTab(tabs[n],true);
 });
 
 /* ---------- overview ---------- */
@@ -380,38 +403,38 @@ function renderOverview(){
   const coverageLine=ageExact
     ? ('covering '+(ageD>=1?Math.round(ageD)+' day'+(Math.round(ageD)===1?'':'s'):dur(ageD*86400))+' of history, back to '+fmtDate(oldestTs))
     : ('back to '+fmtDate(oldestTs)+' — the wallet is older than this scan could page to');
-  h+='<div class="xr-summary">📊 Read <b>'+fmtNum(sc.txCount)+'</b> transactions, '+coverageLine+'.'
+  h+='<div class="xr-summary"><span aria-hidden="true">📊</span> Read <b>'+fmtNum(sc.txCount)+'</b> transactions, '+coverageLine+'.'
     +(sc.truncated?' <span style="color:var(--amber)">Scan hit its depth limit — see below.</span>':'')+'</div>';
   // Coal Miner banner — offer the deep dig (truncated standard scan) or report the deep result.
   if(d.mode==='coalminer'){
-    h+='<div class="origin" style="border-color:rgba(252,211,77,0.4);background:rgba(252,211,77,0.05)"><div class="lbl" style="color:var(--accent)">⛏ COAL MINER MODE — DEEP DIG</div><div class="body">Scanned <b>'+fmtNum(sc.txCount)+'</b> transactions'
-      +(d.truncated?' and the history is <b>still deeper than this</b> — an extremely heavy wallet. Recent + bulk history is captured; the very oldest may remain below the floor.':' — reached the full readable history. 🏆')+'</div></div>';
+    h+='<div class="origin" style="border-color:rgba(252,211,77,0.4);background:rgba(252,211,77,0.05)"><h2 class="lbl" style="color:var(--accent);font-weight:400"><span aria-hidden="true">⛏</span> COAL MINER MODE — DEEP DIG</h2><div class="body">Scanned <b>'+fmtNum(sc.txCount)+'</b> transactions'
+      +(d.truncated?' and the history is <b>still deeper than this</b> — an extremely heavy wallet. Recent + bulk history is captured; the very oldest may remain below the floor.':' — reached the full readable history. <span aria-hidden="true">🏆</span>')+'</div></div>';
   } else if(d.truncated){
-    h+='<div class="origin" style="border-color:rgba(252,211,77,0.4);background:rgba(252,211,77,0.05)"><div class="lbl" style="color:var(--accent)">⛏ THIS WALLET HAS MORE HISTORY</div><div class="body">The standard scan hit its '+fmtNum(sc.txCount)+'-txn floor — there is older activity below. Fire up <b>Coal Miner mode</b> to dig the full history (up to ~5,000 txns; takes a few minutes).<br><button class="miniask" style="margin-top:9px" onclick="run(true)">⛏ RUN COAL MINER MODE</button></div></div>';
+    h+='<div class="origin" style="border-color:rgba(252,211,77,0.4);background:rgba(252,211,77,0.05)"><h2 class="lbl" style="color:var(--accent);font-weight:400"><span aria-hidden="true">⛏</span> THIS WALLET HAS MORE HISTORY</h2><div class="body">The standard scan hit its '+fmtNum(sc.txCount)+'-txn floor — there is older activity below. Fire up <b>Coal Miner mode</b> to dig the full history (up to ~5,000 txns; takes a few minutes).<br><button type="button" class="miniask" style="margin-top:9px" onclick="run(true)"><span aria-hidden="true">⛏</span> RUN COAL MINER MODE</button></div></div>';
   }
   if(d.funding){const fn=d.funding;const isCex=!!fn.label;
-    const head=fn.exact?'🌱 WALLET ORIGIN — WHERE THE MONEY CAME FROM':'🌱 FUNDING ORIGIN — EARLIEST REACHED';
+    const head='<span aria-hidden="true">🌱</span> '+(fn.exact?'WALLET ORIGIN — WHERE THE MONEY CAME FROM':'FUNDING ORIGIN — EARLIEST REACHED');
     // Dust note: if the wallet's first-ever appearance was an (often spam) token transfer
     // BEFORE any real SOL arrived, call that out so it isn't mistaken for the funding source.
     let dustLine='';
     if(fn.dustFirst&&fn.firstTs){
-      dustLine='<div style="margin-bottom:7px;color:var(--amber)">⚠ First on-chain appearance was a <b>token transfer in</b> on '+fmtDate(fn.firstTs)+' — likely unsolicited dust/spam, not the funding. The real money came later 👇</div>';
+      dustLine='<div style="margin-bottom:7px;color:var(--amber)"><span aria-hidden="true">⚠</span>'+sr('Warning: ')+' First on-chain appearance was a <b>token transfer in</b> on '+fmtDate(fn.firstTs)+' — likely unsolicited dust/spam, not the funding. The real money came later <span aria-hidden="true">👇</span></div>';
     }
     let line=(fn.kind==='SOL'&&fn.amountSol>0)?('Funded with <b>'+fmtNum(fn.amountSol)+' SOL</b>')
       :(fn.kind==='token')?'First received tokens':'First activity';
     line+=' on '+fmtDate(fn.ts)+' from ';
-    line+=isCex?('<b style="color:var(--accent)">🏦 '+esc(fn.label)+' — exchange hot wallet</b> '):'<b style="color:var(--blue)">another wallet</b> ';
-    line+='<a href="https://solscan.io/account/'+esc(fn.from)+'" target="_blank">'+esc(shortAddr(fn.from))+' ↗</a>';
+    line+=isCex?('<b style="color:var(--accent)"><span aria-hidden="true">🏦</span> '+esc(fn.label)+' — exchange hot wallet</b> '):'<b style="color:var(--blue)">another wallet</b> ';
+    line+=extLink('https://solscan.io/account/'+esc(fn.from),esc(shortAddr(fn.from)),'funding wallet on Solscan');
     line+=fn.exact
-      ? ' <span style="color:var(--green)">✓ traced to genesis'+(fn.lifetimeTx?' · '+fmtNum(fn.lifetimeTx)+' lifetime txns':'')+'</span>'
+      ? ' <span style="color:var(--green)"><span aria-hidden="true">✓</span> traced to genesis'+(fn.lifetimeTx?' · '+fmtNum(fn.lifetimeTx)+' lifetime txns':'')+'</span>'
       : ' <span style="color:var(--amber)">(couldn\'t page all the way to genesis — an extremely heavy wallet; this is the oldest reached)</span>';
-    line+=' · <a href="https://solscan.io/tx/'+esc(fn.sig)+'" target="_blank">funding tx ↗</a>';
+    line+=' · '+extLink('https://solscan.io/tx/'+esc(fn.sig),'funding tx','funding transaction on Solscan');
     // data-* + listener, same pattern as the timeline's tx-ask buttons — esc() inside an
     // inline onclick is not safe (entities decode before the JS parses).
-    line+=' · <button class="miniask" data-ask="Where was this wallet first funded from (ignoring any dust), and is that notable for an investigation?" data-sig="'+esc(fn.sig)+'">ask 🐔</button>';
+    line+=' · <button class="miniask" data-ask="Where was this wallet first funded from (ignoring any dust), and is that notable for an investigation?" data-sig="'+esc(fn.sig)+'" aria-label="Ask Cluck about the funding transaction">ask <span aria-hidden="true">🐔</span></button>';
     h+='<div class="origin"><div class="lbl">'+head+'</div><div class="body">'+dustLine+line+'</div></div>';
   }
-  h+='<div class="card"><div class="card-title">📊 WALLET AT A GLANCE</div><div class="grid">'
+  h+='<div class="card"><h2 class="card-title"><span aria-hidden="true">📊</span> WALLET AT A GLANCE</h2><div class="grid">'
     +stat('SOL BALANCE',fmtNum(b.solBalance),'a',b.solUsdValue?xrayUsd(b.solUsdValue):'')
     +stat('TOKEN VALUE',b.portfolioUsd?xrayUsd(b.portfolioUsd):'—','g',b.tokenCount+' tokens held')
     +(sc.lifetimeTx!=null?stat('LIFETIME TXNS',fmtNum(sc.lifetimeTx),'p',sc.reachedGenesis?'to genesis ✓':'≥ this'):stat('TXNS SCANNED',fmtNum(sc.txCount),'',sc.truncated?'truncated':'full history'))
@@ -420,7 +443,7 @@ function renderOverview(){
         ? stat('WALLET AGE',ageD>=1?Math.round(ageD)+'d':dur(ageD*86400),'b','since '+fmtDate(oldestTs))
         : stat('OLDEST REACHED',fmtDate(oldestTs),'am','wallet is older — couldn\'t page to genesis'))
     +'</div></div>';
-  h+='<div class="card"><div class="card-title">💱 TRADE & TRANSFER BEHAVIOR</div><div class="grid">'
+  h+='<div class="card"><h2 class="card-title"><span aria-hidden="true">💱</span> TRADE & TRANSFER BEHAVIOR</h2><div class="grid">'
     +stat('BUYS',fmtNum(a.buyCount),'g')
     +stat('SELLS',fmtNum(a.sellCount),'r','sell:buy '+a.sellBuyRatio+'×')
     +stat('TOKENS TRADED',fmtNum(a.distinctTokens),'p')
@@ -433,16 +456,16 @@ function renderOverview(){
     +(a.nftCount>0?stat('NFT TXNS',a.nftCount,'p',''):'')
     +'</div></div>';
   if((d.cex||[]).length||(d.topSources||[]).length){
-    h+='<div class="card"><div class="card-title">🔗 VENUES & EXCHANGE FLOW</div>';
-    if((d.cex||[]).length)h+='<div style="margin-bottom:8px">'+d.cex.map(c=>'<span class="pill cexpill">🏦 '+esc(c.name)+': '+c.out+' out / '+c.in+' in</span>').join('')+'</div>';
+    h+='<div class="card"><h2 class="card-title"><span aria-hidden="true">🔗</span> VENUES & EXCHANGE FLOW</h2>';
+    if((d.cex||[]).length)h+='<div style="margin-bottom:8px">'+d.cex.map(c=>'<span class="pill cexpill"><span aria-hidden="true">🏦</span> '+esc(c.name)+': '+c.out+' out / '+c.in+' in</span>').join('')+'</div>';
     if((d.topSources||[]).length)h+='<div>'+d.topSources.map(s=>'<span class="pill">'+esc((s.source||'').replace(/_/g,' '))+' ·'+s.count+'</span>').join('')+'</div>';
     h+='</div>';
   }
   // Behavioral read — pattern-based judgment, not on-chain fact. Kept, but below the
   // evidence above and styled quieter (soft) so it can't be mistaken for a transaction fact.
-  h+='<div class="verdict soft"><div class="lbl"><span>🐔 CLUCK\'S READ <span style="font-weight:400;text-transform:none;letter-spacing:0">— a pattern read, not a verdict</span></span><button class="miniask" data-ask="Give me your overall read on this wallet — what stands out?">Ask a follow-up →</button></div><div class="body">'+esc(d.verdict)+'</div></div>';
+  h+='<div class="verdict soft"><div class="lbl"><h2 style="font:inherit;letter-spacing:inherit"><span aria-hidden="true">🐔</span> CLUCK\'S READ <span style="font-weight:400;text-transform:none;letter-spacing:0">— a pattern read, not a verdict</span></h2><button type="button" class="miniask" data-ask="Give me your overall read on this wallet — what stands out?">Ask a follow-up →</button></div><div class="body">'+esc(d.verdict)+'</div></div>';
   if((d.labels||[]).length){
-    h+='<div class="labels soft">'+d.labels.map(l=>'<div class="chip '+esc(l.level)+'"><div class="t">'+esc(l.icon)+' '+esc(l.tag)+'</div><div class="e">'+esc(l.evidence)+'</div></div>').join('')+'</div>';
+    h+='<div class="labels soft">'+d.labels.map(l=>'<div class="chip '+esc(l.level)+'"><div class="t">'+sr(({high:'High concern: ',med:'Medium concern: ',info:'For information: '})[l.level]||'')+'<span aria-hidden="true">'+esc(l.icon)+'</span> '+esc(l.tag)+'</div><div class="e">'+esc(l.evidence)+'</div></div>').join('')+'</div>';
   }
   document.getElementById('p-overview').innerHTML=h;
   document.querySelectorAll('#p-overview .miniask[data-ask]').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.ask,b.dataset.sig||null)));
@@ -462,21 +485,22 @@ function filteredTx(){
 }
 function renderTimeline(){
   const counts={};(DATA.transactions||[]).forEach(t=>{counts[t.action]=(counts[t.action]||0)+1;});
-  let h='<div class="card"><div class="filters">';
+  let h='<h2 class="ck-sr-only">Transaction timeline</h2><div class="card"><div class="filters" role="group" aria-label="Filter by transaction type">';
   h+=ACTS.map(([k,lbl])=>{
     const n=k==='all'?(DATA.transactions||[]).length:(k==='lp_add'?((counts.lp_add||0)+(counts.lp_remove||0)):(counts[k]||0));
     if(k!=='all'&&!n)return'';
-    return '<div class="fchip'+(txFilter===k?' on':'')+'" data-f="'+k+'">'+lbl+' '+n+'</div>';
+    return '<button type="button" class="fchip'+(txFilter===k?' on':'')+'" data-f="'+k+'" aria-pressed="'+(txFilter===k?'true':'false')+'">'+lbl+' '+n+'</button>';
   }).join('');
-  h+='<input class="searchbox" id="txSearch" placeholder="search token / wallet / source / sig…" value="'+esc(txSearch)+'"/>';
-  h+='<button class="csv-btn" onclick="downloadCsv()">⬇ CSV</button>';
-  h+='</div><div id="txList"></div></div>';
+  h+='<input class="searchbox" id="txSearch" aria-label="Search transactions by token, wallet, source or signature" placeholder="search token / wallet / source / sig…" value="'+esc(txSearch)+'"/>';
+  h+='<button type="button" class="csv-btn" onclick="downloadCsv()"><span aria-hidden="true">⬇</span> CSV<span class="ck-sr-only"> — download the filtered transactions</span></button>';
+  h+='</div><div id="txList"></div><div id="txCount" class="ck-sr-only" role="status" aria-live="polite"></div></div>';
   document.getElementById('p-timeline').innerHTML=h;
-  document.querySelector('#p-timeline .filters').addEventListener('click',e=>{const c=e.target.closest('.fchip');if(!c)return;txFilter=c.dataset.f;txShown=40;renderTimeline();});
+  document.querySelector('#p-timeline .filters').addEventListener('click',e=>{const c=e.target.closest('.fchip');if(!c)return;txFilter=c.dataset.f;txShown=40;renderTimeline();const on=document.querySelector('#p-timeline .fchip.on');if(on)on.focus();});
   const sb=document.getElementById('txSearch');
-  sb.addEventListener('input',()=>{txSearch=sb.value.trim();txShown=40;renderTxList();sb.focus();});
+  sb.addEventListener('input',()=>{txSearch=sb.value.trim();txShown=40;renderTxList();sb.focus();const tc=document.getElementById('txCount');if(tc)tc.textContent=filteredTx().length+' transactions match';});
   renderTxList();
 }
+let prevShown=0;
 function renderTxList(){
   const txs=filteredTx();
   const slice=txs.slice(0,txShown);
@@ -497,17 +521,19 @@ function renderTxList(){
     else if(t.action==='lp_add')main='Added LP '+toks;
     else if(t.action==='lp_remove')main='Removed LP '+toks;
     else main=(toks||esc(t.description||t.type||'activity'));
-    const cp=t.counterpartyLabel?esc(t.counterpartyLabel):(t.counterparty?('<a href="https://solscan.io/account/'+esc(t.counterparty)+'" target="_blank">'+esc(shortAddr(t.counterparty))+' ↗</a>'):'');
+    const cp=t.counterpartyLabel?esc(t.counterpartyLabel):(t.counterparty?extLink('https://solscan.io/account/'+esc(t.counterparty),esc(shortAddr(t.counterparty)),'counterparty on Solscan'):'');
     return '<div class="tx">'
-      +'<div class="tx-badge"><span class="tx-act a-'+esc(t.action)+'">'+(ACT_LABEL[t.action]||'·')+'</span>'+(t.usd?'<div class="tx-usd">'+xrayUsd(t.usd)+'</div>':'')+'</div>'
+      +'<div class="tx-badge" aria-hidden="true"><span class="tx-act a-'+esc(t.action)+'">'+(ACT_LABEL[t.action]||'·')+'</span>'+(t.usd?'<div class="tx-usd">'+xrayUsd(t.usd)+'</div>':'')+'</div>'
       +'<div class="tx-body"><div class="tx-l1"><span class="tx-main">'+main+'</span><span class="tx-time">'+fmtDT(t.ts)+'</span></div>'
       +'<div class="tx-meta">'+(cp?(((t.action==='buy'||t.action==='sell')?'via ':'')+cp+' · '):'')
-      +'<a href="https://solscan.io/tx/'+esc(t.signature)+'" target="_blank">tx ↗</a>'
-      +'<button class="tx-ask" data-sig="'+esc(t.signature)+'">🐔 ask</button></div></div></div>';
+      +extLink('https://solscan.io/tx/'+esc(t.signature),'tx','transaction '+shortAddr(t.signature)+' on Solscan')
+      +'<button type="button" class="tx-ask" data-sig="'+esc(t.signature)+'" aria-label="Ask Cluck about transaction '+esc(shortAddr(t.signature))+'"><span aria-hidden="true">🐔</span> ask</button></div></div></div>';
   }).join('');
-  if(txs.length>txShown)el.innerHTML+='<button class="loadmore" id="loadMore">Show more ('+(txs.length-txShown)+' left)</button>';
+  if(txs.length>txShown)el.innerHTML+='<button type="button" class="loadmore" id="loadMore">Show more ('+(txs.length-txShown)+' left)</button>';
+  if(prevShown>0&&prevShown<slice.length){const rows=el.querySelectorAll('.tx');const nr=rows[prevShown];if(nr){nr.tabIndex=-1;nr.focus();CluckUtil.announce((slice.length-prevShown)+' more transactions shown');}}
+  prevShown=0;
   el.querySelectorAll('.tx-ask').forEach(b=>b.addEventListener('click',()=>openChat('Explain this transaction in plain English — what happened here?',b.dataset.sig)));
-  const lm=document.getElementById('loadMore');if(lm)lm.addEventListener('click',()=>{txShown+=60;renderTxList();});
+  const lm=document.getElementById('loadMore');if(lm)lm.addEventListener('click',()=>{prevShown=Math.min(txShown,filteredTx().length);txShown+=60;renderTxList();});
 }
 function downloadCsv(){
   const txs=filteredTx();
@@ -519,7 +545,7 @@ function downloadCsv(){
     const toks=(t.tokens||[]).map(x=>(x.delta>0?'+':'')+x.delta+' '+(x.symbol||x.mint)).join(' | ');
     lines.push([t.ts,new Date(t.ts*1000).toISOString(),t.action,t.usd||'',t.solDelta,toks,t.counterparty||'',t.counterpartyLabel||'',t.source||'',t.signature].map(csvCell).join(','));
   }
-  const blob=new Blob([lines.join('\n')],{type:'text/csv'});const u=URL.createObjectURL(blob);
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});const u=URL.createObjectURL(blob);CluckUtil.announce('CSV download started: '+txs.length+' transactions');
   const a=document.createElement('a');a.href=u;a.download='wallet-xray_'+DATA.wallet.slice(0,6)+'_'+Date.now()+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);
 }
 
@@ -532,9 +558,11 @@ function renderCharts(){
     let series=daily;
     if(series.length>60){const step=Math.ceil(series.length/60);const out=[];for(let i=0;i<series.length;i+=step){const grp=series.slice(i,i+step);out.push({ts:grp[0].ts,count:grp.reduce((s,x)=>s+x.count,0),buys:grp.reduce((s,x)=>s+x.buys,0),sells:grp.reduce((s,x)=>s+x.sells,0)});}series=out;}
     const mx=Math.max(1,...series.map(x=>x.count));
-    h+='<div class="card chart-row"><div class="chart-h">📈 ACTIVITY OVER TIME ('+daily.length+' active days)</div><div class="bars">'
+    const totB=daily.reduce((s,x)=>s+x.buys,0),totS=daily.reduce((s,x)=>s+x.sells,0),totC=daily.reduce((s,x)=>s+x.count,0),pk=daily.reduce((m,x)=>x.count>m.count?x:m,daily[0]);
+    const sum='Activity over time: '+daily.length+' active days from '+fmtDate(daily[0].ts)+' to '+fmtDate(daily[daily.length-1].ts)+'. '+totC+' transactions, '+totB+' buys, '+totS+' sells. Busiest day '+fmtDate(pk.ts)+' with '+pk.count+' transactions.';
+    h+='<div class="card chart-row"><h2 class="chart-h"><span aria-hidden="true">📈</span> ACTIVITY OVER TIME ('+daily.length+' active days)</h2><div class="bars" role="img" aria-label="'+esc(sum)+'">'
       +series.map(x=>{const other=Math.max(0,x.count-x.buys-x.sells);const sc=v=>Math.round(v/mx*116);
-        return '<div class="col" title="'+fmtDate(x.ts)+': '+x.count+' txns">'
+        return '<div class="col">'
           +(other?'<div class="seg seg-other" style="height:'+sc(other)+'px"></div>':'')
           +(x.sells?'<div class="seg seg-sell" style="height:'+sc(x.sells)+'px"></div>':'')
           +(x.buys?'<div class="seg seg-buy" style="height:'+sc(x.buys)+'px"></div>':'')
@@ -546,24 +574,24 @@ function renderCharts(){
   const ab=ch.actionBreakdown||{};const abE=Object.entries(ab).sort((a,b)=>b[1]-a[1]);
   if(abE.length){const mx=Math.max(1,...abE.map(x=>x[1]));
     const col={buy:'var(--green)',sell:'var(--red)',send:'var(--amber)',receive:'var(--blue)',sol_in:'var(--blue)',sol_out:'var(--amber)',lp_add:'var(--purple)',lp_remove:'var(--purple)',swap:'var(--purple)',other:'var(--muted)'};
-    h+='<div class="card chart-row"><div class="chart-h">🧮 WHAT IT DID (by transaction type)</div>'
+    h+='<div class="card chart-row"><h2 class="chart-h"><span aria-hidden="true">🧮</span> WHAT IT DID (by transaction type)</h2>'
       +abE.map(([k,v])=>'<div class="hbar"><div class="hl">'+(ACT_LABEL[k]||k)+'</div><div class="ht"><div class="hf" style="width:'+(v/mx*100)+'%;background:'+(col[k]||'var(--muted)')+'"></div></div><div class="hn">'+v+'</div></div>').join('')
       +'</div>';
   }
   // hold-time distribution
   const hb=(ch.holdBuckets||[]).filter(x=>x.count>0);
   if(hb.length){const mx=Math.max(1,...hb.map(x=>x.count));
-    h+='<div class="card chart-row"><div class="chart-h">⏱ HOLD TIME — buy → first sell ('+(DATA.flips?DATA.flips.fastFlipCount:0)+' flipped under 1h)</div>'
+    h+='<div class="card chart-row"><h2 class="chart-h"><span aria-hidden="true">⏱</span> HOLD TIME — buy → first sell ('+(DATA.flips?DATA.flips.fastFlipCount:0)+' flipped under 1h)</h2>'
       +(ch.holdBuckets||[]).map(x=>'<div class="hbar"><div class="hl">'+esc(x.label)+'</div><div class="ht"><div class="hf" style="width:'+(x.count/mx*100)+'%;background:'+(['<1m','1–10m','10–60m'].includes(x.label)?'var(--red)':'var(--green)')+'"></div></div><div class="hn">'+x.count+'</div></div>').join('')
       +'<div class="legend">Short bars on the left = fast flips (sold soon after buying). Bars on the right = real holding.</div></div>';
   }
-  if(!h)h='<div class="card" style="text-align:center;color:var(--muted)">Not enough data to chart.</div>';
+  if(!h)h='<h2 class="ck-sr-only">Charts</h2><div class="card" style="text-align:center;color:var(--muted)">Not enough data to chart.</div>';
   document.getElementById('p-charts').innerHTML=h;
 }
 
 /* ---------- tokens ---------- */
 function renderTokens(){
-  const d=DATA;let h='<div class="card"><div class="card-title">🪙 MOST-ACTIVE TOKENS</div>';
+  const d=DATA;let h='<div class="card"><h2 class="card-title"><span aria-hidden="true">🪙</span> MOST-ACTIVE TOKENS</h2>';
   if(!(d.topTokens||[]).length){h+='<div style="color:var(--muted)">No token activity.</div></div>';document.getElementById('p-tokens').innerHTML=h;return;}
   h+=d.topTokens.map(t=>{
     const flows=[];
@@ -573,10 +601,10 @@ function renderTokens(){
     if(t.sent>0)flows.push('<span class="am">−'+fmtNum(t.sent)+' out</span>');
     const clsKey='cls-'+(t.classification||'').replace(/[^a-z]/g,'');
     return '<div class="trow">'
-      +(t.logo?'<img class="tlogo" src="'+esc(t.logo)+'" onerror="this.style.visibility=\'hidden\'"/>':'<div class="tlogo"></div>')
+      +(t.logo?'<img class="tlogo" alt="" src="'+esc(t.logo)+'" onerror="this.style.visibility=\'hidden\'"/>':'<div class="tlogo" aria-hidden="true"></div>')
       +'<div class="tname"><div class="sym">'+esc(t.symbol||shortAddr(t.mint))+'</div>'
-      +'<a href="https://solscan.io/token/'+esc(t.mint)+'" target="_blank">'+esc(shortAddr(t.mint))+' ↗</a> '
-      +'<a href="/trace?wallet='+esc(d.wallet)+'&mint='+esc(t.mint)+'" target="_blank" style="color:var(--cyan)">trace ↗</a> '
+      +extLink('https://solscan.io/token/'+esc(t.mint),esc(shortAddr(t.mint)),(t.symbol||'token')+' on Solscan')+' '
+      +extLink('/trace?wallet='+esc(d.wallet)+'&mint='+esc(t.mint),'trace','Trace '+(t.symbol||shortAddr(t.mint))+' for this wallet','color:var(--cyan)')+' '
       +'<span class="tcls '+clsKey+'">'+esc(t.classification)+'</span></div>'
       +'<div class="tflow">'+(flows.join('<br>')||'—')
       +(t.held>0?'<br><span style="color:var(--green)">holds '+fmtNum(t.held)+(t.heldUsd?' · '+xrayUsd(t.heldUsd):'')+'</span>':'')
@@ -604,35 +632,43 @@ function compactProfile(){
 }
 const SUGGEST=['Is this a bot?','Bot or real person?','Is it dumping?','Where did the money come from?','Is it cashing out to an exchange?','What are the biggest red flags?'];
 function renderSuggests(){
-  document.getElementById('suggests').innerHTML=SUGGEST.map(s=>'<div class="sug">'+esc(s)+'</div>').join('');
-  document.querySelectorAll('#suggests .sug').forEach(el=>el.addEventListener('click',()=>{document.getElementById('chatInput').value=el.textContent;sendChat();}));
+  document.getElementById('suggests').innerHTML=SUGGEST.map(s=>'<button type="button" class="sug">'+esc(s)+'</button>').join('');
+  document.querySelectorAll('#suggests .sug').forEach(el=>el.addEventListener('click',()=>{document.getElementById('chatInput').value=el.textContent;sendChat();document.getElementById('chatInput').focus();}));
 }
-function pushBub(role,text){const c=document.getElementById('chat');const b=document.createElement('div');b.className='bub '+(role==='user'?'u':role==='sys'?'sys':'c');b.textContent=text;c.appendChild(b);c.scrollTop=c.scrollHeight;return b;}
+function pushBub(role,text){const c=document.getElementById('chat');const b=document.createElement('div');b.className='bub '+(role==='user'?'u':role==='sys'?'sys':'c');b.textContent=text;c.appendChild(b);c.scrollTop=c.scrollHeight;
+  // Spoken label for who said it — the bubble's side/colour is the only visual cue.
+  if(role==='user')b.insertAdjacentHTML('afterbegin',sr('You: '));else if(role!=='sys')b.insertAdjacentHTML('afterbegin',sr('Cluck: '));
+  return b;}
 function setCtx(sig){
   askSig=sig||null;
   const pill=document.getElementById('ctxPill');
-  if(askSig){document.getElementById('ctxText').textContent='📌 Asking about tx '+askSig.slice(0,10)+'…';pill.classList.add('show');}
+  if(askSig){document.getElementById('ctxText').textContent='Asking about tx '+askSig.slice(0,10)+'…';pill.classList.add('show');}
   else pill.classList.remove('show');
 }
 function clearCtx(){setCtx(null);}
+const askDrawer=CluckUtil.drawer('#drawer',{toggle:'#askFab',openClass:'open',labelledBy:'drawerTitle',initialFocus:'#chatInput',fallbackFocus:'#askFab',hideDelay:260,
+  onClose:function(){document.getElementById('scrim').classList.remove('show');}});
+// An inert page can't take the scrim click, so close on any click outside the drawer too.
+document.addEventListener('click',e=>{if(askDrawer.isOpen()&&!document.getElementById('drawer').contains(e.target)&&!e.target.closest('.miniask,.tx-ask,#askFab'))askDrawer.close('button');});
 function openChat(prefill,sig){
-  document.getElementById('drawer').classList.add('open');
+  const wasOpen=askDrawer.isOpen();
   document.getElementById('scrim').classList.add('show');
+  if(!wasOpen)askDrawer.open();
   setCtx(sig);
   if(!document.getElementById('chat').children.length){
-    pushBub('sys','Ask me anything about this wallet — funding, trades, bot vs human, dumping, exchange flows, or any specific transaction (hit "🐔 ask" on a timeline row).');
+    pushBub('sys','Ask me anything about this wallet — funding, trades, bot vs human, dumping, exchange flows, or any specific transaction (hit "ask" on a timeline row).');
     renderSuggests();
   }
   const inp=document.getElementById('chatInput');
   if(prefill){inp.value=prefill;sendChat();}else inp.focus();
 }
-function closeChat(){document.getElementById('drawer').classList.remove('open');document.getElementById('scrim').classList.remove('show');}
+function closeChat(){askDrawer.close('button');}
 async function sendChat(){
   const inp=document.getElementById('chatInput');const q=inp.value.trim();if(!q)return;
   inp.value='';
   pushBub('user',q);chatHist.push({role:'user',content:q});
   document.getElementById('suggests').innerHTML='';
-  const typing=pushBub('cluck','🐔 …');
+  const typing=pushBub('cluck','Cluck is thinking…');
   try{
     // Same pass as the scan (deep dive P1-064): the proof rides along, and a refused pass re-opens the card.
     const r=await CluckGate.fetch('/api/wallet-xray/ask',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -653,7 +689,7 @@ document.getElementById('askFab').classList.add('show');
 // (hold CLKN worth the live figure = free, else the 0.05 SOL 7-day all-tools pass). /cluck-gate.js.
 run = CluckGate.guard(run, { tool: 'Wallet X-Ray', anchor: '#runBtn' });
 // Ask Cluck answers with a paid model call, so it sits behind the same pass as the scan (P1-064).
-sendChat = CluckGate.guard(sendChat, { tool: 'Wallet X-Ray', anchor: '#runBtn' });
+sendChat = CluckGate.guard(sendChat, { tool: 'Wallet X-Ray', anchor: '#gateSlot' });
 // ?wallet= auto-run goes through the SAME guarded run — it used to fire one line above the wrap,
 // so a pasted URL ran the paid tool with the gate card never rendering (audit 2026-09-05 #2).
 if(qp.get('wallet'))run();
