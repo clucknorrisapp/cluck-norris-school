@@ -137,7 +137,7 @@
     + '.ckg-status{font-family:var(--mono);font-size:12.5px;margin-top:10px;color:var(--sub);line-height:1.55}'
     + '.ckg-status.ok{color:var(--green)}'
     + '.ckg-status.err{color:var(--red-text)}'
-    + '.ckg-card .ckg-who{font-family:var(--mono);font-size:12.5px;color:var(--body-text);margin:10px 0 0;line-height:1.55;overflow-wrap:anywhere}'
+    + '.ckg-card .ckg-who{font-family:var(--mono);font-size:12.5px;color:var(--body-text);margin:10px 0 0;line-height:1.55;overflow-wrap:break-word}'
     + '.ckg-card .ckg-who b{color:var(--gold);font-weight:400}'
     + '.ckg-card .ckg-free{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin:8px 0 0}'
     + '.ckg-wallets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}';
