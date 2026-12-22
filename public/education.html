@@ -29,7 +29,7 @@
   .nav .links a{font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:.4px;color:var(--sub);padding:7px 11px;border-radius:999px;text-transform:uppercase;}
   .nav .links a:hover{color:#fff;background:rgba(255,122,24,.1);}
   .nav .links a.ask{color:var(--gold);background:rgba(255,122,24,.1);border:1px solid rgba(255,122,24,.5);}
-  .nav .links a.cta{color:#fff;background:var(--orange);box-shadow:0 4px 14px rgba(232,30,14,.35);}
+  .nav .links a.cta{color:var(--on-cta);background:var(--cta-grad);box-shadow:0 4px 14px rgba(232,30,14,.35);}
 
   .wrap{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:0 18px 70px;}
 
@@ -96,17 +96,18 @@
   <span style="left:86%;width:5px;height:5px;box-shadow:0 0 9px 2px rgba(255,90,10,.7);animation:ckEmber 7.0s linear infinite;animation-delay:3.1s;"></span>
 </div>
 
-<nav class="nav">
+<nav class="nav" aria-label="Site">
   <a class="brand" href="/"><img src="/cluck-norris-mascot.jpg" alt=""><span><span class="c">CLUCK</span> <span class="n">NORRIS</span></span></a>
   <div class="links">
     <a href="/tools">Tools</a>
-    <a class="ask" href="/ask-cluck">🔥 Ask Cluck</a>
+    <a class="ask" href="/ask-cluck"><span aria-hidden="true">🔥</span> Ask Cluck</a>
     <a class="cta" href="/school">Enter School</a>
   </div>
 </nav>
 
 <div class="wrap">
 
+<main id="main" tabindex="-1">
   <header class="hero">
     <div class="kicker">School of Crypto Hard Knocks</div>
     <h1>EDUCATION</h1>
@@ -121,7 +122,7 @@
         <span class="meta">{{INCUBATOR_META}}Absolute beginner</span>
         <i>Never owned crypto? Start here. Wallets, seed phrases, what a blockchain actually is, and how not to get drained in week one.</i>
       </span>
-      <span class="ar">→</span>
+      <span class="ar" aria-hidden="true">→</span>
     </a>
 
     <a class="tr" href="/school">
@@ -131,7 +132,7 @@
         <span class="meta">{{SCHOOL_META}}Belt-ranked course</span>
         <i>The main course: rugs and scams, tokenomics, liquidity, reading a chart, risk. Quizzes as you go, and a permanent on-chain transcript when you finish.</i>
       </span>
-      <span class="ar">→</span>
+      <span class="ar" aria-hidden="true">→</span>
     </a>
 
     <a class="tr" href="/learn">
@@ -141,7 +142,7 @@
         <span class="meta">{{CHAINS_META}}One page per coin</span>
         <i>BTC, ETH, SOL, XRP, XLM and more — what each chain actually does, what it's genuinely good at, and where it falls short. No maximalism either direction.</i>
       </span>
-      <span class="ar">→</span>
+      <span class="ar" aria-hidden="true">→</span>
     </a>
 
     <a class="tr" href="/school#library">
@@ -151,7 +152,7 @@
         <span class="meta">Self-paced · No exams</span>
         <i>Deep dives, a full crypto glossary, and a vetted resource list. Nothing locked, nothing graded — read what you need, when you need it.</i>
       </span>
-      <span class="ar">→</span>
+      <span class="ar" aria-hidden="true">→</span>
     </a>
   </div>
 
@@ -167,9 +168,11 @@
   </a>
 
   <div class="also">
-    <a class="al" href="/classroom"><span class="ic"><img src="/icons/board.webp" width="26" height="26" alt="" loading="lazy"></span><span><b>AI Classroom</b> <i>— Professor Cluck teaches and grades you live</i></span><span class="ar">→</span></a>
-    <a class="al" href="/ask-cluck"><span class="ic"><img src="/icons/flame.webp" width="26" height="26" alt="" loading="lazy"></span><span><b>Ask Cluck</b> <i>— one question, straight answer, no course required</i></span><span class="ar">→</span></a>
+    <a class="al" href="/classroom"><span class="ic"><img src="/icons/board.webp" width="26" height="26" alt="" loading="lazy"></span><span><b>AI Classroom</b> <i>— Professor Cluck teaches and grades you live</i></span><span class="ar" aria-hidden="true">→</span></a>
+    <a class="al" href="/ask-cluck"><span class="ic"><img src="/icons/flame.webp" width="26" height="26" alt="" loading="lazy"></span><span><b>Ask Cluck</b> <i>— one question, straight answer, no course required</i></span><span class="ar" aria-hidden="true">→</span></a>
   </div>
+
+</main>
 
   <footer>
     <div>
@@ -182,6 +185,7 @@
   </footer>
 </div>
 
+<script src="/cluck-util.js"></script>
 <script defer src="/cluck-nav.js"></script>
 </body>
 </html>

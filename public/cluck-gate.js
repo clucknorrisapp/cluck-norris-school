@@ -465,7 +465,7 @@
     var wait = Number((j && j.retryAfterSec) || (e && e.retryAfterSec) || 0);
     if (e && isDecline(e)) return { key: 'Nothing was signed — the sign-in was declined in your wallet. Press TRY AGAIN when you are ready.' };
     if (/cannot sign (messages|a message)/i.test(raw)) return { key: 'This wallet can’t sign the one-line sign-in message the pass needs. Press DISCONNECT and try Phantom, Solflare, Backpack or Jupiter.', retry: false };
-    if (/challenge missing, expired or already used/i.test(raw)) {
+    if ((j && j.code === 'challenge_expired') || /challenge missing, expired or already used/i.test(raw)) {
       return state.ttlMin
         ? { key: 'The sign-in request timed out or was already used (each one lasts {minutes} minutes). Press TRY AGAIN for a new one.', vars: { minutes: state.ttlMin } }
         : { key: 'The sign-in request timed out or was already used. Press TRY AGAIN for a new one.' };

@@ -9423,7 +9423,7 @@ app.post("/api/tool-gate/session", rateLimit("pay", { windowMs: 60000, max: 30 }
     const rm = RECEIPT_MSG_RE.exec(message);
     if (rm) {
       if (rm[1] !== wallet) return res.status(400).json({ success: false, error: "message does not match wallet" });
-      if (!consumeToolPassChallenge(rm[2], wallet, "receipt")) return res.status(400).json({ success: false, error: "challenge missing, expired or already used — request a new one" });
+      if (!consumeToolPassChallenge(rm[2], wallet, "receipt")) return res.status(400).json({ success: false, code: "challenge_expired", error: "challenge missing, expired or already used — request a new one" });
       if (message !== receiptMessage(wallet, rm[2])) return res.status(400).json({ success: false, error: "message does not match the issued challenge" });
       if (!verifySolanaSignature(message, signature, wallet)) return res.status(401).json({ success: false, error: "Signature did not verify" });
       try { traction.recordWalletConnect(kv, { source: "receipt", wallet }); } catch (_) { /* counter only */ }
@@ -9433,7 +9433,7 @@ app.post("/api/tool-gate/session", rateLimit("pay", { windowMs: 60000, max: 30 }
     if (!mm || mm[1] !== wallet) return res.status(400).json({ success: false, error: "message does not match wallet" });
     // The challenge is consumed on this attempt no matter what follows: a signed message is
     // good for exactly one session request.
-    if (!consumeToolPassChallenge(mm[2], wallet, "tools")) return res.status(400).json({ success: false, error: "challenge missing, expired or already used — request a new one" });
+    if (!consumeToolPassChallenge(mm[2], wallet, "tools")) return res.status(400).json({ success: false, code: "challenge_expired", error: "challenge missing, expired or already used — request a new one" });
     if (message !== toolPassMessage(wallet, mm[2])) return res.status(400).json({ success: false, error: "message does not match the issued challenge" });
     if (!verifySolanaSignature(message, signature, wallet)) return res.status(401).json({ success: false, error: "Signature did not verify" });
   }
@@ -19260,16 +19260,6 @@ function educationPage() {
     .replace("{{SCHOOL_META}}", part(c.lessons, "classes"))
     .replace("{{LP_META}}", part(c.lp, "lessons"))
     .replace("{{CHAINS_META}}", part(chains, "chains"));
-  // Landmarks and names the template itself does not carry: a real <main> around the page's content
-  // (the header/footer stay outside it), the nav named, and decorative glyphs hidden from a screen reader.
-  const swap = (from, to) => { if (!_eduHtml.includes(from)) return; _eduHtml = _eduHtml.split(from).join(to); };
-  swap('<nav class="nav">', '<nav class="nav" aria-label="Site">');
-  swap('.nav .links a.cta{color:#fff;background:var(--orange);', '.nav .links a.cta{color:var(--on-cta);background:var(--cta-grad);');
-  swap('<a class="ask" href="/ask-cluck">🔥 Ask Cluck</a>', '<a class="ask" href="/ask-cluck"><span aria-hidden="true">🔥</span> Ask Cluck</a>');
-  swap('<div class="wrap">\n\n  <header class="hero">', '<div class="wrap">\n\n<main id="main" tabindex="-1">\n  <header class="hero">');
-  swap('  <footer>\n    <div>\n      <a href="/">Home</a>', '</main>\n\n  <footer>\n    <div>\n      <a href="/">Home</a>');
-  swap('<span class="ar">→</span>', '<span class="ar" aria-hidden="true">→</span>');
-  swap('<script defer src="/cluck-nav.js"></script>', '<script src="/cluck-util.js"></script>\n<script defer src="/cluck-nav.js"></script>');
   return _eduHtml;
 }
 // /education.html is matched too: the vite build copies public/ into dist/, and the static

@@ -358,7 +358,7 @@ function serveDist() {
     // or wrong does not matter here, only that the reveal scrolls.
     checks++;
     const picked = await page.evaluate(() => {
-      const opt = [...document.querySelectorAll("button")].find((b) => /^[A-D]\S/.test((b.textContent || "").trim()));
+      const opt = document.querySelector("[data-quiz-option]");
       if (!opt) return false;
       opt.click();
       return true;
