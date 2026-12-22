@@ -689,10 +689,11 @@
       state.paying = false; state.phase = 'idle'; state.lastStatus = null;
       if (cb) cb();
       // The replayed tool may disable the button that just got focus (a busy RUN). If focus fell
-      // to <body>, put it on the page heading instead; a tool that moves focus itself wins.
+      // to <body>, put it on the heading of the block that holds the tool's button (returnTarget
+      // skips a disabled anchor), else the page heading; a tool that moves focus itself wins.
       setTimeout(function () {
         var ae = document.activeElement;
-        if (!ae || ae === document.body) focusTo(document.querySelector('main h1, [role=main] h1, h1'));
+        if (!ae || ae === document.body) focusTo(returnTarget());
       }, 120);
     }, 1200);
   }
