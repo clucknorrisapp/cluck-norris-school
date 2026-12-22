@@ -29,53 +29,64 @@
   .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:ckPulse 1.8s ease-in-out infinite;}
   .sub-h{font-family:var(--body);font-size:12.5px;color:var(--sub);letter-spacing:.5px;margin:8px 0 18px;line-height:1.5;text-transform:uppercase;font-weight:600;}
   .card{background:var(--card-grad);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);}
-  .crumbs{font-family:var(--body);font-weight:600;font-size:11px;color:var(--sub);margin-bottom:12px;letter-spacing:.5px;}
-  .crumbs a{color:var(--orange);cursor:pointer;text-decoration:none;}
+  .crumbs{font-family:var(--body);font-weight:600;font-size:12.5px;color:var(--sub);margin-bottom:12px;letter-spacing:.5px;}
+  .crumbs ol{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px;}
+  /* Real buttons now (they were <a onclick> with no href: unreachable by keyboard). */
+  .crumbs .ck-linkbtn{font-weight:600;color:var(--gold);}
   .pick{text-align:left;background:var(--card-grad);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:border-color .12s,transform .12s,box-shadow .12s;margin-bottom:12px;display:block;width:100%;color:var(--text);}
   .pick:hover{border-color:var(--orange);transform:translateY(-1px);box-shadow:0 8px 24px rgba(232,30,14,.18);}
-  .pick .t{font-family:var(--disp);font-size:18px;color:var(--gold);letter-spacing:.5px;}
-  .pick .b{font-size:12.5px;color:var(--body-text);line-height:1.55;margin-top:5px;font-family:var(--body);}
-  .pbar{height:6px;border-radius:4px;background:#101116;border:1px solid var(--border);overflow:hidden;margin-top:10px;}
+  .pick .t{display:block;font-family:var(--disp);font-size:18px;color:var(--gold);letter-spacing:.5px;}
+  .pick .b{display:block;font-size:12.5px;color:var(--body-text);line-height:1.55;margin-top:5px;font-family:var(--body);}
+  .pbar{display:block;height:6px;border-radius:4px;background:#101116;border:1px solid var(--border);overflow:hidden;margin-top:10px;}
   .pbar > i{display:block;height:100%;background:var(--orange);}
-  .pmeta{font-family:var(--mono);font-size:10px;color:var(--sub);margin-top:5px;}
-  .lrow{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card2);cursor:pointer;margin-bottom:9px;transition:border-color .12s,transform .12s;}
+  .pmeta{display:block;font-family:var(--mono);font-size:12px;color:var(--sub);margin-top:5px;}
+  .lessons{list-style:none;}
+  .lrow{display:flex;width:100%;text-align:left;font:inherit;color:inherit;align-items:center;gap:12px;padding:13px 14px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:var(--card2);cursor:pointer;margin-bottom:9px;transition:border-color .12s,transform .12s;}
   .lrow:hover{border-color:var(--orange);transform:translateX(2px);}
   .lrow.done{border-color:rgba(123,226,107,0.4);background:rgba(123,226,107,0.06);}
   .lrow .ic{font-size:22px;flex-shrink:0;width:26px;text-align:center;}
   .lrow .mid{flex:1;min-width:0;}
-  .lrow .lt{font-family:var(--disp);font-size:15px;color:var(--text);letter-spacing:.4px;}
+  .lrow .lt{display:block;font-family:var(--disp);font-size:15px;color:var(--text);letter-spacing:.4px;}
   .lrow .li{font-size:12.5px;color:var(--sub);line-height:1.45;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--body);}
   .lrow .chk{flex-shrink:0;font-size:16px;color:var(--green);}
-  .lrow .ref{font-family:var(--mono);font-size:8px;color:var(--sub);border:1px solid var(--border);border-radius:8px;padding:1px 5px;}
+  .lrow .ref{font-family:var(--mono);font-size:11px;color:var(--sub);border:1px solid var(--border);border-radius:8px;padding:1px 5px;}
   .room-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
-  .room-title{font-family:var(--disp);font-size:20px;color:var(--gold);letter-spacing:.5px;}
+  .room-title{font-family:var(--disp);font-weight:400;font-size:20px;color:var(--gold);letter-spacing:.5px;}
+  .sec-h{font-family:var(--disp);font-weight:400;letter-spacing:1px;font-size:14px;color:var(--accent);}
   .chat{display:flex;flex-direction:column;gap:14px;min-height:180px;margin-top:8px;}
   .msg{animation:ckIn .35s ease both;}
   .msg.cluck{align-self:flex-start;max-width:92%;display:flex;gap:10px;align-items:flex-start;}
   .msg.cluck .mini{width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:center 12%;border:1.5px solid var(--orange);flex:none;margin-top:2px;}
   .msg.cluck .bubble{background:var(--card-grad);border:1px solid var(--border);border-left:3px solid var(--orange);border-radius:6px 16px 16px 16px;padding:12px 15px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:pre-wrap;font-size:14.5px;line-height:1.6;min-width:0;color:var(--body-text);}
-  .msg.me{align-self:flex-end;max-width:80%;background:var(--orange);color:#fff;border-radius:16px 16px 4px 16px;padding:12px 16px;font-size:14.5px;line-height:1.55;font-weight:500;white-space:pre-wrap;box-shadow:0 6px 20px rgba(232,30,14,.35);}
-  .msg .who{font-family:var(--disp);font-size:10px;letter-spacing:1.5px;margin-bottom:5px;color:var(--orange);}
+  /* White on --orange was 2.6:1; the solid CTA fill is 5.0:1. */
+  .msg.me{align-self:flex-end;max-width:80%;background:var(--cta-solid);color:var(--on-cta);border-radius:16px 16px 4px 16px;padding:12px 16px;font-size:14.5px;line-height:1.55;font-weight:500;white-space:pre-wrap;box-shadow:0 6px 20px rgba(232,30,14,.35);}
+  .msg .who{font-family:var(--disp);font-weight:400;font-size:11px;letter-spacing:1.5px;margin-bottom:5px;color:var(--orange);white-space:normal;}
   .quickrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);}
   .qrlabel{font-family:var(--body);font-weight:600;font-size:12.5px;color:var(--sub);letter-spacing:0.5px;width:100%;margin-bottom:2px;}
-  .quickrow button{background:rgba(255,122,24,0.10);border:1px solid var(--border);color:#FFD9A0;border-radius:999px;padding:8px 14px;font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:0.2px;cursor:pointer;transition:all .15s;}
+  .quickrow button{background:rgba(255,122,24,0.10);border:1px solid rgba(255,122,24,.45);color:#FFD9A0;border-radius:999px;padding:8px 14px;font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:0.2px;cursor:pointer;transition:all .15s;}
   .quickrow button:hover{background:rgba(255,122,24,0.22);border-color:var(--orange);color:#fff;}
   .quickrow button:active{transform:translateY(1px);}
   .quickrow button:disabled{background:rgba(255,255,255,.05);border-color:var(--border);color:var(--muted);cursor:wait;}
-  .answer-row{display:flex;gap:8px;margin-top:14px;}
-  .answer-row textarea{flex:1;background:#180d07;border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);font-family:var(--body);font-size:14px;resize:vertical;min-height:50px;outline:none;transition:border-color .15s;}
+  .answer-label{display:block;margin-top:14px;font-family:var(--body);font-weight:600;font-size:12.5px;color:var(--sub);letter-spacing:.5px;}
+  .answer-row{display:flex;gap:8px;margin-top:6px;}
+  .answer-row textarea{flex:1;background:#180d07;border:1px solid var(--field-border);border-radius:12px;padding:12px;color:var(--text);font-family:var(--body);font-size:14px;resize:vertical;min-height:50px;transition:border-color .15s;}
   .answer-row textarea:focus{border-color:var(--orange);}
-  .send{padding:0 20px;border:none;border-radius:12px;background:var(--orange);color:#fff;font-family:var(--disp);letter-spacing:1.5px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(232,30,14,.4);transition:transform .1s;}
+  .send{padding:0 20px;border:none;border-radius:12px;background:var(--cta-grad);color:var(--on-cta);font-family:var(--disp);letter-spacing:1.5px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(232,30,14,.4);transition:transform .1s;}
   .send:active{transform:scale(.96);}
-  .send:disabled{background:rgba(255,255,255,.05);color:var(--muted);box-shadow:none;cursor:wait;}
+  /* Busy: aria-disabled (still focusable), neutral grey — disabling it dropped focus to <body>. */
+  .send[aria-disabled="true"]{background:#3a3a3f;color:#C8C8CC;box-shadow:none;cursor:wait;}
   .complete-banner{display:none;margin-top:14px;padding:16px;border:1px solid rgba(123,226,107,0.45);background:rgba(123,226,107,0.08);border-radius:14px;text-align:center;}
   .complete-banner.show{display:block;animation:ckIn .4s ease both;}
-  .complete-banner .t{font-family:var(--disp);font-size:17px;color:var(--green);letter-spacing:1px;}
-  .nextbtn{margin-top:10px;padding:11px 20px;border:none;border-radius:12px;background:var(--orange);color:#fff;font-family:var(--disp);letter-spacing:1px;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(232,30,14,.35);}
+  .complete-banner .t{font-family:var(--disp);font-weight:400;font-size:17px;color:var(--green);letter-spacing:1px;}
+  .nextbtn{margin-top:10px;padding:11px 20px;border:none;border-radius:12px;background:var(--cta-grad);color:var(--on-cta);font-family:var(--disp);letter-spacing:1px;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(232,30,14,.35);}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,122,24,0.25);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;}
   @keyframes spin{to{transform:rotate(360deg);}}
   .hint{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center;letter-spacing:.3px;}
-  .err{display:none;margin:10px 0;padding:11px;background:var(--redbg);border:1px solid rgba(232,30,14,0.4);border-radius:10px;color:#FCA5A5;font-family:var(--body);font-size:12.5px;}
+  .err{display:none;margin:10px 0;padding:11px;background:var(--redbg);border:1px solid rgba(232,30,14,0.6);border-radius:10px;color:#FCA5A5;font-family:var(--body);font-size:13px;}
+  .grad-label{display:block;font-family:var(--body);font-weight:600;font-size:12.5px;color:var(--sub);margin:0 0 4px;}
+  .grad-in{width:100%;background:#180d07;border:1px solid var(--field-border);border-radius:10px;padding:10px;color:var(--text);font-family:var(--mono);font-size:13px;}
+  .grad-in + .ck-field-error{margin:4px 0 0;}
+  .grad-field{margin-bottom:9px;}
   .err.show{display:block;}
   .muted{color:var(--sub);}
   @media(max-width:600px){ h1{font-size:25px;} .wrap{padding:16px 13px 60px;} .avatar{width:50px;height:50px;} }
@@ -91,19 +102,19 @@
   <span style="left:81%;width:5px;height:5px;box-shadow:0 0 9px 2px rgba(255,90,10,.7);animation:ckEmber 7.0s linear infinite;animation-delay:3.1s;"></span>
   <span style="left:93%;width:4px;height:4px;box-shadow:0 0 8px 2px rgba(255,90,10,.65);animation:ckEmber 6.0s linear infinite;animation-delay:1.2s;"></span>
 </div>
-<div class="wrap">
+<main class="wrap" id="main">
   <a href="/" class="back-home"><img src="/cluck-norris-mascot.jpg" alt=""/>&larr; CLUCK NORRIS HOME</a>
   <div class="header">
-    <img class="avatar" src="/cluck-norris-mascot.jpg" alt="Professor Cluck">
+    <img class="avatar" src="/cluck-norris-mascot.jpg" alt="">
     <div>
       <div class="brand-mini">SCHOOL OF CRYPTO HARD KNOCKS</div>
-      <h1>LIVE CLASSROOM</h1>
+      <h1 id="pageTitle" tabindex="-1">LIVE CLASSROOM</h1>
     </div>
-    <div class="pill"><span class="dot"></span>IN SESSION</div>
+    <div class="pill"><span class="dot" aria-hidden="true"></span>IN SESSION</div>
   </div>
   <div class="sub-h">Professor Cluck teaches · asks · grades you — lesson by lesson.</div>
 
-  <div class="err" id="err"></div>
+  <div class="err" id="err" role="alert"></div>
 
   <!-- COURSES -->
   <div id="vCourses">
@@ -111,57 +122,66 @@
       <div style="font-size:13px;color:var(--body-text);line-height:1.6;margin-bottom:6px;">Pick a course. Each one is a series of <b style="color:var(--accent)">live lessons</b> — Professor Cluck teaches one concept at a time and <b style="color:var(--accent)">calls on you</b>. Answer in your own words; he grades it, corrects you, and moves on. Your progress saves on this device.</div>
     </div>
     <div id="overall"></div>
-    <div id="courseList"><div class="card muted" style="text-align:center"><span class="spin"></span> loading the catalog…</div></div>
+    <h2 class="ck-sr-only">Courses</h2>
+    <div id="courseList"><div class="card muted" style="text-align:center" role="status"><span class="spin" aria-hidden="true"></span> loading the catalog…</div></div>
   </div>
 
   <!-- SYLLABUS -->
   <div id="vSyllabus" style="display:none;">
-    <div class="crumbs"><a onclick="goCourses()">← All courses</a></div>
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><button type="button" class="ck-linkbtn" onclick="goCourses()"><span aria-hidden="true">← </span>All courses</button></li></ol></nav>
     <div class="card">
-      <div class="room-title" id="sylTitle"></div>
+      <h2 class="room-title" id="sylTitle" tabindex="-1"></h2>
       <div class="b" id="sylBlurb" style="font-size:12.5px;color:var(--body-text);margin-top:5px;"></div>
-      <div class="pbar"><i id="sylBar" style="width:0%"></i></div>
+      <div class="pbar" id="sylPbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Course progress"><i id="sylBar" style="width:0%"></i></div>
       <div class="pmeta" id="sylMeta"></div>
       <div id="sylDone" style="display:none;margin-top:12px;padding:13px;border:1px solid rgba(255,182,39,0.45);background:rgba(255,122,24,0.10);border-radius:12px;text-align:center;"></div>
     </div>
-    <div id="lessonList"></div>
+    <h3 class="ck-sr-only">Lessons</h3>
+    <ol class="lessons" id="lessonList"></ol>
   </div>
 
   <!-- LESSON -->
   <div id="vLesson" style="display:none;">
-    <div class="crumbs"><a onclick="goCourses()">All courses</a> &nbsp;›&nbsp; <a id="crumbCourse" onclick="goSyllabus()"></a> &nbsp;›&nbsp; <span id="crumbLesson" class="muted"></span></div>
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><button type="button" class="ck-linkbtn" onclick="goCourses()">All courses</button></li><li><span aria-hidden="true">&nbsp;›&nbsp;</span><button type="button" class="ck-linkbtn" id="crumbCourse" onclick="goSyllabus()"></button></li><li><span aria-hidden="true">&nbsp;›&nbsp;</span><span id="crumbLesson" class="muted" aria-current="page"></span></li></ol></nav>
     <div class="card">
-      <div class="room-head"><span class="room-title" id="lessonTitle"></span></div>
-      <div class="chat" id="chat"></div>
-      <div class="quickrow" id="quickRow">
-        <span class="qrlabel">🆘 Stuck or want more? Tap a button — Professor Cluck will help:</span>
-        <button data-msg="I am not sure how to answer that — teach me the answer first, then ask me again.">🤔 I'm not sure</button>
-        <button data-msg="Can you explain that a different way? I am a bit lost.">🙋 Explain differently</button>
-        <button data-msg="Give me another real-world example.">Another example</button>
-        <button data-msg="Why does this actually matter for me?">Why it matters</button>
-        <button data-msg="Slow down and break that into simpler steps.">Go slower</button>
+      <div class="room-head"><h2 class="room-title" id="lessonTitle" tabindex="-1"></h2></div>
+      <!-- A chat log (4.1.3): each new message from the professor is read as it arrives. -->
+      <div class="chat" id="chat" role="log" aria-label="Class conversation"></div>
+      <div class="quickrow" id="quickRow" role="group" aria-labelledby="qrLabel">
+        <span class="qrlabel" id="qrLabel"><span aria-hidden="true">🆘 </span>Stuck or want more? Tap a button — Professor Cluck will help:</span>
+        <button type="button" data-msg="I am not sure how to answer that — teach me the answer first, then ask me again."><span aria-hidden="true">🤔 </span>I'm not sure</button>
+        <button type="button" data-msg="Can you explain that a different way? I am a bit lost."><span aria-hidden="true">🙋 </span>Explain differently</button>
+        <button type="button" data-msg="Give me another real-world example.">Another example</button>
+        <button type="button" data-msg="Why does this actually matter for me?">Why it matters</button>
+        <button type="button" data-msg="Slow down and break that into simpler steps.">Go slower</button>
       </div>
+      <label class="answer-label" for="answer">Your answer</label>
       <div class="answer-row">
-        <textarea id="answer" placeholder="Type your answer (or ask the professor a question)…"></textarea>
-        <button class="send" id="sendBtn" onclick="sendAnswer()">SEND</button>
+        <textarea id="answer" aria-describedby="answerHint" placeholder="Type your answer (or ask the professor a question)…"></textarea>
+        <button type="button" class="send" id="sendBtn" onclick="sendAnswer()">SEND</button>
       </div>
-      <div class="hint">Answer in plain English — no multiple-choice crutches. Enter to send · Shift+Enter for a new line.</div>
+      <div class="ck-field-error" id="answer-error"></div>
+      <div class="hint" id="answerHint">Answer in plain English — no multiple-choice crutches. Enter to send · Shift+Enter for a new line.</div>
       <div class="complete-banner" id="completeBanner">
-        <div class="t" id="cbTitle">✅ LESSON COMPLETE</div>
+        <h3 class="t" id="cbTitle" tabindex="-1">✅ LESSON COMPLETE</h3>
         <div id="cbText" style="font-size:12.5px;color:var(--body-text);margin-top:4px">Professor Cluck says you've got this one. Onward.</div>
-        <button class="nextbtn" id="nextBtn" onclick="nextLesson()">NEXT LESSON →</button>
+        <button type="button" class="nextbtn" id="nextBtn" onclick="nextLesson()">NEXT LESSON →</button>
         <div id="gradClaim" style="display:none;margin-top:14px;padding-top:13px;border-top:1px dashed rgba(255,122,24,0.18);text-align:left;">
-          <div style="font-family:var(--disp);color:var(--accent);font-size:13px;letter-spacing:0.5px;">🎁 GRADUATE REWARD — CLAIM CLKN</div>
+          <h4 style="font-family:var(--disp);font-weight:400;color:var(--accent);font-size:13px;letter-spacing:0.5px;"><span aria-hidden="true">🎁 </span>GRADUATE REWARD — CLAIM CLKN</h4>
           <div style="font-size:13px;color:var(--body-text);line-height:1.55;margin:6px 0 9px;">Show off your win: post on <b>X tagging @firechicken007</b> <i>or</i> drop it in our <b>Telegram</b>, then claim. We verify and send your CLKN. One reward per wallet.</div>
-          <input id="gradWallet" type="text" placeholder="Your Solana wallet address" autocomplete="off" style="width:100%;background:#180d07;border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--text);font-family:var(--mono);font-size:13px;margin-bottom:7px;"/>
-          <input id="gradSocial" type="text" placeholder="Paste your X post link OR Telegram @handle" autocomplete="off" style="width:100%;background:#180d07;border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--text);font-family:var(--mono);font-size:13px;margin-bottom:9px;"/>
-          <button class="nextbtn" id="gradClaimBtn" style="background:var(--green);" onclick="submitGradClaim()">CLAIM CLKN REWARD</button>
-          <div id="gradMsg" style="font-size:12.5px;line-height:1.5;margin-top:9px;"></div>
+          <div class="grad-field"><label class="grad-label" for="gradWallet">Your Solana wallet address</label>
+          <input id="gradWallet" class="grad-in" type="text" autocomplete="off" spellcheck="false"/></div>
+          <div class="grad-field"><label class="grad-label" for="gradSocial">Your X post link or Telegram @handle</label>
+          <input id="gradSocial" class="grad-in" type="text" autocomplete="off" placeholder="https://x.com/… or @handle"/></div>
+          <!-- Green fill with dark ink: white on --green was 1.7:1. -->
+          <button type="button" class="nextbtn" id="gradClaimBtn" style="background:var(--green);color:#10210c;" onclick="submitGradClaim()">CLAIM CLKN REWARD</button>
+          <!-- role=status: "Submitting…", the result and a server refusal are read where they appear. -->
+          <div id="gradMsg" role="status" style="font-size:12.5px;line-height:1.5;margin-top:9px;"></div>
         </div>
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -180,8 +200,16 @@
   function markDone(cid,lid){ var d=loadDone(); d[cid]=d[cid]||{}; d[cid][lid]=1; try{localStorage.setItem(DONE_KEY,JSON.stringify(d));}catch(e){} }
   function courseProgress(c){ var done=0; c.lessons.forEach(function(l){ if(isDone(c.id,l.id)) done++; }); return {done:done,total:c.lessons.length}; }
 
-  function showErr(m){var e=document.getElementById('err');e.textContent=m;e.classList.add('show');setTimeout(function(){e.classList.remove('show');},6000);}
-  function show(v){ ['vCourses','vSyllabus','vLesson'].forEach(function(id){document.getElementById(id).style.display=(id===v?'':'none');}); window.scrollTo(0,0); }
+  // The error stays until the next turn starts (it used to vanish after 6 s, before a slow reader
+  // or a magnifier user could get to it). #err is role=alert, so it is also read when it appears.
+  function showErr(m){var e=document.getElementById('err');e.textContent=m;e.classList.add('show');}
+  function clearErr(){var e=document.getElementById('err');e.textContent='';e.classList.remove('show');}
+  // Switching view hides the button that was pressed, so focus is moved on purpose (2.4.3): to the
+  // new view's heading, or to the control the learner came back to.
+  function focusEl(el){ if(!el) return; try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
+  function show(v, target){ ['vCourses','vSyllabus','vLesson'].forEach(function(id){document.getElementById(id).style.display=(id===v?'':'none');}); window.scrollTo(0,0); if(target) focusEl(typeof target==='string'?document.getElementById(target):target); }
+  function setBusy(on){ var b=document.getElementById('sendBtn'); if(on) b.setAttribute('aria-disabled','true'); else b.removeAttribute('aria-disabled'); }
+  function bannerShown(){ return document.getElementById('completeBanner').classList.contains('show'); }
 
   async function init(){
     try{
@@ -200,11 +228,11 @@
     if(last){
       var lc=courses.find(function(c){return c.id===last.courseId;});
       var ll=lc&&lc.lessons.find(function(l){return l.id===last.lessonId;});
-      if(lc&&ll) resumeHtml='<button class="nextbtn" style="margin-top:10px" onclick="resumeLast()">▶ RESUME: '+esc(ll.title)+'</button>';
+      if(lc&&ll) resumeHtml='<button type="button" class="nextbtn" style="margin-top:10px" onclick="resumeLast()"><span aria-hidden="true">▶ </span>RESUME: '+esc(ll.title)+'</button>';
     }
     document.getElementById('overall').innerHTML='<div class="card">'
-      +'<div style="font-family:var(--disp);letter-spacing:1px;font-size:14px;color:var(--accent)">YOUR PROGRESS</div>'
-      +'<div class="pbar" style="margin-top:8px"><i style="width:'+pct+'%"></i></div>'
+      +'<h2 class="sec-h" id="overallH">YOUR PROGRESS</h2>'
+      +'<div class="pbar" style="margin-top:8px" role="progressbar" aria-labelledby="overallH" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-valuetext="'+totDone+' / '+tot+'"><i style="width:'+pct+'%"></i></div>'
       +'<div class="pmeta">'+totDone+' / '+tot+' lessons complete across all courses</div>'
       +resumeHtml+'</div>';
   }
@@ -220,11 +248,13 @@
       var pct=p.total?Math.round(p.done/p.total*100):0;
       var complete=p.total>0 && p.done>=p.total;
       var grad=isGraduated(c.id);
-      return '<button class="pick" data-id="'+esc(c.id)+'">'
-        +'<div class="t">'+esc(c.icon||'📘')+' '+esc(c.title)+(grad?' <span title="Graduate — passed the final" style="color:#6EE7B7">🎓✓</span>':(complete?' <span title="Course complete">🎓</span>':''))+'</div>'
-        +'<div class="b">'+esc(c.blurb||'')+'</div>'
-        +'<div class="pbar"><i style="width:'+pct+'%"></i></div>'
-        +'<div class="pmeta">'+p.done+' / '+p.total+' lessons complete</div></button>';
+      // A button may only hold phrasing content, so spans (display:block in the CSS), not divs.
+      // The badge emoji are decorative; what they mean is said in words (it was a title= only).
+      return '<button type="button" class="pick" id="course-'+esc(c.id)+'" data-id="'+esc(c.id)+'">'
+        +'<span class="t"><span aria-hidden="true">'+esc(c.icon||'📘')+' </span>'+esc(c.title)+(grad?' <span aria-hidden="true" title="Graduate — passed the final" style="color:#6EE7B7">🎓✓</span><span class="ck-sr-only">(Graduate — passed the final)</span>':(complete?' <span aria-hidden="true" title="Course complete">🎓</span><span class="ck-sr-only">(Course complete)</span>':''))+'</span>'
+        +'<span class="b">'+esc(c.blurb||'')+'</span>'
+        +'<span class="pbar" aria-hidden="true"><i style="width:'+pct+'%"></i></span>'
+        +'<span class="pmeta">'+p.done+' / '+p.total+' lessons complete</span></button>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#courseList .pick'), function(b){
       b.addEventListener('click', function(){ openCourse(b.getAttribute('data-id')); });
@@ -237,39 +267,42 @@
     document.getElementById('sylTitle').textContent=(curCourse.icon||'')+' '+curCourse.title;
     document.getElementById('sylBlurb').textContent=curCourse.blurb||'';
     renderSyllabus();
-    show('vSyllabus');
+    show('vSyllabus', 'sylTitle');
   }
   function renderSyllabus(){
     var p=courseProgress(curCourse), pct=p.total?Math.round(p.done/p.total*100):0;
     document.getElementById('sylBar').style.width=pct+'%';
+    var spb=document.getElementById('sylPbar'); spb.setAttribute('aria-valuenow', String(pct)); spb.setAttribute('aria-valuetext', p.done+' / '+p.total);
     document.getElementById('sylMeta').textContent=p.done+' / '+p.total+' lessons complete';
     var sd=document.getElementById('sylDone');
     if(p.total>0 && p.done>=p.total){
       sd.style.display='block';
       if(isGraduated(curCourse.id)){
-        sd.innerHTML='<div style="font-family:var(--disp);font-size:16px;color:#6EE7B7;letter-spacing:1px;">🎓 COURSE GRADUATE</div>'
+        sd.innerHTML='<h3 style="font-family:var(--disp);font-weight:400;font-size:16px;color:#6EE7B7;letter-spacing:1px;"><span aria-hidden="true">🎓 </span>COURSE GRADUATE</h3>'
           +'<div style="font-size:12.5px;color:var(--body-text);margin-top:4px;">You passed the final exam for this course. Respect.</div>'
-          +'<button class="nextbtn" style="margin-top:10px" onclick="openExam()">↻ Retake the final</button>';
+          +'<button type="button" class="nextbtn" style="margin-top:10px" onclick="openExam()"><span aria-hidden="true">↻ </span>Retake the final</button>';
       } else {
-        sd.innerHTML='<div style="font-family:var(--disp);font-size:16px;color:var(--accent);letter-spacing:1px;">🎓 COURSE COMPLETE</div>'
+        sd.innerHTML='<h3 style="font-family:var(--disp);font-weight:400;font-size:16px;color:var(--accent);letter-spacing:1px;"><span aria-hidden="true">🎓 </span>COURSE COMPLETE</h3>'
           +'<div style="font-size:13px;color:var(--body-text);margin-top:4px;">Every lesson done. Now prove it — pass the Final Exam to graduate.</div>'
-          +'<button class="nextbtn" style="margin-top:10px" onclick="openExam()">🎓 TAKE THE FINAL EXAM</button>';
+          +'<button type="button" class="nextbtn" style="margin-top:10px" onclick="openExam()"><span aria-hidden="true">🎓 </span>TAKE THE FINAL EXAM</button>';
       }
     } else { sd.style.display='none'; }
     document.getElementById('lessonList').innerHTML=curCourse.lessons.map(function(l,i){
       var done=isDone(curCourse.id,l.id);
-      return '<div class="lrow'+(done?' done':'')+'" data-id="'+esc(l.id)+'">'
-        +'<div class="ic">'+esc(l.icon||'📘')+'</div>'
-        +'<div class="mid"><div class="lt">'+(i+1)+'. '+esc(l.title)+(l.reference?' <span class="ref">REF</span>':'')+'</div>'
-        +(l.intro?'<div class="li">'+esc(l.intro)+'</div>':'')+'</div>'
-        +'<div class="chk">'+(done?'✓':'')+'</div></div>';
+      // Each lesson is a real button in a list (it was a clickable <div>: no keyboard, no role), and
+      // "done" is said in words, not only by the green tick and border.
+      return '<li><button type="button" class="lrow'+(done?' done':'')+'" id="lesson-'+esc(l.id)+'" data-id="'+esc(l.id)+'">'
+        +'<span class="ic" aria-hidden="true">'+esc(l.icon||'📘')+'</span>'
+        +'<span class="mid"><span class="lt">'+(i+1)+'. '+esc(l.title)+(l.reference?' <span class="ref">REF</span>':'')+'</span>'
+        +(l.intro?'<span class="li">'+esc(l.intro)+'</span>':'')+'</span>'
+        +'<span class="chk">'+(done?'<span aria-hidden="true">✓</span><span class="ck-sr-only">Completed</span>':'')+'</span></button></li>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#lessonList .lrow'), function(r){
       r.addEventListener('click', function(){ openLesson(r.getAttribute('data-id')); });
     });
   }
-  function goCourses(){ renderCourses(); show('vCourses'); }
-  function goSyllabus(){ renderSyllabus(); show('vSyllabus'); }
+  function goCourses(){ renderCourses(); show('vCourses', (curCourse && document.getElementById('course-'+curCourse.id)) || 'pageTitle'); }
+  function goSyllabus(){ renderSyllabus(); show('vSyllabus', (curLesson && document.getElementById('lesson-'+curLesson.id)) || 'sylTitle'); }
 
   async function openLesson(lid){
     curLesson=curCourse.lessons.find(function(l){return String(l.id)===String(lid);});
@@ -284,10 +317,10 @@
     document.getElementById('completeBanner').classList.remove('show');
     document.getElementById('quickRow').style.display='';
     document.getElementById('answer').disabled=false;
-    document.getElementById('sendBtn').disabled=false;
-    show('vLesson');
+    setBusy(false);
+    show('vLesson', 'lessonTitle');
     await turn('', true);  // open with one auto-retry on a transient blip
-    document.getElementById('answer').focus();
+    if(!bannerShown()) document.getElementById('answer').focus();
   }
 
   // ── Final Exam ──────────────────────────────────────────────────────────────
@@ -300,16 +333,16 @@
     document.getElementById('completeBanner').classList.remove('show');
     document.getElementById('quickRow').style.display='none'; // no hints during a test
     document.getElementById('answer').disabled=false;
-    document.getElementById('sendBtn').disabled=false;
-    show('vLesson');
+    setBusy(false);
+    show('vLesson', 'lessonTitle');
     await turn('', true);
-    document.getElementById('answer').focus();
+    if(!bannerShown()) document.getElementById('answer').focus();
   }
   var gradToken=null;
   function onExamFinished(passed, token){
     var b=document.getElementById('completeBanner'); b.classList.add('show');
     var t=document.getElementById('cbTitle'), tx=document.getElementById('cbText'), nb=document.getElementById('nextBtn');
-    document.getElementById('answer').disabled=true; document.getElementById('sendBtn').disabled=true;
+    document.getElementById('answer').disabled=true; setBusy(true);
     if(passed){
       markGraduated(curCourse.id); gradToken=token||null;
       t.textContent='🎓 PASSED — COURSE GRADUATE!';
@@ -323,22 +356,26 @@
       tx.textContent='You didn\'t hit the pass mark — review the lessons and retake the final when you\'re ready.';
       nb.textContent='↻ RETAKE THE FINAL'; nb.onclick=openExam; nb.style.display='';
     }
-    b.scrollIntoView({behavior:'smooth',block:'end'});
+    b.scrollIntoView({behavior:(window.CluckUtil&&CluckUtil.reducedMotion&&CluckUtil.reducedMotion())?'auto':'smooth',block:'end'});
+    focusEl(t);   // the answer box it had is now disabled; the result heading is read instead
   }
   async function submitGradClaim(){
     var w=(document.getElementById('gradWallet').value||'').trim();
     var soc=(document.getElementById('gradSocial').value||'').trim();
     var msg=document.getElementById('gradMsg'), btn=document.getElementById('gradClaimBtn');
-    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)){ msg.style.color='#FCA5A5'; msg.textContent='Enter a valid Solana wallet address.'; return; }
-    if(soc.length<5){ msg.style.color='#FCA5A5'; msg.textContent='Paste your X post link or Telegram @handle so we can verify.'; return; }
-    btn.disabled=true; msg.style.color='#9CA3AF'; msg.textContent='Submitting…';
+    if(btn.getAttribute('aria-disabled')==='true') return;
+    // Errors sit under the field they are about, are announced, and move focus there (3.3.1).
+    msg.textContent='';
+    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)){ CluckUtil.fieldError('#gradWallet','Enter a full Solana wallet address (32 to 44 characters).',{focus:true}); return; }
+    if(soc.length<5){ CluckUtil.fieldError('#gradSocial','Paste your X post link or Telegram @handle so we can verify.',{focus:true}); return; }
+    btn.setAttribute('aria-disabled','true'); msg.style.color='#B8BEC8'; msg.textContent='Submitting…';
     try{
       var r=await fetch('/api/classroom/graduate-claim',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({courseId:curCourse.id, token:gradToken, wallet:w, social:soc})});
       var d=await r.json();
-      if(d.success){ msg.style.color='#6EE7B7'; msg.textContent=d.message||'Claim received!'; btn.style.display='none'; }
-      else { msg.style.color='#FCA5A5'; msg.textContent=d.error||'Could not submit — try again.'; btn.disabled=false; }
-    }catch(e){ msg.style.color='#FCA5A5'; msg.textContent='Network hiccup — try again.'; btn.disabled=false; }
+      if(d.success){ msg.style.color='#6EE7B7'; msg.textContent=d.message||'Claim received!'; btn.style.display='none'; msg.setAttribute('tabindex','-1'); focusEl(msg); }
+      else { msg.style.color='#FCA5A5'; msg.textContent=d.error||'Could not submit — try again.'; btn.removeAttribute('aria-disabled'); }
+    }catch(e){ msg.style.color='#FCA5A5'; msg.textContent='Network hiccup — try again.'; btn.removeAttribute('aria-disabled'); }
   }
 
   function addMsg(role,text){
@@ -346,22 +383,23 @@
     var d=document.createElement('div');
     if(role==='assistant'){
       d.className='msg cluck';
-      d.innerHTML='<img class="mini" src="/cluck-norris-mascot.jpg" alt=""><div class="bubble"><div class="who">🐔 PROFESSOR CLUCK</div>'+esc(text)+'</div>';
+      d.innerHTML='<img class="mini" src="/cluck-norris-mascot.jpg" alt=""><div class="bubble"><h3 class="who"><span aria-hidden="true">🐔 </span>PROFESSOR CLUCK</h3>'+esc(text)+'</div>';
     } else {
       d.className='msg me';
-      d.innerHTML=esc(text);
+      d.innerHTML='<span class="ck-sr-only">You said: </span>'+esc(text);
     }
-    chat.appendChild(d); d.scrollIntoView({behavior:'smooth',block:'end'});
+    chat.appendChild(d); d.scrollIntoView({behavior:smooth(),block:'end'});
   }
+  function smooth(){ return (window.CluckUtil&&CluckUtil.reducedMotion&&CluckUtil.reducedMotion())?'auto':'smooth'; }
   function thinking(on){
     var chat=document.getElementById('chat'), ex=document.getElementById('thinkMsg');
-    if(on){ if(ex)return; var d=document.createElement('div'); d.id='thinkMsg'; d.className='msg cluck'; d.innerHTML='<img class="mini" src="/cluck-norris-mascot.jpg" alt=""><div class="bubble"><div class="who">🐔 PROFESSOR CLUCK</div><span class="spin"></span> thinking…</div>'; chat.appendChild(d); d.scrollIntoView({behavior:'smooth',block:'end'}); }
+    if(on){ if(ex)return; var d=document.createElement('div'); d.id='thinkMsg'; d.className='msg cluck'; d.innerHTML='<img class="mini" src="/cluck-norris-mascot.jpg" alt=""><div class="bubble"><div class="who"><span aria-hidden="true">🐔 </span>PROFESSOR CLUCK</div><span class="spin" aria-hidden="true"></span> thinking…</div>'; chat.appendChild(d); d.scrollIntoView({behavior:smooth(),block:'end'}); }
     else if(ex){ ex.remove(); }
   }
 
   async function turn(message, retry){
     if(busy) return; busy=true;
-    document.getElementById('sendBtn').disabled=true;
+    setBusy(true); clearErr();
     thinking(true);
     var detail='';
     try{
@@ -393,18 +431,19 @@
       if(retry){ busy=false; await new Promise(function(x){setTimeout(x,1800);}); return turn(message,false); }
       showOpenError(why);
     }
-    finally{ busy=false; document.getElementById('sendBtn').disabled=false; }
+    finally{ busy=false; if(!(mode==='exam' && bannerShown())) setBusy(false); }
   }
   // Visible, recoverable failure — shows the actual reason + a retry button right in the chat.
   function showOpenError(why){
     showErr('Couldn’t reach Professor Cluck ('+esc(why)+'). Tap retry.');
     var chat=document.getElementById('chat');
     var d=document.createElement('div'); d.className='msg cluck';
-    d.innerHTML='<img class="mini" src="/cluck-norris-mascot.jpg" alt=""><div class="bubble"><div class="who">🐔 PROFESSOR CLUCK</div>I didn’t get through just now (<b>'+esc(why)+'</b>) — the server may be redeploying. Give it a few seconds. <button class="nextbtn" style="margin-top:8px" onclick="retryTurn(this)">↻ RETRY</button></div>';
-    chat.appendChild(d); d.scrollIntoView({behavior:'smooth',block:'end'});
+    d.innerHTML='<img class="mini" src="/cluck-norris-mascot.jpg" alt=""><div class="bubble"><h3 class="who"><span aria-hidden="true">🐔 </span>PROFESSOR CLUCK</h3>I didn’t get through just now (<b>'+esc(why)+'</b>) — the server may be redeploying. Give it a few seconds. <button type="button" class="nextbtn" style="margin-top:8px" onclick="retryTurn(this)"><span aria-hidden="true">↻ </span>RETRY</button></div>';
+    chat.appendChild(d); d.scrollIntoView({behavior:smooth(),block:'end'});
   }
   function retryTurn(btn){
     try{ var m=btn&&btn.closest('.msg'); if(m) m.remove(); }catch(e){}
+    focusEl(document.getElementById('answer'));   // the RETRY button that had focus is gone
     turn(chatHist.length?'(continue)':'', true);
   }
 
@@ -426,7 +465,8 @@
       document.getElementById('cbText').textContent='Professor Cluck says you’ve got this one. Onward.';
       nb.textContent='NEXT LESSON →'; nb.onclick=nextLesson; nb.style.display=hasNext?'':'none';
     }
-    b.scrollIntoView({behavior:'smooth',block:'end'});
+    b.scrollIntoView({behavior:smooth(),block:'end'});
+    focusEl(document.getElementById('cbTitle'));   // say it, and put the next step one Tab away
   }
   function nextLesson(){
     var idx=curCourse.lessons.findIndex(function(l){return l.id===curLesson.id;});
@@ -436,9 +476,10 @@
 
   async function sendAnswer(){
     var ta=document.getElementById('answer'); var v=ta.value.trim();
-    if(!v || busy) return;
+    if(busy || ta.disabled) return;
+    if(!v){ CluckUtil.fieldError(ta,'Type your answer first, then press Send.',{focus:true}); return; }
     addMsg('user', v); ta.value='';
-    await turn(v); ta.focus();
+    await turn(v); if(!bannerShown()) ta.focus();
   }
   // One-tap "raise your hand" — students may not realize they can ask Cluck anything.
   async function quickAsk(text){
