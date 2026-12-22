@@ -1061,10 +1061,10 @@ function Incubator({ onComplete, onBack }) {
       <QuizOptions labelledBy={"incq-"+lesson.id+"-"+qi} options={q.options} correct={q.correct} sel={sel} onPick={pick}
         style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}
         optionStyle={(i,{answered,isRight,isMine})=>{
-          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.35)",color="#D1D5DB";
-          if(isRight){bg="rgba(16,185,129,0.15)";border="2px solid #10B981";color="#6EE7B7";}
-          else if(isMine){bg="rgba(239,68,68,0.15)";border="2px solid #EF4444";color="#FCA5A5";}
-          return {background:bg,border,borderRadius:10,padding:"14px",color,cursor:answered?"default":"pointer",textAlign:"left",fontSize:15,fontWeight:600};
+          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.35)",color="#D1D5DB",ring=null;
+          if(isRight){bg="rgba(16,185,129,0.15)";border="1px solid #10B981";ring="#10B981";color="#6EE7B7";}
+          else if(isMine){bg="rgba(239,68,68,0.15)";border="1px solid #EF4444";ring="#EF4444";color="#FCA5A5";}
+          return {background:bg,border,boxShadow:ring?`inset 0 0 0 1px ${ring}`:"none",borderRadius:10,padding:"14px",color,cursor:answered?"default":"pointer",textAlign:"left",fontSize:15,fontWeight:600};
         }}/>
       {showExp&&(<div ref={explainRef} data-quiz-explain="1">
         <div style={{background:sel===q.correct?"rgba(16,185,129,0.08)":"rgba(239,68,68,0.08)",border:`1px solid ${sel===q.correct?"#10B981":"#EF4444"}`,borderRadius:10,padding:14,marginBottom:12}}>
@@ -1791,10 +1791,10 @@ function Lesson({lesson:l,onComplete,onBack,hubFrom}){
         style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}
         letterStyle={()=>({fontFamily:"'Anton',sans-serif",fontSize:13,color:"var(--muted)",minWidth:18})}
         optionStyle={(i,{answered,isRight,isMine})=>{
-          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.35)",color="#D1D5DB";
-          if(isRight){bg="rgba(16,185,129,0.15)";border="2px solid #10B981";color="#6EE7B7";}
-          else if(isMine){bg="rgba(239,68,68,0.15)";border="2px solid #EF4444";color="#FCA5A5";}
-          return {background:bg,border,borderRadius:10,padding:"12px 14px",color,cursor:answered?"default":"pointer",textAlign:"left",fontSize:15.5,display:"flex",flexWrap:"wrap",gap:10,alignItems:"center"};
+          let bg="rgba(255,122,24,0.05)",border="1px solid rgba(255,122,24,0.35)",color="#D1D5DB",ring=null;
+          if(isRight){bg="rgba(16,185,129,0.15)";border="1px solid #10B981";ring="#10B981";color="#6EE7B7";}
+          else if(isMine){bg="rgba(239,68,68,0.15)";border="1px solid #EF4444";ring="#EF4444";color="#FCA5A5";}
+          return {background:bg,border,boxShadow:ring?`inset 0 0 0 1px ${ring}`:"none",borderRadius:10,padding:"12px 14px",color,cursor:answered?"default":"pointer",textAlign:"left",fontSize:15.5,display:"flex",flexWrap:"wrap",gap:10,alignItems:"center"};
         }}/>
       {showExp&&(<div ref={explainRef} data-quiz-explain="1">
         <div style={{background:sel===q.correct?"rgba(16,185,129,0.08)":"rgba(239,68,68,0.08)",border:`1px solid ${sel===q.correct?"#10B981":"#EF4444"}`,borderRadius:10,padding:14,marginBottom:12}}>

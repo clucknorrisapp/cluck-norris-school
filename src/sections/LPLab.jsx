@@ -3250,10 +3250,10 @@ function LPLessonView({ lesson, onBack, onComplete }) {
         letter letterSuffix="." letterStyle={()=>({color:"var(--muted)",marginRight:0,minWidth:18})}
         style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}
         optionStyle={(i,{answered,isRight,isMine})=>{
-          let bg = "rgba(255,122,24,0.06)", border = "1px solid rgba(255,122,24,0.35)", color = "#D1D5DB";
-          if (isRight) { bg="rgba(16,185,129,0.15)"; border="2px solid #10B981"; color="#6EE7B7"; }
-          else if (isMine) { bg="rgba(239,68,68,0.15)"; border="2px solid #EF4444"; color="#FCA5A5"; }
-          return {background:bg,border,borderRadius:10,padding:"12px 14px",textAlign:"left",fontFamily:"'Anton',sans-serif",fontSize:15,color,cursor:answered?"default":"pointer",letterSpacing:0.5,display:"flex",flexWrap:"wrap",gap:8,alignItems:"baseline"};
+          let bg = "rgba(255,122,24,0.06)", border = "1px solid rgba(255,122,24,0.35)", color = "#D1D5DB", ring = null;
+          if (isRight) { bg="rgba(16,185,129,0.15)"; border="1px solid #10B981";ring="#10B981"; color="#6EE7B7"; }
+          else if (isMine) { bg="rgba(239,68,68,0.15)"; border="1px solid #EF4444";ring="#EF4444"; color="#FCA5A5"; }
+          return {background:bg,border,boxShadow:ring?`inset 0 0 0 1px ${ring}`:"none",borderRadius:10,padding:"12px 14px",textAlign:"left",fontFamily:"'Anton',sans-serif",fontSize:15,color,cursor:answered?"default":"pointer",letterSpacing:0.5,display:"flex",flexWrap:"wrap",gap:8,alignItems:"baseline"};
         }}/>
       {showExp && (
         <div ref={explainRef} data-quiz-explain="1">
