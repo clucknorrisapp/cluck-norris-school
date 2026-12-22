@@ -44,7 +44,7 @@
   .price-card{text-align:center;background:linear-gradient(180deg,#161b25,#11151d);}
   .price{font-family:var(--disp);font-size:46px;letter-spacing:0.5px;color:var(--gold);line-height:1;word-break:break-all;}
   .price-sub{margin-top:10px;font-family:var(--mono);font-size:13px;color:var(--sub);display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
-  .chg.up{color:var(--green);} .chg.down{color:var(--red);}
+  .chg.up{color:var(--green);} .chg.down{color:var(--red-text);}
 
   /* metric grid */
   .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;}
@@ -178,7 +178,7 @@
     if(n>=1e3)return "$"+(n/1e3).toFixed(1)+"K"; if(n>=1)return "$"+n.toFixed(2); return "$"+n.toFixed(6); }
   function fmtNum(n){ n=Number(n); if(!isFinite(n))return "—"; return CluckUtil.fmt(n); }
   function pct(n){ if(n==null||!isFinite(n))return null; return (n>=0?"+":"")+Number(n).toFixed(2)+"%"; }
-  function setChg(el,n){ var p=pct(n); if(p==null){el.textContent="—";return;} el.textContent=p; el.style.color=n>=0?"var(--green)":"var(--red)"; }
+  function setChg(el,n){ var p=pct(n); if(p==null){el.textContent="—";return;} el.textContent=p; el.style.color=n>=0?"var(--green)":"var(--red-text)"; }
 
   async function load(){
     try{

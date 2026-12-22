@@ -40,7 +40,7 @@
   .addr { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:var(--text); word-break:break-all; }
   .pill { font-size:12px; padding:3px 9px; border-radius:20px; font-weight:600; }
   .pill-held { background:rgba(61,220,132,.14); color:var(--ok); }
-  .pill-sold { background:rgba(255,91,91,.16); color:var(--bad); }
+  .pill-sold { background:rgba(255,91,91,.16); color:#ff9a9a; }
   .meta { color:var(--dim); font-size:12.5px; margin:7px 0 2px; }
   .meta b { color:var(--text); }
   table { width:100%; border-collapse:collapse; margin-top:9px; font-size:13px; }
@@ -184,7 +184,7 @@ function render(data, tz) {
     const tb = document.createElement("tbody");
     b.buys.forEach((x, i) => {
       const tr = document.createElement("tr");
-      const link = `<a href="https://solscan.io/tx/${x.sig}" target="_blank" rel="noopener">${x.sig.slice(0, 8)}…<span class="ck-sr-only"> (opens Solscan in a new tab)</span><span class="ck-sr-only"> (opens in a new tab)</span></a>`;
+      const link = `<a href="https://solscan.io/tx/${x.sig}" target="_blank" rel="noopener">${x.sig.slice(0, 8)}…<span class="ck-sr-only"> (opens in a new tab)</span></a>`;
       tr.innerHTML = `<td>${i + 1}</td><td>${fmtTs(x.ts, tz)}</td><td class="num">${nfmt(x.rose)}</td><td class="num">$${(x.usd || 0).toFixed(2)}</td><td>${link}</td>`;
       tb.appendChild(tr);
     });
