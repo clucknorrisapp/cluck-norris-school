@@ -122,20 +122,24 @@
   var fmtI = function (n) { return Number(n || 0).toLocaleString('en-US'); };
   var css = ''
     + '.ckg-card{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 14px 40px -18px rgba(255,182,39,.35)}'
-    // .ckg-card .ckg-h (0-2-0) so a page's `.wrap h2` (0-1-1) cannot restyle the card's heading.
+    // .ckg-card .ckg-h (0-2-0) so a page's `.wrap h2` (0-1-1) cannot restyle the card's heading;
+    // the same for the card's paragraphs against a page's `.card p`.
     + '.ckg-card .ckg-h{font-family:var(--disp);font-size:17px;font-weight:400;line-height:1.35;letter-spacing:1.5px;color:var(--gold);margin:0 0 6px;padding:0;border:0;text-align:left;text-transform:none}'
-    + '.ckg-p{font-family:var(--body);font-size:13.5px;line-height:1.6;color:var(--body-text);margin:0 0 10px}'
-    + '.ckg-p b{color:var(--gold)}'
+    + '.ckg-card .ckg-p{font-family:var(--body);font-size:13.5px;line-height:1.6;color:var(--body-text);margin:0 0 10px}'
+    + '.ckg-card .ckg-p b{color:var(--gold)}'
     + '.ckg-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}'
     + '.ckg-btn{border:none;border-radius:10px;padding:12px 16px;font-family:var(--disp);letter-spacing:1.5px;font-size:13px;cursor:pointer;min-height:44px}'
     + '.ckg-main{background:linear-gradient(135deg,var(--gold),var(--orange));color:#1a1208}'
-    + '.ckg-ghost{background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text)}'
+    // --field-border, not --border: the ghost buttons' only edge must reach 3:1 (1.4.11); --border is 1.2:1.
+    + '.ckg-ghost{background:rgba(255,255,255,.04);border:1px solid var(--field-border);color:var(--text)}'
     + '.ckg-btn:disabled{background:rgba(255,255,255,.05);color:var(--muted);cursor:wait}'
-    + '.ckg-note{font-family:var(--mono);font-size:12.5px;color:var(--sub);margin-top:10px;line-height:1.55}'
+    + '.ckg-card .ckg-note{font-family:var(--mono);font-size:12.5px;color:var(--sub);margin:10px 0 0;line-height:1.55}'
     + '.ckg-status{font-family:var(--mono);font-size:12.5px;margin-top:10px;color:var(--sub);line-height:1.55}'
     + '.ckg-status.ok{color:var(--green)}'
     + '.ckg-status.err{color:var(--red-text)}'
-    + '.ckg-free{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:8px}'
+    + '.ckg-card .ckg-who{font-family:var(--mono);font-size:12.5px;color:var(--body-text);margin:10px 0 0;line-height:1.55;overflow-wrap:anywhere}'
+    + '.ckg-card .ckg-who b{color:var(--gold);font-weight:400}'
+    + '.ckg-card .ckg-free{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin:8px 0 0}'
     + '.ckg-wallets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}';
   function injectCss() {
     if (document.getElementById('ckg-css')) return;
@@ -228,10 +232,28 @@
   }
   function isBusy(btn) { return !!(btn && btn.getAttribute('aria-disabled') === 'true'); }
 
+  // "Connected wallet: Phantom · 7xKX…gAsU" — the label is a sentence (translated whole), the value
+  // is a brand + an address (translate="no").
+  function setWho(name, pubkey) {
+    var el = state.card && state.card.querySelector('.ckg-who');
+    if (!el) return;
+    if (!name) { el.style.display = 'none'; el.textContent = ''; return; }
+    var t = tr('Connected wallet:');
+    el.textContent = '';
+    var lab = document.createElement('span');
+    lab.textContent = t.text + ' ';
+    if (t.curated) lab.setAttribute('data-i18n-skip', '1');
+    var val = document.createElement('b');
+    val.setAttribute('translate', 'no');
+    val.textContent = name + ' · ' + (global.CluckUtil && CluckUtil.shortAddr ? CluckUtil.shortAddr(pubkey) : String(pubkey));
+    el.appendChild(lab); el.appendChild(val);
+    el.style.display = '';
+  }
+
   var cardSeq = 0;
   function buildCard(c, toolName) {
     injectCss();
-    var id = 'ckg-h-' + (++cardSeq);
+    var n = ++cardSeq, id = 'ckg-h-' + n, whoId = 'ckg-who-' + n;
     var card = document.createElement('div');
     card.className = 'ckg-card';
     card.setAttribute('role', 'region');
@@ -243,18 +265,21 @@
     card.innerHTML =
       '<h2 class="ckg-h" id="' + id + '">' + ic('🔓') + esc(toolName) + ' — CLUCK TOOLS PASS</h2>'
       + '<p class="ckg-p">' + clkLine + ' Not holding? <b>' + (c.lamports / 1e9) + ' SOL</b> unlocks all of them for <b>' + c.days + ' days</b> — one click, one payment, nothing else to sign.</p>'
+      // Which wallet is connected, for as long as it is (AGENTS.md: show it wherever you can
+      // disconnect). The status line below it is overwritten at every step, so it cannot be that.
+      + '<p class="ckg-who" id="' + whoId + '" style="display:none"></p>'
       + '<div class="ckg-row">'
       + '<button type="button" class="ckg-btn ckg-main" data-ckg="connect">' + ic('🔗') + 'CONNECT — CHECK MY CLKN</button>'
       + '<button type="button" class="ckg-btn ckg-main" data-ckg="retry" style="display:none">TRY AGAIN</button>'
       + '<button type="button" class="ckg-btn ckg-ghost" data-ckg="pay" style="display:none">' + ic('⚡') + 'PAY ' + (c.lamports / 1e9) + ' SOL · ' + c.days + ' DAYS</button>'
       + '<a class="ckg-btn ckg-ghost" href="/clkn" style="text-decoration:none">' + ic('🐔') + 'GET CLKN</a>'
-      + '<button type="button" class="ckg-btn ckg-ghost" data-ckg="disconnect" style="display:none">DISCONNECT</button>'
+      + '<button type="button" class="ckg-btn ckg-ghost" data-ckg="disconnect" aria-describedby="' + whoId + '" style="display:none">DISCONNECT</button>'
       + '<button type="button" class="ckg-btn ckg-ghost" data-ckg="newpay" style="display:none" title="Only if you are sure the earlier payment never went through — this sends a NEW transfer">START A NEW PAYMENT (charges again)</button>'
       + '</div>'
       + '<div class="ckg-wallets" role="group" aria-label="Choose a wallet" style="display:none"></div>'
       + '<div class="ckg-status"></div>'
-      + '<div class="ckg-note">Connecting is a <b>read-only balance check</b> — no approvals, no delegates. The only transaction is the optional SOL payment, which you read and sign in your own wallet.</div>'
-      + '<div class="ckg-free">Always free, no pass needed: the Airdropper · Wallet Checkup · Firepit · Locker Room · the whole school.</div>';
+      + '<p class="ckg-note">Connecting is a <b>read-only balance check</b> — no approvals, no delegates. The only transaction is the optional SOL payment, which you read and sign in your own wallet.</p>'
+      + '<p class="ckg-free">Always free, no pass needed: the Airdropper · Wallet Checkup · Firepit · Locker Room · the whole school.</p>';
     card.addEventListener('click', function (e) {
       var b = e.target.closest('[data-ckg]');
       if (!b || isBusy(b)) return;
@@ -279,6 +304,7 @@
     try { state.provider && state.provider.disconnect && state.provider.disconnect(); } catch (e) {}
     state.provider = null; state.pubkey = null; state.walletName = null; state.payIntent = null; state.phase = 'idle';
     if (!state.card) return;
+    setWho(null);
     var conn = show('connect', true);
     ['pay', 'retry', 'newpay', 'disconnect'].forEach(function (k) { show(k, false); });
     var row = state.card.querySelector('.ckg-wallets'); if (row) row.style.display = 'none';
@@ -322,6 +348,7 @@
       state.pubkey = ((resp && resp.publicKey) || w.provider.publicKey).toString();
       state.provider = w.provider;
       state.walletName = w.name;
+      setWho(w.name, state.pubkey);
       show('disconnect', true);
       hideKeepingFocus(btnEl('connect'), statusEl());
       say('Connected {wallet} ({address}). Checking your CLKN…', { wallet: w.name, address: CluckUtil.shortAddr(state.pubkey) });
