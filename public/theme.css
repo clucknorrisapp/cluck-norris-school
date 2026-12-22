@@ -186,7 +186,9 @@
   --text: #FFEFE0;
   --body-text: #EAD8C8;
   --sub: #C9A892;
-  --muted: #9C7E68;
+  /* #9C7E68 until 2026-12-22: 4.42:1 on --card2 and 4.19:1 on the --greenbg tint, below the
+     4.5:1 AA floor for text. #AA8B74 is 5.26:1 on --card2, 4.99:1 on --greenbg, 5.78:1 on --card. */
+  --muted: #AA8B74;
   --green: #7BE26B;
   --greenbg: rgba(123,226,107,.08);
   --redbg: rgba(232,30,14,.14);
@@ -195,6 +197,17 @@
   --disp: 'Anton', system-ui, sans-serif;
   --body: 'Chakra Petch', system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* ── Accessibility tokens (WCAG 2.2 AA, 2026-12-22 — docs/ACCESSIBILITY.md) ──────────────
+     Every pair below was measured, not eyeballed. White on the old fire gradient
+     (#FF7A18 → #E81E0E) is 2.61:1 at the orange end, so every white-text CTA on it failed. */
+  --cta-grad: linear-gradient(135deg, #C4450C, #B01E0B); /* white text 5.0:1 → 6.9:1 along the whole gradient */
+  --cta-solid: #C4450C;                  /* white text 5.0:1 — the solid-fill CTA */
+  --on-cta: #fff;
+  --red-text: var(--red-soft);           /* --red as TEXT is 3.65:1 on --card2; this is 6.0:1+. Keep --red for fills. */
+  --field-border: rgba(255,255,255,.4);  /* input boundary ≥ 3.4:1 on every surface (--border is 1.2:1) */
+  --placeholder: #A8927F;                /* ≥ 5.3:1 on every field fill, still dimmer than typed text */
+  --focus: #FFB627;                      /* focus ring: ≥ 7.6:1 against every dark surface */
 }
 
 * { box-sizing: border-box; }
@@ -256,8 +269,8 @@ a { color: var(--orange); }
 .ck-card .explain { color: var(--sub); font-size: 12.5px; margin: 0 0 14px; }
 
 .ck-btn {
-  font-family: var(--disp); letter-spacing: 1.2px; color: #fff;
-  background: linear-gradient(135deg, var(--orange), var(--red));
+  font-family: var(--disp); letter-spacing: 1.2px; color: var(--on-cta);
+  background: var(--cta-grad);
   border: none; border-radius: 12px; padding: 11px 22px; font-size: 15px;
   cursor: pointer; box-shadow: 0 6px 18px rgba(232,30,14,.4); transition: transform .1s;
 }
@@ -413,4 +426,153 @@ html body .home-disc {
   font-size: 13px;
   line-height: 1.6;
   letter-spacing: normal;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════════════════════
+   ACCESSIBILITY LAYER (WCAG 2.2 AA) — added 2026-12-22. The contract for page authors is
+   docs/ACCESSIBILITY.md; the audit that measured every number here is
+   docs/A11Y_LEGAL_AUDIT_2026-12-22.md. It lives at the END of this sheet on purpose: where a
+   rule below ties a page rule on specificity, source order makes this one win.
+   ═════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* Native controls (scrollbars, date pickers, unstyled selects) match the dark ground. Ten pages
+   each declared this themselves; it belongs here once. */
+:root { color-scheme: dark; }
+
+/* 2.4.11 Focus Not Obscured — when keyboard focus scrolls an element into view, keep it clear of
+   the fixed top nav bar (12px inset + 38px pill) and the two bottom floating pills (Listen,
+   language). A page with a taller sticky bar raises scroll-padding-top in its own sheet. */
+html {
+  scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Visually hidden, still read by screen readers. Use for text that exists only for assistive
+   tech ("High risk:", "opens in a new tab", a table's empty select-column header). */
+.ck-sr-only {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important; clip-path: inset(50%) !important;
+  white-space: nowrap !important; border: 0 !important;
+}
+
+/* 2.4.7 Focus Visible — ONE ring for the whole site. Before this there was no :focus-visible rule
+   anywhere, ten pages set outline:none on their inputs, and the React school set it inline — so
+   the ring is !important on purpose: a stylesheet !important beats an inline outline:none. It is
+   :focus-visible, not :focus, so a mouse click on a button draws nothing. Gold is ≥ 7.6:1 on every
+   dark surface, and the 2px offset puts the ring on the page ground, not on the control itself. */
+:focus-visible { outline: 3px solid var(--focus) !important; outline-offset: 2px; }
+/* Containers that clip their children (segmented controls with overflow:hidden) — draw it inside. */
+.seg :focus-visible, [data-ck-clip-focus] :focus-visible { outline-offset: -3px; }
+/* The skip link's landing target is a whole content region, not a control — no ring around the page. */
+[data-ck-skip-target]:focus, [data-ck-skip-target]:focus-visible { outline: none !important; }
+
+/* Skip link (2.4.1 Bypass Blocks) — injected as the first element of <body> by the shared nav
+   script. Real size (≥ 44×44) parked above the viewport rather than clipped to 1px, so tap-target
+   audits that measure every link still see a full-size control; it drops into view on focus. */
+.ck-skip {
+  position: fixed; z-index: 2147483647;
+  top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px;
+  transform: translateY(calc(-100% - 40px));
+  display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+  padding: 10px 16px; border-radius: 10px; border: 2px solid var(--focus);
+  background: #0b0c0e; color: var(--text);
+  font-family: var(--body); font-size: 15px; font-weight: 700; line-height: 1.2;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.ck-skip:focus, .ck-skip:focus-visible { transform: none; }
+
+/* 1.4.11 Non-text Contrast — a text field's boundary must reach 3:1. The shared --border token is
+   1.2:1 (right for cards and dividers, invisible on a field). `html body` + the :not() chain
+   outranks page rules like `.token-input` (0-1-0) and `.field input` (0-1-1) — CSS compares class
+   counts before element counts (AGENTS.md). Focused fields are left to the page's own focus colour.
+   Fields with border:none are unaffected (border-color on a style:none border draws nothing). */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]):not([type=file]):not([type=color]):not(:focus),
+html body select:not(:focus),
+html body textarea:not(:focus) { border-color: var(--field-border); }
+/* 1.4.3 for placeholder text: Chrome's default is #757575 (3.2–4.2:1 here). !important because a
+   low-contrast placeholder is never a design intent worth keeping. */
+::placeholder { color: var(--placeholder) !important; opacity: 1 !important; }
+
+/* Invalid fields (CluckUtil.fieldError sets aria-invalid) — the cue that is NOT colour alone is the
+   message text itself (.ck-field-error, below); the red-soft edge is the second cue. !important
+   because the field-border rule above carries a 9-class :not() chain this could never outrank. */
+html body [aria-invalid="true"]:not(:focus) { border-color: var(--red-soft) !important; }
+.ck-field-error { color: var(--red-text); font-size: 13px; line-height: 1.5; margin: 6px 0 0; }
+.ck-field-error:empty { display: none; }
+.ck-field-error::before { content: "⚠ "; }
+
+/* 1.4.1 Use of Color — a link inside running text must not differ from that text by colour alone
+   (--orange vs --body-text is 1.88:1, --gold 1.27:1). Underline every plain link that sits in
+   prose. Links with a class are components (cards, pills, buttons) and are left alone; links in a
+   <nav> are navigation, not prose. 0-2-3 beats a page's `.foot a { text-decoration:none }`. */
+:is(p, li, dd, td, blockquote, figcaption, .lede, .explain, .note, .disc, .disclaimer, .foot, .footer-tag, .intro, .ck-prose) a:not([class]):not(nav a) {
+  text-decoration: underline; text-underline-offset: 2px;
+}
+
+/* 2.5.8 Target Size — a link-styled button for copy/expand controls inside data rows. */
+.ck-linkbtn {
+  font: inherit; color: var(--gold); background: none; border: 0; padding: 2px 4px; margin: 0;
+  min-height: 24px; min-width: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+/* A <button> that should look exactly like the div/span it replaced (toggles, chips, headers). */
+.ck-reset-btn {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
+  text-align: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer;
+}
+
+/* Disabled-looking but still focusable: use aria-disabled="true" instead of `disabled` on a button
+   that is busy WHILE it has focus (disabling it drops focus to <body>). Neutral grey per AGENTS.md. */
+.ck-btn[aria-disabled="true"], button.ck-busy[aria-disabled="true"] {
+  background: #3a3a3f; color: #8a8a90; box-shadow: none; cursor: not-allowed;
+}
+
+/* Shared site footer — Help / Privacy / Terms / Accessibility, the same place on every page
+   (3.2.6 Consistent Help). Every link is a 44px-tall target. */
+.ck-site-footer {
+  margin: 32px auto 0; padding: 14px 16px calc(64px + env(safe-area-inset-bottom, 0px));
+  max-width: 1040px; text-align: center; color: var(--sub);
+  font-family: var(--body); font-size: 13px; line-height: 1.5;
+  border-top: 1px solid var(--border-soft); position: relative; z-index: 2;
+}
+.ck-site-footer .ck-legal-row {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; margin: 0; padding: 0; list-style: none;
+}
+.ck-site-footer a, .ck-site-footer button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px;
+  padding: 0 8px; color: var(--gold); font: inherit; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer;
+}
+.ck-site-footer .ck-help-label { color: var(--sub); }
+.ck-site-footer .ck-mail { font-family: var(--mono); font-weight: 400; word-break: break-all; }
+/* When the footer line is placed INSIDE a page's own <footer>, it takes that footer's spacing. */
+.ck-site-footer.ck-inline { margin: 10px 0 0; padding: 0; border: 0; max-width: none; }
+
+/* 2.3.3 / 2.2.2 — motion. With the OS "reduce motion" setting, every looping or decorative
+   animation and every transition stops (durations go to ~0 rather than `none`, so code waiting
+   for animationend/transitionend still gets its event). The ember particles are hidden outright. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    animation-delay: 0s !important; transition-duration: .01ms !important;
+    transition-delay: 0s !important; scroll-behavior: auto !important;
+  }
+  .ck-embers, .embers { display: none !important; }
+}
+/* The same, switched on by the "Pause animations" control in the shared footer (2.2.2 applies
+   whatever the OS setting is). The shell stores the choice and sets html.ck-calm on every page. */
+html.ck-calm *, html.ck-calm *::before, html.ck-calm *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  animation-delay: 0s !important; transition-duration: .01ms !important;
+  transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+html.ck-calm .ck-embers, html.ck-calm .embers { display: none !important; }
+
+/* 1.4.10 Reflow — at 400% zoom (1280×800 becomes 320×200) or on a landscape phone, pinned chrome
+   covered 44–75% of the screen. Below 500px of height the shared bars stop pinning and scroll
+   with the page. !important beats the inline position:fixed / sticky those bars are drawn with
+   (an element's own inline !important — the phone app's header-docked language picker — still wins). */
+@media (max-height: 500px) {
+  #cluck-nav-bar, #clkn-read-bar, #clkn-lang-toggle { position: absolute !important; }
+  [data-cluck-top-clear], body > nav.nav { position: static !important; }
 }
