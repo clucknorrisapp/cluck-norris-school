@@ -2374,12 +2374,13 @@ export default function App(){
       {screen!=="clkn" && (
       <header data-read-skip="1" data-cluck-top-clear="1" style={{borderBottom:"1px solid rgba(255,122,24,0.18)",background:"rgba(0,0,0,0.6)",backdropFilter:"blur(10px)",padding:"calc(50px + env(safe-area-inset-top, 0px)) 18px 12px",position:"sticky",top:0,zIndex:100}}>
         {/* Brand row — compact, matching the homepage nav (no subtitle / contract / progress dots).
-            A real button now (it was a clickable <div>: no keyboard, no name). */}
-        <button type="button" className="ck-reset-btn" onClick={()=>setScreen("landing")} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,minHeight:32}}>
+            A real link to the school landing now (it was a clickable <div>: no keyboard, no name).
+            A plain click stays in the app; a modified click opens the URL as any link would. */}
+        <a href={screenUrl("landing")} onClick={(e)=>{ if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; e.preventDefault(); setScreen("landing"); }} style={{display:"inline-flex",alignItems:"center",gap:10,marginBottom:10,minHeight:32,color:"inherit",textDecoration:"none"}}>
           <img src={LOGO_B64} alt="" style={{width:30,height:30,objectFit:"cover",borderRadius:"50%",border:"1.5px solid #FF7A18",flexShrink:0}}/>
           <span style={{fontFamily:"var(--disp)",fontSize:17,fontWeight:700,letterSpacing:0.5,lineHeight:1}}><span style={{color:"#FF7A18"}}>CLUCK</span> <span style={{color:"#F9FAFB"}}>NORRIS</span></span>
           <Sr>School home</Sr>
-        </button>
+        </a>
         {/* Nav tabs — school sections only (top-level routing lives on the homepage) */}
         <nav aria-label="School sections">
           <ul style={{display:"flex",gap:5,margin:0,padding:0,listStyle:"none"}}>
