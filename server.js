@@ -5136,11 +5136,18 @@ async function buildDailyAlpha({ force = false } = {}) {
   try { return await _alphaInFlight; } finally { _alphaInFlight = null; }
 }
 
-// Public read — the latest Daily Alpha (cached; builds on first cold call).
+// Public read — the latest Daily Alpha (cached; builds on first cold call, so at most one
+// Sonnet brief per ALPHA_TTL from the public side).
+// ?refresh=1 forces a rebuild ONLY with the owner key (2026-12-23 cost review): it used to
+// force a fresh Sonnet brief for anyone, with no key and outside every daily AI budget, and the
+// store apps that read this route never even show the brief. A public refresh=1 is ignored and
+// served the cache, never refused — a stale bookmark keeps working. /api/alpha-test (admin) is
+// the other way to force one.
 app.get("/api/alpha", async (req, res) => {
+  const force = req.query.refresh === "1" && adminAuthOK(req);
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "public, max-age=600");
-  try { return res.status(200).json({ success: true, ...(await buildDailyAlpha({ force: req.query.refresh === "1" })) }); }
+  res.setHeader("Cache-Control", force ? "no-store" : "public, max-age=600");
+  try { return res.status(200).json({ success: true, ...(await buildDailyAlpha({ force })) }); }
   catch (e) { return res.status(200).json({ success: false, error: publicErrMsg(e) }); }
 });
 
