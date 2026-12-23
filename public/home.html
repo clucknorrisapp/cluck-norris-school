@@ -214,7 +214,8 @@
     });
   })();
   // Returning learner: "Continue: <next lesson>". Reads what the school itself writes
-  // (src/App.jsx: localStorage "incubator_progress" = {completed:[ids]}, "clkn_completed" = [ids]).
+  // (src/App.jsx: localStorage "incubator_progress" = {completed:[ids]}, "clkn_completed" = [ids])
+  // and picks the lesson by the school landing's own rule, counting only ids that exist.
   // The ids and titles below mirror INCUBATOR_LESSONS and LESSONS in src/App.jsx, same order.
   (function () {
     var BASICS = [["wallet","What is a Wallet?"],["tokens","What is a Token?"],["ramps","On-Ramps & Off-Ramps"],["dex","What is a DEX?"],["liquidity","What is Liquidity?"],["marketcap","What is Market Cap?"],["safety","Staying Safe in Crypto"]];
@@ -224,10 +225,12 @@
       var a = document.getElementById("startBtn"); if (!a) return;
       var inc = read("incubator_progress"), basics = inc && Array.isArray(inc.completed) ? inc.completed : [];
       var course = read("clkn_completed"); if (!Array.isArray(course)) course = [];
-      if (!basics.length && !course.length) return;
+      var incStarted = BASICS.some(function (l) { return basics.indexOf(l[0]) !== -1; });
+      var courseStarted = COURSE.some(function (l) { return course.indexOf(l[0]) !== -1; });
+      if (!incStarted && !courseStarted) return;
       var passed = 0; while (passed < COURSE.length && course.indexOf(COURSE[passed][0]) !== -1) passed++;
       var next = null, href = "";
-      if (!passed && basics.length) {
+      if (!courseStarted) {
         next = BASICS.filter(function (l) { return basics.indexOf(l[0]) === -1; })[0] || null;
         if (next) href = "/school#incubator";
       }

@@ -3426,7 +3426,6 @@
   "Latest {symbol} lock": "Último bloqueo de {symbol}",
   "Latest {symbol} payout receipt": "Último recibo de pago de {symbol}",
   "Free · network fee and a small account deposit": "Gratis · comisión de red y un pequeño depósito de cuenta",
-  "Free · network fee, plus up to about 0.0015 SOL for each wallet new to your token": "Gratis · comisión de red, más hasta unos 0.0015 SOL por cada billetera nueva en tu token",
   "Free · network fee only": "Gratis · solo la comisión de red",
   "Paid, after review": "De pago, tras la revisión",
   "Paid, after review · {standard} SOL a month, or {small} SOL for a small project": "De pago, tras la revisión · {standard} SOL al mes, o {small} SOL para un proyecto pequeño",
@@ -3500,5 +3499,8 @@
   "Example result shown. It is not a real wallet.": "Se muestra un resultado de ejemplo. No es una billetera real.",
   "• Freeze authority still active — these tokens can be frozen": "• La autoridad de congelación sigue activa: estos tokens se pueden congelar",
   "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Este programa se ha detenido. Las recompensas ya no se acumulan. Los pagos que hizo aparecen abajo, cada uno es una transacción que puedes abrir.",
-  "Accrued from": "Acumulado desde"
+  "Accrued from": "Acumulado desde",
+  "Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send": "Gratis · comisión de red, más un pequeño depósito de cuenta por cada wallet nueva para tu token, que se muestra antes de enviar",
+  "New here? The homepage starts you on beginner lesson 1, and Ask Cluck answers your questions.": "¿Nuevo aquí? La página de inicio te lleva a la lección 1 para principiantes, y Ask Cluck responde tus preguntas.",
+  "Minting one token is a one-time, higher-value action, so it carries a flat fee in SOL or CLKN, shown live on the Hatchery page before you sign, and it is free above a holder threshold — a real but fair price to create a token properly.": "Crear un token es una acción única y de mayor valor, así que tiene una tarifa fija en SOL o CLKN, que se muestra en vivo en la página de Hatchery antes de firmar, y es gratis por encima de un umbral de tenencia: un precio real pero justo por crear un token como es debido."
 }

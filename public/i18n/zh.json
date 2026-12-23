@@ -3426,7 +3426,6 @@
   "Latest {symbol} lock": "最新的 {symbol} 锁仓",
   "Latest {symbol} payout receipt": "最新的 {symbol} 支付凭证",
   "Free · network fee and a small account deposit": "免费 · 网络手续费和少量账户押金",
-  "Free · network fee, plus up to about 0.0015 SOL for each wallet new to your token": "免费 · 网络手续费，外加每个首次持有你代币的钱包最多约 0.0015 SOL",
   "Free · network fee only": "免费 · 只需网络手续费",
   "Paid, after review": "付费，审核通过后",
   "Paid, after review · {standard} SOL a month, or {small} SOL for a small project": "付费，审核通过后 · 每月 {standard} SOL，小型项目 {small} SOL",
@@ -3500,5 +3499,8 @@
   "Example result shown. It is not a real wallet.": "已显示示例结果。这不是真实钱包。",
   "• Freeze authority still active — these tokens can be frozen": "• 冻结权限仍然有效 — 这些代币可能被冻结",
   "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "该计划已停止。奖励不再累积。它已完成的付款列在下方，每一笔都是可以打开查看的交易。",
-  "Accrued from": "累积起始日"
+  "Accrued from": "累积起始日",
+  "Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send": "免费 · 网络费，另加每个首次持有您代币的钱包一笔小额账户押金，发送前会显示",
+  "New here? The homepage starts you on beginner lesson 1, and Ask Cluck answers your questions.": "第一次来？首页会带您从入门第 1 课开始，Ask Cluck 会回答您的问题。",
+  "Minting one token is a one-time, higher-value action, so it carries a flat fee in SOL or CLKN, shown live on the Hatchery page before you sign, and it is free above a holder threshold — a real but fair price to create a token properly.": "铸造一个代币是一次性的、价值较高的操作，因此收取固定费用（SOL 或 CLKN），签名前会在 Hatchery 页面实时显示；持币超过门槛则免费——为正确创建代币付出的实在而合理的价格。"
 }

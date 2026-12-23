@@ -15,6 +15,8 @@
      - they rest in the bottom corners and are never lifted over page content (only over other
        pinned controls, such as a chat bar or a floating button);
      - scrolling down hides them, scrolling up, the top and the very end of the page bring them back;
+     - if their bottom corners would cover text on the first screen, then at the top of the page they
+       sit in their own reserved row up there instead (they rest in the corners again once scrolled);
      - they stay reachable: they are only made invisible (never removed), focusing one shows it,
        and they stay while the page is being read aloud or the language list is open.
    A page or shell that gives a pill its own slot (data-clkn-read-host / data-clkn-lang-host) is
@@ -24,6 +26,7 @@
   var mq = window.matchMedia("(max-width: 640px) and (min-height: 501px)");
   var IDS = ["clkn-read-bar", "clkn-lang-toggle"];
   var REST = "calc(14px + env(safe-area-inset-bottom,0px))";
+  var ROW = 50, topRow = false, atTop = true;
   var away = false, lastY = typeof WeakMap === "function" ? new WeakMap() : null;
   if (!lastY) return;
   function pills() {
@@ -53,6 +56,40 @@
     }
     return lift;
   }
+  // Is there page text under this pill where it rests? (Pinned chrome is pinnedLift's job.)
+  function coversText(el) {
+    var b = el.getBoundingClientRect();
+    if (!b.width) return false;
+    var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, range = document.createRange();
+    while ((n = tw.nextNode())) {
+      var p = n.parentElement;
+      if (!p || !n.nodeValue.trim() || p.closest("#clkn-read-bar,#clkn-lang-toggle,#cluck-nav-bar,script,style,noscript,[aria-hidden='true']")) continue;
+      var box = p.getBoundingClientRect();
+      if (box.bottom <= b.top || box.top >= b.bottom) continue;
+      var cs = getComputedStyle(p);
+      if (cs.visibility === "hidden" || cs.opacity === "0") continue;
+      range.selectNodeContents(n);
+      var rects = range.getClientRects();
+      for (var i = 0; i < rects.length; i++) {
+        var r = rects[i];
+        if (r.width > 1 && Math.min(b.right, r.right) - Math.max(b.left, r.left) > 1 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 1) return true;
+      }
+    }
+    return false;
+  }
+  function pageY() { return (document.scrollingElement || document.documentElement).scrollTop; }
+  // Put one pill in the reserved row at the top of the document (it scrolls away with the page).
+  function toRow(el) {
+    var nav = document.getElementById("cluck-nav-bar"), under = 0;
+    if (nav && getComputedStyle(nav).position === "fixed") under = nav.getBoundingClientRect().bottom;
+    el.style.setProperty("position", "absolute", "important");
+    el.style.setProperty("top", under ? (under + 6) + "px" : "calc(env(safe-area-inset-top,0px) + 6px)", "important");
+    el.style.setProperty("bottom", "auto", "important");
+  }
+  function unRow(el) {
+    el.style.setProperty("position", "fixed", "important");
+    el.style.removeProperty("top");
+  }
   function show() {
     pills().forEach(function (el) {
       var on = !away || busy(el);
@@ -61,14 +98,29 @@
     });
   }
   function place() {
-    pills().forEach(function (el) {
+    atTop = pageY() < 80;
+    var list = pills();
+    // Decided once per page (never flips back while you read): would the resting corners cover text?
+    if (!topRow && mq.matches && atTop && document.documentElement.scrollHeight > window.innerHeight * 1.2) {
+      topRow = list.some(function (el) {
+        unRow(el);
+        el.style.setProperty("bottom", REST, "important");
+        return !pinnedLift(el) && coversText(el);
+      });
+      if (topRow) document.documentElement.style.paddingTop = "calc(" + ROW + "px + env(safe-area-inset-top,0px))";
+    }
+    if (!mq.matches && topRow) { topRow = false; document.documentElement.style.paddingTop = ""; }
+    list.forEach(function (el) {
       if (mq.matches) {
         el.__clknPhone = 1;
         el.__clknHeaderDocked = 1;            // tells clkn-dock-float.js to leave this one alone
+        if (topRow && atTop) { toRow(el); return; }
+        unRow(el);
         el.style.setProperty("bottom", REST, "important");
         var lift = pinnedLift(el);
         if (lift) el.style.setProperty("bottom", lift + "px", "important");
       } else if (el.__clknPhone) {             // widened (rotated): hand back to the shared docking
+        unRow(el);
         el.__clknPhone = 0; el.__clknHeaderDocked = 0; el.__clknDocked = 0; away = false;
         if (window.__clknDockFloat) window.__clknDockFloat(el);
       }
@@ -86,9 +138,10 @@
     if (y < 80 || y + t.clientHeight >= t.scrollHeight - 48) away = false;
     else if (y - prev > 4) away = true;
     else if (prev - y > 4) away = false;
-    else return;
+    else if (!(topRow && atTop !== (pageY() < 80))) return;
     lastY.set(t, y);
-    if (away !== was) { if (away) show(); else place(); }
+    if (topRow && atTop !== (pageY() < 80)) { show(); place(); }   // crossing between the row and the corners
+    else if (away !== was) { if (away) show(); else place(); }
   }, { capture: true, passive: true });
   function later() { setTimeout(show, 0); }
   document.addEventListener("focusin", later);

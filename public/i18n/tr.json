@@ -3426,7 +3426,6 @@
   "Latest {symbol} lock": "Son {symbol} kilidi",
   "Latest {symbol} payout receipt": "Son {symbol} ödeme makbuzu",
   "Free · network fee and a small account deposit": "Ücretsiz · ağ ücreti ve küçük bir hesap depozitosu",
-  "Free · network fee, plus up to about 0.0015 SOL for each wallet new to your token": "Ücretsiz · ağ ücreti, ayrıca tokeninize yeni her cüzdan için yaklaşık 0.0015 SOL'a kadar",
   "Free · network fee only": "Ücretsiz · yalnızca ağ ücreti",
   "Paid, after review": "Ücretli, incelemeden sonra",
   "Paid, after review · {standard} SOL a month, or {small} SOL for a small project": "Ücretli, incelemeden sonra · ayda {standard} SOL, küçük projeler için {small} SOL",
@@ -3500,5 +3499,8 @@
   "Example result shown. It is not a real wallet.": "Örnek sonuç gösteriliyor. Gerçek bir cüzdan değil.",
   "• Freeze authority still active — these tokens can be frozen": "• Dondurma yetkisi hâlâ etkin — bu tokenlar dondurulabilir",
   "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Bu program durduruldu. Ödüller artık birikmiyor. Yaptığı ödemeler aşağıda listelenmiştir; her biri açıp inceleyebileceğin bir işlemdir.",
-  "Accrued from": "Birikim başlangıcı"
+  "Accrued from": "Birikim başlangıcı",
+  "Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send": "Ücretsiz · ağ ücreti, ayrıca tokeniniz için yeni olan her cüzdana küçük bir hesap depozitosu; göndermeden önce gösterilir",
+  "New here? The homepage starts you on beginner lesson 1, and Ask Cluck answers your questions.": "Burada yeni misiniz? Ana sayfa sizi başlangıç dersi 1 ile başlatır, Ask Cluck da sorularınızı yanıtlar.",
+  "Minting one token is a one-time, higher-value action, so it carries a flat fee in SOL or CLKN, shown live on the Hatchery page before you sign, and it is free above a holder threshold — a real but fair price to create a token properly.": "Bir token basmak tek seferlik, daha yüksek değerli bir işlemdir; bu yüzden SOL veya CLKN olarak sabit bir ücreti vardır. Ücret siz imzalamadan önce Hatchery sayfasında canlı gösterilir ve bir holder eşiğinin üzerinde ücretsizdir — bir tokeni düzgün oluşturmak için gerçek ama adil bir bedel."
 }
