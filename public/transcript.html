@@ -153,15 +153,17 @@ body{background:transparent;font-family:var(--body);}
 
     // The course has grown since the first graduates, so the line uses this record's own (server-
     // capped) count and never a typed total.
+    // total is null when the record never carried one: then there is no "of N" and no "all".
+    function isFullCourse(b) { return !!(b && b.total && b.count >= b.total); }
     function gradLessonsLine(b) {
-      if (!b || !(b.count > 0)) return 'Completed the belt course';
-      if (b.total && b.count >= b.total) return 'Completed all ' + esc(b.total) + ' belt lessons';
-      return 'Completed ' + esc(b.count) + (b.total ? ' of ' + esc(b.total) : '') + ' belt lessons';
+      if (!b || !(b.count > 0)) return 'Graduated from the course';
+      if (isFullCourse(b)) return 'Completed all ' + esc(b.total) + ' belt lessons';
+      return 'Completed ' + esc(b.count) + (b.total ? ' of ' + esc(b.total) : '') + (!b.total && b.count === 1 ? ' belt lesson' : ' belt lessons');
     }
     if (t.graduation && t.graduation.completed) {
       parts.push(
         '<div class="badge grad">' +
-          '<h2 class="label"><span aria-hidden="true">🥋</span> GRADUATE — FULL CURRICULUM</h2>' +
+          '<h2 class="label"><span aria-hidden="true">🥋</span> GRADUATE' + (isFullCourse(t.coursework && t.coursework.belts) ? ' — FULL CURRICULUM' : '') + '</h2>' +
           '<div class="detail">' + gradLessonsLine(t.coursework && t.coursework.belts) + ' · <span class="self">coursework (self-reported)</span>' +
             (t.graduation.at ? ' · ' + esc(fmtDate(t.graduation.at)) : '') +
           '</div>' +
@@ -188,8 +190,8 @@ body{background:transparent;font-family:var(--body);}
         const c = tr[1], pct = c.total ? Math.round((c.count / c.total) * 100) : 0;
         return '<div class="cw-row">' +
           '<span class="cw-label">' + esc(tr[0]) + '</span>' +
-          '<span class="cw-bar" aria-hidden="true"><span class="cw-fill" style="width:' + pct + '%"></span></span>' +
-          '<span class="cw-count">' + esc(c.count) + '<span aria-hidden="true">/</span><span class="ck-sr-only"> of </span>' + esc(c.total) + '</span>' +
+          (c.total ? '<span class="cw-bar" aria-hidden="true"><span class="cw-fill" style="width:' + pct + '%"></span></span>' : '') +
+          '<span class="cw-count">' + esc(c.count) + (c.total ? '<span aria-hidden="true">/</span><span class="ck-sr-only"> of </span>' + esc(c.total) : (c.count === 1 ? ' lesson' : ' lessons')) + '</span>' +
         '</div>';
       }).join("");
       parts.push('<div class="badge cw"><h2 class="label">COURSEWORK (self-reported)</h2>' + rows + '</div>');

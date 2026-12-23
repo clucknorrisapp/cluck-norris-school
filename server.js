@@ -14981,6 +14981,18 @@ function gradGateLearnerMessage(gate, requiredLessons) {
 // certificate per learner session; re-asking returns the same one. Nothing is collected beyond
 // the anonymous sid the school already uses; the learner's display name stays on their device.
 const CERT_KEY = "storeCertificates", CERT_BY_SID_KEY = "storeCertificateBySid";
+// What a certificate may SHOW. lpLab / incubator are self-reported by the device, so each is capped
+// at the live course size. `lessons` is the ledger's count of distinct lessons across ALL courses at
+// issue time — it is never the size of a course, and is capped at the courses added together. A
+// figure whose cap is unknown is null (shown as no number). Applied when issuing AND when rendering,
+// because certificates stored before the cap are left as they are.
+function publicCertificate(c) {
+  const live = liveCourseSizes();
+  const capped = (n, max) => (max ? Math.min(max, Math.max(0, Math.floor(Number(n) || 0))) : null);
+  const all = live.belts && live.incubator && live.lpLab ? live.belts + live.incubator + live.lpLab : 0;
+  const cw = c.coursework || {};
+  return { lessons: capped(c.lessons, all), coursework: { lpLab: capped(cw.lpLab, live.lpLab), incubator: capped(cw.incubator, live.incubator) } };
+}
 app.post("/api/claim/certificate", rateLimit("certificate", { windowMs: 3600000, max: 20 }), (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const sid = String((req.body && req.body.sid) || "").toLowerCase().slice(0, 64);
@@ -15004,16 +15016,17 @@ app.post("/api/claim/certificate", rateLimit("certificate", { windowMs: 3600000,
   const existingId = bySid[sid];
   if (existingId && all[existingId]) {
     const c = all[existingId];
-    return res.status(200).json({ ok: true, certificate: { id: c.id, issuedAt: c.issuedAt, lessons: c.lessons, coursework: c.coursework, verifyUrl: `https://clucknorris.app/certificate/${c.id}` } });
+    return res.status(200).json({ ok: true, certificate: { id: c.id, issuedAt: c.issuedAt, ...publicCertificate(c), verifyUrl: `https://clucknorris.app/certificate/${c.id}` } });
   }
   const cw = (req.body && req.body.coursework) || {};
-  const coursework = { lpLab: Math.max(0, Math.min(200, parseInt(cw.lpLab, 10) || 0)), incubator: Math.max(0, Math.min(200, parseInt(cw.incubator, 10) || 0)) };
+  const shown = publicCertificate({ coursework: cw }).coursework;
+  const coursework = { lpLab: shown.lpLab || 0, incubator: shown.incubator || 0 };
   const status = schoolProgress.statusFor(sid);
   const id = "C" + randomBytes(5).toString("hex").toUpperCase();
   const rec = { id, issuedAt: Date.now(), lessons: (status && status.lessons) || 0, coursework, sidHash: createHash("sha256").update(sid).digest("hex").slice(0, 16) };
   all[id] = rec; bySid[sid] = id;
   kv.set(CERT_KEY, all); kv.set(CERT_BY_SID_KEY, bySid);
-  return res.status(200).json({ ok: true, certificate: { id, issuedAt: rec.issuedAt, lessons: rec.lessons, coursework, verifyUrl: `https://clucknorris.app/certificate/${id}` } });
+  return res.status(200).json({ ok: true, certificate: { id, issuedAt: rec.issuedAt, ...publicCertificate(rec), verifyUrl: `https://clucknorris.app/certificate/${id}` } });
 });
 // Public verification: no PII, just what was completed and when.
 app.get("/api/certificate/:id", (req, res) => {
@@ -15022,7 +15035,7 @@ app.get("/api/certificate/:id", (req, res) => {
   const id = String(req.params.id || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
   const c = (kv.get(CERT_KEY, {}) || {})[id];
   if (!c) return res.status(404).json({ ok: false, error: "no such certificate" });
-  return res.status(200).json({ ok: true, id: c.id, issuedAt: new Date(c.issuedAt).toISOString(), lessons: c.lessons, coursework: c.coursework, school: "Cluck Norris — School of Crypto Hard Knocks" });
+  return res.status(200).json({ ok: true, id: c.id, issuedAt: new Date(c.issuedAt).toISOString(), ...publicCertificate(c), school: "Cluck Norris — School of Crypto Hard Knocks" });
 });
 app.get("/certificate/:id", (req, res) => {
   const id = String(req.params.id || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
@@ -15035,7 +15048,12 @@ app.get("/certificate/:id", (req, res) => {
   const certTail = `<script src="/cluck-util.js"></script><script defer src="/cluck-nav.js"></script></body></html>`;
   if (!c) return res.status(404).send(`${certHead("Certificate not found")}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p><p><a href="/school">Take the school yourself</a></p></main>${certTail}`);
   const issued = new Date(c.issuedAt);
-  return res.send(`${certHead(`Certificate ${escHtml(c.id)} — Cluck Norris`)}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>Certificate of Completion</h1><p>Certificate <code translate="no">${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued <time datetime="${issued.toISOString()}">${issued.toUTCString()}</time>.</p><p class="cert-note">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school">Take the school yourself</a> <span aria-hidden="true">→</span></p></main>${certTail}`);
+  const shown = publicCertificate(c);
+  const lessonsWord = (n) => (n === 1 ? "lesson" : "lessons");
+  const recorded = shown.lessons ? ` The school's record for this learner showed ${shown.lessons} ${lessonsWord(shown.lessons)} finished when it was issued.` : "";
+  const lpShown = shown.coursework.lpLab;
+  const reported = lpShown ? ` The learner's device also reported ${lpShown} LP Lab ${lessonsWord(lpShown)} (self-reported).` : "";
+  return res.send(`${certHead(`Certificate ${escHtml(c.id)} — Cluck Norris`)}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>Certificate of Completion</h1><p>Certificate <code translate="no">${escHtml(c.id)}</code> is genuine, issued <time datetime="${issued.toISOString()}">${issued.toUTCString()}</time>.${recorded}${reported}</p><p class="cert-note">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school">Take the school yourself</a> <span aria-hidden="true">→</span></p></main>${certTail}`);
 });
 // ── Ask Cluck: report an AI answer (store edition; Google Play generative-AI policy) ───────────
 // A report is a plain record for the owner to read — no identity, no device id. Capped so a loop
@@ -18103,7 +18121,13 @@ async function renderCredentialCard(rec) {
     y += 96;
   }
   if (diploma) row("ULTIMATE CHALLENGE", diploma.pct + "%", "#D4AF37", verified ? "VERIFIED ON-CHAIN" : "SELF-REPORTED", verified ? "#10B981" : "#6B7280");
-  if (grad) { const d = diplomaLessons(rec); row("FULL CURRICULUM", d ? `${d.count} / ${d.total}` : "COMPLETE", "#10B981", d && d.count < d.total ? "GRADUATED" : "ALL LESSONS COMPLETE", "#6B7280"); }
+  if (grad) {
+    // "Full" / "all lessons" only when the record itself shows count === total.
+    const d = diplomaLessons(rec);
+    const full = !!d && d.count === d.total;
+    const value = !d ? "GRADUATE" : d.total ? `${d.count} / ${d.total}` : `${d.count} ${d.count === 1 ? "LESSON" : "LESSONS"}`;
+    row(full ? "FULL CURRICULUM" : "CURRICULUM", value, "#10B981", full ? "ALL LESSONS COMPLETE" : d ? "GRADUATED" : null, "#6B7280");
+  }
   if (rec.holder && rec.holder.isHolder) row("STATUS", "CLKN HOLDER", "#D97706", null); // status only — never the balance (privacy)
 
   ctx.fillStyle = "#D97706"; ctx.font = "900 18px Oswald, sans-serif";
@@ -18118,37 +18142,42 @@ async function renderCredentialCard(rec) {
 // counts rot; see the /education route). Falls back to the historical 12 if the module is unavailable.
 function curriculumLessonCount() { try { return Number(curriculumPage.counts().lessons) || 12; } catch (_) { return 12; } }
 
-// Coursework on a credential is SELF-REPORTED: the learner's browser sends it at claim time and
-// lib/credentials.js keeps the larger of what it has seen. Every course has only ever grown, so no
-// honest record can be larger than today's course: each track is capped at the live size (and its
-// count at its total) before anything public shows it. Without this, a hand-made claim could put
-// "the full 500-lesson curriculum" on a diploma.
-function publicCoursework(cw) {
-  if (!cw || typeof cw !== "object") return null;
+// The live size of each course; 0 = unknown.
+function liveCourseSizes() {
   let live = {};
   try { live = curriculumPage.counts() || {}; } catch (_) {}
-  const cap = { belts: Number(live.lessons) || 0, incubator: Number(live.incubator) || 0, lpLab: Number(live.lp) || 0 };
+  return { belts: Number(live.lessons) || 0, incubator: Number(live.incubator) || 0, lpLab: Number(live.lp) || 0 };
+}
+
+// Coursework on a credential is SELF-REPORTED: the learner's browser sends it at claim time and
+// lib/credentials.js keeps the larger of what it has seen. Every course has only ever grown, so no
+// honest record can be larger than today's course: count and total are each capped at the live size
+// before anything public shows them. Without this, a hand-made claim could put "the full 500-lesson
+// curriculum" on a diploma. A track whose live size is unknown publishes nothing. A record with no
+// total keeps its count and gets total: null — never a total made up from the count.
+function publicCoursework(cw) {
+  if (!cw || typeof cw !== "object") return null;
+  const cap = liveCourseSizes();
   const out = {};
   for (const k of Object.keys(cap)) {
     const t = cw[k];
-    if (!t || typeof t !== "object") continue;
-    let count = Math.max(0, Math.floor(Number(t.count) || 0));
-    let total = Math.max(count, Math.floor(Number(t.total) || 0));
-    if (cap[k]) { total = Math.min(total, cap[k]); count = Math.min(count, total); }
+    if (!t || typeof t !== "object" || !cap[k]) continue;
+    const whole = (n) => Math.min(cap[k], Math.max(0, Math.floor(Number(n) || 0)));
+    const total = whole(t.total) || null;
+    const count = total ? Math.min(total, whole(t.count)) : whole(t.count);
     out[k] = { count, total };
   }
   return Object.keys(out).length ? out : null;
 }
 
 // How many school lessons THIS graduate's record says they finished, capped as above. The course
-// has grown since the first diplomas, so today's total must never be put on an older graduate.
-// Null when the record has no usable figure (nothing stored, or below the graduation bar) — the
-// copy then carries no number.
+// has grown since the first diplomas, so today's total must never be put on an older graduate —
+// and today's graduation bar (kv gradGateLessons) must not rewrite a diploma already minted:
+// graduation itself is rec.graduation.completed. Null when there is no usable figure.
 function diplomaLessons(rec) {
   const cw = publicCoursework(rec && rec.coursework);
   const b = cw && cw.belts;
-  if (!b || b.count < (Number(kv.get("gradGateLessons", 12)) || 12)) return null;
-  return { count: b.count, total: b.total };
+  return b && b.count > 0 ? { count: b.count, total: b.total } : null;
 }
 
 // Diploma NFT metadata (Metaplex JSON standard) — served as each diploma cNFT's URI.
@@ -18162,12 +18191,13 @@ app.get("/api/diploma-metadata/:slug", (req, res) => {
   const img = `${origin}/api/credential-card?slug=${encodeURIComponent(rec.slug)}`;
   const dip = rec.diploma && rec.diploma.passed ? rec.diploma : null;
   const done = diplomaLessons(rec);
-  const earnedBy = !done ? "completing the full course"
+  const noun = done && done.count === 1 ? "lesson" : "lessons";
+  const earnedBy = !done ? "graduating from the course"
     : done.count === done.total ? `completing the full ${done.count}-lesson curriculum`
-    : `completing ${done.count} lessons of the curriculum`;
+    : `completing ${done.count} ${noun} of the curriculum`;
   const attrs = [
     { trait_type: "Credential", value: "School Graduate" },
-    { trait_type: "Curriculum", value: done ? `${done.count} / ${done.total} lessons` : "Full course" },
+    { trait_type: "Curriculum", value: !done ? "Graduate" : done.total ? `${done.count} / ${done.total} lessons` : `${done.count} ${noun}` },
   ];
   if (dip) attrs.push({ trait_type: "Ultimate Challenge", value: (dip.pct || 0) + "%" });
   if (rec.holder) attrs.push({ trait_type: "CLKN Holder", value: rec.holder.isHolder ? "Yes" : "No" });
@@ -18192,7 +18222,7 @@ app.get("/api/diploma-collection", (req, res) => {
   return res.status(200).json({
     name: "Cluck Norris Diplomas",
     symbol: "CLKNDIP",
-    description: "On-chain graduation diplomas from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by completing the course. Free to learn, yours to own. 🐔",
+    description: "On-chain graduation diplomas from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by graduating from the course. Free to learn, yours to own. 🐔",
     image: img,
     external_url: "https://clucknorris.app",
     properties: { category: "image", files: [{ uri: img, type: "image/jpeg" }] },
