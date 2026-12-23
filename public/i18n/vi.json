@@ -3426,7 +3426,6 @@
   "Latest {symbol} lock": "Lượt khóa {symbol} mới nhất",
   "Latest {symbol} payout receipt": "Biên nhận chi trả {symbol} mới nhất",
   "Free · network fee and a small account deposit": "Miễn phí · phí mạng và một khoản đặt cọc tài khoản nhỏ",
-  "Free · network fee, plus up to about 0.0015 SOL for each wallet new to your token": "Miễn phí · phí mạng, cộng tối đa khoảng 0.0015 SOL cho mỗi ví mới với token của bạn",
   "Free · network fee only": "Miễn phí · chỉ trả phí mạng",
   "Paid, after review": "Trả phí, sau khi xét duyệt",
   "Paid, after review · {standard} SOL a month, or {small} SOL for a small project": "Trả phí, sau khi xét duyệt · {standard} SOL mỗi tháng, hoặc {small} SOL cho dự án nhỏ",
@@ -3500,5 +3499,8 @@
   "Example result shown. It is not a real wallet.": "Đang hiển thị kết quả ví dụ. Đây không phải ví thật.",
   "• Freeze authority still active — these tokens can be frozen": "• Quyền đóng băng vẫn còn hoạt động — các token này có thể bị đóng băng",
   "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Chương trình này đã dừng. Phần thưởng không còn được cộng dồn. Các khoản đã trả được liệt kê bên dưới, mỗi khoản là một giao dịch bạn có thể mở.",
-  "Accrued from": "Cộng dồn từ"
+  "Accrued from": "Cộng dồn từ",
+  "Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send": "Miễn phí · phí mạng, cộng một khoản cọc tài khoản nhỏ cho mỗi ví mới với token của bạn, được hiển thị trước khi gửi",
+  "New here? The homepage starts you on beginner lesson 1, and Ask Cluck answers your questions.": "Mới đến đây? Trang chủ đưa bạn vào bài học nhập môn số 1, và Ask Cluck trả lời câu hỏi của bạn.",
+  "Minting one token is a one-time, higher-value action, so it carries a flat fee in SOL or CLKN, shown live on the Hatchery page before you sign, and it is free above a holder threshold — a real but fair price to create a token properly.": "Đúc một token là hành động một lần và có giá trị cao hơn, nên có mức phí cố định bằng SOL hoặc CLKN, được hiển thị trực tiếp trên trang Hatchery trước khi bạn ký, và miễn phí nếu bạn nắm giữ trên một ngưỡng — một mức giá thật nhưng hợp lý để tạo token đúng cách."
 }

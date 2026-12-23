@@ -3426,7 +3426,6 @@
   "Latest {symbol} lock": "{symbol} का नया लॉक",
   "Latest {symbol} payout receipt": "{symbol} की नई भुगतान रसीद",
   "Free · network fee and a small account deposit": "मुफ़्त · नेटवर्क फ़ीस और खाते का एक छोटा डिपॉज़िट",
-  "Free · network fee, plus up to about 0.0015 SOL for each wallet new to your token": "मुफ़्त · नेटवर्क फ़ीस, और आपके टोकन के लिए हर नए वॉलेट पर लगभग 0.0015 SOL तक",
   "Free · network fee only": "मुफ़्त · सिर्फ़ नेटवर्क फ़ीस",
   "Paid, after review": "भुगतान वाला, समीक्षा के बाद",
   "Paid, after review · {standard} SOL a month, or {small} SOL for a small project": "भुगतान वाला, समीक्षा के बाद · {standard} SOL प्रति महीना, या छोटे प्रोजेक्ट के लिए {small} SOL",
@@ -3500,5 +3499,8 @@
   "Example result shown. It is not a real wallet.": "उदाहरण नतीजा दिखाया गया है। यह असली वॉलेट नहीं है।",
   "• Freeze authority still active — these tokens can be frozen": "• फ़्रीज़ अथॉरिटी अभी भी चालू है — ये टोकन फ़्रीज़ किए जा सकते हैं",
   "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "यह प्रोग्राम बंद हो गया है। अब रिवॉर्ड जमा नहीं होते। इसके किए गए भुगतान नीचे दिए गए हैं, हर एक एक ट्रांज़ैक्शन है जिसे आप खोल सकते हैं।",
-  "Accrued from": "जमा होना शुरू"
+  "Accrued from": "जमा होना शुरू",
+  "Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send": "मुफ़्त · नेटवर्क फ़ीस, साथ में आपके टोकन के लिए हर नए वॉलेट पर एक छोटा अकाउंट डिपॉज़िट, जो भेजने से पहले दिखाया जाता है",
+  "New here? The homepage starts you on beginner lesson 1, and Ask Cluck answers your questions.": "यहाँ नए हैं? होमपेज आपको शुरुआती पाठ 1 पर ले जाता है, और Ask Cluck आपके सवालों के जवाब देता है।",
+  "Minting one token is a one-time, higher-value action, so it carries a flat fee in SOL or CLKN, shown live on the Hatchery page before you sign, and it is free above a holder threshold — a real but fair price to create a token properly.": "एक टोकन मिंट करना एक बार का, ज़्यादा मूल्य वाला काम है, इसलिए इस पर SOL या CLKN में एक तय फ़ीस है, जो साइन करने से पहले Hatchery पेज पर लाइव दिखाई जाती है, और होल्डर सीमा से ऊपर यह मुफ़्त है — टोकन को सही तरीके से बनाने के लिए एक असली पर उचित कीमत।"
 }

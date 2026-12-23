@@ -3426,7 +3426,6 @@
   "Latest {symbol} lock": "Penguncian {symbol} terbaru",
   "Latest {symbol} payout receipt": "Tanda terima pembayaran {symbol} terbaru",
   "Free · network fee and a small account deposit": "Gratis · biaya jaringan dan deposit akun kecil",
-  "Free · network fee, plus up to about 0.0015 SOL for each wallet new to your token": "Gratis · biaya jaringan, ditambah hingga sekitar 0.0015 SOL untuk tiap dompet yang baru memegang token Anda",
   "Free · network fee only": "Gratis · hanya biaya jaringan",
   "Paid, after review": "Berbayar, setelah ditinjau",
   "Paid, after review · {standard} SOL a month, or {small} SOL for a small project": "Berbayar, setelah ditinjau · {standard} SOL per bulan, atau {small} SOL untuk proyek kecil",
@@ -3500,5 +3499,8 @@
   "Example result shown. It is not a real wallet.": "Contoh hasil ditampilkan. Ini bukan dompet asli.",
   "• Freeze authority still active — these tokens can be frozen": "• Otoritas pembekuan masih aktif — token ini bisa dibekukan",
   "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Program ini sudah dihentikan. Hadiah tidak lagi terkumpul. Pembayaran yang sudah dilakukan tercantum di bawah, masing-masing adalah transaksi yang bisa kamu buka.",
-  "Accrued from": "Terkumpul sejak"
+  "Accrued from": "Terkumpul sejak",
+  "Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send": "Gratis · biaya jaringan, ditambah deposit akun kecil untuk tiap wallet yang baru bagi tokenmu, ditampilkan sebelum kamu mengirim",
+  "New here? The homepage starts you on beginner lesson 1, and Ask Cluck answers your questions.": "Baru di sini? Beranda memulaimu dari pelajaran pemula 1, dan Ask Cluck menjawab pertanyaanmu.",
+  "Minting one token is a one-time, higher-value action, so it carries a flat fee in SOL or CLKN, shown live on the Hatchery page before you sign, and it is free above a holder threshold — a real but fair price to create a token properly.": "Mencetak satu token adalah tindakan sekali jalan yang bernilai lebih tinggi, jadi ada biaya tetap dalam SOL atau CLKN, ditampilkan langsung di halaman Hatchery sebelum kamu menandatangani, dan gratis di atas ambang kepemilikan — harga yang nyata tapi adil untuk membuat token dengan benar."
 }

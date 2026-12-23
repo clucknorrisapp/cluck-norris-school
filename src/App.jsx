@@ -1472,7 +1472,10 @@ function CLKNWidget() {
 
 
 function Landing({onStart,onIncubator,onContinueClass,onStartHere,onClaim,completed}){
-  const pct=Math.round((completed.length/LESSONS.length)*100);
+  // Only ids that are real classes count (stored junk such as [null] starts nothing). The homepage's
+  // "Continue" button (public/home.html) follows this same rule.
+  const passedCount = LESSONS.filter(l=>completed.includes(l.id)).length;
+  const pct=Math.round((passedCount/LESSONS.length)*100);
   let consecutive=0;
   for(let i=0;i<LESSONS.length;i++){ if(completed.includes(LESSONS[i].id)) consecutive++; else break; }
   const currentBelt = consecutive>0 ? LESSONS[consecutive-1].belt : null;
@@ -1484,7 +1487,7 @@ function Landing({onStart,onIncubator,onContinueClass,onStartHere,onClaim,comple
   try { const v = JSON.parse(localStorage.getItem("incubator_progress") || "{}"); if (Array.isArray(v?.completed)) incSaved = v.completed; } catch(e) {}
   const incDone = INCUBATOR_LESSONS.filter(l=>incSaved.includes(l.id)).length;
   const incNext = INCUBATOR_LESSONS.find(l=>!incSaved.includes(l.id));
-  const courseStarted = completed.length>0;
+  const courseStarted = passedCount>0;
   const started = courseStarted || incDone>0;
   // Where "Continue" goes: the next class once a class is passed, else the next Incubator lesson,
   // else (Incubator finished, no class yet) class 1. Null only when every class is passed.
@@ -1556,8 +1559,8 @@ function Landing({onStart,onIncubator,onContinueClass,onStartHere,onClaim,comple
       {courseStarted && (<>
       <div style={{background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:10,padding:"14px 16px",marginTop:18,marginBottom:12,textAlign:"left"}}>
         <h2 style={{...sectionH,fontSize:13.5,color:"#9CA3AF",fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:6}}>📋 YOUR TRANSCRIPT</h2>
-        <p style={{margin:"0 0 6px",fontFamily:"var(--body)",fontSize:15,color:"#D1D5DB"}}><span>{`${completed.length} / ${LESSONS.length}`}</span> <span>classes passed</span></p>
-        <div {...progressProps(completed.length, LESSONS.length, "Course progress")} style={{height:6,background:"rgba(255,122,24,0.18)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:"#FF7A18",borderRadius:3}}/></div>
+        <p style={{margin:"0 0 6px",fontFamily:"var(--body)",fontSize:15,color:"#D1D5DB"}}><span>{`${passedCount} / ${LESSONS.length}`}</span> <span>classes passed</span></p>
+        <div {...progressProps(passedCount, LESSONS.length, "Course progress")} style={{height:6,background:"rgba(255,122,24,0.18)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:"#FF7A18",borderRadius:3}}/></div>
       </div>
       {/* Rank */}
       <div style={{background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:10,padding:"12px 16px",marginBottom:12}}>
@@ -1628,10 +1631,12 @@ function Landing({onStart,onIncubator,onContinueClass,onStartHere,onClaim,comple
       <p id="incubator-sub" style={{marginTop:2,fontSize:13,color:"var(--muted)",fontFamily:"'Anton',sans-serif",letterSpacing:1}}>{INCUBATOR_LESSONS.length} BEGINNER LESSONS · WALLETS, TOKENS &amp; SAFETY</p>
       </>)}
 
-      {!STORE && courseStarted && (<>
-      {/* Transcript lookup */}
+      {!STORE && (<>
+      {/* Transcript lookup — a separate tool for checking someone's credential (an employer, or a
+          graduate on a new phone), so it does not depend on this browser's own progress. */}
       <div style={{marginTop:22,paddingTop:18,borderTop:"1px solid rgba(255,122,24,0.09)"}}>
         <h2 style={{...sectionH,fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:3,marginBottom:10}}>🎓 LOOK UP ANY TRANSCRIPT</h2>
+        <p style={{margin:"0 auto 10px",maxWidth:440,fontFamily:"var(--body)",fontSize:13.5,color:"#D1D5DB",lineHeight:1.6}}>Checking someone's credential? Enter their wallet address.</p>
         <div style={{maxWidth:440,margin:"0 auto",textAlign:"left"}}>
           <label htmlFor="transcript-lookup" style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,fontWeight:600,color:"var(--sub)",marginBottom:6}}>Wallet address</label>
           <div style={{display:"flex",gap:6}}>

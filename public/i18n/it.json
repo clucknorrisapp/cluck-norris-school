@@ -3426,7 +3426,6 @@
   "Latest {symbol} lock": "Ultimo blocco di {symbol}",
   "Latest {symbol} payout receipt": "Ultima ricevuta di pagamento di {symbol}",
   "Free · network fee and a small account deposit": "Gratis · commissione di rete e un piccolo deposito per il conto",
-  "Free · network fee, plus up to about 0.0015 SOL for each wallet new to your token": "Gratis · commissione di rete, più fino a circa 0.0015 SOL per ogni wallet nuovo al tuo token",
   "Free · network fee only": "Gratis · solo la commissione di rete",
   "Paid, after review": "A pagamento, dopo la revisione",
   "Paid, after review · {standard} SOL a month, or {small} SOL for a small project": "A pagamento, dopo la revisione · {standard} SOL al mese, o {small} SOL per un progetto piccolo",
@@ -3500,5 +3499,8 @@
   "Example result shown. It is not a real wallet.": "Risultato di esempio mostrato. Non è un wallet reale.",
   "• Freeze authority still active — these tokens can be frozen": "• Autorità di blocco (freeze) ancora attiva: questi token possono essere congelati",
   "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Questo programma è stato interrotto. Le ricompense non maturano più. I pagamenti effettuati sono elencati qui sotto, ognuno è una transazione che puoi aprire.",
-  "Accrued from": "Maturato dal"
+  "Accrued from": "Maturato dal",
+  "Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send": "Gratis · commissione di rete, più un piccolo deposito account per ogni wallet nuovo per il tuo token, mostrato prima dell'invio",
+  "New here? The homepage starts you on beginner lesson 1, and Ask Cluck answers your questions.": "Nuovo qui? La homepage ti fa iniziare dalla lezione 1 per principianti, e Ask Cluck risponde alle tue domande.",
+  "Minting one token is a one-time, higher-value action, so it carries a flat fee in SOL or CLKN, shown live on the Hatchery page before you sign, and it is free above a holder threshold — a real but fair price to create a token properly.": "Creare un token è un'azione una tantum e di maggior valore, quindi ha una tariffa fissa in SOL o CLKN, mostrata in tempo reale nella pagina Hatchery prima di firmare, ed è gratis sopra una soglia di possesso: un prezzo vero ma equo per creare un token come si deve."
 }
