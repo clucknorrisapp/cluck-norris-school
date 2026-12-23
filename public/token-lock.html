@@ -131,15 +131,22 @@
     // lock the page, and a signature it returns later is never sent.
     if (sending) { flowSeq++; sending = false; sendPhase = null; }
     rebuildSeq++; rebuilding = false;   // a rebuild still running belongs to the token being replaced
-    loadSeq++;
-    revokedNow = {}; metaDone = false;
+    var my = ++loadSeq;   // only the newest LOAD's read may land: an older, slower one is dropped
     var m = $('mint').value.trim();
+    // No controls while reading: the last read is what is being replaced (a connect or disconnect
+    // meanwhile used to re-draw it, hold lifted). A hold, and the card with its signature link, stay
+    // until a fresh read actually arrives — a failed read changes nothing.
+    loaded = null; prepared = null;
     $('state').innerHTML = '<div class="card"><span class="muted">Reading…</span></div>';
-    $('plan').innerHTML = ''; $('out').innerHTML = ''; prepared = null; held = null;
+    $('plan').innerHTML = '';
+    if (!held) $('out').innerHTML = '';
+    applyLock();
     api('/api/token-metadata/read?mint=' + encodeURIComponent(m)).then(function(d){
+      if (my !== loadSeq) return;
       if (!d.ok) { $('state').innerHTML = '<div class="card"><span class="bad">' + esc2(d.error) + '</span></div>'; return; }
+      held = null; revokedNow = {}; metaDone = false; $('out').innerHTML = '';
       loaded = d; render();
-    }).catch(function(e){ $('state').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>'; });
+    }).catch(function(e){ if (my === loadSeq) $('state').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>'; });
   });
 
   // Step 1 lives inside the block render() rebuilds, so connecting a wallet used to silently wipe
@@ -220,8 +227,12 @@
       var match = wallet && wallet === authority;
       // `held` here is the page-wide hold (a local of the same name once hid it and kept REVOKE off forever).
       // A revoke confirmed since the last LOAD stays done on a re-render, where `loaded` is still stale.
-      if (revokedNow[r.type]) { btn.dataset.done = '1'; btn.textContent = 'REVOKED'; }
-      var refresh = function(){ btn.disabled = btn.dataset.done === '1' || !(match && box.checked) || locked(); };
+      var doneKey = loaded.mint + ':' + r.type;
+      // A revoke that confirms after this render (a reconnect mid-send) marks THIS button too.
+      var refresh = function(){
+        if (revokedNow[doneKey] && btn.dataset.done !== '1') { btn.dataset.done = '1'; btn.textContent = 'REVOKED'; }
+        btn.disabled = btn.dataset.done === '1' || !(match && box.checked) || locked();
+      };
       lockRefreshers.push(refresh);
       box.addEventListener('change', refresh); refresh();
       btn.addEventListener('click', function(){ revoke(r.type, btn, r.title); });
@@ -231,7 +242,8 @@
   function revoke(type, btn, title){
     if (!provider) return;
     if (held) { showHeldNote(); return; }
-    if (sending || revokedNow[type]) return;
+    var forMint = loaded.mint;
+    if (sending || revokedNow[forMint + ':' + type]) return;
     var my = startFlow();
     btn.disabled = true; btn.textContent = 'BUILDING…';
     api('/api/token-authority/prepare', {
@@ -250,7 +262,7 @@
       return sendAndConfirm(x.signed, x.signed.recentBlockhash, lifetimeFor(x.d, x.signed), btn)
         .then(function(sig){ return { sig: sig, d: x.d }; });
     }).then(function(x){
-      revokedNow[type] = true;
+      revokedNow[forMint + ':' + type] = true;
       showConfirmed(btn, x.sig, 'REVOKED', esc2(x.d.label) + ' revoked. ' + esc2(x.d.consequence) + ' Re-load the token above to see it. ' +
         'Scanners cache, so their badge updates on their next scan, not instantly.');
     }).catch(function(e){ settle(e, btn, 'REVOKE ' + title, my); });
@@ -258,7 +270,7 @@
 
   function render(){
     lockRefreshers = [];   // first, on every branch: a stale refresher points at buttons that are gone
-    if (!loaded) { $('state').innerHTML = ''; return; }
+    if (!loaded) { if (!/Reading…/.test($('state').innerHTML)) $('state').innerHTML = ''; return; }
     var carried = snapshotFields();
     // A token can have no Metaplex metadata account at all — Token-2022 mints commonly use the
     // native metadata extension, and older tokens often have none. Those owners still have a mint
@@ -425,8 +437,8 @@
         return JSON.stringify(b);
       })(),
     }).then(function(d){
+      if (mySeq === rebuildSeq) done();   // the latest rebuild always releases the lock
       if (!current()) return;
-      done();
       if (!d.ok) { $('plan').innerHTML = '<div class="card"><span class="bad">' + esc2(d.error) + '</span>' +
         ((d.steps||[]).length ? '<pre>' + esc(d.steps.join('\n')) + '</pre>' : '') + '</div>'; return; }
       $('newUri').value = d.newUri;
@@ -449,8 +461,8 @@
         '<p class="muted">Open the new JSON and its image above and check they load. Then use ' +
         '<b>BUILD UPDATE</b> — still reversible.</p></div>';
     }).catch(function(e){
+      if (mySeq === rebuildSeq) done();
       if (!current()) return;
-      done();
       $('plan').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>';
     });
   }

@@ -1207,7 +1207,7 @@
   "UNPAID": "未支付",
   "Pay from one of the project's": "请使用项目的其中一个",
   "operator wallets": "运营方钱包进行支付",
-  ". The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.": "。付款会与发送该笔付款的钱包进行匹配 —— 来自其他任何钱包的付款都会被拒绝,并保留在该钱包中。",
+  ". The payment is matched to the wallet that sent it — a payment from any other wallet cannot be applied here: it lands in the platform wallet, and only the platform owner can sort it out by hand.": "。付款会与发送该笔付款的钱包进行匹配 —— 来自其他任何钱包的付款无法在此应用:它会进入平台钱包,只有平台所有者才能手动处理。",
   "CLKN pricing is unavailable right now, so only SOL is offered for this quote.": "CLKN 当前价格不可用,因此本次报价仅提供 SOL 支付方式。",
   "Paste the transaction signature.": "粘贴交易签名。",
   "Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.": "尚未最终确认 —— 不会被重复扣款。请一分钟后刷新此页面,系统会继续处理同一笔付款。",

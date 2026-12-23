@@ -696,8 +696,9 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
       });
       const PK = function (s) { this.s = s; };
       const ctx = {
-        $: el, esc: String, WALLET: "OWNER", PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 }, PROVIDER: provider,
+        $: el, esc: String, WALLET: "OWNER", PROJECT: { operatorWallets: ["OWNER"] }, PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 }, PROVIDER: provider,
         pending: () => null, ensureLibs: async () => {}, remember: (x) => { st.remembered = x; }, forget: () => { st.forgot++; },
+        inFlight: () => false, quoteStale: () => false, forgetHold: () => { st.forgotHold = (st.forgotHold || 0) + 1; }, watchHold: () => {}, setTimeout: () => 0,
         submit: async (sig) => { st.submitted = sig; }, b58enc: b58stub, bytesToB64: () => "AAAA",
         __seen: [],
         solanaWeb3: { PublicKey: PK, Transaction: function () { this.add = () => {}; } }, splToken: { createSolTransferInstruction: () => ({}) },
@@ -737,7 +738,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
     // The payment being verified holds the page: the buttons are off (pressing them was refused while they
     // looked live), and that holds even in a browser that cannot save it (the guard read only localStorage,
     // so after "still not final" PAY came back and a second month could be paid).
-    const store = ["function remember(", "function pending(", "function forget(", "function forgetIf(", "function refreshPay("].map((h) => lift(html, h));
+    const store = ["function remember(", "function pending(", "function forget(", "function forgetIf(", "function inFlight(", "function forgetHold(", "function quoteStale(", "function offerClear(", "function refreshPay("].map((h) => lift(html, h));
     const submitSrc = lift(html, "async function submit(");
     ok("remember / pending / forget / refreshPay / submit are found", store.every(Boolean) && !!submitSrc);
     if (store.every(Boolean) && submitSrc && fn) {
@@ -753,7 +754,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
         });
         const PK = function (s) { this.s = s; };
         const ctx = {
-          $: el, esc: String, WALLET: "OWNER", PID: "proj", PROJECT: { symbol: "P" }, PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 },
+          $: el, esc: String, WALLET: "OWNER", PID: "proj", PROJECT: { symbol: "P", operatorWallets: ["OWNER"] }, PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 },
           PROVIDER: { signTransaction: async () => { asked++; return { signatures: [{ signature: sigBytes(5) }], serialize: () => new Uint8Array([1]) }; } },
           localStorage: storage, ensureLibs: async () => {}, b58enc: b58stub, bytesToB64: () => "AAAA",
           fetch: async () => ({ json: async () => verify }), setTimeout: (f) => setImmediate(f),
@@ -761,7 +762,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
           CluckUtil: CU, CluckWallet: { asTransaction: (x) => x }, String, Promise, Error, BigInt, JSON, Date, encodeURIComponent,
         };
         vm.createContext(ctx);
-        vm.runInContext("var payHeld = false, paying = false, MEM = null, STORED = true, KEY = 'hubpay:proj';\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
+        vm.runInContext("var payHeld = false, paying = false, MEM = null, STORED = true, KEY = 'hubpay:proj', QUOTE_AT = Date.now();\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
         await ctx.__pay("sol");
         const first = { sol: isOff(el("paySol")), clkn: isOff(el("payClkn")), out: el("out").innerHTML, sigIn: el("sigIn").value };
         await ctx.__pay("clkn");

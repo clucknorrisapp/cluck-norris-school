@@ -311,14 +311,23 @@ After round 5 (a review of the merge with the accessibility branch):
   transaction is handed to the network; before that LOAD abandons it, so a wallet that never answers
   cannot lock the page, and anything it signs later is never sent. A change confirmed since the last
   LOAD is not offered again until the next one, and a rebuild or plan built for a token that LOAD
-  replaced is dropped (`scripts/sec-token-lock-page-test.cjs` drives the whole page).
+  replaced is dropped. LOAD shows no controls while it reads, only its own read may land (an older,
+  slower one is dropped), and a hold is lifted only by a read that arrives — a failed read changes
+  nothing (`scripts/sec-token-lock-page-test.cjs` drives the whole page).
 - **Hub pay** moves both pay buttons together. While one payment waits on the wallet the other is off,
   and a wallet error after approval holds both until a reload. Before, PAY IN CLKN stayed live after a
   SOL payment's wallet error and could pay a second month (`scripts/sec-send-outcome-test.cjs`). Both
   also stay off while a payment is still being verified, including in a browser that cannot save it,
   and while a payment is in the wallet — a SUBMIT-box check finishing meanwhile turned them back on.
   Checking a pasted signature only ever clears the record of that same payment
+  A refusal that may have moved money (outside every quote's window, short, from a non-operator wallet,
+  already used, quote gone) keeps the record and its signature on screen until the person clears it;
+  only a payment that failed on chain is dropped on its own. A wallet error after approval is kept as a
+  record too, and offered for clearing only once its blockhash can no longer land. PAY refuses a quote
+  within five minutes of expiry and a wallet that is not an operator wallet before asking the wallet
   (`scripts/sec-hub-pay-page-test.cjs` drives the whole page).
+- The public `GET /api/verify-sol-payment` is retired (410): it read the chain on every call and had
+  issued nothing since 2026-09-10. No client called it.
 
 **Sizing** (from the pages' call patterns, read from the code — estimates, not measurements):
 

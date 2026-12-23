@@ -51,11 +51,14 @@ function world(opts = {}) {
   function scan(h) { for (const m of String(h).matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)) reg[m[3]] = mk(m[3], m[2]); }
   ["app", "back", "title", "subtitle"].forEach((id) => (reg[id] = mk(id)));
   const storage = opts.storage || mapStorage();
-  const log = { wallet: 0, sends: [], verifies: [], storedAtSend: [] };
+  const log = { wallet: 0, sends: [], verifies: [], storedAtSend: [], heights: 0 };
+  const clock = opts.clock || { off: 0, now() { return Date.now() + this.off; } };
+  class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.now()); } static now() { return clock.now(); } }
   const gates = [];
+  const timers = [];
   const ctx = {
-    console, Promise, JSON, Date, Math, String, Error, TypeError, BigInt, Uint8Array, Number, Object, Array, RegExp, encodeURIComponent, isFinite,
-    setTimeout: (f) => { setImmediate(f); return 0; }, clearTimeout() {},
+    console, Promise, JSON, Date: FakeDate, Math, String, Error, TypeError, BigInt, Uint8Array, Number, Object, Array, RegExp, encodeURIComponent, isFinite,
+    setTimeout: (f, ms) => { if ((ms || 0) >= 10000) timers.push(f); else setImmediate(f); return 0; }, clearTimeout() {},
     btoa: (s) => Buffer.from(s, "binary").toString("base64"),
     location: { pathname: "/hub/proj/pay", search: "" },
     localStorage: storage,
@@ -63,8 +66,9 @@ function world(opts = {}) {
     fetch: async (url, init) => {
       url = String(url);
       if (/\/api\/hub\/proj\/access$/.test(url) && !(init && init.method === "POST")) {
-        return { status: 200, json: async () => ({ ok: true, project: { symbol: "PRJ" }, access: { state: "unpaid", tier: "starter" },
-          quote: { id: "Q1", sol: 1, lamports: 1e9, clknRaw: "1000", clknUi: "1", clknDecimals: 6, solPerClkn: 0.001, validForMin: 30 },
+        const at = clock.now();
+        return { status: 200, json: async () => ({ ok: true, project: { symbol: "PRJ", operatorWallets: opts.operators || ["OWNER"] }, access: { state: "unpaid", tier: "starter" },
+          quote: { id: "Q1", sol: 1, lamports: 1e9, clknRaw: "1000", clknUi: "1", clknDecimals: 6, solPerClkn: 0.001, validForMin: 30, atMs: at, expiresMs: at + 30 * 60e3 },
           payTo: { sol: "PAYTOSOL", clkn: "PAYTOCLKN", clknMint: "MINT" } }) };
       }
       const v = url.match(/access\?sig=([^&]+)/);
@@ -76,6 +80,7 @@ function world(opts = {}) {
       if (url === "/api/helius-rpc") {
         const body = JSON.parse(init.body);
         if (body.method === "getLatestBlockhash") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { value: { blockhash: "BH", lastValidBlockHeight: 9 } } }) };
+        if (body.method === "getBlockHeight") { log.heights++; return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: typeof opts.height === "function" ? opts.height() : (opts.height || 0) }) }; }
         if (body.method === "sendTransaction") {
           log.sends.push(1);
           let stored = false; try { stored = !!storage.getItem("hubpay:proj"); } catch (_) {}
@@ -104,7 +109,8 @@ function world(opts = {}) {
   ctx.CluckWallet = { available: () => [{ id: "w", name: "W" }], connect: async () => ({ pubkey: "OWNER", provider, name: "W" }), asTransaction: (s) => s, disconnect() {}, isMobile: () => false, b58encode: (b) => "S" + b[0] };
   vm.runInContext(inline, ctx);
   const $ = (id) => reg[id] || null;
-  return { $, reg, ctx, storage, log, gates, connect: async () => { $("connect").click(); await settle(); } };
+  const runTimers = async () => { const t = timers.splice(0); t.forEach((f) => f()); await settle(); };
+  return { $, reg, ctx, storage, log, gates, clock, runTimers, connect: async () => { $("connect").click(); await settle(); } };
 }
 function mapStorage() { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; }
 const blockedStorage = () => ({ getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); }, removeItem() { throw new Error("SecurityError"); } });
@@ -190,6 +196,84 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     w.$("sigIn").value = SIG("H"); w.$("sigGo").click(); await settle(200);
     ok("a pasted signature that is still not final: the page says it does not keep it (it promised a reload would pick it up)", /not kept by this page/.test(outText(w, "out2")) && !/Reload this page in a minute/.test(outText(w, "out2")),
       { out2: outText(w, "out2").slice(0, 160) });
+  }
+
+  console.log("\nHub pay page — a final refusal that may have moved money keeps PAY off until the person clears it\n");
+  const REFUSALS = {
+    outside: { ok: false, retry: false, error: "payment landed outside the window of every quote this project still holds — nothing consumed. Do not pay again: keep this signature and send it to the platform owner, who can apply the month by hand.", detail: { reason: "outside_quote_window" } },
+    used: { ok: false, error: "this payment signature was already used for something else" },
+    payer: { ok: false, error: "the payment must come from one of this project's operator wallets — it was sent by X; nothing consumed, the SOL stays where it landed" },
+    quoteGone: { ok: false, error: "unknown or expired quote — nothing consumed. If you have not paid yet, request a new quote with GET and pay against it; if you already paid, do not pay again — keep this signature for the platform owner." },
+  };
+  for (const [name, ans] of Object.entries(REFUSALS)) {
+    const storage = mapStorage();
+    const w = world({ storage, verify: () => ans });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(300);
+    const sig = w.log.verifies[0];
+    ok(`[${name}] the refusal leaves both off, the record kept and the signature on screen (PAY came back on)`, bothOff(w) && storage.m.has("hubpay:proj") && outText(w).includes(sig || "∅"), { sol: off(w.$("paySol")), kept: storage.m.has("hubpay:proj"), out: outText(w).slice(0, 160) });
+    w.$("paySol").click(); w.$("payClkn").click(); await settle();
+    ok(`[${name}] …pressing PAY asks the wallet for nothing`, w.log.wallet === 1, { wallet: w.log.wallet });
+    const r2 = world({ storage, verify: () => ans }); await settle(200); await r2.connect();
+    ok(`[${name}] …a reload re-checks it and still holds, offering an explicit clear`, bothOff(r2) && !!r2.$("clearRec"), { sol: off(r2.$("paySol")), clear: !!r2.$("clearRec") });
+    if (r2.$("clearRec")) r2.$("clearRec").click(); await settle();
+    ok(`[${name}] …and only that clear brings PAY back`, bothOn(r2) && !storage.m.has("hubpay:proj"), { sol: off(r2.$("paySol")), kept: storage.m.has("hubpay:proj") });
+  }
+  {
+    const storage = mapStorage();
+    const w = world({ storage, verify: () => ({ ok: false, error: "the payment failed on chain — no funds moved and nothing was consumed", detail: { reason: "failed_on_chain" } }) });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(300);
+    ok("a payment that FAILED on chain (nothing moved) is dropped and PAY comes back", bothOn(w) && !storage.m.has("hubpay:proj"), { sol: off(w.$("paySol")), kept: storage.m.has("hubpay:proj") });
+  }
+
+  console.log("\nHub pay page — refused before the wallet is asked\n");
+  {
+    const w = world({ operators: ["SOMEONE_ELSE"] });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle();
+    ok("a wallet that is not one of the project's operator wallets: nothing is asked of it (its payment could never be applied)", w.log.wallet === 0 && /operator wallets/.test(outText(w)), { wallet: w.log.wallet, out: outText(w).slice(0, 120) });
+  }
+  {
+    const w = world();
+    await settle(); await w.connect();
+    w.clock.off = 26 * 60e3;   // the 30-minute quote, read 26 minutes ago
+    w.$("paySol").click(); await settle();
+    ok("a quote within 5 minutes of expiring: nothing is asked of the wallet, the page says to reload for a fresh one", w.log.wallet === 0 && /Reload the page for a fresh quote/.test(outText(w)), { wallet: w.log.wallet, out: outText(w).slice(0, 120) });
+  }
+  {
+    const w = world({ gated: true });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle();
+    w.clock.off = 26 * 60e3;   // the person left the wallet prompt open
+    w.gates.shift()(); await settle(200);
+    ok("a quote that expired while the wallet was open: the signed payment is NOT sent, and PAY comes back for a fresh quote", w.log.sends.length === 0 && !w.storage.m.has("hubpay:proj") && /quote expired/.test(outText(w)), { sends: w.log.sends.length, out: outText(w).slice(0, 120) });
+  }
+
+  console.log("\nHub pay page — a wallet error after approval holds across a reload until it can no longer land\n");
+  {
+    const storage = mapStorage();
+    let height = 5;
+    const w = world({ storage, height: () => height, provider: { signAndSendTransaction: async () => { throw new Error("WalletSendTransactionError: bridge closed"); } } });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle();
+    ok("the hold is kept as a record before the wallet may broadcast (a reload dropped it and PAY came back)", bothOff(w) && storage.m.has("hubpay:proj") && JSON.parse(storage.m.get("hubpay:proj")).hold === true && JSON.parse(storage.m.get("hubpay:proj")).lvbh === 9, storage.m.get("hubpay:proj"));
+    const r2 = world({ storage, height: () => height });
+    await settle(); await r2.connect();
+    ok("…a reload keeps both off while the transaction can still land (height 5 ≤ 9), with no clear offered", bothOff(r2) && !r2.$("clearRec") && r2.log.heights >= 1, { sol: off(r2.$("paySol")), clear: !!r2.$("clearRec"), heights: r2.log.heights });
+    r2.$("sigGo").click(); await settle();
+    ok("…a SUBMIT-box check does not lift it", bothOff(r2));
+    height = 12; await r2.runTimers();
+    ok("…once its last valid height has passed (12 > 9), a clear is offered, and PAY is still off until it is pressed", bothOff(r2) && !!r2.$("clearRec"), { sol: off(r2.$("paySol")), clear: !!r2.$("clearRec") });
+    if (r2.$("clearRec")) r2.$("clearRec").click(); await settle();
+    ok("…and pressing it brings PAY back", bothOn(r2) && !storage.m.has("hubpay:proj"));
+  }
+  {
+    const storage = mapStorage();
+    const w = world({ storage, provider: { signAndSendTransaction: async () => { const e = new Error("User rejected the request."); e.code = 4001; throw e; } } });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle();
+    ok("a clear decline in the wallet leaves no hold behind (nothing was sent)", bothOn(w) && !storage.m.has("hubpay:proj"), { sol: off(w.$("paySol")), kept: storage.m.get("hubpay:proj") });
   }
 
   console.log(`\n${fail ? fail + " FAILED" : "all passed"} (${pass} passed)`);

@@ -265,6 +265,71 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
     ok("BUILD UPDATE for token A, then LOAD token B: A's plan and SIGN button never appear on B's page", !P.$("sign") && !/WHAT THIS TRANSACTION DOES/.test(P.$("plan").innerHTML), { plan: text(P.$("plan").innerHTML).slice(0, 80) });
   }
 
+  console.log("\nToken Lock page — LOAD replaces the view only with its own, fresh read\n");
+  {
+    const state = { token: tok("MINTA") };
+    const P = makePage({ routes: routes(state, { "/api/token-metadata/read": "manual" }) });
+    P.$("mint").value = "MINTA"; P.click("load"); await P.flush();
+    P.$("mint").value = "MINTB"; P.click("load"); await P.flush();
+    const [ra, rb] = P.pending.splice(0);
+    rb.res(tok("MINTB")); await P.flush();
+    ra.res(tok("MINTA")); await P.flush();   // the older, slower read answers last
+    P.click("connect"); await P.flush();
+    P.tick(box(P, 0));
+    const n = P.fetchLog.length;
+    P.click("rv0"); await P.flush(200);
+    const built = P.fetchLog.slice(n).filter((f) => f.p === "/api/token-authority/prepare").map((f) => f.mint);
+    ok("an older LOAD's read that answers last is dropped: the page shows, and REVOKE acts on, the token typed last", /N-MINTB/.test(P.$("state").innerHTML) && !/N-MINTA/.test(P.$("state").innerHTML) && built.join() === "MINTB",
+      { built, shows: text(P.$("state").innerHTML).slice(0, 80) });
+  }
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state, { "/api/token-metadata/read": "manual" }) });
+    P.$("mint").value = "MINT"; P.click("load"); await P.flush();
+    P.pending.shift().res(state.token); await P.flush();
+    P.click("connect"); await P.flush();
+    P.click("load"); await P.flush();   // re-reading
+    P.click("disconnect"); await P.flush(); P.click("connect"); await P.flush();
+    ok("while a re-read is in flight, a reconnect draws no controls from the read being replaced", !P.$("rv0") && !P.$("doLock") && !P.$("doUpdate") && !P.$("rebuild") && /Reading/.test(P.$("state").innerHTML),
+      { rv0: !!P.$("rv0"), state: text(P.$("state").innerHTML).slice(0, 60) });
+  }
+  {
+    const state = { token: tok("MINT") };
+    let readFails = false, sends = 0;
+    const P = makePage({ routes: routes(state, {
+      "/api/token-metadata/read": () => (readFails ? { ok: false, error: "rpc busy" } : state.token),
+      "rpc:sendTransaction": () => { sends++; throw new TypeError("Failed to fetch"); },   // no clear answer
+      "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: [null] } }),
+      "rpc:getBlockHeight": () => ({ jsonrpc: "2.0", id: 1, result: 10 }),
+    }) });
+    let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
+    await loadAndConnect(P, "MINT");
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush(600);
+    ok("a REVOKE with no clear answer holds the page", /IT MAY HAVE LANDED/.test(P.$("out").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 100) });
+    readFails = true;
+    P.click("load"); await P.flush();
+    ok("…a LOAD whose read FAILS keeps the hold and the card with the signature link", /rpc busy/.test(P.$("state").innerHTML) && /IT MAY HAVE LANDED/.test(P.$("out").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 80) });
+    P.click("disconnect"); await P.flush(); P.click("connect"); await P.flush();
+    const n = P.fetchLog.length;
+    if (P.$("rv0")) { P.tick(box(P, 0)); P.click("rv0"); await P.flush(200); }
+    ok("…and a reconnect does not re-offer REVOKE from the stale read (it drew the old card, hold lifted, and sent it again)", (!P.$("rv0") || off(P.$("rv0"))) && sentAfter(P, n) === 0, { rv0: !!P.$("rv0"), sends: sentAfter(P, n) });
+    readFails = false; state.token = tok("MINT", { mintAuth: null });
+    P.click("load"); await P.flush();
+    ok("…a LOAD whose read arrives releases the hold", P.$("out").innerHTML === "" && /N-MINT/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 60) });
+  }
+
+  console.log("\nToken Lock page — a revoke that confirms after a re-render marks the button on screen\n");
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state, { "rpc:sendTransaction": "manual" }) });
+    await loadAndConnect(P, "MINT");
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush();
+    P.click("disconnect"); await P.flush(); P.click("connect"); await P.flush();   // re-render mid-send
+    P.tick(box(P, 0));
+    P.pending.shift().res({ jsonrpc: "2.0", id: 1, result: "NODESIG" }); await P.flush(200);
+    ok("the REVOKE button on screen reads REVOKED and is off (it looked live; only the replaced one was marked)", P.$("rv0").textContent === "REVOKED" && off(P.$("rv0")), { label: P.$("rv0").textContent, off: off(P.$("rv0")) });
+  }
+
   console.log(`\n${fail ? fail + " FAILED" : "all passed"} (${pass} passed)`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
