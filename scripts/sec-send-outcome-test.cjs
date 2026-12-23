@@ -697,7 +697,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
       const PK = function (s) { this.s = s; };
       const ctx = {
         $: el, esc: String, WALLET: "OWNER", PROJECT: { operatorWallets: ["OWNER"] }, PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 }, PROVIDER: provider,
-        pending: () => null, ensureLibs: async () => {}, remember: (x) => { st.remembered = x; }, forget: () => { st.forgot++; },
+        pending: () => null, ensureLibs: async () => {}, remember: (x) => { st.remembered = x; }, forget: () => { st.forgot++; }, forgetIf: () => { st.forgot++; }, STORED: true,
         inFlight: () => false, quoteStale: () => false, forgetHold: () => { st.forgotHold = (st.forgotHold || 0) + 1; }, watchHold: () => {}, setTimeout: () => 0,
         submit: async (sig) => { st.submitted = sig; }, b58enc: b58stub, bytesToB64: () => "AAAA",
         __seen: [],
@@ -729,7 +729,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
       ok("a sign-and-send wallet that throws after approval → PAY stays off and says it may have sent (it was re-enabled)", isOff(r.btn) && /may have sent/i.test(r.out), { off: isOff(r.btn), out: r.out });
       ok("…and PAY IN CLKN stays off too — the hold covers every pay button (it stayed live: a second month)", isOff(r.clkn) && r.held === true, { clkn: isOff(r.clkn), held: r.held });
       ok("…and both LOOK off while held: grey, not the live orange (an aria-disabled button without ck-busy keeps its live colour)", looksOff(r.btn) && looksOff(r.clkn), { sol: looksOff(r.btn), clkn: looksOff(r.clkn) });
-      ok("…and pressing PAY IN CLKN anyway asks the wallet for nothing and says reload first", r.second && r.second.asked === 0 && /reload this page before paying again/i.test(r.second.out), r.second);
+      ok("…and pressing PAY IN CLKN anyway asks the wallet for nothing and says a payment may already have been sent", r.second && r.second.asked === 0 && /may already have been sent/i.test(r.second.out), r.second);
       r = await run({ signAndSendTransaction: async () => { throw Object.assign(new Error("User rejected the request."), { code: 4001 }); } }, ANS.ok);
       ok("…a decline → PAY back", !isOff(r.btn) && !looksOff(r.btn), { off: isOff(r.btn) });
       ok("…a decline → PAY IN CLKN back too, and no hold", !isOff(r.clkn) && r.held === false, { clkn: isOff(r.clkn), held: r.held });
@@ -738,7 +738,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
     // The payment being verified holds the page: the buttons are off (pressing them was refused while they
     // looked live), and that holds even in a browser that cannot save it (the guard read only localStorage,
     // so after "still not final" PAY came back and a second month could be paid).
-    const store = ["function remember(", "function pending(", "function forget(", "function forgetIf(", "function inFlight(", "function forgetHold(", "function quoteStale(", "function offerClear(", "function refreshPay("].map((h) => lift(html, h));
+    const store = ["function remember(", "function pending(", "function forget(", "function forgetIf(", "function inFlight(", "function forgetHold(", "function quoteStale(", "function offerClear(", "function refreshPay(", "function provenNeverLands("].map((h) => lift(html, h));
     const submitSrc = lift(html, "async function submit(");
     ok("remember / pending / forget / refreshPay / submit are found", store.every(Boolean) && !!submitSrc);
     if (store.every(Boolean) && submitSrc && fn) {
@@ -762,7 +762,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
           CluckUtil: CU, CluckWallet: { asTransaction: (x) => x }, String, Promise, Error, BigInt, JSON, Date, encodeURIComponent,
         };
         vm.createContext(ctx);
-        vm.runInContext("var payHeld = false, paying = false, MEM = null, STORED = true, KEY = 'hubpay:proj', QUOTE_AT = Date.now();\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
+        vm.runInContext("var payHeld = false, paying = false, MEM = null, STORED = true, KEY = 'hubpay:proj', QUOTE_AT = Date.now(), lastUnjudged = false, pastedPaid = false;\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
         await ctx.__pay("sol");
         const first = { sol: isOff(el("paySol")), clkn: isOff(el("payClkn")), out: el("out").innerHTML, sigIn: el("sigIn").value };
         await ctx.__pay("clkn");

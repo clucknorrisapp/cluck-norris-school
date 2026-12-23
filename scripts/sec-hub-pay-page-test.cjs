@@ -75,12 +75,14 @@ function world(opts = {}) {
       if (v) {
         const sig = decodeURIComponent(v[1]); log.verifies.push(sig);
         const ans = await (opts.verify ? opts.verify(sig) : { ok: false, retry: true, error: "not_final_yet" });
-        return { status: ans.ok ? 200 : 202, json: async () => ans };
+        return { status: ans.__status || (ans.ok ? 200 : 202), json: async () => ans };
       }
       if (url === "/api/helius-rpc") {
         const body = JSON.parse(init.body);
         if (body.method === "getLatestBlockhash") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { value: { blockhash: "BH", lastValidBlockHeight: 9 } } }) };
         if (body.method === "getBlockHeight") { log.heights++; return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: typeof opts.height === "function" ? opts.height() : (opts.height || 0) }) }; }
+        if (body.method === "isBlockhashValid") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 100 }, value: opts.valid === undefined ? true : opts.valid } }) };
+        if (body.method === "getSignatureStatuses") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: opts.statusSlot || 100 }, value: [opts.status === undefined ? null : opts.status] } }) };
         if (body.method === "sendTransaction") {
           log.sends.push(1);
           let stored = false; try { stored = !!storage.getItem("hubpay:proj"); } catch (_) {}
@@ -99,7 +101,7 @@ function world(opts = {}) {
   ctx.solanaWeb3 = { PublicKey: function (s) { this.s = s; }, Transaction: function () { this.add = () => {}; } };
   ctx.splToken = { createSolTransferInstruction: () => ({}), getAssociatedTokenAddressSync: () => ({}), createAssociatedTokenAccountIdempotentInstruction: () => ({}), createTransferCheckedInstruction: () => ({}) };
   let n = 0;
-  const signed = (k) => ({ signatures: [{ signature: new Uint8Array(64).fill(k) }], serialize: () => new Uint8Array([1]) });
+  const signed = (k) => ({ recentBlockhash: opts.walletBlockhash || "BH", signatures: [{ signature: new Uint8Array(64).fill(k) }], serialize: () => new Uint8Array([1]) });
   const provider = opts.provider || {
     signTransaction: () => { log.wallet++; const k = ++n; return opts.gated ? new Promise((res) => gates.push(() => res(signed(k)))) : Promise.resolve(signed(k)); },
   };
@@ -274,6 +276,113 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     await settle(); await w.connect();
     w.$("paySol").click(); await settle();
     ok("a clear decline in the wallet leaves no hold behind (nothing was sent)", bothOn(w) && !storage.m.has("hubpay:proj"), { sol: off(w.$("paySol")), kept: storage.m.get("hubpay:proj") });
+  }
+
+  console.log("\nHub pay page — a payment that never lands is proven dead, not held for a day\n");
+  {
+    const storage = mapStorage();
+    const NV = { ok: false, retry: true, error: "payment not visible on chain yet", detail: { reason: "not_visible_yet" } };
+    const w = world({ storage, height: 500, verify: () => NV });   // the wallet took so long the blockhash expired (lvbh 9)
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    ok("a signed payment whose blockhash already expired is NOT sent (it was sent and could never land)", w.log.sends.length === 0 && /nothing was sent/i.test(outText(w)), { sends: w.log.sends.length, out: outText(w).slice(0, 120) });
+    ok("…its record is dropped and PAY is back", storage.m.get("hubpay:proj") === undefined && bothOn(w), { rec: storage.m.get("hubpay:proj") });
+  }
+  {
+    const storage = mapStorage();
+    const NV = { ok: false, retry: true, error: "payment not visible on chain yet", detail: { reason: "not_visible_yet" } };
+    let h = 5;
+    const w = world({ storage, height: () => h, verify: () => NV, valid: false });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    const rec = JSON.parse(storage.m.get("hubpay:proj") || "null");
+    ok("a payment sent in time is kept with its blockhash and last valid height", w.log.sends.length === 1 && rec && rec.bh === "BH" && rec.lvbh === 9, rec);
+    ok("…while the chain is not past that height, it stays kept and PAY stays off", bothOff(w) && !!storage.m.get("hubpay:proj"));
+    h = 50;
+    const r = world({ storage, height: () => h, verify: () => NV, valid: false });
+    await settle(400); await r.connect();
+    ok("…once the chain is past it, the blockhash is expired and no status exists, a reload drops it and says nothing was charged (it held PAY off for ~24 h)",
+      storage.m.get("hubpay:proj") === undefined && /never landed/i.test(outText(r)) && bothOn(r), { rec: storage.m.get("hubpay:proj"), out: outText(r).slice(0, 120) });
+  }
+  {
+    const storage = mapStorage();
+    const NV = { ok: false, retry: true, error: "payment not visible on chain yet", detail: { reason: "not_visible_yet" } };
+    const w = world({ storage, height: 5, verify: () => NV });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    for (const [name, o] of Object.entries({ "the node still calls the blockhash valid": { valid: true }, "a status exists": { valid: false, status: { confirmationStatus: "processed", err: null } }, "the status read is from an older slot": { valid: false, statusSlot: 99 } })) {
+      const r = world({ storage, height: 50, verify: () => NV, ...o });
+      await settle(400); await r.connect();
+      ok(`…no proof, no drop: ${name}`, !!storage.m.get("hubpay:proj") && bothOff(r), { rec: !!storage.m.get("hubpay:proj") });
+    }
+  }
+  {
+    const storage = mapStorage();
+    const NV = { ok: false, retry: true, error: "payment not visible on chain yet", detail: { reason: "not_visible_yet" } };
+    const w = world({ storage, height: 5, verify: () => NV, walletBlockhash: "SWAPPED" });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    const rec = JSON.parse(storage.m.get("hubpay:proj") || "null");
+    ok("a wallet that swapped the blockhash: the record carries no lifetime, so it is never called dead", rec && rec.bh === null && rec.lvbh === null && w.log.sends.length === 1, rec);
+    const r = world({ storage, height: 50, verify: () => NV, valid: false });
+    await settle(400); await r.connect();
+    ok("…and a reload past the page's height keeps it", !!storage.m.get("hubpay:proj") && bothOff(r));
+  }
+
+  console.log("\nHub pay page — only a verdict on THIS payment offers to clear it\n");
+  for (const [name, ans] of Object.entries({
+    "429 rate limit": { __status: 429, ok: false, error: "Rate limit exceeded — slow down.", retryAfterSec: 1 },
+    "500": { __status: 500, ok: false, error: "internal error" },
+    "503 not configured": { __status: 503, ok: false, error: "platform payments are not configured on this server" },
+    "409 not approved now": { __status: 409, ok: false, error: "this project is no longer approved — nothing consumed" },
+  })) {
+    const storage = mapStorage();
+    const w = world({ storage, height: 5, verify: () => ans });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(600);
+    ok(`${name}: the payment stays kept, PAY stays off, and no clear is offered (one was: the payment could still verify)`, !!storage.m.get("hubpay:proj") && bothOff(w) && !w.$("clearRec"), { rec: !!storage.m.get("hubpay:proj"), clear: !!w.$("clearRec"), out: outText(w).slice(0, 100) });
+  }
+  for (const [name, ans] of Object.entries({
+    "403 wrong payer": { __status: 403, ok: false, error: "the payment must come from one of this project's operator wallets" },
+    "409 replay": { __status: 409, ok: false, error: "this payment signature was already used for something else" },
+    "400 short": { __status: 400, ok: false, error: "payment does not cover the quoted amount", detail: { reason: "short" } },
+  })) {
+    const storage = mapStorage();
+    const w = world({ storage, height: 5, verify: () => ans });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(300);
+    ok(`${name}: a verdict — the signature stays on screen with a clear button`, !!w.$("clearRec") && /Signature/.test(outText(w)), { out: outText(w).slice(0, 100) });
+  }
+
+  console.log("\nHub pay page — the smaller fixes\n");
+  {
+    const w = world({ provider: { signAndSendTransaction: async () => { throw new Error("W cannot sign a transaction here."); } } });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    ok("a wallet bridge that cannot sign transactions refuses before anything is asked: no hold, PAY back", bothOn(w) && !/may have sent/i.test(outText(w)) && w.storage.m.get("hubpay:proj") === undefined, { out: outText(w).slice(0, 100) });
+  }
+  {
+    const w = world({ provider: { signAndSendTransaction: async () => { throw new Error("WalletSendTransactionError: bridge closed"); } }, storage: blockedStorage() });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    ok("a hold this browser could not save says so, and says not to pay again for two minutes", bothOff(w) && /could not save this/i.test(outText(w)), { out: outText(w).slice(0, 200) });
+  }
+  {
+    const storage = mapStorage();
+    let h = 5;
+    const w = world({ storage, provider: { signAndSendTransaction: async () => { throw new Error("WalletSendTransactionError: bridge closed"); } }, verify: () => ({ ok: true, access: { state: "active", paidThroughUnix: 2e9 } }), height: () => h });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    w.$("sigIn").value = SIG("Y"); w.$("sigGo").click(); await settle(200);
+    h = 50;   // the held attempt can no longer land
+    await w.runTimers();
+    ok("a pasted payment that verified while a hold was set: the hold's clear says 'that was the held payment', not 'it did not go through'", !!w.$("clearRec") && /THAT WAS THE HELD PAYMENT/.test(w.$("clearRec").textContent || outText(w)), { out: outText(w).slice(0, 160) });
+  }
+  {
+    const w = world({ height: 5, verify: () => ({ __status: 403, ok: false, error: "wrong payer" }) });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(300);
+    ok("every signature on screen is marked translate=\"no\" (the one string the person must keep went to machine translation)", /<span class="mono" translate="no">/.test(outText(w)) && !/<span class="mono">/.test(outText(w)));
   }
 
   console.log(`\n${fail ? fail + " FAILED" : "all passed"} (${pass} passed)`);

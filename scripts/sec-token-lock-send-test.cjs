@@ -20,7 +20,7 @@ const ROOT = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(ROOT, "public", "token-lock.html"), "utf8");
 const util = fs.readFileSync(path.join(ROOT, "public", "cluck-util.js"), "utf8");
 const a = html.indexOf("  function awaitConfirmation(");
-const b = html.indexOf("  function signAndSend(){");
+const b = html.indexOf("  function signAndSend(");
 if (a < 0 || b < a) { console.error("could not find awaitConfirmation … signAndSend in token-lock.html"); process.exit(1); }
 const src = html.slice(a, b);
 // A whole function of the page by its header (brace-matched), for the flows outside the send span.
@@ -88,7 +88,7 @@ function load(send, reads, extra) {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(util, ctx);
-  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, sendPhase = null, flowSeq = 0, rebuilding = false, rebuildSeq = 0, loadSeq = 0, revokedNow = {}, metaDone = false, lockRefreshers = [];\n" + src + "\n" + (extra || "") +
+  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, sendPhase = null, flowSeq = 0, rebuilding = false, rebuildSeq = 0, loadSeq = 0, revokedNow = {}, metaDone = false, lockRefreshers = [], loaded = null, buildSeq = 0, building = false; function mintMismatch(){ return false; }\n" + src + "\n" + (extra || "") +
     "\nthis.__f = { sendAndConfirm: typeof sendAndConfirm === 'function' ? sendAndConfirm : null, settle: typeof settle === 'function' ? settle : null };", ctx);
   return { ctx, els, calls, tick: async () => { const t = timers.shift(); if (t) { now = t.at; t.fn(); } return !!t; } };
 }
@@ -162,18 +162,18 @@ const released = (r) => !r.held && r.btn.disabled === false && r.btn.textContent
   }
 
   console.log("\nToken Lock — the hold covers the whole page\n");
-  const sa = html.slice(html.indexOf("  function signAndSend(){"), html.indexOf("  function signAndSend(){") + 400);
+  const sa = html.slice(html.indexOf("  function signAndSend("), html.indexOf("  function signAndSend(") + 400);
   const rv = html.slice(html.indexOf("  function revoke(type, btn, title){"), html.indexOf("  function revoke(type, btn, title){") + 300);
   ok("signAndSend() refuses to start while a transaction may still land", /\n\s*if \(held\) \{/.test(sa), sa.slice(0, 200));
   ok("revoke() refuses to start while a transaction may still land", /\n\s*if \(held\) \{/.test(rv), rv.slice(0, 200));
-  ok("re-loading the token (re-reading the chain) is what clears the hold", /\$\('load'\)\.addEventListener\('click'[\s\S]{0,1500}held = null;/.test(html));
+  ok("re-loading the token clears the hold only on evidence about the held transaction (holdSettled), checked before the read", /\$\('load'\)\.addEventListener\('click'[\s\S]{0,3000}holdSettled\(h\)[\s\S]{0,200}held = null;[\s\S]{0,200}token-metadata\/read/.test(html));
   ok("LOAD refuses once a send is handed to the network (re-loading wiped the card with the signature link, and a confirmed send then read as an error)", /\$\('load'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,300}if \(sending && sendPhase === 'sent'\) return;/.test(html));
   ok("SHOW RAW TX writes into the plan card, never over #out (it erased a held send's signature link)", /\$\('showraw'\)\.addEventListener\('click', function\(\)\{\s*\$\('rawtx'\)\.innerHTML/.test(html));
   const rawSends = (html.match(/[^.]rpc\('sendTransaction'/g) || []).length;
   ok("no send goes through the page's raw rpc() (which ignores the HTTP status) — only CluckUtil.rpc", rawSends === 0 && /CluckUtil\.rpc\('sendTransaction'/.test(html), { rawSends });
 
   // ── the page's own wiring and flows, run for real ──────────────────────────────────────────────────
-  const FLOW_SRC = ["  function wireRevoke(", "  function revoke(type, btn, title){", "  function signAndSend(){", "  function prepare(makeImmutable){", "  function lifetimeFor(", "  function planFingerprint("]
+  const FLOW_SRC = ["  function wireRevoke(", "  function revoke(type, btn, title){", "  function signAndSend(", "  function prepare(makeImmutable){", "  function lifetimeFor(", "  function planFingerprint("]
     .map(lift).join("\n");
   const REVOKE = [{ key: "mintAuthority", type: 0, title: "MINT AUTHORITY" }, { key: "freezeAuthority", type: 1, title: "FREEZE AUTHORITY" }];
   const AUTH = { mintAuthority: "AUTH", freezeAuthority: "AUTH", defaultAccountStateFrozen: false };

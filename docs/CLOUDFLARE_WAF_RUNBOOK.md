@@ -116,8 +116,10 @@ starts_with(http.request.uri.path, "/api/") or http.request.uri.path eq "/health
 ```
 
 That path set is everything that must reach the origin unfiltered: the Telegram webhook
-(`/api/tg/<secret>`), the Helius RPC proxy (`/api/helius-rpc`), SOL payment verify
-(`/api/verify-sol-payment`), the airdropper/hatchery/locker calls, and Railway's `/healthz` probe.
+(`/api/tg/<secret>`), the Helius RPC proxy (`/api/helius-rpc`), the tools-pass sign-in
+(`/api/tool-gate/session`, which also redeems a SOL or SKR pass payment — the old
+`/api/verify-sol-payment` is retired and answers 410 since 2026-12-23), the airdropper/hatchery/locker
+calls, and Railway's `/healthz` probe.
 
 ## 2. WAF → Managed rules → **turn the WAF on** (this is what RootCrak detects)
 

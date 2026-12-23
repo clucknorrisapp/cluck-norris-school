@@ -154,7 +154,8 @@ Body gains `skrQuote`. When `paySig` and `skrQuote` are both present:
 The audit line `toolPassPaid:<sig>` records `{ wallet, startAt, expiresAt, days, kind:"skr",
 amountRaw, quoteAmountRaw, at }`.
 
-`/api/verify-sol-payment` is NOT extended — it is the website's SOL path and stays SOL-only.
+`/api/verify-sol-payment` is NOT extended — it was the website's SOL path and stays SOL-only. (Retired since
+2026-12-23: it answers 410, and a SOL pass is redeemed through `POST /api/tool-gate/session` like the SKR pass.)
 
 ### `GET /api/tool-gate/config`
 The `skr` block gains `pass: { usd: current().skr.usd, days: current().days }` when the current

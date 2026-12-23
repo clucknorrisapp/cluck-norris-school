@@ -295,12 +295,12 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
   }
   {
     const state = { token: tok("MINT") };
-    let readFails = false, sends = 0;
+    let readFails = false, sends = 0, height = 10;
     const P = makePage({ routes: routes(state, {
-      "/api/token-metadata/read": () => (readFails ? { ok: false, error: "rpc busy" } : state.token),
+      "/api/token-metadata/read": (b) => (readFails ? { ok: false, error: "rpc busy" } : state.token),
       "rpc:sendTransaction": () => { sends++; throw new TypeError("Failed to fetch"); },   // no clear answer
       "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: [null] } }),
-      "rpc:getBlockHeight": () => ({ jsonrpc: "2.0", id: 1, result: 10 }),
+      "rpc:getBlockHeight": () => ({ jsonrpc: "2.0", id: 1, result: height }),
     }) });
     let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
     await loadAndConnect(P, "MINT");
@@ -313,9 +313,36 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
     const n = P.fetchLog.length;
     if (P.$("rv0")) { P.tick(box(P, 0)); P.click("rv0"); await P.flush(200); }
     ok("…and a reconnect does not re-offer REVOKE from the stale read (it drew the old card, hold lifted, and sent it again)", (!P.$("rv0") || off(P.$("rv0"))) && sentAfter(P, n) === 0, { rv0: !!P.$("rv0"), sends: sentAfter(P, n) });
-    readFails = false; state.token = tok("MINT", { mintAuth: null });
+    readFails = false;
     P.click("load"); await P.flush();
-    ok("…a LOAD whose read arrives releases the hold", P.$("out").innerHTML === "" && /N-MINT/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 60) });
+    ok("…a LOAD whose read arrives while the transaction can still land (height 10 ≤ last valid 1000) keeps the hold and its signature (any read used to lift it)",
+      /IT MAY HAVE LANDED/.test(P.$("out").innerHTML) && /LOCALSIG111/.test(P.$("out").innerHTML) && /Not settled yet/.test((P.$("heldNote") ? P.$("heldNote").innerHTML : "")) && /N-MINT/.test(P.$("state").innerHTML) && (!P.$("rv0") || off(P.$("rv0"))),
+      { out: text(P.$("out").innerHTML).slice(0, 100), note: text((P.$("heldNote") ? P.$("heldNote").innerHTML : "")).slice(0, 100), rv0: !!P.$("rv0") && off(P.$("rv0")) });
+    state.token = tok("MINTB"); P.$("mint").value = "MINTB";
+    P.click("load"); await P.flush();
+    ok("…a LOAD of ANOTHER token keeps the hold and the held card, and says which token it is for", /LOCALSIG111/.test(P.$("out").innerHTML) && /another token/.test((P.$("heldNote") ? P.$("heldNote").innerHTML : "")) && /N-MINTB/.test(P.$("state").innerHTML) && off(P.$("rv0")),
+      { out: text(P.$("out").innerHTML).slice(0, 200) });
+    height = 1001; state.token = tok("MINTB");
+    P.click("load"); await P.flush();
+    ok("…even once that transaction can no longer land, a read of another token is not evidence", /LOCALSIG111/.test(P.$("out").innerHTML) && off(P.$("rv0")));
+    state.token = tok("MINT", { mintAuth: null }); P.$("mint").value = "MINT";
+    P.click("load"); await P.flush();
+    ok("…a LOAD of the held token once the chain is past its last valid height releases the hold and shows the fresh read", P.$("out").innerHTML === "" && /N-MINT/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 60) });
+  }
+  {
+    const state = { token: tok("MINT") };
+    let status = null;
+    const P = makePage({ routes: routes(state, {
+      "rpc:sendTransaction": () => { throw new TypeError("Failed to fetch"); },
+      "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: [status] } }),
+      "rpc:getBlockHeight": () => ({ jsonrpc: "2.0", id: 1, result: 10 }),
+    }) });
+    let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
+    await loadAndConnect(P, "MINT");
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush(600);
+    status = { confirmationStatus: "confirmed", err: null }; state.token = tok("MINT", { mintAuth: null });
+    P.click("load"); await P.flush();
+    ok("a hold whose transaction the chain now shows as confirmed is released by LOAD, and the read shows it landed", P.$("out").innerHTML === "" && /revoked/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 80) });
   }
 
   console.log("\nToken Lock page — a revoke that confirms after a re-render marks the button on screen\n");
@@ -328,6 +355,88 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
     P.tick(box(P, 0));
     P.pending.shift().res({ jsonrpc: "2.0", id: 1, result: "NODESIG" }); await P.flush(200);
     ok("the REVOKE button on screen reads REVOKED and is off (it looked live; only the replaced one was marked)", P.$("rv0").textContent === "REVOKED" && off(P.$("rv0")), { label: P.$("rv0").textContent, off: off(P.$("rv0")) });
+  }
+
+  console.log("\nToken Lock page — a BUILD never lands on another plan's card, and SIGN signs the plan it was drawn with\n");
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state, { "/api/token-metadata/prepare": "manual" }) });
+    await loadAndConnect(P, "MINT");
+    P.loose.filter((e) => /\bcx\b/.test(e.className)).forEach((b) => P.tick(b));
+    P.$("newUri").value = "https://new";
+    P.click("doUpdate"); await P.flush();
+    const r = P.click("doLock"); await P.flush();
+    ok("while BUILD UPDATE is building, BUILD LOCK is off and pressing it builds nothing (two builds answering out of order signed the LOCK under the update's card)",
+      off(P.$("doLock")) && r === "ignored" && P.pending.length === 1, { lock: off(P.$("doLock")), click: r, pending: P.pending.length });
+    P.$("doLock").dispatch("click"); await P.flush();
+    ok("…and a BUILD LOCK forced through is refused too", P.pending.length === 1);
+    P.pending.shift().res(PLAN(false, "MINT")); await P.flush();
+    ok("the update's card is REVERSIBLE and names the mint", /REVERSIBLE/.test(P.$("plan").innerHTML) && /MINT/.test(text(P.$("plan").innerHTML)), { plan: text(P.$("plan").innerHTML).slice(0, 120) });
+    P.click("sign"); await P.flush();
+    const refresh = P.pending[0] && P.pending[0].body;
+    P.$("doLock").dispatch("click"); await P.flush();
+    ok("SIGN refreshes the plan its card shows (makeImmutable false), and a BUILD forced during the refresh is refused", refresh && refresh.makeImmutable === false && P.pending.length === 1, { refresh, pending: P.pending.length });
+    P.pending.shift().res(PLAN(false, "MINT")); await P.flush(200);
+    ok("…the wallet is asked once and the update confirms", P.walletAsks.length === 1 && /CONFIRMED/.test(P.$("sign").textContent), { asks: P.walletAsks.length, sign: P.$("sign").textContent });
+  }
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state) });
+    await loadAndConnect(P, "MINT");
+    P.$("newUri").value = "https://new";
+    P.click("doUpdate"); await P.flush();
+    P.click("sign"); await P.flush(200);
+    ok("an UPDATE confirms", /CONFIRMED/.test(P.$("sign").textContent));
+    ok("…then REBUILD is off (its card says 'still reversible', and it spent an upload on a finished change)", off(P.$("rebuild")));
+    P.$("rebuild").dispatch("click"); await P.flush();
+    ok("…and a REBUILD forced through uploads nothing", !P.fetchLog.some((f) => f.p === "/api/token-metadata/rebuild-json"));
+  }
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state, { "/api/token-metadata/rebuild-json": "manual", "/api/token-metadata/prepare": "manual" }) });
+    await loadAndConnect(P, "MINT");
+    P.$("newUri").value = "https://new";
+    P.click("doUpdate"); await P.flush();
+    P.click("rebuild"); await P.flush();
+    const build = P.pending.find((x) => x.key === "/api/token-metadata/prepare");
+    build.res(PLAN(false, "MINT")); await P.flush();
+    ok("a BUILD that answers while a REBUILD runs is dropped — no SIGN is drawn (it drew a live-looking SIGN that did nothing)", !P.$("sign") || off(P.$("sign")), { sign: !!P.$("sign"), off: !!P.$("sign") && off(P.$("sign")) });
+  }
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state) });
+    await loadAndConnect(P, "MINT");
+    P.loose.filter((e) => /\bcx\b/.test(e.className)).forEach((b) => P.tick(b));
+    P.click("doLock"); await P.flush();
+    ok("BUILD LOCK draws the IRREVERSIBLE card", /IRREVERSIBLE/.test(P.$("plan").innerHTML) && !!P.$("sign"));
+    P.click("disconnect"); await P.flush(); P.click("connect"); await P.flush();
+    ok("a wallet change clears that plan and its SIGN (the Step 2 boxes are cleared, the LOCK stayed one click away)", P.$("plan").innerHTML === "" && !P.$("sign"), { plan: text(P.$("plan").innerHTML).slice(0, 60) });
+  }
+
+  console.log("\nToken Lock page — the mint box and the loaded token must match before anything is signed\n");
+  {
+    const state = { token: tok("MINTA") };
+    const P = makePage({ routes: routes(state) });
+    await loadAndConnect(P, "MINTA");
+    ok("ON-CHAIN NOW shows the loaded mint (only name and symbol were shown)", /MINTA/.test(text(P.$("state").innerHTML).replace(/N-MINTA/g, "")));
+    P.tick(box(P, 0));
+    ok("REVOKE is live for the loaded token", !off(P.$("rv0")));
+    P.$("mint").value = "MINTB"; P.$("mint").dispatch("input");
+    const n = P.fetchLog.length;
+    ok("typing another mint without LOAD turns REVOKE and BUILD off and says why", off(P.$("rv0")) && off(P.$("doUpdate")) && P.$("mintNote") && P.$("mintNote").hidden === false, { rv0: off(P.$("rv0")), note: P.$("mintNote") && P.$("mintNote").hidden });
+    P.$("rv0").dispatch("click"); await P.flush(100);
+    ok("…and a REVOKE forced through builds nothing for the old token", !P.fetchLog.slice(n).some((f) => f.p === "/api/token-authority/prepare"));
+    P.$("mint").value = "MINTA"; P.$("mint").dispatch("input");
+    ok("…putting the loaded mint back turns REVOKE back on", !off(P.$("rv0")) && P.$("mintNote").hidden === true);
+  }
+
+  console.log("\nToken Lock page — the signature is on screen as soon as the send is handed over\n");
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state, { "rpc:sendTransaction": "manual" }) });
+    await loadAndConnect(P, "MINT");
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush();
+    ok("while sendTransaction has not answered, #out already shows the wallet's signature (a send that never answers left nothing on screen)", P.pending.length === 1 && /LOCALSIG111/.test(P.$("out").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 80) });
   }
 
   console.log(`\n${fail ? fail + " FAILED" : "all passed"} (${pass} passed)`);

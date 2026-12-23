@@ -62,7 +62,7 @@ if (process.env.SEC_TOKEN_LOCK_PRELOAD === "1") {
 
 const html = fs.readFileSync(path.join(__dirname, "..", "public", "token-lock.html"), "utf8");
 const a = html.indexOf("  function awaitConfirmation(");
-const b = html.indexOf("  function signAndSend(){");
+const b = html.indexOf("  function signAndSend(");
 if (a < 0 || b < a) { console.error("could not find awaitConfirmation in token-lock.html"); process.exit(1); }
 const src = html.slice(a, b);
 
@@ -191,7 +191,7 @@ const N = 31;   // 3 s polls → the 90 s mark is reached on poll 31
     ok("lifetimeFor: an older server with no blockhash / no height → null", L({ lastValidBlockHeight: 4242 }, { recentBlockhash: "BHA" }) === null && L({ blockhash: "BHA" }, { recentBlockhash: "BHA" }) === null);
   } else fail += 3;
   ok("both send paths pass lastValidBlockHeight through lifetimeFor (revoke and metadata)",
-    handsPair && /sendAndConfirm\(x\.signed, x\.signed\.recentBlockhash, lifetimeFor\(x\.d, x\.signed\), btn\)/.test(html) && /sentLastValid = lifetimeFor\(prepared, signed\)/.test(html) && /sendAndConfirm\(signed, sentBlockhash, sentLastValid, btn\)/.test(html));
+    handsPair && /sendAndConfirm\(x\.signed, x\.signed\.recentBlockhash, lifetimeFor\(x\.d, x\.signed\), btn\)/.test(html) && /sentLastValid = lifetimeFor\(signing, signed\)/.test(html) && /sendAndConfirm\(signed, sentBlockhash, sentLastValid, btn\)/.test(html));
 
   // ── part 2: the prepare routes return the pair ────────────────────────────────────────────────
   console.log("\nround 5 — /api/token-authority/prepare and /api/token-metadata/prepare return blockhash + lastValidBlockHeight\n");

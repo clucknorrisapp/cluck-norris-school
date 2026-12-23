@@ -312,8 +312,13 @@ After round 5 (a review of the merge with the accessibility branch):
   cannot lock the page, and anything it signs later is never sent. A change confirmed since the last
   LOAD is not offered again until the next one, and a rebuild or plan built for a token that LOAD
   replaced is dropped. LOAD shows no controls while it reads, only its own read may land (an older,
-  slower one is dropped), and a hold is lifted only by a read that arrives — a failed read changes
-  nothing (`scripts/sec-token-lock-page-test.cjs` drives the whole page).
+  slower one is dropped). A hold is lifted only on evidence about the held transaction, checked before
+  the read so the read shows its outcome: a status at `confirmed` (landed or failed), or `getBlockHeight`
+  past its last valid height — a read alone, a failed read, or a read of another token changes nothing.
+  Only the newest BUILD may land, none during a send, a rebuild, a LOAD or a wallet change, and each SIGN
+  signs the plan it was drawn with. Signing is off while the mint box shows a token other than the one
+  loaded, and the mint is printed on the state and plan cards. The wallet's signature is on screen from
+  the moment the send is handed over (`scripts/sec-token-lock-page-test.cjs` drives the whole page).
 - **Hub pay** moves both pay buttons together. While one payment waits on the wallet the other is off,
   and a wallet error after approval holds both until a reload. Before, PAY IN CLKN stayed live after a
   SOL payment's wallet error and could pay a second month (`scripts/sec-send-outcome-test.cjs`). Both
@@ -324,8 +329,13 @@ After round 5 (a review of the merge with the accessibility branch):
   already used, quote gone) keeps the record and its signature on screen until the person clears it;
   only a payment that failed on chain is dropped on its own. A wallet error after approval is kept as a
   record too, and offered for clearing only once its blockhash can no longer land. PAY refuses a quote
-  within five minutes of expiry and a wallet that is not an operator wallet before asking the wallet
-  (`scripts/sec-hub-pay-page-test.cjs` drives the whole page).
+  within five minutes of expiry and a wallet that is not an operator wallet before asking the wallet.
+  Only a verdict on the payment offers that clear — a 429, a 5xx, payments switched off or the project
+  not approved right now keep it and retry. A signed payment records its blockhash and last valid height;
+  it is not sent once that height has passed (one `getBlockHeight` before the send), and a record that
+  never landed is dropped only on proof — `getBlockHeight` past it, `isBlockhashValid` false at a slot,
+  then `getSignatureStatuses` at or after that slot with no status — instead of holding PAY off until
+  its quote ages out (`scripts/sec-hub-pay-page-test.cjs` drives the whole page).
 - The public `GET /api/verify-sol-payment` is retired (410): it read the chain on every call and had
   issued nothing since 2026-09-10. No client called it.
 

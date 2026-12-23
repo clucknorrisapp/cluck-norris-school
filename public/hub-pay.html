@@ -130,7 +130,7 @@
     if (QUOTE.clknRaw) h += '<div class="opt"><b>PAY ' + esc(QUOTE.clknUi) + ' CLKN</b><div class="small" style="margin-top:4px">Priced at ' + esc(String(QUOTE.solPerClkn)) + ' SOL per CLKN right now — if you bought CLKN early, this is where it pays off.</div><div class="row-flex" style="margin-top:8px"><button class="btn" id="payClkn">PAY IN CLKN</button></div></div>';
     else h += '<div class="small" style="margin-top:8px">CLKN pricing is unavailable right now, so only SOL is offered for this quote.</div>';
     h += '</div><div id="out"></div></div>';
-    h += '<div class="card"><p class="small">Or pay by hand: send ' + esc(String(QUOTE.sol)) + ' SOL to <span class="mono">' + esc(PAYTO.sol) + '</span>' + (QUOTE.clknRaw ? ' or ' + esc(QUOTE.clknUi) + ' CLKN to <span class="mono">' + esc(PAYTO.clkn) + '</span>' : '') + ' within the quote window, then submit the signature below.</p>';
+    h += '<div class="card"><p class="small">Or pay by hand: send ' + esc(String(QUOTE.sol)) + ' SOL to <span class="mono" translate="no">' + esc(PAYTO.sol) + '</span>' + (QUOTE.clknRaw ? ' or ' + esc(QUOTE.clknUi) + ' CLKN to <span class="mono" translate="no">' + esc(PAYTO.clkn) + '</span>' : '') + ' within the quote window, then submit the signature below.</p>';
     h += '<div class="row-flex"><input type="text" id="sigIn" class="mono" placeholder="transaction signature" aria-label="Transaction signature" style="flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text)"/><button class="btn ghost" id="sigGo">SUBMIT</button></div><div id="out2"></div></div>';
     app.innerHTML = h;
     $("connect").addEventListener("click", onConnect);
@@ -152,25 +152,59 @@
   // land (its blockhash expired), THEN offer to clear it. Until then nothing re-enables PAY.
   function watchHold(out) {
     var p = pending(); if (!p || !p.hold || p.sig) return;
-    out.innerHTML = '<div class="err">A payment from this browser may already have been sent: your wallet errored after you approved it. Check your wallet’s activity — if it went through, paste its signature below and SUBMIT, and do not pay again. Waiting until it can no longer land…</div>';
+    out.innerHTML = '<div class="err">A payment from this browser may already have been sent: the page was closed, or the wallet answered with an error, while it was being sent. Check your wallet’s activity — if it went through, paste its signature below and SUBMIT, and do not pay again. Waiting until it can no longer land…</div>';
     var again = function () { setTimeout(function () { watchHold(out); }, 15000); };
     if (!isFinite(Number(p.lvbh))) return expired();
     CluckUtil.rpc("getBlockHeight", [{ commitment: "confirmed" }]).then(function (h) {
       if (Number(h) > Number(p.lvbh)) expired(); else again();
     }, again);
     function expired() {
-      offerClear(out, 'The payment attempt from this browser can no longer land. If it went through, it is in your wallet’s activity: paste its signature below and SUBMIT — do not pay again. Clear it only if it did not go through.',
-        "IT DID NOT GO THROUGH — CLEAR IT", function () { forgetHold(); payHeld = false; out.innerHTML = '<div class="status">Cleared from this browser.</div>'; });
+      offerClear(out, pastedPaid
+          ? 'A pasted payment was applied. If that was the payment this page was holding, clear the hold to pay another month. If it was a different payment, check your wallet’s activity first: the held one can no longer land, but it may already have.'
+          : 'The payment attempt from this browser can no longer land. If it went through, it is in your wallet’s activity: paste its signature below and SUBMIT — do not pay again. Clear it only if it did not go through.',
+        pastedPaid ? "THAT WAS THE HELD PAYMENT — CLEAR THE HOLD" : "IT DID NOT GO THROUGH — CLEAR IT",
+        function () { forgetHold(); payHeld = false; out.innerHTML = '<div class="status">Cleared from this browser.</div>'; });
     }
   }
+  var pastedPaid = false;   // a pasted signature verified while a hold was set (relabels the hold's clear)
 
+  // PROOF that a remembered payment can never land, so its record may go without asking: the chain
+  // (confirmed) is past its last valid block height, the node reports its blockhash expired at a slot,
+  // and a status read at or after that slot finds no such signature. The same rule Token Lock and the
+  // other send pages use. Only for a record whose exact blockhash is known; anything short of proof
+  // keeps the record.
+  function provenNeverLands(sig, p) {
+    if (!p || !p.bh || !isFinite(Number(p.lvbh))) return Promise.resolve(false);
+    return CluckUtil.rpc("getBlockHeight", [{ commitment: "confirmed" }]).then(function (h) {
+      if (!(Number(h) > Number(p.lvbh))) return false;
+      return CluckUtil.rpc("isBlockhashValid", [p.bh, { commitment: "confirmed" }]).then(function (b) {
+        var slot = b && b.context && b.context.slot;
+        if (!b || b.value !== false || !isFinite(Number(slot))) return false;
+        return CluckUtil.rpc("getSignatureStatuses", [[sig], { searchTransactionHistory: true }]).then(function (st) {
+          return !!(st && st.context && Number(st.context.slot) >= Number(slot) && Array.isArray(st.value) && st.value[0] === null);
+        });
+      });
+    }).catch(function () { return false; });
+  }
+
+  var lastUnjudged = false;
   async function submit(sig, quoteId, out) {
     if (!sig) { out.innerHTML = '<div class="err">Paste the transaction signature.</div>'; return; }
     out.innerHTML = '<div class="status">VERIFYING ON-CHAIN…</div>';
     for (var k = 0; k < 8; k++) {
-      var r; try { r = await fetch("/api/hub/" + encodeURIComponent(PID) + "/access?sig=" + encodeURIComponent(sig) + "&quote=" + encodeURIComponent(quoteId), { method: "POST" }).then(function (x) { return x.json(); }); } catch (e) { r = { ok: false, retry: true, error: "network" }; }
+      var r, st = 0;
+      try {
+        r = await fetch("/api/hub/" + encodeURIComponent(PID) + "/access?sig=" + encodeURIComponent(sig) + "&quote=" + encodeURIComponent(quoteId), { method: "POST" })
+          .then(function (x) { st = x.status; return x.json().catch(function () { return { ok: false, error: "HTTP " + x.status }; }); });
+      } catch (e) { r = { ok: false, retry: true, error: "network" }; }
+      // Only a verdict on THIS payment is final. A rate limit, a server error, payments switched off,
+      // or the project not approved right now say nothing about the payment: keep it and try again
+      // (a 429 here once offered to clear a payment the server never judged).
+      if (!r.ok && !r.retry && (st === 429 || st >= 500 || (st === 409 && /no longer approved/.test(r.error || "")))) { r.retry = true; r.unjudged = true; }
+      lastUnjudged = !!r.unjudged;
       if (r.ok) {
         forgetIf(sig);   // a hold (no signature) is not cleared by another payment verifying
+        if (pending() && pending().hold) pastedPaid = true;
         out.innerHTML = '<div class="ok-box"><b>' + (r.recovered ? "Already applied." : "Paid.") + '</b> ' + esc(PROJECT.symbol) + ' is ' + esc(r.access.state) + ' through ' + esc(new Date(r.access.paidThroughUnix * 1000).toISOString().slice(0, 10)) + '.<br/><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener">View the payment on Solscan</a></div>';
         return;
       }
@@ -185,26 +219,35 @@
         // operator, already used, quote gone) may have MOVED money that this page cannot turn into a
         // month: paying again pays again. Keep the signature on screen and every pay button off
         // until the person clears it themselves (review round 3, R3-MONEY-2; it used to come back on).
-        var html = esc(r.error || "refused") + '<br/>Signature: <span class="mono">' + esc(sig) + '</span><br/>Keep this signature: the platform owner can look the payment up and apply it by hand.';
+        var html = esc(r.error || "refused") + '<br/>Signature: <span class="mono" translate="no">' + esc(sig) + '</span><br/>Keep this signature: the platform owner can look the payment up and apply it by hand.';
         if (!mine) { out.innerHTML = '<div class="err">' + html + '</div>'; return; }
-        offerClear(out, html + ' Paying again sends another payment.', "I HAVE KEPT THE SIGNATURE — CLEAR IT", function () { forgetIf(sig); out.innerHTML = '<div class="status">Cleared from this browser. Signature: <span class="mono">' + esc(sig) + '</span></div>'; });
+        offerClear(out, html + ' Paying again sends another payment.', "I HAVE KEPT THE SIGNATURE — CLEAR IT", function () { forgetIf(sig); out.innerHTML = '<div class="status">Cleared from this browser. Signature: <span class="mono" translate="no">' + esc(sig) + '</span></div>'; });
         return;
       }
-      await new Promise(function (res) { setTimeout(res, 3000); });
+      await new Promise(function (res) { setTimeout(res, st === 429 ? Math.min(60, Math.max(3, Number(r.retryAfterSec) || 10)) * 1000 : 3000); });
     }
     var mine = pending() && pending().sig === sig;
+    // A payment that never landed and never can (its blockhash expired before any block took it) is
+    // dropped from this browser on proof alone — it used to keep PAY off until its quote aged out a
+    // day later.
+    if (mine && await provenNeverLands(sig, pending())) {
+      forgetIf(sig);
+      out.innerHTML = '<div class="err">That payment never landed and can no longer land — its blockhash expired before any block took it, so nothing was charged. You can pay again.</div>';
+      return;
+    }
+    var why = lastUnjudged ? 'The server could not check it just now. ' : '';
     if (!mine) {
       // A pasted signature is not kept by the page, so a reload would not pick it up.
-      out.innerHTML = '<div class="err">Still not final — nothing was charged twice. A pasted signature is not kept by this page: press SUBMIT again in a minute, and do not pay again until it settles. Signature: <span class="mono">' + esc(sig) + '</span></div>';
+      out.innerHTML = '<div class="err">' + why + 'Still not final — nothing was charged twice. A pasted signature is not kept by this page: press SUBMIT again in a minute, and do not pay again until it settles. Signature: <span class="mono" translate="no">' + esc(sig) + '</span></div>';
       return;
     }
     if (!STORED) {
       // This browser could not save it, so a reload would forget it: keep it on the page instead.
       var si = $("sigIn"); if (si) si.value = sig;   // this payment's, even if the box held another
-      out.innerHTML = '<div class="err">Still not final — nothing was charged twice. This browser could not save the payment, so a reload would forget it: keep this page open, and press SUBMIT below in a minute (its signature is already in the box). Signature: <span class="mono">' + esc(sig) + '</span></div>';
+      out.innerHTML = '<div class="err">' + why + 'Still not final — nothing was charged twice. This browser could not save the payment, so a reload would forget it: keep this page open, and press SUBMIT below in a minute (its signature is already in the box). Signature: <span class="mono" translate="no">' + esc(sig) + '</span></div>';
       return;
     }
-    out.innerHTML = '<div class="err">Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.</div>';
+    out.innerHTML = '<div class="err">' + why + 'Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.</div>';
   }
 
   // Every pay button moves together: while one payment is in flight no other may start (the CLKN
@@ -218,13 +261,13 @@
 
   async function pay(kind) {
     var out = $("out");
-    if (payHeld) { out.innerHTML = '<div class="err">A payment from this page may already have been sent. Check your wallet’s activity, and reload this page before paying again.</div>'; return; }
+    if (payHeld) { out.innerHTML = '<div class="err">A payment from this page may already have been sent. Check your wallet’s activity — this page offers to clear it once that payment can no longer land.</div>'; return; }
     if (paying) return;
     if (pending() && pending().sig) { out.innerHTML = '<div class="err">A payment from this browser is still being verified — it is retried first. Reload if it has settled.</div>'; return; }
     if (inFlight()) { out.innerHTML = '<div class="err">A payment from this browser may already have been sent. Check your wallet’s activity before paying again.</div>'; return; }
     if (quoteStale()) { out.innerHTML = '<div class="err">This price quote is too old to pay against — a payment after it expires cannot be applied automatically. Reload the page for a fresh quote.</div>'; return; }
     var ops = (PROJECT && PROJECT.operatorWallets) || [];
-    if (ops.indexOf(WALLET) < 0) { out.innerHTML = '<div class="err">Connect one of this project’s operator wallets to pay. A payment from this wallet (<span class="mono">' + esc(WALLET || "") + '</span>) would land in the platform wallet and could not be applied to the project.</div>'; return; }
+    if (ops.indexOf(WALLET) < 0) { out.innerHTML = '<div class="err">Connect one of this project’s operator wallets to pay. A payment from this wallet (<span class="mono" translate="no">' + esc(WALLET || "") + '</span>) would land in the platform wallet and could not be applied to the project.</div>'; return; }
     payButtons(false); paying = true;
     try {
       out.innerHTML = '<div class="status">LOADING…</div>';
@@ -242,7 +285,7 @@
       }
       tx.feePayer = me; tx.recentBlockhash = bh.value.blockhash;
       out.innerHTML = '<div class="status">APPROVE IN YOUR WALLET…</div>';
-      var sig = null, signed = null, walletSending = false;
+      var sig = null, signed = null, walletSending = false, holdSaved = true;
       if (typeof PROVIDER.signTransaction === "function") {
         try { signed = await PROVIDER.signTransaction(tx); } catch (e) { if (!/cannot sign a transaction/i.test((e && e.message) || "")) throw e; signed = null; }
       }
@@ -253,7 +296,18 @@
         sig = b58enc(sb);
         // The wallet may have taken long enough for the quote to expire: nothing is sent yet.
         if (quoteStale()) { sig = null; throw new Error("Your wallet took long enough that this price quote expired — nothing was sent. Reload the page for a fresh quote."); }
-        remember({ sig: sig, quote: QUOTE.id });   // durable BEFORE the send
+        // Durable BEFORE the send, with the blockhash and its last valid height when the wallet kept the
+        // page's blockhash, so a payment that never lands can be proven dead instead of holding for a day.
+        var keptBh = signed.recentBlockhash === bh.value.blockhash;
+        remember({ sig: sig, quote: QUOTE.id, bh: keptBh ? bh.value.blockhash : null, lvbh: keptBh ? bh.value.lastValidBlockHeight : null });
+        // A wallet slow enough that the blockhash already expired: sending cannot land, so do not.
+        if (keptBh) {
+          var hNow = null; try { hNow = await CluckUtil.rpc("getBlockHeight", [{ commitment: "confirmed" }]); } catch (_) {}
+          if (isFinite(Number(hNow)) && Number(hNow) > Number(bh.value.lastValidBlockHeight)) {
+            forgetIf(sig); sig = null;
+            throw new Error("Your wallet took long enough that this transaction expired before it could be sent — nothing was sent. Press PAY again.");
+          }
+        }
         out.innerHTML = '<div class="status">SENDING…</div>';
         try {
           await CluckUtil.rpc("sendTransaction", [bytesToB64(signed.serialize({ requireAllSignatures: true, verifySignatures: false })), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
@@ -261,13 +315,14 @@
           // Only a refusal the node or our proxy ANSWERED (below HTTP 500) proves the payment never went
           // out: forget it, and say so. Anything else (a dropped connection, a non-JSON or 5xx reply) may
           // have landed — verify the signature we already hold instead of reporting a failure.
-          if (CluckUtil.sendRefused(se)) { forget(); throw se; }
+          if (CluckUtil.sendRefused(se)) { forgetIf(sig); throw se; }
         }
       } else {
         walletSending = true;   // from here the wallet may broadcast and still fail to answer
         // Durable BEFORE the wallet may broadcast: a hold with no signature, released only once this
         // transaction can no longer land (its blockhash's last valid height has passed).
         remember({ hold: true, quote: QUOTE.id, lvbh: bh.value.lastValidBlockHeight });
+        holdSaved = STORED;
         var res = await PROVIDER.signAndSendTransaction(tx);
         sig = (res && res.signature) || (typeof res === "string" ? res : null);
         if (!sig) throw new Error("wallet returned no signature");
@@ -276,12 +331,14 @@
       await submit(sig, QUOTE.id, out);
     } catch (e) {
       var m = String((e && e.message) || e || "").toLowerCase();
-      var declined = (e && (e.code === 4001 || e.code === "4001")) || m.indexOf("user rejected") >= 0 || m.indexOf("declined") >= 0 || /\b(user|wallet)\s+cancel+ed\b|cancel+ed by (the )?user/.test(m);
+      var declined = (e && (e.code === 4001 || e.code === "4001")) || m.indexOf("user rejected") >= 0 || m.indexOf("declined") >= 0 || /\b(user|wallet)\s+cancel+ed\b|cancel+ed by (the )?user/.test(m) ||
+        /cannot sign a transaction/.test(m);   // the wallet bridge refused before the wallet was asked: nothing went out
       if (walletSending && !sig && !declined && !CluckUtil.sendRefused(e)) {
         // The wallet errored after you approved: it may have sent the payment without handing back the
         // signature. Paying again could pay twice, so EVERY pay button stays off until a reload.
         payHeld = true; paying = false;
-        out.innerHTML = '<div class="err">Your wallet reported an error after you approved (' + esc((e && e.message) || String(e)) + ') — it may have sent the payment. Check your wallet’s activity: if it went through, paste its signature below and SUBMIT, and do not pay again.</div>';
+        out.innerHTML = '<div class="err">Your wallet answered with an error (' + esc((e && e.message) || String(e)) + ') — it may have sent the payment anyway. Check your wallet’s activity: if it went through, paste its signature below and SUBMIT, and do not pay again.' +
+          (holdSaved ? '' : ' <b>This browser could not save this</b>, so a reload would forget it: keep this page open, and do not pay again for at least two minutes.') + '</div>';
         var holdOut = out; setTimeout(function () { watchHold(holdOut); }, 15000);
         return;
       }
@@ -295,7 +352,7 @@
   function afterConnect(r) {
     if (!r || !r.pubkey) throw new Error("That wallet did not return an address.");
     WALLET = r.pubkey; PROVIDER = r.provider;
-    $("walletBox").innerHTML = '<span class="small">Connected ' + esc(r.name || "wallet") + ' · <span class="mono">' + esc(CluckUtil.shortAddr(WALLET)) + '</span></span> <button class="btn ghost" id="disconnect">DISCONNECT</button>';
+    $("walletBox").innerHTML = '<span class="small">Connected ' + esc(r.name || "wallet") + ' · <span class="mono" translate="no">' + esc(CluckUtil.shortAddr(WALLET)) + '</span></span> <button class="btn ghost" id="disconnect">DISCONNECT</button>';
     $("disconnect").addEventListener("click", function () { try { CluckWallet.disconnect(); } catch (e) {} WALLET = null; PROVIDER = null; $("pay").hidden = true; $("walletBox").innerHTML = '<button class="btn" id="connect">CONNECT WALLET</button>'; $("connect").addEventListener("click", onConnect); });
     $("pay").hidden = false;
   }

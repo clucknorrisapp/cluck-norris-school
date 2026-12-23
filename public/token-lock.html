@@ -92,6 +92,10 @@
   var rebuilding = false, rebuildSeq = 0;
   // Bumped by every LOAD: a plan still being built for the token LOAD replaced is dropped.
   var loadSeq = 0;
+  // BUILD UPDATE / BUILD LOCK: only the newest build may land, and none once a signing flow, a rebuild,
+  // a LOAD or a wallet change has begun. Two builds answering out of order once left SIGN signing the
+  // irreversible LOCK under the reversible update's card.
+  var buildSeq = 0, building = false;
   // Changes confirmed since the last LOAD: the page's `loaded` is stale until then, so a re-render
   // (connect/disconnect) must not offer them again.
   var revokedNow = {}, metaDone = false;
@@ -110,6 +114,7 @@
       provider = res.provider; wallet = res.pubkey;
       $('walletLine').innerHTML = 'Connected: <b>' + esc(res.name || '') + '</b> — ' + esc(wallet);
       $('connect').hidden = true; $('disconnect').hidden = false;
+      dropPlan();
       render();
     }).catch(function(e){ $('walletLine').innerHTML = '<span class="bad">' + esc(e.message || 'connect failed') + '</span>'; });
   });
@@ -120,8 +125,20 @@
     provider = null; wallet = null;
     $('walletLine').textContent = '';
     $('connect').hidden = false; $('disconnect').hidden = true;
+    dropPlan();
     render();
   });
+  // A wallet change invalidates the Step 2 confirmations, so a plan built before it (and its SIGN)
+  // goes too — unless a send from it is already running, whose card must stay.
+  function dropPlan(){
+    if (sending) return;
+    buildSeq++; building = false; prepared = null; preparedBody = null;
+    $('plan').innerHTML = '';
+  }
+  // The mint box was edited after LOAD: what is shown, and what REVOKE / BUILD would act on, is
+  // another token. Signing stays off until LOAD switches to it.
+  function mintMismatch(){ return !!loaded && $('mint').value.trim() !== loaded.mint; }
+  $('mint').addEventListener('input', function(){ applyLock(); });
 
   // ---- load current on-chain state -------------------------------------------------------------
   $('load').addEventListener('click', function(){
@@ -131,6 +148,7 @@
     // lock the page, and a signature it returns later is never sent.
     if (sending) { flowSeq++; sending = false; sendPhase = null; }
     rebuildSeq++; rebuilding = false;   // a rebuild still running belongs to the token being replaced
+    buildSeq++; building = false;
     var my = ++loadSeq;   // only the newest LOAD's read may land: an older, slower one is dropped
     var m = $('mint').value.trim();
     // No controls while reading: the last read is what is being replaced (a connect or disconnect
@@ -141,13 +159,46 @@
     $('plan').innerHTML = '';
     if (!held) $('out').innerHTML = '';
     applyLock();
-    api('/api/token-metadata/read?mint=' + encodeURIComponent(m)).then(function(d){
-      if (my !== loadSeq) return;
+    // A read alone cannot say whether a held transaction may still land, and a read of another token
+    // says nothing about it at all. So a hold is lifted only on evidence about the held transaction
+    // itself — it landed, it failed, or the chain is past its last valid block height — and that is
+    // checked BEFORE the read, so the read shows its final outcome. Until then the fresh read is shown
+    // with signing off and the held card (with its signature) stays.
+    var h = held;
+    (h && h.mint === m ? holdSettled(h) : Promise.resolve(false)).then(function(done){
+      if (my !== loadSeq) return null;
+      if (done && held === h) { held = null; $('out').innerHTML = ''; }
+      return api('/api/token-metadata/read?mint=' + encodeURIComponent(m));
+    }).then(function(d){
+      if (!d || my !== loadSeq) return;
       if (!d.ok) { $('state').innerHTML = '<div class="card"><span class="bad">' + esc2(d.error) + '</span></div>'; return; }
-      held = null; revokedNow = {}; metaDone = false; $('out').innerHTML = '';
+      revokedNow = {}; metaDone = false;   // this read is the chain as it is now
       loaded = d; render();
+      if (held) {
+        var n = $('heldNote');
+        if (n) n.innerHTML = held.mint && held.mint !== d.mint
+          ? '<b>Still on hold.</b> The held change is for another token (<span class="mono" translate="no">' + esc(held.mint) + '</span>): re-load that one to check it. Signing stays off on this page until it is settled.'
+          : '<b>Not settled yet</b> — it may still land. Re-load again in a minute. Signing stays off until the chain shows it landed or failed, or is past the last block it could land in.' +
+            (held.lvbh == null ? ' This one\'s lifetime is unknown, so if it never shows up on Solscan, check your wallet\'s activity — closing this tab is the only way to lift the hold.' : '');
+      }
     }).catch(function(e){ if (my === loadSeq) $('state').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>'; });
   });
+  // true = the held transaction can no longer change anything: it landed or failed (status found at
+  // confirmed), or the confirmed chain is past its last valid block height. Every unanswered read is
+  // "not settled" — a hold is never lifted on a guess.
+  function holdSettled(h){
+    var bySig = h.sig ? rpc('getSignatureStatuses', [[h.sig], { searchTransactionHistory: true }]).then(function(j){
+      var v = j && j.result && Array.isArray(j.result.value) ? j.result.value[0] : null;
+      return !!(v && (v.err || v.confirmationStatus === 'confirmed' || v.confirmationStatus === 'finalized'));
+    }) : Promise.resolve(false);
+    return bySig.then(function(done){
+      if (done || h.lvbh == null) return done;
+      return rpc('getBlockHeight', [{ commitment: 'confirmed' }]).then(function(hj){
+        var bh = hj && hj.result;
+        return typeof bh === 'number' && isFinite(bh) && bh > h.lvbh;
+      });
+    }).catch(function(){ return false; });
+  }
 
   // Step 1 lives inside the block render() rebuilds, so connecting a wallet used to silently wipe
   // everything typed into it — including the rebuilt URI, leaving BUILD UPDATE asking for a URI
@@ -243,7 +294,7 @@
     if (!provider) return;
     if (held) { showHeldNote(); return; }
     var forMint = loaded.mint;
-    if (sending || revokedNow[forMint + ':' + type]) return;
+    if (sending || mintMismatch() || revokedNow[forMint + ':' + type]) return;
     var my = startFlow();
     btn.disabled = true; btn.textContent = 'BUILDING…';
     api('/api/token-authority/prepare', {
@@ -277,11 +328,15 @@
     // or freeze authority to revoke, and that matters MORE than the metadata lock. So `m` may be
     // null and every metadata row is conditional; only the authority rows are always present.
     var m = loaded.metadata, a = loaded.authorities;
-    var rows = [];
+    // Revokes this page confirmed since the read: shown as revoked (the read predates them), while
+    // wireRevoke below still gets the read itself and marks those buttons done from revokedNow.
+    var shown = { mintAuthority: revokedNow[loaded.mint + ':0'] ? null : a.mintAuthority,
+                  freezeAuthority: revokedNow[loaded.mint + ':1'] ? null : a.freezeAuthority };
+    var rows = [['Mint', '<span class="mono" translate="no">' + esc2(loaded.mint) + '</span>']];
     if (m) rows.push(['Name', esc2(m.name)], ['Symbol', esc2(m.symbol)]);
     rows.push(
-      ['Mint authority', a.mintAuthority ? '<span class="bad">' + esc2(a.mintAuthority) + '</span>' : '<span class="ok">revoked</span>'],
-      ['Freeze authority', a.freezeAuthority ? '<span class="bad">' + esc2(a.freezeAuthority) + '</span>' : '<span class="ok">revoked</span>'],
+      ['Mint authority', shown.mintAuthority ? '<span class="bad">' + esc2(shown.mintAuthority) + '</span>' : '<span class="ok">revoked</span>'],
+      ['Freeze authority', shown.freezeAuthority ? '<span class="bad">' + esc2(shown.freezeAuthority) + '</span>' : '<span class="ok">revoked</span>'],
       ['Metadata mutable', !m ? '<span class="muted">no metadata account</span>'
         : (m.isMutable ? '<span class="warn">YES — this is the flag</span>' : '<span class="ok">already immutable</span>')]
     );
@@ -300,11 +355,11 @@
         line: !m ? 'No metadata account on this mint — there is nothing here to lock.'
           : (m.isMutable ? 'Freezes name, symbol, image and creators forever — including for you.'
                          : 'Already locked — nobody can change name, symbol or image, including you.') },
-      { label: '🪙 Revoke mint authority', anchor: 'mint-section', na: false, done: !a.mintAuthority,
-        line: a.mintAuthority ? 'Caps supply forever — you can never mint another unit after this.'
+      { label: '🪙 Revoke mint authority', anchor: 'mint-section', na: false, done: !shown.mintAuthority,
+        line: shown.mintAuthority ? 'Caps supply forever — you can never mint another unit after this.'
                                : 'Already revoked — supply is capped forever.' },
-      { label: '🧊 Revoke freeze authority', anchor: 'freeze-section', na: false, done: !a.freezeAuthority,
-        line: a.freezeAuthority ? 'You give up the power to freeze any holder\'s tokens, ever again.'
+      { label: '🧊 Revoke freeze authority', anchor: 'freeze-section', na: false, done: !shown.freezeAuthority,
+        line: shown.freezeAuthority ? 'You give up the power to freeze any holder\'s tokens, ever again.'
                                  : 'Already revoked — no one, including you, can freeze a holder.' }
     ];
     var html = '<div class="card"><div class="k">THREE SEPARATE DECISIONS — EACH WITH ITS OWN CONFIRMATION</div>' +
@@ -324,9 +379,9 @@
     // is the difference between a tool and a trap: someone locks their name forever, expecting the
     // warning to clear, and it doesn't.
     var openFlags = [];
-    if (a.mintAuthority) openFlags.push('<li><b>Mint authority is live.</b> Whoever holds it can create more of your ' +
+    if (shown.mintAuthority) openFlags.push('<li><b>Mint authority is live.</b> Whoever holds it can create more of your ' +
       'token at any time, diluting every holder. This is the one scanners weigh most heavily.</li>');
-    if (a.freezeAuthority) openFlags.push('<li><b>Freeze authority is live.</b> Whoever holds it can freeze any ' +
+    if (shown.freezeAuthority) openFlags.push('<li><b>Freeze authority is live.</b> Whoever holds it can freeze any ' +
       'holder\'s tokens in place, so they cannot sell.</li>');
     if (openFlags.length) {
       html += '<div class="card"><div class="k">⚠️ TWO OTHER FLAGS ARE STILL OPEN</div>' +
@@ -353,6 +408,13 @@
         'metadata account</b>, so there is nothing here to lock. Token-2022 mints often carry metadata as an ' +
         'extension instead. The authorities below are still revocable.</p></div>';
     }
+    // What this page confirmed since the read below: the read is from before it (re-load to refresh).
+    var doneNow = [];
+    if (metaDone) doneNow.push('the metadata change');
+    REVOKE.forEach(function(r){ if (revokedNow[loaded.mint + ':' + r.type]) doneNow.push(r.title.toLowerCase() + ' revoked'); });
+    if (doneNow.length) html = '<div class="card"><span class="ok">Confirmed since this read: ' + esc(doneNow.join(', ')) + '.</span> ' +
+      '<span class="muted">What is shown below is from before it — re-load the token to refresh it.</span></div>' + html;
+    html = '<div class="card" id="mintNote" hidden><span class="bad">The mint box no longer matches this token.</span> Press LOAD to switch — signing is off until you do.</div>' + html;
     if (!m || !m.isMutable) { $('state').innerHTML = html + revokeSection(a); wireRevoke(a); applyLock(); return; }
 
     var authMatch = wallet && wallet === m.updateAuthority;
@@ -402,8 +464,8 @@
     wireRevoke(a);
     var boxes = [].slice.call(document.querySelectorAll('.cx'));
     // Off while held, while a send or a rebuild runs, and after a confirmed change until the next LOAD.
-    function refreshLock(){ var b = $('doLock'); if (b) b.disabled = !(authMatch && boxes.every(function(x){ return x.checked; })) || locked() || rebuilding || metaDone; }
-    function refreshUpdate(){ var b = $('doUpdate'); if (b) b.disabled = !authMatch || locked() || rebuilding || metaDone; }
+    function refreshLock(){ var b = $('doLock'); if (b) b.disabled = !(authMatch && boxes.every(function(x){ return x.checked; })) || locked() || rebuilding || building || metaDone; }
+    function refreshUpdate(){ var b = $('doUpdate'); if (b) b.disabled = !authMatch || locked() || rebuilding || building || metaDone; }
     lockRefreshers.push(refreshLock, refreshUpdate);
     boxes.forEach(function(b){ b.addEventListener('change', refreshLock); });
     refreshLock(); refreshUpdate();
@@ -415,8 +477,11 @@
 
   // ---- step 0: give the image a durable home and put a fresh JSON on Arweave -------------------
   function rebuildJson(){
-    if (sending || rebuilding) return;   // off while a send runs: it would replace the plan card that send belongs to
+    // Off while a send runs (it would replace the plan card that send belongs to), while held, and after
+    // a confirmed change (its copy says "still reversible", which a LOCK just made false).
+    if (sending || rebuilding || held || metaDone) return;
     var mySeq = ++rebuildSeq, forMint = loaded.mint;
+    buildSeq++; building = false;   // a BUILD still in flight would land on the rebuild's card
     rebuilding = true;
     var btn = $('rebuild'); btn.disabled = true; btn.textContent = 'REBUILDING…';
     applyLock();   // BUILD UPDATE / LOCK wait for it: a plan built now would be replaced by the rebuild's card
@@ -470,23 +535,30 @@
   // ---- build the unsigned tx --------------------------------------------------------------------
   function prepare(makeImmutable){
     if (held) { showHeldNote(); return; }
-    if (sending || rebuilding || metaDone) return;   // its buttons are off: a new plan would replace the one being sent
+    if (sending || rebuilding || building || metaDone || mintMismatch()) return;   // its buttons are off: a new plan would replace the one being sent
     var body = { mint: loaded.mint, makeImmutable: !!makeImmutable };
     var nu = $('newUri') && $('newUri').value.trim();
     if (nu) body.newUri = nu;
-    preparedBody = body;   // signAndSend rebuilds from this with a FRESH blockhash
     if (!nu && !makeImmutable) { $('plan').innerHTML = '<div class="card"><span class="bad">Enter a new URI first.</span></div>'; return; }
     $('plan').innerHTML = '<div class="card"><span class="muted">Building…</span></div>';
-    var myLoad = loadSeq;
+    var myLoad = loadSeq, myBuild = ++buildSeq;
+    building = true; prepared = null; preparedBody = null; applyLock();
+    // Only the newest build lands, and none once a send, a rebuild, a LOAD or a wallet change began.
+    function mine(){ return myBuild === buildSeq && myLoad === loadSeq && !sending && !rebuilding; }
     api('/api/token-metadata/prepare', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     }).then(function(d){
-      if (myLoad !== loadSeq) return;   // built for a token that was re-loaded or replaced since
-      if (!d.ok) { $('plan').innerHTML = '<div class="card"><span class="bad">' + esc2(d.error) + '</span></div>'; return; }
-      prepared = d;
+      if (!mine()) return;   // superseded: a newer build, a send, a rebuild, a LOAD or a wallet change
+      building = false;
+      if (!d.ok) { applyLock(); $('plan').innerHTML = '<div class="card"><span class="bad">' + esc2(d.error) + '</span></div>'; return; }
+      // The plan and the request that rebuilds it are set together, and the SIGN drawn with them signs
+      // exactly them (signAndSend never reads a plan a later build could have replaced).
+      prepared = d; preparedBody = body;
+      var plan = { d: d, body: body };
       var c = d.changes, p = d.preserved;
       $('plan').innerHTML = '<div class="card"><div class="k">WHAT THIS TRANSACTION DOES' +
         (d.irreversible ? ' — <span class="bad">IRREVERSIBLE</span>' : ' — <span class="ok">REVERSIBLE</span>') + '</div>' +
+        '<div class="row"><span>Mint</span><b class="mono" translate="no">' + esc(body.mint) + '</b></div>' +
         '<div class="row"><span>isMutable</span><b>' + (d.irreversible
             ? 'true → <span class="bad">false</span>'
             : '<span class="ok">true → true (untouched)</span>') + '</b></div>' +
@@ -504,14 +576,14 @@
             'Send it, then go and check the token in a wallet and on the aggregators. Come back for Step 2 only when it looks right.</div>') +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="sign">SIGN IN WALLET &amp; SEND</button>' +
         '<button id="showraw" class="alt">SHOW RAW TX</button></div><div id="rawtx"></div></div>';
-      $('sign').addEventListener('click', signAndSend);
+      $('sign').addEventListener('click', function(){ signAndSend(plan); });
       applyLock();
       var rawB64 = d.unsignedBase64;
       // Into the plan card, never over #out: #out may hold a send's signature link.
       $('showraw').addEventListener('click', function(){
         $('rawtx').innerHTML = '<div class="k" style="margin:14px 0 8px">UNSIGNED TRANSACTION (base64)</div><pre>' + esc(rawB64) + '</pre>';
       });
-    }).catch(function(e){ if (myLoad === loadSeq) $('plan').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>'; });
+    }).catch(function(e){ if (!mine()) return; building = false; applyLock(); $('plan').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>'; });
   }
 
   // ---- sign + send ------------------------------------------------------------------------------
@@ -617,6 +689,7 @@
   function sendAndConfirm(signed, blockhash, lastValid, btn){
     var localSig = localSigOf(signed);
     btn.textContent = 'SENDING…';
+    if (localSig) showSent(localSig, 'SENDING', 'Handed to the network. Keep this signature: if this page stops answering, open it on Solscan before trying again');
     return CluckUtil.rpc('sendTransaction', [btoa(String.fromCharCode.apply(null, signed.serialize())),
         { encoding: 'base64', preflightCommitment: 'confirmed' }])
       .then(function(sig){
@@ -629,16 +702,16 @@
           busy.notSent = true; throw busy;
         }
         if (outcome === 'refused') { e.notSent = true; throw e; }
-        if (!localSig) { e.mayHaveLanded = true; throw e; }   // no signature to check it with: hold blind
+        if (!localSig) { e.mayHaveLanded = true; e.lastValid = lastValid; throw e; }   // no signature to check it with: hold blind
         return { sig: localSig, title: 'SENT? — CHECKING THE CHAIN',
                  note: 'No clear answer from the network (' + (e.message || 'no reply') + '), so it may have landed. Checking the chain with your signature' };
       })
       .then(function(x){
-        if (!x.sig) { var none = new Error('the network accepted it but returned no signature — re-load the token to see what changed.'); none.mayHaveLanded = true; throw none; }
+        if (!x.sig) { var none = new Error('the network accepted it but returned no signature — re-load the token to see what changed.'); none.mayHaveLanded = true; none.lastValid = lastValid; throw none; }
         showSent(x.sig, x.title, x.note + '…');
         btn.textContent = 'CONFIRMING…';
         return awaitConfirmation(x.sig, function(w){ var t = $('confTick'); if (t) t.textContent = x.note + '… ' + w + 's'; }, blockhash, lastValid)
-          .then(function(){ return x.sig; }, function(e){ e.sentSig = x.sig; throw e; });
+          .then(function(){ return x.sig; }, function(e){ e.sentSig = x.sig; e.lastValid = lastValid; throw e; });
       });
   }
 
@@ -658,12 +731,12 @@
       applyLock();
       return;
     }
-    held = { sig: e.sentSig || null };
+    held = { sig: e.sentSig || null, mint: loaded && loaded.mint, lvbh: (typeof e.lastValid === 'number' && isFinite(e.lastValid)) ? e.lastValid : null };
     $('out').innerHTML = '<div class="card"><div class="k">NOT CONFIRMED — IT MAY HAVE LANDED</div>' +
       (e.sentSig ? sigLine(e.sentSig) : '') +
       '<p><span class="bad">' + esc(msg) + '</span></p>' +
       '<p class="muted" id="heldNote">' + (e.sentSig ? 'Open the signature on Solscan, then re-load' : 'Re-load') +
-      ' the token above to see what changed. Signing stays off on this page until you do, so the same change cannot be sent twice.</p></div>';
+      ' the token above to see what changed. Signing stays off on this page until a re-load shows it settled — landed, failed, or past the point where it could land — so the same change cannot be sent twice.</p></div>';
     btn.disabled = true; btn.textContent = 'ON HOLD — CHECK FIRST';
     applyLock();
   }
@@ -677,8 +750,8 @@
     btn.disabled = true; btn.textContent = doneLabel;
     applyLock();
   }
-  function locked(){ return sending || !!held; }
-  function startFlow(){ sending = true; sendPhase = 'prep'; applyLock(); return ++flowSeq; }
+  function locked(){ return sending || !!held || mintMismatch(); }
+  function startFlow(){ sending = true; sendPhase = 'prep'; buildSeq++; building = false; applyLock(); return ++flowSeq; }
   function abandoned(){ var e = new Error('the page was re-loaded before this was sent — nothing was sent'); e.abandoned = true; return e; }
   // Before asking the wallet, and again before sending: a flow LOAD abandoned stops here, so what the
   // wallet signs for it is never sent.
@@ -689,9 +762,10 @@
   // cleared, and how a flow stuck in the wallet is abandoned). A stale rule never stops the others.
   function applyLock(){
     lockRefreshers.forEach(function(f){ try { f(); } catch (_) {} });
-    var s = $('sign'); if (s && s.dataset.done !== '1') s.disabled = locked() || metaDone;
+    var s = $('sign'); if (s && s.dataset.done !== '1') s.disabled = locked() || metaDone || rebuilding || building;
     var l = $('load'); if (l) l.disabled = sending && sendPhase === 'sent';
-    var r = $('rebuild'); if (r) r.disabled = rebuilding || sending;
+    var r = $('rebuild'); if (r) r.disabled = rebuilding || sending || !!held || metaDone;
+    var mn = $('mintNote'); if (mn) mn.hidden = !mintMismatch();
   }
   function showHeldNote(){
     var n = $('heldNote');
@@ -714,18 +788,19 @@
     } catch (_) { return null; }
   }
 
-  function signAndSend(){
-    if (!provider || !prepared || !preparedBody) return;
+  function signAndSend(plan){
+    plan = plan || (prepared && preparedBody ? { d: prepared, body: preparedBody } : null);
+    if (!provider || !plan) return;
     if (held) { showHeldNote(); return; }
-    if (sending || rebuilding || metaDone) return;
+    if (sending || rebuilding || building || metaDone || mintMismatch()) return;
     var my = startFlow();
     var btn = $('sign'); btn.disabled = true; btn.textContent = 'REFRESHING…';
-    var approved = planFingerprint(prepared), sentBlockhash = null, sentLastValid = null, wasLock = false;
+    var approved = planFingerprint(plan.d), sentBlockhash = null, sentLastValid = null, wasLock = false, signing = null;
     // Rebuild before signing. A blockhash lives ~60-90s and the review this tool asks for routinely
     // outlives it ("Blockhash not found"). Refreshing beats a longer-lived hash, which would only
     // widen the replay window.
     api('/api/token-metadata/prepare', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(preparedBody),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(plan.body),
     }).then(function(fresh){
       if (!fresh || !fresh.ok) throw new Error((fresh && fresh.error) || 'could not refresh the transaction');
       if (planFingerprint(fresh) !== approved) {
@@ -733,15 +808,15 @@
                         'Re-load the token and build it again.');
       }
       stillMine(my);
-      prepared = fresh;
+      signing = fresh;   // local: the shared plan is never replaced by the refresh
       wasLock = !!fresh.irreversible;   // what THIS transaction does, whatever the page shows later
       btn.textContent = 'SIGNING…';
-      var tx = solanaWeb3.Transaction.from(Uint8Array.from(atob(prepared.unsignedBase64), function(c){ return c.charCodeAt(0); }));
+      var tx = solanaWeb3.Transaction.from(Uint8Array.from(atob(signing.unsignedBase64), function(c){ return c.charCodeAt(0); }));
       return provider.signTransaction(tx).then(function(signed){ return CluckWallet.asTransaction(signed, tx); });
     }).then(function(signed){
         handOver(my);
         sentBlockhash = signed.recentBlockhash;
-        sentLastValid = lifetimeFor(prepared, signed);
+        sentLastValid = lifetimeFor(signing, signed);
         return sendAndConfirm(signed, sentBlockhash, sentLastValid, btn);
       }).then(function(sig){
         metaDone = true;   // re-load the token before building another change: `loaded` is stale now
