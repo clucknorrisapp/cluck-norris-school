@@ -28,7 +28,7 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
   .fact b, .fact code { color:var(--text); }
@@ -67,6 +67,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as
@@ -98,37 +101,37 @@
     html += '<div class="card"><div class="intro">' + esc(t("You already know your wallet address holds your tokens. It doesn't — not the way a folder holds files, or a bank account holds a number. A wallet app is really a keypair plus a window onto several separate accounts on-chain. Here's what's actually there, and what \"connecting\" a wallet does and doesn't let a site do.")) + '</div></div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('A wallet is a keypair, not a container')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('A wallet is a keypair, not a container')) + '</h2>';
     html += '<div class="fact">' + esc(t('A Solana wallet is, underneath the app, two mathematically linked numbers: a private key and a public key. Your address — the string you copy and share — is just your public key, written out as text.')) + '</div>';
     html += '<div class="fact">' + esc(t("The address itself holds nothing. It's a lookup key. What it points to is a set of separate accounts on Solana's ledger, and that's where every balance actually lives.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('SOL lives in one account: yours')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('SOL lives in one account: yours')) + '</h2>';
     html += '<div class="fact">' + esc(t("Your SOL balance is stored directly inside your own wallet account — a single number sitting right where your address lives. There's no separate \"SOL account\" to think about.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Every other token lives in its own separate account')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Every other token lives in its own separate account')) + '</h2>';
     html += '<div class="fact">' + esc(t("Any SPL token you hold is not stored inside your wallet account. Each one lives in its own token account — a completely different address on-chain that your wallet just knows how to find.")) + '</div>';
     html += '<div class="fact">' + esc(t("Wallets and apps find it the same way every time: it's calculated from your address plus that token's mint address, so it always lands at the same predictable spot, called an Associated Token Account. Nobody has to remember or share that address — any app can recompute it instantly.")) + '</div>';
     html += '<div class="fact">' + esc(t("Hold five different tokens and you don't have one wallet with five balances inside it. You have six accounts on-chain: your main wallet account, plus one token account per token.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Why a new token costs a small deposit')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Why a new token costs a small deposit')) + '</h2>';
     html += '<div class="fact">' + esc(t("Opening any account on Solana — including a new token account — needs a small SOL deposit just so the network agrees to keep storing it. That's not a fee an app charges you; it's a refundable deposit that comes back if the account is ever closed.")) + '</div>';
     html += '<div class="footnote"><a href="/solana/rent">' + esc(t('The full breakdown of that deposit, what changed recently, and the scam it invites →')) + '</a></div>';
     html += '</div>';
 
     html += '<div class="card scam" data-section="seed-phrase">';
-    html += '<div class="sec-title">' + esc(t('The seed phrase IS the wallet')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('The seed phrase IS the wallet')) + '</h2>';
     html += '<div class="fact"><b>' + esc(t("Your 12- or 24-word seed phrase isn't a password, a PIN, or a backup code for something else. It IS the keypair, written in words instead of numbers — anyone who has it can rebuild your exact keys and sign anything as you, from any device, forever.")) + '</b></div>';
     html += '<div class="fact">' + esc(t('No legitimate app, exchange, "support" agent, or claim page ever needs it — not to connect, not to check a balance, not to send you anything. The only place it belongs is in your own wallet\'s recovery flow, typed by you, never into a website.')) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="connecting">';
-    html += '<div class="sec-title">' + esc(t('What connecting a wallet actually grants')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('What connecting a wallet actually grants')) + '</h2>';
     html += '<div class="fact">' + esc(t("Clicking \"Connect Wallet\" asks your wallet extension for one thing: your public address. That's the same information you'd give someone by reading it off your screen. It grants a site nothing more than knowing your address and, usually, your balances — reading, not moving.")) + '</div>';
     html += '<div class="fact">' + esc(t("Nothing can leave a wallet without a signature — a separate, explicit approval for one specific transaction, shown by your wallet app itself, not the website. A site can ask; only your signature authorizes.")) + '</div>';
     html += '<div class="fact">' + esc(t("That's also the trap: a signature can authorize more than it looks like. Approving a token \"delegate\" or signing a transaction you didn't read can hand over spending rights without a single SOL visibly moving. Read what your wallet's own pop-up says it's signing — if it doesn't match what the site told you, stop.")) + '</div>';
@@ -139,10 +142,10 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Sources')) + '</div>';
-    html += '<div class="small"><a href="https://solana.com/docs/core/accounts" target="_blank" rel="noopener">' + esc(t('Accounts — the account model a wallet and a token account are both built from, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/basics/create-token-account" target="_blank" rel="noopener">' + esc(t('Create a Token Account — how an Associated Token Account is derived, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/core/transactions" target="_blank" rel="noopener">' + esc(t('Transactions — what a signature actually authorizes, on solana.com →')) + '</a></div>';
+    html += '<h2 class="sec-title">' + esc(t('Sources')) + '</h2>';
+    html += '<div class="small"><a href="https://solana.com/docs/core/accounts" target="_blank" rel="noopener">' + esc(t('Accounts — the account model a wallet and a token account are both built from, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/basics/create-token-account" target="_blank" rel="noopener">' + esc(t('Create a Token Account — how an Associated Token Account is derived, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/core/transactions" target="_blank" rel="noopener">' + esc(t('Transactions — what a signature actually authorizes, on solana.com →')) + NT + '</a></div>';
     html += '</div>';
 
     html += '<div class="small" style="text-align:center"><a href="/solana">' + esc(t('Back to the Solana Room →')) + '</a></div>';

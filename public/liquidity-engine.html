@@ -52,7 +52,7 @@
   .range .band { position: absolute; top: 0; bottom: 0; background: rgba(255,182,39,.35); border-radius: 6px; }
   .range .px { position: absolute; top: -4px; width: 3px; height: 20px; background: #fff; border-radius: 2px; box-shadow: 0 0 6px rgba(255,255,255,.6); }
   svg.chart { width: 100%; height: 190px; display: block; }
-  svg.chart text { font-family: var(--mono); font-size: 10px; fill: var(--sub); }
+  svg.chart text { font-family: var(--mono); font-size: 11px; fill: var(--sub); }
   .split { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
   .split .org { background: #22c55e; } .split .rtr { background: #6b7280; }
   .legend { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 12px; color: var(--sub); }
@@ -64,7 +64,7 @@
   .note { font-size: 13px; color: var(--sub); border-left: 3px solid rgba(255,182,39,.5); padding: 6px 12px; margin: 10px 0; }
   .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
   .btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--disp); font-size: 14px; letter-spacing: .8px; padding: 11px 20px; border-radius: 12px; color: var(--gold); background: rgba(255,122,24,.08); border: 1px solid var(--border); }
-  .btn.hot { color: #fff; background: #FF7A18; border-color: transparent; }
+  .btn.hot { color: #1a0f06; background: #FF7A18; border-color: transparent; }
   .err { color: #FCA5A5; font-family: var(--mono); font-size: 12.5px; }
   .stale { color: var(--sub); font-size: 11.5px; font-family: var(--mono); }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -73,7 +73,7 @@
   .chip .n { opacity: .75; margin-left: 4px; }
   .tlrow { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
   .tlrow:last-child { border-bottom: none; }
-  .tlrow .tag { flex: 0 0 auto; font-family: var(--body); font-weight: 700; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid; margin-top: 1px; }
+  .tlrow .tag { flex: 0 0 auto; font-family: var(--body); font-weight: 700; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid; margin-top: 1px; }
   .tlrow .tag.transfer { color: #60a5fa; border-color: rgba(96,165,250,.5); }
   .tlrow .tag.decision { color: #6EE7B7; border-color: rgba(110,231,183,.5); }
   .tlrow .tag.illustrative { color: var(--gold); border-color: rgba(255,182,39,.5); }
@@ -90,10 +90,10 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <div class="kicker">CLKN Productions · Jup Verification Protocol</div>
   <h1>The Liquidity Engine</h1>
-  <div class="badge" id="fleetBadge"><span class="dot"></span><span>Loading fleet…</span></div>
+  <div class="badge" id="fleetBadge" role="status"><span class="dot"></span><span>Loading fleet…</span></div>
   <p class="lede"><b>An operator-run concentrated-liquidity service we have run for four partner tokens (POKE, CUNA, DNC, ROSE); paused by the owner since 2026-09-05 while this dashboard is built; not self-serve.</b></p>
   <p class="lede">Most "volume bots" wash-trade. This posts <b>real two-sided depth</b> on Orca across several quote assets at ±1%, so aggregators route real orders through it and third-party arbitrageurs trade the quotes' own moves back into line. What you see here is the record: pools and ranges, the volume, how much of it Jupiter tags as organic, the organic score over time, and what the engine's own decision code would do right now. <span class="muted">This page is read-only. It holds no key and has no controls.</span></p>
 
@@ -109,7 +109,7 @@
   <p class="stale" id="fleetMeta"></p>
 
   <div id="detail" hidden>
-    <h2 id="detailTitle">Project</h2>
+    <h2 id="detailTitle" tabindex="-1">Project</h2>
     <p class="muted" id="detailSub"></p>
 
     <div class="two">
@@ -134,8 +134,8 @@
 
     <h2 data-clkn-avoid="1">Timeline</h2>
     <p class="muted">The same three classes above, merged into one time-ordered record so you can see what actually happened, in order — never mixed into one undifferentiated feed. Toggle a class off to isolate it.</p>
-    <div class="chips" id="tlChips"></div>
-    <div class="card" style="margin-top:10px"><div id="timeline"><p class="muted">Loading…</p></div></div>
+    <div class="chips" id="tlChips" role="group" aria-label="Filter the timeline by kind"></div>
+    <div class="card" style="margin-top:10px"><div id="timeline" aria-live="off"><p class="muted">Loading…</p></div></div>
   </div>
 
   <h2>The hard questions</h2>
@@ -148,12 +148,12 @@
   </div>
 
   <div class="cta">
-    <a class="btn hot" href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/CLKN_JUP_VERIFICATION_PROTOCOL.md" target="_blank" rel="noopener noreferrer">📜 The protocol, in full</a>
-    <a class="btn" href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/scripts/engine-sim-test.cjs" target="_blank" rel="noopener noreferrer">🧪 The decision simulator</a>
-    <a class="btn" href="/lock-of-fame">🔒 Lock of Fame</a>
-    <a class="btn" href="https://t.me/FireChicken007" target="_blank" rel="noopener noreferrer">✈️ Talk to us</a>
+    <a class="btn hot" href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/CLKN_JUP_VERIFICATION_PROTOCOL.md" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📜 </span>The protocol, in full<span class="ck-sr-only"> (opens in a new tab)</span></a>
+    <a class="btn" href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/scripts/engine-sim-test.cjs" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🧪 </span>The decision simulator<span class="ck-sr-only"> (opens in a new tab)</span></a>
+    <a class="btn" href="/lock-of-fame"><span aria-hidden="true">🔒 </span>Lock of Fame</a>
+    <a class="btn" href="https://t.me/FireChicken007" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✈️ </span>Talk to us<span class="ck-sr-only"> (opens in a new tab)</span></a>
   </div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -172,6 +172,22 @@
   }
   var OVERVIEW = null, SELECTED = null;
 
+  // Every table here is built by a renderer. This pass gives each one column scopes, a caption taken from its
+  // card heading, and a keyboard-focusable scroll region, so a wide table can be read and panned without a mouse.
+  function fixTables() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tblwrap'), function (w) {
+      if (w.getAttribute('data-ax')) return;
+      var t = w.querySelector('table'); if (!t) return;
+      var card = w.closest('.card'), h = card && card.querySelector('h3'), name = h ? h.textContent.replace(/\s+/g, ' ').trim() : 'Data';
+      Array.prototype.forEach.call(t.querySelectorAll('thead th'), function (th) { th.setAttribute('scope', 'col'); });
+      if (!t.querySelector('caption')) { var c = document.createElement('caption'); c.className = 'ck-sr-only'; c.textContent = name; t.insertBefore(c, t.firstChild); }
+      w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region'); w.setAttribute('aria-label', name + ' (scrolls sideways)'); w.setAttribute('data-ax', '1');
+    });
+  }
+  var fixQueued = false;
+  new MutationObserver(function () { if (fixQueued) return; fixQueued = true; setTimeout(function () { fixQueued = false; fixTables(); }, 0); })
+    .observe(document.querySelector('main'), { childList: true, subtree: true });
+
   function renderFleet(o) {
     var badge = $('fleetBadge');
     var fs = o.fleetState || (o.fleetPaused ? 'paused' : 'unknown'), fc = o.fleetCounts || {};
@@ -189,7 +205,7 @@
       var pools = (p.dislocation && p.dislocation.pools) || [];
       var vol = 0, empty = 0; pools.forEach(function (x) { vol += Number(x.volume24hUsd) || 0; if (x.error) empty++; });
       var m = p.market || {};
-      html += '<div class="card click' + (SELECTED === p.id ? ' sel' : '') + '" data-id="' + esc(p.id) + '" role="button" tabindex="0">'
+      html += '<div class="card click' + (SELECTED === p.id ? ' sel' : '') + '" data-id="' + esc(p.id) + '" role="button" tabindex="0" aria-pressed="' + (SELECTED === p.id ? 'true' : 'false') + '">'
         + '<div class="sym">' + esc(p.symbol) + ' ' + pillState(p.status) + '</div>'
         + '<div class="lbl">' + esc(p.label) + ' · ' + esc(p.venue) + '</div>'
         + '<div class="kv">'
@@ -205,7 +221,7 @@
     $('fleet').innerHTML = html || '<div class="card"><p class="muted">No projects registered.</p></div>';
     $('fleetMeta').textContent = 'Read ' + new Date(o.updatedAt).toUTCString() + (o.geckoStale ? ' · pool volume served from cache (GeckoTerminal rate-limited)' : '') + ' · every number on this page is a read; nothing here can act.';
     Array.prototype.forEach.call(document.querySelectorAll('#fleet .card.click'), function (el) {
-      var go = function () { select(el.getAttribute('data-id')); };
+      var go = function () { select(el.getAttribute('data-id'), true); };
       el.addEventListener('click', go);
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
@@ -216,7 +232,7 @@
     var lo = p.lower, hi = p.upper, w = hi - lo;
     var vlo = lo - w * 0.5, vhi = hi + w * 0.5;
     var x = function (v) { return Math.max(0, Math.min(100, ((v - vlo) / (vhi - vlo)) * 100)); };
-    return '<div class="range"><div class="band" style="left:' + x(lo) + '%;width:' + (x(hi) - x(lo)) + '%"></div><div class="px" style="left:calc(' + x(p.current) + '% - 1px)"></div></div>'
+    return '<div class="range" role="img" aria-label="Position range from ' + esc(price(lo)) + ' to ' + esc(price(hi)) + '; current price ' + esc(price(p.current)) + (p.current >= lo && p.current <= hi ? ', inside the range' : ', outside the range') + '"><div class="band" style="left:' + x(lo) + '%;width:' + (x(hi) - x(lo)) + '%"></div><div class="px" style="left:calc(' + x(p.current) + '% - 1px)"></div></div>'
       + '<div class="legend"><span>' + esc(price(lo)) + '</span><span>price ' + esc(price(p.current)) + '</span><span>' + esc(price(hi)) + '</span></div>';
   }
   function renderPoolMap(p) {
@@ -235,7 +251,7 @@
           + '<td class="num">' + (x.error ? '<span class="muted">unreadable</span>' : esc(x.devPct == null ? '—' : (x.devPct > 0 ? '+' : '') + x.devPct.toFixed(2) + '%')) + '</td>'
           + '<td class="num">' + esc(x.volume24hUsd == null ? '—' : usd(x.volume24hUsd, 0)) + '</td>'
           + '<td class="num">' + esc(x.tx24h ? x.tx24h.buys + ' / ' + x.tx24h.sells : '—') + '</td>'
-          + '<td>' + (x.address ? '<a href="https://www.geckoterminal.com/solana/pools/' + esc(x.address) + '" target="_blank" rel="noopener noreferrer">GeckoTerminal ↗</a>' : '—') + '</td></tr>';
+          + '<td>' + (x.address ? '<a href="https://www.geckoterminal.com/solana/pools/' + esc(x.address) + '" target="_blank" rel="noopener noreferrer">GeckoTerminal<span aria-hidden="true"> ↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a>' : '—') + '</td></tr>';
       });
       html += '</tbody></table></div>';
       if (p.dislocation && p.dislocation.marketUsd) html += '<p class="stale">market price ' + esc(price(p.dislocation.marketUsd)) + ' via ' + esc(p.dislocation.marketSource || '—') + ' · converge tolerance ±' + esc(String(p.dislocation.convergeTolPct)) + '%</p>';
@@ -246,7 +262,7 @@
     var m = p.market, v = m && m.vol24h;
     if (!v || !(v.total > 0)) { $('organicSplit').innerHTML = '<p class="muted">Jupiter reports no 24h volume for this token right now' + (m && m.stale ? ' (cached)' : '') + '. With the engine paused, that is the honest reading.</p>'; return; }
     var op = v.organicPct == null ? 0 : v.organicPct;
-    $('organicSplit').innerHTML = '<div class="split"><div class="org" style="width:' + op + '%" title="organic"></div><div class="rtr" style="width:' + (100 - op) + '%" title="router"></div></div>'
+    $('organicSplit').innerHTML = '<div class="split" role="img" aria-label="' + esc('Organic ' + pct(op) + ', not tagged organic ' + pct(100 - op)) + '"><div class="org" style="width:' + op + '%" title="organic"></div><div class="rtr" style="width:' + (100 - op) + '%" title="router"></div></div>'
       + '<div class="legend"><span><i style="background:#22c55e"></i>organic ' + esc(usd(v.organic, 0)) + ' (' + esc(pct(op)) + ')</span><span><i style="background:#6b7280"></i>not tagged organic ' + esc(usd(v.router, 0)) + '</span></div>'
       + '<div class="kv"><span>24h total</span><b>' + esc(usd(v.total, 0)) + '</b><span>buys / sells</span><b>' + esc(v.numBuys + ' / ' + v.numSells) + '</b><span>traders</span><b>' + esc(num(v.numTraders)) + '</b>'
       + '<span>liquidity / market cap</span><b>' + esc(pct(m.liqToMcapPct, 2)) + '</b><span>holders</span><b>' + esc(num(m.holderCount)) + '</b></div>'
@@ -259,7 +275,7 @@
     if (!all.length) return '<p class="muted">' + esc(opts.empty || 'No data yet.') + '</p>';
     var t0 = Math.min.apply(null, all), t1 = Math.max.apply(null, all); if (t1 === t0) t1 = t0 + 1;
     var x = function (t) { return L + ((t - t0) / (t1 - t0)) * (W - L - R); };
-    var out = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(opts.label || 'chart') + '">';
+    var out = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc((opts.label || 'chart') + '. ' + series.map(function (s) { var v = s.pts.map(function (p) { return p.y; }).filter(function (q) { return q != null && isFinite(q); }); return v.length ? s.label + ': latest ' + (s.fmt || String)(v[v.length - 1]) + ', low ' + (s.fmt || String)(Math.min.apply(null, v)) + ', high ' + (s.fmt || String)(Math.max.apply(null, v)) + '.' : ''; }).join(' ')) + '">';
     var axes = {};
     series.forEach(function (s) {
       var ys = s.pts.map(function (p) { return p.y; }).filter(function (v) { return v != null && isFinite(v); });
@@ -339,7 +355,7 @@
     var html = '<div class="tblwrap"><table><thead><tr><th>time (UTC)</th><th>direction</th><th>token</th><th class="num">amount</th><th>verify</th></tr></thead><tbody>';
     t.rows.forEach(function (r) {
       html += '<tr><td>' + esc(r.t ? new Date(r.t).toUTCString() : '—') + '</td><td>' + esc(r.direction === 'in' ? 'in' : 'out') + '</td><td>' + esc(r.symbol || 'TOKEN') + '</td>'
-        + '<td class="num">' + esc(num(r.amount)) + '</td><td>' + (r.signature ? '<a href="https://solscan.io/tx/' + esc(r.signature) + '" target="_blank" rel="noopener noreferrer">' + esc(r.signature.slice(0, 8)) + '…↗</a>' : '—') + '</td></tr>';
+        + '<td class="num">' + esc(num(r.amount)) + '</td><td>' + (r.signature ? '<a href="https://solscan.io/tx/' + esc(r.signature) + '" target="_blank" rel="noopener noreferrer">' + esc(r.signature.slice(0, 8)) + '…<span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a>' : '—') + '</td></tr>';
     });
     html += '</tbody></table></div><p class="stale">' + esc(String(t.rows.length)) + ' most recent transfer(s)' + (t.freshness && t.freshness.stale ? ' · served from cache (refresh failing)' : '') + '.</p>';
     el.innerHTML = html;
@@ -394,13 +410,15 @@
         TL_FILTER[k] = !TL_FILTER[k];
         btn.setAttribute('aria-pressed', TL_FILTER[k] ? 'true' : 'false');
         renderTimelineRows(LAST_TIMELINE);
+        var shown = ((LAST_TIMELINE && LAST_TIMELINE.rows) || []).filter(function (r) { return TL_FILTER[r.cls]; }).length;
+        CluckUtil.announce(TL_LABEL[k] + (TL_FILTER[k] ? ' shown' : ' hidden') + '. ' + shown + ' timeline entr' + (shown === 1 ? 'y' : 'ies') + ' showing.');
       });
     });
   }
   function tlLine(r) {
     if (r.cls === 'transfer') {
       var v = (r.direction === 'in' ? 'received' : 'sent') + ' ' + esc(num(r.amount)) + ' ' + esc(r.symbol || 'TOKEN');
-      return v + (r.signature ? ' — <a href="https://solscan.io/tx/' + esc(r.signature) + '" target="_blank" rel="noopener noreferrer">verify ↗</a>' : '');
+      return v + (r.signature ? ' — <a href="https://solscan.io/tx/' + esc(r.signature) + '" target="_blank" rel="noopener noreferrer">verify<span aria-hidden="true"> ↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a>' : '');
     }
     if (r.cls === 'decision') return (r.source ? '<span class="pill">' + esc(r.source) + '</span> ' : '') + esc(r.action) + (r.reason ? ' — ' + esc(r.reason) : '') + (r.price != null ? ' <span class="stale">@ ' + esc(price(r.price)) + '</span>' : '');
     var dec = r.decision || {};
@@ -446,16 +464,18 @@
     fetch('/api/jvp/project/' + encodeURIComponent(id) + '/timeline?hours=168').then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.success || SELECTED !== id) return;
       renderTimeline(j);
-    }).catch(function () { $('timeline').innerHTML = '<p class="err">Timeline unavailable right now.</p>'; });
+    }).catch(function () { $('timeline').innerHTML = '<p class="err" role="alert">Timeline unavailable right now.</p>'; });
   }
 
-  function select(id) {
+  function select(id, byUser) {
     SELECTED = id;
     if (OVERVIEW) renderFleet(OVERVIEW);
     var base = (OVERVIEW && OVERVIEW.projects || []).filter(function (p) { return p.id === id; })[0];
     if (!base) return;
     $('detail').hidden = false;
     $('detailTitle').textContent = base.symbol + ' — ' + base.label;
+    // the fleet cards were just re-rendered, so the one you pressed is gone: put focus on the detail heading
+    if (byUser) CluckUtil.focusAfter('#detailTitle', { announce: 'Showing the dashboard for ' + base.symbol + ' — ' + base.label + '.' });
     var bf = base.freshness || {};
     $('detailSub').textContent = base.tokenMint + ' · ' + base.venue + (bf.summary === 'stale' ? ' · some panels served from cache (refresh failing)' : bf.summary === 'partial' ? ' · some reads unavailable' : '');
     renderPoolMap(base); renderSplit(base); renderOrganic(base); renderDecision(base); renderProfile(base);
@@ -467,7 +487,7 @@
       if (!j || !j.success || SELECTED !== id) return;
       renderPoolMap(j.project); renderVolume(j.project); renderOrganic(j.project); renderDecision(j.project); renderProfile(j.project); renderSplit(j.project);
       renderDecisionLog(j.project); renderTransfers(j.project); renderSimulator(j.project); renderEarningsFlag(j.project);
-    }).catch(function () { $('volumeChart').innerHTML = '<p class="err">Hourly volume unavailable right now.</p>'; $('transfers').innerHTML = '<p class="err">Unavailable right now.</p>'; $('simulator').innerHTML = '<p class="err">Unavailable right now.</p>'; });
+    }).catch(function () { $('volumeChart').innerHTML = '<p class="err" role="alert">Hourly volume unavailable right now.</p>'; $('transfers').innerHTML = '<p class="err" role="alert">Unavailable right now.</p>'; $('simulator').innerHTML = '<p class="err" role="alert">Unavailable right now.</p>'; });
   }
 
   fetch('/api/jvp/overview').then(function (r) { return r.json(); }).then(function (o) {
@@ -477,7 +497,7 @@
     var first = (o.projects || []).filter(function (p) { return !p.error && (p.id === want || !want); })[0] || (o.projects || [])[0];
     if (first && !first.error) select(first.id);
   }).catch(function () {
-    $('fleet').innerHTML = '<div class="card"><p class="err">The fleet view is unavailable right now. The protocol document and the simulator below are static and always readable.</p></div>';
+    $('fleet').innerHTML = '<div class="card"><p class="err" role="alert">The fleet view is unavailable right now. The protocol document and the simulator below are static and always readable.</p></div>';
     $('fleetBadge').innerHTML = '<span class="dot"></span><span>Fleet view unavailable</span>';
   });
 })();

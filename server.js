@@ -40,6 +40,9 @@ const meteora = require("./lib/meteora-dlmm"); // Meteora DLMM read layer (SDK l
 const lpScanner = require("./lib/lp-scanner"); // LP Pair Scanner (Liquidity Lab flagship) — see docs/LP_SCANNER.md
 const diplomaNft = require("./lib/diploma-nft"); // Graduation diploma cNFT minter (Bubblegum, treasury payer)
 const schoolProgress = require("./lib/school-progress"); // Server-side lesson ledger — gates the graduation mint
+// Server-observed Live Classroom progress per anonymous school session — what lets a Final Exam spend the
+// AI reserve (review F1). Separate from the graduation ledger above on purpose: the diploma gate never reads it.
+const classroomProgress = require("./lib/classroom-progress").createClassroomProgress({ file: join(process.env.DATA_DIR || "/data", "classroom-progress.json") });
 const orderbook = require("./lib/orderbook-scanner"); // Cluck Order Book — multi-venue resting-order/wall scanner
 const { fetchBagsContext } = require("./lib/bags-context");
 const analytics = require("./lib/analytics");
@@ -61,6 +64,7 @@ const { freshSince } = require("./lib/sig-cursor"); // shared "fresh sigs since 
 const tgRooms = require("./lib/telegram-rooms"); // room policy: the Cluck bot never posts in the OnlyRose room (owner, 2026-09-17) — enforced in tgApi and the direct senders
 const payoutVerify = require("./lib/payout-verify");
 const airdropReceipt = require("./lib/airdrop-receipt"); // per-drop public receipt (Colosseum roadmap §W4/Extension) — see the file header
+const burnVerify = require("./lib/burn-verify"); // what /api/burn-receipt accepts as a burn (security scan 2026-12-22 P0-001)
 const engineRatchet = require("./lib/engine-ratchet"); // pure merge/diff shared by the four liquidity-engine config ratchets below
 const { redeemPaidPass } = require("./lib/tool-pass-redeem");
 const recap = require("./lib/recap");
@@ -162,6 +166,7 @@ const AI_LANGS = {
   en: "English",
   zh: "Simplified Chinese (简体中文)",
   es: "Spanish",
+  it: "Italian",
   pt: "Portuguese (Brazil)",
   ru: "Russian",
   tr: "Turkish",
@@ -1955,7 +1960,19 @@ const buycompPayout = require("./lib/buycomp-payout");
 const BUYCOMP_KEY = "buyComps";
 let buyCompRunning = false;
 function buyCompsAll() { return kv.get(BUYCOMP_KEY, {}); }
-function buyCompSave(c) { const all = buyCompsAll(); all[c.id] = c; kv.set(BUYCOMP_KEY, all); }
+// The save the BOARD paths use (start, edit, exclude, stop, refresh, verify, the tick). It never
+// writes the payout journal (security review 2026-12-22): those callers hold a copy of the comp
+// taken before their awaits, and once kv has re-read the file (another process wrote it) that
+// copy is a different object from the stored one — saving it whole put back the journal as it was
+// when the copy was read, erasing rows a payout run wrote meanwhile, and an erased row is a wallet
+// the next run pays again. Only /api/buycomp/send writes `payouts` / `payoutsVoid`, through
+// buyCompSaveVerified below.
+function buyCompSave(c) {
+  const all = buyCompsAll();
+  const stored = all[c.id];
+  if (stored && stored !== c) { c.payouts = stored.payouts; c.payoutsVoid = stored.payoutsVoid; }
+  all[c.id] = c; kv.set(BUYCOMP_KEY, all);
+}
 // The save a MONEY PATH uses: true only when the comp (and so its payout journal) is on disk.
 function buyCompSaveVerified(c) { const all = buyCompsAll(); all[c.id] = c; return kv.setVerified(BUYCOMP_KEY, all); }
 function buyCompByChat(chatId) {
@@ -2120,9 +2137,13 @@ async function buyCompSoldSet(c, wallets, toMs) {
   }
   return out;
 }
-async function buyCompStandings(c) {
+// `meta`, when passed, receives which buy source answered (`source`: helius / geckoterminal /
+// solana-tracker, or "none" when every source failed) — the verify route uses it to say why a scan
+// found nobody instead of sealing an empty list (security review 2026-12-22, R2-MONEY-5).
+async function buyCompStandings(c, meta) {
   const toMs = Math.min(Date.now(), c.endTs);
-  const { buyers: raw, solUsd } = await buyersInWindowMulti(c.mint, c.startTs, toMs, { extraTargets: c.pools || [] });
+  const { buyers: raw, solUsd, source, reachedWindowStart } = await buyersInWindowMulti(c.mint, c.startTs, toMs, { extraTargets: c.pools || [] });
+  if (meta && typeof meta === "object") { meta.source = source || null; meta.reachedWindowStart = reachedWindowStart; }
   buyCompAnnotateEntries(c, raw, solUsd);
   const key = buyCompMetricKey(c);
   // Drop MM/engine wallets + manual excludes, then any sub-floor cumulative (dust/bot filter).
@@ -2206,8 +2227,14 @@ function buyCompPrizeMint(c) {
 // minutes mid-hold: "if they sent tokens out they are not eligible, period"). Holding 0
 // with no sell and no transfer seen is the same thing by another route → DQ. "manual" is
 // now ONLY for no-data / lookup-failed. DQs promote the next eligible wallet up.
+// It COMPUTES and returns { verified, results, source } and writes nothing (security review
+// 2026-12-22, R2-MONEY-1): the scan takes seconds to minutes, so the /api/buycomp/verify route
+// re-reads the comp after it and decides there, synchronously, whether the result may be sealed.
+// Writing straight onto the comp the route read at its start let a scan that began before the
+// owner's set= replace his hand-set list when it finished, with nothing archived.
 async function buyCompVerify(c) {
-  const standings = await buyCompStandings(c);
+  const meta = {};
+  const standings = await buyCompStandings(c, meta);
   const key = buyCompMetricKey(c);
   const candidates = standings.slice(0, c.places.length + 6);   // buffer for DQs
   const results = [];
@@ -2248,13 +2275,8 @@ async function buyCompVerify(c) {
   // this number was computed" walkthrough and reproduce-a-receipt call too, never a copy that
   // could drift from what was actually paid.
   const eligible = results.filter(r => r.status === "qualified");
-  c.verified = eligible.slice(0, c.places.length).map((r, i) => buycompPayout.verifiedRow(c, r, i));
-  c.verifyResults = results;
-  c.verifiedAt = Date.now();
-  if (!c.payoutToken) c.payoutToken = randomBytes(8).toString("hex");
-  c.status = "verified";
-  buyCompSave(c);
-  return c;
+  const verified = eligible.slice(0, c.places.length).map((r, i) => buycompPayout.verifiedRow(c, r, i));
+  return { verified, results, source: meta.source || null, reachedWindowStart: meta.reachedWindowStart };
 }
 async function buyCompUpdate(c) {
   let standings;
@@ -3415,8 +3437,10 @@ app.use(require("compression")());
 // entire site on the next deploy. 'unsafe-inline' is therefore unavoidable without rewriting
 // every page, and it does weaken the anti-XSS value. What this policy still buys, and the
 // reason it is worth shipping:
-//   • script-src pins the ONLY two external script origins we actually load — the Jupiter swap
-//     plugin (plugin.jup.ag) and the Google Tag loader (googletagmanager). Phaser and web3.js
+//   • script-src pins the ONLY external script origin we actually load — the Jupiter swap
+//     plugin (plugin.jup.ag). The Google Tag loader (googletagmanager) was allowed here until
+//     2026-12-22, when Google Analytics was removed from index.html (owner: /privacy says no
+//     third-party analytics and no cookies; lib/analytics.js is first-party). Phaser and web3.js
 //     used to be pinned to cdnjs/unpkg here; both are now vendored same-origin under /vendor
 //     (still SRI-checked), which shrank this allowlist and cleared the scanner's cross-domain-JS
 //     and SRI-missing findings for them. An injected <script src="https://evil/..."> is blocked
@@ -3429,7 +3453,7 @@ app.use(require("compression")());
 // wallets and RPC endpoints vary per user.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://plugin.jup.ag https://www.googletagmanager.com",
+  "script-src 'self' 'unsafe-inline' https://plugin.jup.ag",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -3589,10 +3613,12 @@ const CUNA_STAKE_PATH = new RegExp([
   "^/fonts/LuckiestGuy\\.ttf$",
 ].join("|"));
 // F12: stamp EVERY request with whether it provably arrived through our Cloudflare edge, so code
-// further down (normie-quest/routes.js `clientIp`) can decide whether `cf-connecting-ip` — a plain
-// request header, trivially forged by anyone hitting the origin IP directly — is worth believing.
+// further down (lib/client-ip.js, behind server.js `clientIp` and normie-quest/routes.js `clientIp`)
+// can decide whether `cf-connecting-ip` — a plain request header, trivially forged by anyone hitting
+// the origin IP directly — is worth believing.
 //   true  = the X-Cluck-Edge-Auth secret matched: Cloudflare set the header, trust it.
-//   false = it did not: a direct-to-origin caller, every header is attacker-chosen.
+//   false = it did not: a direct-to-origin caller, every header is attacker-chosen except the last
+//           X-Forwarded-For hop, which Railway's edge appends.
 //   null  = CF_ORIGIN_SECRET is unset (dev / CI / a staging box with no rule): nothing to verify
 //           against, so behaviour stays exactly as it was before the lockdown existed.
 // Mounted unconditionally and above the lockdown so the flag exists even when the lockdown is dark.
@@ -3739,18 +3765,21 @@ const RL_BUCKETS = new Map(); // "bucket:ip" -> number[] request timestamps (ms)
 // evicts timestamps a slow-window limiter still needs — which silently collapsed /api/claim's
 // 1-hour cap (windowMs 3.6M) to ~60s because the sweep hardcoded 60000ms. Track the max here.
 let RL_MAX_WINDOW_MS = 60000;
-// Real client IP, Cloudflare-aware. Behind Cloudflare (origin lockdown 403s any non-Cloudflare
-// ingress, so this can't be bypassed) CF-Connecting-IP is the true visitor and CANNOT be forged —
-// Cloudflare overwrites any client-supplied value. Prefer it. Fall back to the LAST x-forwarded-for
-// hop (the one an edge appends, which a client can't forge) and finally req.ip.
+// Real client IP, Cloudflare-aware — decided by req.cluckEdgeVerified (stamped above, before any
+// limiter), never by a header the caller chose. Edge-verified traffic keys on CF-Connecting-IP
+// (Cloudflare overwrites it); a DIRECT request — which the lockdown lets through only on the game
+// and CUNA staking hosts — keys on the last X-Forwarded-For hop, the one Railway's edge appends;
+// with no CF_ORIGIN_SECRET the pre-lockdown order stays. The full reasoning, and why it is never
+// the socket address (Railway's proxy: one bucket for every visitor), is in lib/client-ip.js.
 // ⚠️ History: the limiters used to key on the last XFF hop. That was correct pre-Cloudflare, but once
 // Cloudflare went in front (2026-08-04) the last hop became Cloudflare's SHARED edge IP — so every
-// per-IP cap (the 150/min /api cap, the 20/min payment check, the 15/min forensic caps that exist to
-// stop anonymous callers draining paid Helius/ST/Bags quota) silently collapsed into one global
-// bucket. CF-Connecting-IP restores true per-visitor bucketing.
+// per-IP cap silently collapsed into one global bucket; CF-Connecting-IP restored per-visitor
+// buckets. It then trusted that header unconditionally, so on the origin-exempt direct hosts a fresh
+// forged value per request bought a fresh bucket in every limiter, the 90/min Helius proxy cap
+// included (SECURITY_SCAN_2026-12-22 G09). scripts/sec-client-ip-test.cjs pins both shapes.
+const { clientIpFrom } = require("./lib/client-ip");
 function clientIp(req) {
-  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map(s => s.trim()).filter(Boolean);
-  return String(req.headers["cf-connecting-ip"] || (xff.length ? xff[xff.length - 1] : (req.ip || "")) || "unknown");
+  return clientIpFrom(req);
 }
 // Retention is PER BUCKET, not one global maximum. It used to raise a single RL_MAX_WINDOW_MS to
 // the largest window any limiter declared, and the sweep then held every bucket's timestamps for
@@ -3890,6 +3919,10 @@ app.use("/api/", (req, res, next) => (req.path === "/token-icon" ? _tokenIconLim
 // stop anyone farming the proxy. (The proxy also allow-lists methods + caps batch size — this adds
 // frequency control, the one thing those didn't cover.) Not a substitute for rotating a LEAKED key —
 // the Aug-2026 drain was direct-to-Helius on a leaked key, which no proxy cap can touch.
+// This per-IP REQUEST cap is the outer ring; inside the handler, lib/helius-proxy-guard.js counts
+// batch MEMBERS: reads (weighted by class) against a shared Helius slice that spills to the fallback,
+// the transaction lane against shared lane and send rates, small per-client shares, and a per-identity
+// floor no other client can spend (G10).
 app.use("/api/helius-rpc", rateLimit("heliusrpc", { windowMs: 60000, max: 90 }));
 app.use("/api/ask-cluck", rateLimit("ai", { windowMs: 60000, max: 15 }));
 app.use("/api/lecture", rateLimit("ai", { windowMs: 60000, max: 15 }));
@@ -3921,6 +3954,168 @@ if (AI_DAILY_MAX > 0) {
       } catch (_) {}
     } });
   for (const route of ["/api/ask-cluck", "/api/lecture", "/api/lp-ask", "/api/wallet-xray/ask"]) app.use(route, aiDaily);
+}
+// The Live Classroom and its Final Exam call SONNET (the site's most expensive model, effort high,
+// up to 950 output tokens and a client-supplied 12–16 turn history per call) and had NO daily cap —
+// only the per-minute "class" / "exam" buckets below, ~79k calls per IP per day
+// (SECURITY_SCAN_2026-12-22 G08 / P1-008, P1-026). The classroom chat has its own per-IP daily bucket,
+// separate from the tutor's so a learner who uses both is not charged twice: a lesson is ~10–15 turns,
+// so the default covers ~10 lessons a day from one address (64 lessons in the whole school), with room
+// for a shared IP. `CLASSROOM_DAILY` tunes it (0 = off); `AI_DAILY_OFF=1` turns it off with the tutor's.
+// Mounted on the exact POST route, so /api/classroom/graduate-claim and /graduates never count. The
+// Final Exam is NOT in this bucket (review F5): it has its own allowances below, so a learner — or a
+// class behind one NAT — that used the chat can still sit the exam.
+// The knobs that sit beside it, all read below: AI_CLIENT_SHARE_PCT (one client's share of the global
+// ceilings; default = CLASSROOM_DAILY + ASK_CLUCK_DAILY calls), AI_EXAM_RESERVE_PCT (share of the Sonnet
+// ceiling held for proven Final Exams, default 20), AI_EXAM_CLIENT_DAILY (exam calls per client per day
+// without that proof, default 24), AI_EXAM_SID_DAILY (exam calls per school session per day with it,
+// default 24). AI_DAILY_OFF=1 lifts every per-client allowance, never the global ceilings.
+const aiEnvCount = (name, dflt) => {
+  const v = process.env[name];
+  if (v == null || String(v).trim() === "") return dflt;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : dflt;
+};
+const CLASSROOM_DAILY_MAX = process.env.AI_DAILY_OFF === "1" ? 0 : aiEnvCount("CLASSROOM_DAILY", 150);
+if (CLASSROOM_DAILY_MAX > 0) {
+  const classroomDaily = rateLimit("classroomday", { windowMs: 86400000, max: CLASSROOM_DAILY_MAX,
+    message: "You've reached today's free classroom limit. Come back tomorrow — the school is free and stays free.",
+    onLimit: (ip, req) => {
+      try {
+        kv.set("classroomDailyBlocks", (kv.get("classroomDailyBlocks", 0) || 0) + 1);
+        console.warn(`[AI-DAILY] classroom cap ${CLASSROOM_DAILY_MAX} hit by ${String(ip).split(".").slice(0, 2).join(".")}.x.x on ${req.path}` +
+          ` — if this is a real learner, raise CLASSROOM_DAILY or set AI_DAILY_OFF=1`);
+      } catch (_) {}
+    } });
+  app.post("/api/classroom", classroomDaily);
+}
+// …and a GLOBAL daily ceiling across every public AI route, because a per-IP cap bounds one address
+// and an IP pool (one IPv6 /64) is billions of them. Two counters: every AI call the public routes
+// make (`AI_GLOBAL_DAILY`) and, inside it, the Sonnet ones (`AI_SONNET_GLOBAL_DAILY`: the classroom,
+// the exam, Wallet X-Ray's ask). Spent right before the paid call, only when it is really about to be
+// made (lib/ai-daily-budget.js). 0 turns a ceiling off. When one is spent every learner gets the same
+// "come back tomorrow" answer the per-IP cap gives — the lessons themselves stay open, they need no AI.
+const { createDailyBudget: createAiDailyBudget, spendAll: aiSpendAll } = require("./lib/ai-daily-budget");
+// More rules inside the ceilings, so a few clients cannot spend them for everyone:
+//  - the CHAT SHARE: no single clientIp() (an IPv4 address or an IPv6 /64) may spend more than its share
+//    of a ceiling per UTC day on the classroom chat, ask-cluck, lecture and the X-Ray ask.
+//    `AI_CLIENT_SHARE_PCT` sets it as a share of each ceiling (0 = off). UNSET, it defaults to
+//    CLASSROOM_DAILY + ASK_CLUCK_DAILY calls — the most one address can reach through the per-IP caps on
+//    those routes — so it never bites before them (review R2-LEGIT-01: at a flat 5% it stopped a class
+//    behind one NAT after ~125 turns, before the 150-turn classroom cap). The per-IP caps key on the same
+//    clientIp(), so at that default the share adds no limit of its own: it is the knob for a tighter
+//    per-client bound (set AI_CLIENT_SHARE_PCT), and it follows CLASSROOM_DAILY / ASK_CLUCK_DAILY when they
+//    are raised. `AI_DAILY_OFF=1` turns it off.
+//  - `AI_EXAM_RESERVE_PCT` (default 20): that share of the Sonnet ceiling (and the same number of calls
+//    in the all-AI one) is held back for the Final Exam, which gates graduation. Only a PROVEN exam may
+//    spend it (review F1): the request carries the school session id (`sid`) and lib/classroom-progress
+//    shows that session walked every lesson of the course in the Live Classroom, as the server saw it.
+//    Proven exam calls count against `AI_EXAM_SID_DAILY` (default 24, ~3 attempts) for that session.
+//  - every other exam call comes out of the shared pool like chat, under its OWN per-client allowance
+//    `AI_EXAM_CLIENT_DAILY` (default 24) — never the chat share (review F5), so a learner who used the
+//    chat can still sit the exam. A session whose own allowance is spent falls back to that one.
+// A per-client refusal is logged (at most once per client and allowance per UTC day, 50 lines a day,
+// truncated key) naming the knob that lifts it. The first time a GLOBAL ceiling is spent in a UTC day
+// the operator chat gets ONE silent DM.
+const AI_PER_CLIENT_OFF = process.env.AI_DAILY_OFF === "1";
+const AI_SHARE_PCT_SET = aiEnvCount("AI_CLIENT_SHARE_PCT", -1);   // -1 = unset (or not a number): the derived default
+const AI_CLIENT_SHARE = Math.min(100, Math.max(0, AI_SHARE_PCT_SET)) / 100;
+const AI_CLIENT_DEFAULT_CALLS = CLASSROOM_DAILY_MAX > 0 && AI_DAILY_MAX > 0 ? CLASSROOM_DAILY_MAX + AI_DAILY_MAX : 0;
+function aiChatShareFor(ceiling) {
+  if (AI_PER_CLIENT_OFF) return 0;
+  if (AI_SHARE_PCT_SET < 0) return AI_CLIENT_DEFAULT_CALLS;
+  return ceiling > 0 && AI_CLIENT_SHARE > 0 && AI_CLIENT_SHARE < 1 ? Math.max(1, Math.floor(ceiling * AI_CLIENT_SHARE)) : 0;
+}
+const AI_EXAM_RESERVE_PCT = Math.min(90, aiEnvCount("AI_EXAM_RESERVE_PCT", 20)) / 100;
+const AI_GLOBAL_MAX = aiEnvCount("AI_GLOBAL_DAILY", 6000), AI_SONNET_MAX = aiEnvCount("AI_SONNET_GLOBAL_DAILY", 2500);
+const AI_GLOBAL_BUDGET = createAiDailyBudget({ max: AI_GLOBAL_MAX, perKeyMax: aiChatShareFor(AI_GLOBAL_MAX) });
+const AI_SONNET_BUDGET = createAiDailyBudget({ max: AI_SONNET_MAX, perKeyMax: aiChatShareFor(AI_SONNET_MAX) });
+const AI_EXAM_RESERVE = Math.floor(AI_SONNET_BUDGET.max * AI_EXAM_RESERVE_PCT);
+const AI_EXAM_CLIENT_BUDGET = createAiDailyBudget({ max: 0, perKeyMax: AI_PER_CLIENT_OFF ? 0 : aiEnvCount("AI_EXAM_CLIENT_DAILY", 24) });
+const AI_EXAM_SID_BUDGET = createAiDailyBudget({ max: 0, perKeyMax: AI_PER_CLIENT_OFF ? 0 : aiEnvCount("AI_EXAM_SID_DAILY", 24) });
+// R3-1: a proven exam is bound to the SESSION, and a session id is free to mint, so banked proofs let one
+// address spend the whole reserve every day. Proven spend is therefore ALSO capped per client address (a
+// /64 or IPv4, the same clientIp() key) and per /48 in aggregate. Sized for a classroom behind one school
+// NAT: ~30 learners x ~8 calls per exam = 240/day per address; 300/day per /48. Past either, the call is
+// served like an unproven one (shared pool, reserve untouched).
+const AI_EXAM_PROVEN_IP_BUDGET = createAiDailyBudget({ max: 0, perKeyMax: AI_PER_CLIENT_OFF ? 0 : aiEnvCount("AI_EXAM_PROVEN_IP_DAILY", 240) });
+const AI_EXAM_PROVEN_NET_BUDGET = createAiDailyBudget({ max: 0, perKeyMax: AI_PER_CLIENT_OFF ? 0 : aiEnvCount("AI_EXAM_PROVEN_NET_DAILY", 300) });
+function aiNet48(ip) {   // clientIp() of an IPv6 client is "<4 groups>::/64"; its /48 is the first three groups
+  const m = /^([0-9a-f]{1,4}):([0-9a-f]{1,4}):([0-9a-f]{1,4}):[0-9a-f]{1,4}::\/64$/i.exec(String(ip));
+  return m ? m.slice(1, 4).join(":").toLowerCase() + "::/48" : String(ip);
+}
+const AI_KEY_KNOB = new Map([
+  [AI_EXAM_PROVEN_IP_BUDGET, ["proven Final Exam allowance", "AI_EXAM_PROVEN_IP_DAILY"]], [AI_EXAM_PROVEN_NET_BUDGET, ["proven Final Exam network allowance", "AI_EXAM_PROVEN_NET_DAILY"]],
+  [AI_SONNET_BUDGET, ["chat share", "AI_CLIENT_SHARE_PCT"]], [AI_GLOBAL_BUDGET, ["chat share", "AI_CLIENT_SHARE_PCT"]],
+  [AI_EXAM_CLIENT_BUDGET, ["Final Exam allowance", "AI_EXAM_CLIENT_DAILY"]], [AI_EXAM_SID_BUDGET, ["Final Exam session allowance", "AI_EXAM_SID_DAILY"]],
+]);
+// Never the full address (or session id) in a log: the first two IPv4 octets / IPv6 groups, or 6 sid chars.
+function aiKeyTag(key) {
+  const s = String(key == null ? "" : key);
+  if (s.startsWith("sid:")) return "session " + s.slice(4, 10) + "…";
+  if (s.includes(":")) return s.split(":").slice(0, 2).join(":") + ":…";
+  return s.split(".").slice(0, 2).join(".") + ".x.x";
+}
+let aiGlobalWarnedDay = "", aiKeyLogDay = "", aiKeyLogged = new Set();
+function aiLogKeyRefusal(spent, key, route) {
+  try {
+    const st = spent.state();
+    if (st.day !== aiKeyLogDay) { aiKeyLogDay = st.day; aiKeyLogged = new Set(); }
+    const id = (AI_KEY_KNOB.get(spent) || ["?"])[0] + "|" + String(key);
+    if (aiKeyLogged.has(id) || aiKeyLogged.size >= 50) return;
+    aiKeyLogged.add(id);
+    const [what, knob] = AI_KEY_KNOB.get(spent) || ["allowance", "AI_CLIENT_SHARE_PCT"];
+    console.warn(`[AI-DAILY] per-client ${what} (${st.perKeyMax} calls/day${spent === AI_SONNET_BUDGET ? " of Sonnet" : spent === AI_GLOBAL_BUDGET ? " of all AI" : ""})` +
+      ` spent by ${aiKeyTag(key)} on ${route} — if this is a real classroom behind one address, raise ${knob} or set AI_DAILY_OFF=1`);
+  } catch (_) {}
+}
+// kind: "haiku" | "sonnet" | "exam". opts.examSid: the session id of a PROVEN exam (see above), else null.
+function aiGlobalRefused(req, res, kind, route, opts = {}) {
+  const ip = clientIp(req);
+  let spent, key = ip;
+  if (kind === "exam") {
+    const unproven = () => aiSpendAll([{ budget: AI_EXAM_CLIENT_BUDGET, key: ip }, AI_SONNET_BUDGET, AI_GLOBAL_BUDGET], { key: null, floor: AI_EXAM_RESERVE });
+    if (opts.examSid) {
+      key = "sid:" + opts.examSid;
+      spent = aiSpendAll([{ budget: AI_EXAM_SID_BUDGET, key }, { budget: AI_EXAM_PROVEN_IP_BUDGET, key: ip }, { budget: AI_EXAM_PROVEN_NET_BUDGET, key: aiNet48(ip) },
+        AI_SONNET_BUDGET, AI_GLOBAL_BUDGET], { key: null, floor: 0 });
+      if (spent === AI_EXAM_SID_BUDGET || spent === AI_EXAM_PROVEN_IP_BUDGET || spent === AI_EXAM_PROVEN_NET_BUDGET) { key = ip; spent = unproven(); }   // this session's allowance is spent: the ordinary path
+    } else spent = unproven();
+  } else {
+    spent = aiSpendAll(kind === "haiku" ? [AI_GLOBAL_BUDGET] : [AI_SONNET_BUDGET, AI_GLOBAL_BUDGET], { key: ip, floor: AI_EXAM_RESERVE });
+  }
+  if (!spent) return false;
+  const retry = spent.retryAfterSec();
+  const perClient = spent.lastReason === "key";
+  try {
+    kv.set("aiGlobalBlocks", (kv.get("aiGlobalBlocks", 0) || 0) + 1);
+    const st = spent.state();
+    if (perClient) aiLogKeyRefusal(spent, key, route);
+    if (spent.lastReason === "global" && aiGlobalWarnedDay !== st.day) {
+      aiGlobalWarnedDay = st.day;
+      // One silent operator DM per UTC day. tgApi is a no-op when the Telegram env is unset; the
+      // explicit check keeps that obvious. Never the OnlyRose room (operator chat only).
+      if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
+        try {
+          tgSend(operatorChatId() || OPERATOR_DM_FALLBACK,
+            `⚠️ <b>AI daily ceiling reached</b> (${spent === AI_SONNET_BUDGET ? "Sonnet" : "all-AI"}: ${st.max} calls, ${st.day})\n\nLearners are being told to come back tomorrow. Raise <code>${spent === AI_SONNET_BUDGET ? "AI_SONNET_GLOBAL_DAILY" : "AI_GLOBAL_DAILY"}</code> if this is real traffic. First refusal on ${route}.`,
+            null, { silent: true }).catch(() => {});
+        } catch (_) {}
+      }
+      console.warn(`[AI-DAILY] GLOBAL ${spent === AI_SONNET_BUDGET ? "Sonnet" : "AI"} ceiling ${st.max} reached for ${st.day} (first refusal on ${route})` +
+        ` — every learner is told to come back tomorrow. Raise ${spent === AI_SONNET_BUDGET ? "AI_SONNET_GLOBAL_DAILY" : "AI_GLOBAL_DAILY"} if this is real traffic.`);
+    }
+  } catch (_) {}
+  res.setHeader("Retry-After", String(retry));
+  res.status(429).json({ success: false, ok: false,
+    error: perClient
+      ? (kind === "exam"
+        ? "You've used today's free Final Exam turns from this connection. Come back tomorrow — the lessons themselves are free and open right now." +
+          (opts.examSid ? "" : " If you finished the course's lessons before, walk them once more in the Live Classroom on this device: the school then recognises you and the exam has its own reserved allowance.")
+        : "You've reached today's free AI limit from this connection. Come back tomorrow — the lessons themselves are free and open right now.")
+      : "Professor Cluck has answered all he can for today. Come back tomorrow — the lessons themselves are free and open right now.",
+    retryAfterSec: retry, retryAfter: retry, windowSec: 86400 });
+  return true;
 }
 app.use("/api/track", rateLimit("track", { windowMs: 60000, max: 120 })); // learning-funnel events (many per session)
 app.use("/api/lp-ask", rateLimit("ai", { windowMs: 60000, max: 12 }));
@@ -3960,7 +4155,9 @@ app.use("/api/owners-snapshot/start", rateLimit("ownersstart", { windowMs: 36000
 // hammering the reward loop. Claim is rare (one per graduation) so it's capped hard.
 app.use("/api/classroom-exam", rateLimit("exam", { windowMs: 60000, max: 25 }));
 app.use("/api/classroom/graduate-claim", rateLimit("gradclaim", { windowMs: 60000, max: 6 }));
-app.use("/api/classroom", rateLimit("class", { windowMs: 60000, max: 30 })); // also covers /api/classroom-exam + claim (counts on top)
+// Covers /api/classroom and /api/classroom/* (graduate-claim, graduates) — NOT /api/classroom-exam:
+// Express matches a mount on whole path segments, so the exam has only its own "exam" bucket above.
+app.use("/api/classroom", rateLimit("class", { windowMs: 60000, max: 30 }));
 
 // The Hatchery (token creator) — mounted before the global JSON parser so its
 // own larger body limit handles the base64 logo upload instead of the 100kb default.
@@ -4347,7 +4544,13 @@ function verifyPremiumProof(token) {
   const expect = createHmac("sha256", secret).update(body).digest("base64url");
   if (!secretEqual(sig, expect)) return null;  // forged / tampered
   let p; try { p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch (_) { return null; }
-  if (!p || !p.w || !p.exp || Date.now() > p.exp) return null; // missing/expired
+  if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+  // A premium proof is EXACTLY {w, exp}. Two other token kinds MAC the same shape of body with the
+  // same key and no purpose prefix (the JVP session {w,id,aud,exp}; the vault client token used to
+  // be {pid,w,exp}), so anything carrying another claim — aud, pid, id, t — is some other token and
+  // is refused here (security scan 2026-12-22, P1-001/P1-022).
+  if (Object.keys(p).some((k) => k !== "w" && k !== "exp")) return null;
+  if (typeof p.w !== "string" || !p.w || !p.exp || Date.now() > p.exp) return null; // missing/expired
   return p.w;                                  // the proven wallet
 }
 // Verify an ed25519 signMessage signature (base64) over `message` for a base58
@@ -4943,7 +5146,8 @@ app.get("/api/alpha", async (req, res) => {
 
 // Admin — force-build the brief; &post=1 fires it to Telegram (silent) + X; &xonly=1 X only;
 // &markposted=1 marks today already-posted (so the daily auto-poster skips it) without sending.
-app.get("/api/alpha-test", adminGuarded(ADMIN_404_SUCCESS), async (req, res) => {
+app.all("/api/alpha-test", adminGuarded(ADMIN_404_SUCCESS), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["post", "xonly", "markposted"])) return;   // deep dive P1-003: the preview stays a GET
   const today = new Date().toISOString().slice(0, 10);
   if (req.query.markposted === "1") { kv.set("dailyAlphaPostedDate", today); return res.status(200).json({ success: true, marked: today }); }
   try {
@@ -5021,7 +5225,7 @@ async function classroomLiveExample(course, lesson) {
 
 app.post("/api/classroom", async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  const { courseId, lessonId, message, history, lang } = req.body || {};
+  const { courseId, lessonId, message, history, lang, sid } = req.body || {};
   const course = ccFindCourse(courseId), lesson = ccFindLesson(courseId, lessonId);
   if (!course || !lesson) return res.status(400).json({ success: false, error: "pick a lesson" });
   const KEY = process.env.ANTHROPIC_API_KEY;
@@ -5052,6 +5256,7 @@ HOW YOU TEACH (a back-and-forth, NOT a lecture dump):
 - Keep EVERY reply SHORT (2–5 sentences), ending with a question or "ready for the next one?".
 - Cover the lesson's key concepts (usually 3–6), then give a 1–2 line recap. When the student has shown they understand the CORE of this lesson, end that final message with the exact tag [LESSON COMPLETE] on its own line.
 RULES: Never give financial advice or price predictions. Encouraging but blunt. No markdown headers/asterisks (the [LESSON COMPLETE] tag is the only bracketed text allowed).${opened ? "" : "\nThis is the FIRST message — welcome them to the lesson in 1 line, teach the first concept, and ask your first question."}${aiLangDirective(lang)}${aiLangName(lang) && aiLangName(lang) !== "English" ? "\nNOTE: the [LESSON COMPLETE] tag must stay EXACTLY in English ([LESSON COMPLETE]) — never translate it." : ""}`;
+  if (aiGlobalRefused(req, res, "sonnet", "/api/classroom")) return;
   try {
     const messages = [...hist];
     messages.push({ role: "user", content: opened ? (msg || "(continue)") : "Start the lesson, professor." });
@@ -5065,6 +5270,9 @@ RULES: Never give financial advice or price predictions. Encouraging but blunt. 
       let reply = claudeText(data).replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/^#{1,3}\s/gm, "").trim();
       const complete = /\[LESSON COMPLETE\]/i.test(reply);
       reply = reply.replace(/\[LESSON COMPLETE\]/ig, "").trim();
+      // A turn the server actually answered (and paid for) for this school session — the evidence a later
+      // Final Exam needs before it may spend the reserve (lib/classroom-progress). Anonymous sid only.
+      if (sid) { try { classroomProgress.turn(sid, course.id, lesson.id, { complete }); } catch (_) {} }
       return res.status(200).json({ success: true, reply, complete });
     }
     return res.status(500).json({ success: false, error: (data && data.error && data.error.message) || "Professor Cluck is hoarse — try again." });
@@ -5139,6 +5347,7 @@ Answer the student's question below.
 Respond with ONLY valid minified JSON — no markdown, no code fences — exactly this shape:
 {"fact":"<one punchy Cluck-Norris-style one-liner riffing on the topic>","lecture":["<3 to 4 short, accurate teaching points, each 1-2 sentences>"],"drill":"<one short tough-love takeaway order>"}${aiLangDirective(req.body && req.body.lang)}
 (The JSON keys stay exactly "fact"/"lecture"/"drill" in English; only their VALUES are written in the output language.)`;
+  if (aiGlobalRefused(req, res, "haiku", "/api/lecture")) return;
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -5241,7 +5450,7 @@ function courseExamPool(course) {
 }
 app.post("/api/classroom-exam", async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  const { courseId, message, history } = req.body || {};
+  const { courseId, message, history, sid } = req.body || {};
   const course = ccFindCourse(courseId);
   if (!course) return res.status(400).json({ success: false, error: "pick a course" });
   const KEY = process.env.ANTHROPIC_API_KEY;
@@ -5263,6 +5472,16 @@ HOW THE EXAM RUNS:
 - This is a TEST: don't teach the answer before they try, and don't give hints. (If they say they don't know, mark it and move on.)
 - After the 6th answer, give the final score as X/6 and a verdict. PASS = 4/6 or better. End that final message with the tag [EXAM PASSED] or [EXAM FAILED] on its own line.
 RULES: No financial advice. Encouraging but honest. No markdown headers/asterisks (the [EXAM PASSED]/[EXAM FAILED] tag is the only bracketed text).${opened ? "" : "\nThis is the FIRST message — welcome them to the final exam in one line, then ask Question 1 of 6."}`;
+  // ⚠️ Known, not fixed here: `hist` is client-supplied, assistant turns included, so a client can
+  // write the professor's earlier grading and steer the [EXAM PASSED] verdict. What it buys is a
+  // gradToken; the claim route's own server-side grad gate still decides the badge/mint. Keeping the
+  // transcript server-side (or signing each assistant turn) is the real fix (G08 note).
+  // The reserve is for a REAL exam in progress (review F1): this school session walked every lesson of the
+  // course in the Live Classroom (the same rule public/classroom.html uses to offer the exam at all). Anything
+  // else — a bare POST with any courseId and an empty history — is served from the shared pool under its own
+  // small per-client exam allowance.
+  const examProof = sid ? classroomProgress.examReady(sid, course.id, (course.lessons || []).map((l) => l.id)) : null;
+  if (aiGlobalRefused(req, res, "exam", "/api/classroom-exam", { examSid: examProof && examProof.ok ? String(sid).toLowerCase() : null })) return;
   try {
     const messages = [...hist];
     messages.push({ role: "user", content: opened ? (msg || "(continue)") : "Begin the final exam, professor." });
@@ -5353,7 +5572,8 @@ async function postOutreach(kind) {
   const r = await tgSend(chat, deck[i], null, { silent: true });
   return { ok: true, kind, index: i, telegram: r };
 }
-app.get("/api/outreach-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/outreach-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["post"])) return;   // deep dive P1-003
   const kind = req.query.kind === "learners" ? "learners" : "projects";
   if (req.query.post === "1") { const r = await postOutreach(kind); return res.status(200).json({ posted: true, ...r }); }
   const deck = kind === "learners" ? OUTREACH_LEARNERS : OUTREACH_PROJECTS;
@@ -5413,7 +5633,8 @@ async function postToolSpotlight() {
   try { out.x = await postToX(t.x + "\n\n@JupiterExchange"); } catch (e) { out.xErr = e.message; }
   return out;
 }
-app.get("/api/tool-spotlight-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/tool-spotlight-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["post"])) return;   // deep dive P1-003
   if (req.query.post === "1") { const r = await postToolSpotlight(); return res.status(200).json({ posted: true, ...r }); }
   const i = (Number(kv.get("toolSpotPos", 0)) || 0) % TOOL_SPOTLIGHTS.length;
   return res.status(200).json({ count: TOOL_SPOTLIGHTS.length, next: TOOL_SPOTLIGHTS[i], hint: "add &post=1 to send (X + Telegram)" });
@@ -5475,7 +5696,8 @@ async function postChainSpotlight() {
   if (!rec.xOk) { try { await tgSend(operatorChatId() || OPERATOR_DM_FALLBACK, `⚠️ <b>Chain Spotlight failed to post</b> (${a.name}): <code>${rec.xErr || "unknown"}</code>`, null, { silent: true }); } catch (_) {} }
   return out;
 }
-app.get("/api/chain-spotlight-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/chain-spotlight-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["post", "enable", "reset"])) return;   // deep dive P1-003: enable/reset write kv
   if (req.query.enable != null) kv.set("chainSpotEnabled", req.query.enable === "1" ? "1" : "0"); // &enable=0 pauses the twice-daily poster (owner: no traction, focus on the locker — 2026-07-19)
   if (req.query.reset === "1") kv.set("chainSpotPos", 0); // restart the asset rotation at BTC
   if (req.query.post === "1") {
@@ -5574,7 +5796,8 @@ app.get("/api/pool-depth", async (req, res) => {
 // Cluck's Lesson — dry-run/preview (gated). Returns a freshly generated lesson
 // for the NEXT topic in rotation without advancing it; &post=1 advances the
 // rotation and actually posts to the group. &topic=<text> overrides the topic.
-app.get("/api/edu-post-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/edu-post-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["post"])) return;   // deep dive P1-003
   try {
     if (req.query.post === "1") { await notifyEduPost(); return res.status(200).json({ success: true, posted: true }); }
     const deck = kv.get("eduDeckV2", []); const pos = kv.get("eduDeckPosV2", 0);
@@ -5699,12 +5922,14 @@ async function sendTreasuryRecap({ send = true, reset = false } = {}) {
 
 // Treasury daily recap — preview (gated). Default returns the composed recap WITHOUT sending
 // or writing a snapshot; &send=1 actually DMs it (and records the snapshot/baseline).
-app.get("/api/treasury-recap-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/treasury-recap-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["send", "reset"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try { return res.status(200).json(await sendTreasuryRecap({ send: req.query.send === "1", reset: req.query.reset === "1" })); }
   catch (e) { return res.status(500).json({ error: publicErrMsg(e) }); }
 });
 // JUP/USDC private recap — preview by default; &send=1 DMs it; &reset=1 rebaselines the delta.
-app.get("/api/jup-recap-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/jup-recap-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["send", "reset", "rebaselineClaimed"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try { return res.status(200).json(await sendJupUsdcRecap({ send: req.query.send === "1", reset: req.query.reset === "1", rebaselineClaimedUsd: req.query.rebaselineClaimed != null ? Number(req.query.rebaselineClaimed) : null })); }
   catch (e) { return res.status(500).json({ error: publicErrMsg(e) }); }
 });
@@ -6350,6 +6575,7 @@ async function treasuryForceRedeploy() {
 }
 function treasuryHeavyActive() { return kv.get("treasuryHeavyUntil", 0) > 0; }
 async function treasuryHeavyArm({ hours = 6, restore = null } = {}) {
+  if (LIQ_ENGINE_KILLED) return { armed: false, reason: "engine killed" };   // deep dive P1-004: no timer that rewrites treasury caps while the engine is killed
   const already = treasuryHeavyActive() && kv.get("treasuryHeavyRestore", null);
   // Capture the restore (normal ~$1K caps) ONLY if not already in a window — re-arming mid-window
   // must not bank the heavy caps as "normal".
@@ -6368,11 +6594,15 @@ async function treasuryHeavyRevert(reason = "timer") {
   try {
     // Work FIRST, clear the timer only after success — so a crash mid-revert retries next minute
     // and the pools can't get stuck max-heavy forever.
-    whirlpoolMM.vault.setConfig({ maxUsd: restore.maxUsd, solMaxSol: restore.solMaxSol, jupMaxJup: restore.jupMaxJup }, "treasury");
+    // deep dive P1-004: while the engine is hard-killed nothing may rewrite the treasury caps either —
+    // the redeploy below is refused anyway, and a stale cap write would apply the day it is un-killed.
+    if (!LIQ_ENGINE_KILLED) whirlpoolMM.vault.setConfig({ maxUsd: restore.maxUsd, solMaxSol: restore.solMaxSol, jupMaxJup: restore.jupMaxJup }, "treasury");
     await treasuryForceRedeploy();
     kv.set("treasuryHeavyUntil", 0);
     kv.set("treasuryHeavyRestore", null);
-    blitzDM(`✅ <b>Treasury heavy window OVER</b> — caps restored to ~$1K pools (maxUsd ${restore.maxUsd}/solMaxSol ${restore.solMaxSol}/jupMaxJup ${restore.jupMaxJup}) (${reason})`);
+    blitzDM(LIQ_ENGINE_KILLED
+      ? `✅ <b>Treasury heavy window OVER</b> — engine killed, caps left untouched (${reason})`
+      : `✅ <b>Treasury heavy window OVER</b> — caps restored to ~$1K pools (maxUsd ${restore.maxUsd}/solMaxSol ${restore.solMaxSol}/jupMaxJup ${restore.jupMaxJup}) (${reason})`);
     return { reverted: true, restore };
   } finally { _treasuryHeavyReverting = false; }
 }
@@ -6383,7 +6613,8 @@ function treasuryHeavyCheck() {
 }
 // Treasury heavy-window control (gated). &run=1&hours=6 arms the auto-revert timer (assumes the
 // heavy caps are ALREADY set + deployed by the operator); &abort=1 reverts now; no flag = status.
-app.get("/api/treasury-heavy", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/treasury-heavy", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["run", "abort"])) return;   // deep dive P1-004: arming / reverting rewrites the treasury caps — POST only; no flag = status
   try {
     if (req.query.abort === "1") return res.status(200).json(await treasuryHeavyRevert("manual abort"));
     const until0 = kv.get("treasuryHeavyUntil", 0);
@@ -6391,6 +6622,7 @@ app.get("/api/treasury-heavy", adminGuarded(ADMIN_404, { noStore: true }), async
     const hours = req.query.hours != null ? Number(req.query.hours) : 6;
     const restore = { maxUsd: Number(req.query.rMaxUsd || 500), solMaxSol: Number(req.query.rSolMaxSol || 6), jupMaxJup: Number(req.query.rJupMaxJup || 2000) };
     const r = await treasuryHeavyArm({ hours, restore });
+    if (!r.armed) return res.status(409).json({ ...r, active: false });
     return res.status(200).json({ ...r, active: true, hoursLeft: Number(((r.until - Date.now()) / 3600000).toFixed(2)) });
   } catch (e) { return res.status(500).json({ error: publicErrMsg(e) }); }
 });
@@ -6409,7 +6641,8 @@ app.all("/api/clkn-blitz", adminGuarded(ADMIN_404, { noStore: true }), async (re
 });
 
 // Organic-score log + Blitz-effect summary (gated). &snap=1 records a snapshot now.
-app.get("/api/clkn-organic-log", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/clkn-organic-log", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["remindIn", "snap"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try {
     // Arm the one-shot recovery reminder: &remindIn=<hours>[&remindChat=<id>]. Fires
     // from the hourly logger on Railway, DMs the operator bot room. &remindIn=0 disarms.
@@ -6449,7 +6682,8 @@ app.get("/api/clkn-organic-log", adminGuarded(ADMIN_404, { noStore: true }), asy
 // Dry-run / fire the 12h operator ops report (private chat). Gated. Without &send=1
 // it returns the composed caption (no send); &send=1 actually DMs the operator chat
 // and resets the 12h timer. Use this to verify formatting + the QuickChart image.
-app.get("/api/ops-report-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/ops-report-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["send"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try { return res.status(200).json(await sendOps12hReport({ send: req.query.send === "1" })); }
   catch (e) { return res.status(500).json({ error: publicErrMsg(e) }); }
 });
@@ -6557,11 +6791,12 @@ app.all("/api/market-check-test", adminGuarded(ADMIN_404, { noStore: true }), as
 // Daily Flow Recap dry-run. ?key=PREMIUM_ACCESS_KEY returns the composed text +
 // the current accumulated window; add &post=1 to actually post it (which also
 // resets the window, like the real daily fire). Persistent (volume) flag shown.
-app.get("/api/recap-test", async (req, res) => {
+app.all("/api/recap-test", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const KEY = process.env.PREMIUM_ACCESS_KEY;
   const provided = req.query.key || req.headers["x-premium-key"];
   if (!secretEqual(String(provided || ""), String(KEY || ""))) return res.status(404).json({ error: "not_found" });
+  if (mutatingGetRefused(req, res, ["post"])) return;   // deep dive P1-003 (after the key check, so a stranger still sees 404)
   try {
     const snapshot = recap.snapshot();
     const text = buildRecapText();
@@ -6574,11 +6809,12 @@ app.get("/api/recap-test", async (req, res) => {
 // actually fire it to the community chat and X. Gated. The DAILY schedule is retired (owner,
 // 2026-09-20) but this lever stays: it is how a locked-supply post goes out when the owner
 // wants one, rather than every day whether or not anyone asked.
-app.get("/api/lock-report-test", async (req, res) => {
+app.all("/api/lock-report-test", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const KEY = process.env.PREMIUM_ACCESS_KEY;
   const provided = req.query.key || req.headers["x-premium-key"];
   if (!secretEqual(String(provided || ""), String(KEY || ""))) return res.status(404).json({ error: "not_found" });
+  if (mutatingGetRefused(req, res, ["post"])) return;   // deep dive P1-003 (after the key check, so a stranger still sees 404)
   try {
     const note = typeof req.query.note === "string" ? req.query.note.slice(0, 280) : "";
     const r = await notifyLockReport({ dryRun: req.query.post !== "1", note });
@@ -6652,13 +6888,29 @@ app.all("/api/treasury-engine-window", adminGuarded(ADMIN_404, { noStore: true }
 
 // Manual Meteora keepalive — dry-run (route check only) by default; &run=1 fires a real
 // ~$10 SOL→CLKN buy FORCED through 64WXkH. &usd= to size. Same path the auto-keepalive uses.
-app.get("/api/meteora-keepalive", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/meteora-keepalive", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["run"])) return;   // deep dive P1-004: &run=1 spends treasury SOL on CLKN — POST only; the dry run stays a GET
   try {
     const usd = Math.max(1, parseFloat(req.query.usd || "10") || 10);
-    const r = await whirlpoolMM.vault.meteoraKeepalive({ projectId: "treasury", usd, dryRun: req.query.run !== "1" });
-    if (req.query.run === "1" && r && r.ok) {
+    const live = req.query.run === "1";
+    // vault.meteoraKeepalive enforces the $25 ceiling itself; &maxUsd= is the owner's explicit override.
+    const maxUsd = parseFloat(req.query.maxUsd);
+    const prev = kv.get("meteoraLastKeepaliveAt", 0);
+    if (live) {
+      // Same 24h cooldown the auto path keeps — repeated fetches must not stack buys. Claim the slot
+      // BEFORE the swap (concurrent calls), give it back if nothing was bought.
+      const waitMs = 24 * 3600 * 1000 - (Date.now() - prev);
+      if (waitMs > 0) return res.status(429).json({ ok: false, reason: "keepalive cooldown — one buy per 24h", retryInHours: Number((waitMs / 3600000).toFixed(2)) });
       kv.set("meteoraLastKeepaliveAt", Date.now());
-      if (r.sig) rememberSig(r.sig); // self-buy: never announce as a community buy
+    }
+    let r;
+    try { r = await whirlpoolMM.vault.meteoraKeepalive({ projectId: "treasury", usd, dryRun: !live, ...(maxUsd > 0 ? { maxUsd } : {}) }); }
+    catch (e) { if (live) kv.set("meteoraLastKeepaliveAt", prev); throw e; }
+    if (live) {
+      if (r && r.ok) {
+        if (r.sig) rememberSig(r.sig); // self-buy: never announce as a community buy
+        tgSend(OPERATOR_DM_FALLBACK, `🔁 <b>Meteora keepalive fired (manual)</b>\n\nSent a $${usd} SOL→CLKN buy (~${r.solIn} SOL) through 64WXkH. Buy-only. tx <code>${r.sig ? r.sig.slice(0, 12) : "?"}</code>`);
+      } else kv.set("meteoraLastKeepaliveAt", prev);
     }
     return res.status(200).json(r);
   } catch (e) { return res.status(500).json({ ok: false, error: publicErrMsg(e) }); }
@@ -6872,7 +7124,8 @@ app.all("/api/lock-celebration", adminGuarded(ADMIN_404, { noStore: true }), asy
 // the post is identical to an organic one (graphic, rank, market cap, route). Gated;
 // DRY RUN unless &run=1 (dry run returns what it WOULD post). On a real fire it
 // remembers the sig so the poller won't double-post if it later catches up.
-app.get("/api/buy-replay", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/buy-replay", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["run"])) return;   // deep dive P1-003: the dry run stays a GET, &run=1 posts the alert
   const HELIUS_KEY = process.env.HELIUS_API_KEY;
   if (!HELIUS_KEY) return res.status(200).json({ success: false, error: "HELIUS_API_KEY unset on this server" });
   // Solana signatures are base58, ~87–88 chars. Validate shape so a junk param
@@ -6927,7 +7180,8 @@ app.get("/api/buy-replay", adminGuarded(ADMIN_404, { noStore: true }), async (re
 // Reconciliation backstop — preview/run the sweep that recovers buys/sells the live
 // poller dropped. DRY by default (lists what it WOULD recover, posts nothing); add
 // &run=1 to actually recover+post. Same sweep the 12-min scheduler runs.
-app.get("/api/reconcile-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/reconcile-test", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["run"])) return;   // deep dive P1-003: the dry run stays a GET, &run=1 recovers + posts
   try {
     const r = await reconcileMissedTrades({ dry: req.query.run !== "1" });
     return res.status(200).json({ success: true, ran: req.query.run === "1", ...r });
@@ -6936,7 +7190,8 @@ app.get("/api/reconcile-test", adminGuarded(ADMIN_404, { noStore: true }), async
 
 // Data-source health (gated). Live status of Solana Tracker / Helius /
 // Telegram. Dry by default; &run=1 also DMs the operator chat (forced summary).
-app.get("/api/health-check", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/health-check", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["run"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try {
     if (req.query.run === "1") {
       const r = await sourceHealthTick({ force: true });
@@ -6951,11 +7206,12 @@ app.get("/api/health-check", adminGuarded(ADMIN_404, { noStore: true }), async (
 // webhook URL is registered, how many updates are queued, and Telegram's last delivery
 // error (why commands like /liquidity might go unanswered). Add &reset=1 to re-register
 // the webhook (the same setWebhook the boot block runs); &drop=1 also clears the backlog.
-app.get("/api/tg-webhook-info", async (req, res) => {
+app.all("/api/tg-webhook-info", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const KEY = process.env.PREMIUM_ACCESS_KEY;
   const provided = req.query.key || req.headers["x-premium-key"];
   if (!secretEqual(String(provided || ""), String(KEY || ""))) return res.status(404).json({ error: "not_found" });
+  if (mutatingGetRefused(req, res, ["reset", "drop"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !TG_WEBHOOK_SECRET) return res.status(200).json({ ok: false, error: "Telegram not configured (TELEGRAM_BOT_TOKEN unset)" });
   const expectedUrl = `${TG_PUBLIC_BASE}/api/tg/${TG_WEBHOOK_SECRET}`;
@@ -7010,18 +7266,74 @@ app.post("/api/tg/:secret", (req, res) => {
 // Start/stop/list live buy-comp leaderboards. start params (query or body):
 //   mint, chat (telegram chat id, negative), ticker, start, end (ISO or unix),
 //   places (comma amounts e.g. 500000,350000,150000), hold (hours), update (mins).
-// Gated by a DEDICATED password (BUYCOMP_KEY) — scoped to buy-comp only, so it can
-// be used in the browser portal without exposing the master PREMIUM_ACCESS_KEY.
-// The master key also works as an owner fallback.
+// Gated by a DEDICATED password (BUYCOMP_KEY) — scoped to buy-comp BOARD work (start, stop, edit,
+// exclude, list, refresh, verify; the Buy Special draw and campaigns), so it can be used in the
+// browser portal without exposing the master PREMIUM_ACCESS_KEY. The master key also works.
+// What the scoped key can NOT do (security scan 2026-12-22, P1-002/P1-016/P1-021): make the server
+// pay. /api/buycomp/send run=1, set= and unpay= — and pinning a comp's payer — need the MASTER key
+// from the x-premium-key HEADER (buyCompMasterOK). Before this, the portal password alone could
+// seal any wallet list and have the treasury sign it in one POST.
+// Any POST here changes state, and some of that state feeds a payout, so a POST takes the key from
+// the x-premium-key header ONLY (?key= and a body key land in logs and pasted links). A GET read
+// still accepts ?key= for old bookmarks.
 const buyCompAdminOK = (req) => {
-  const supplied = req.query.key || (req.body && req.body.key) || req.headers["x-premium-key"];
-  if (!supplied) return false;
+  const hdr = req.headers["x-premium-key"];
+  const supplied = (req.method === "GET" || req.method === "HEAD") ? (hdr || req.query.key) : hdr;
+  if (!supplied || typeof supplied !== "string") return false;
   const scoped = process.env.BUYCOMP_KEY, master = process.env.PREMIUM_ACCESS_KEY;
   return secretEqual(String(supplied), String(scoped || "")) || secretEqual(String(supplied), String(master || ""));
 };
+// The owner's key, header only — never ?key= or a body field (adminAuthOK still takes ?key= as a
+// legacy fallback; the payout levers do not). secretEqual fails closed on an unset key.
+const buyCompMasterOK = (req) => {
+  const hdr = req.headers["x-premium-key"];
+  return typeof hdr === "string" && secretEqual(hdr, String(process.env.PREMIUM_ACCESS_KEY || ""));
+};
+const BUYCOMP_MASTER_DETAIL = "needs the MASTER admin key (PREMIUM_ACCESS_KEY) in the x-premium-key header. The buy-comp portal password (BUYCOMP_KEY) cannot do it, and a key in ?key= or the request body is not accepted for it.";
+// The payer a comp was pinned to at creation (master key only), or null. Only /api/buycomp/start
+// writes c.payer, and only under buyCompMasterOK; pinnedBy is checked as well so a record from
+// anywhere else never counts.
+const buyCompPinnedPayer = (c) => (c && c.payer && c.payer.pinnedBy === "master" && typeof c.payer.project === "string" && c.payer.project) || null;
+// A comp whose winner list has been sealed (verify sealed one, or the owner set= it). From then on
+// the inputs a re-seal would read, and the re-seal itself, are the owner's (security review
+// 2026-12-22): the portal password used to be able to change places / pools / exclusions and
+// re-run verify after the owner had read a clean dry run, so the owner's next run=1 paid a list
+// nobody had looked at. Sealed means a NON-EMPTY list (round 2, R2-MONEY-5): a verify that found
+// nobody — every buy source down, say — used to seal an empty list, after which the portal could
+// never verify again; verify no longer seals an empty result, and a comp an old empty verify left
+// "verified" with no rows is not sealed either. The list survives a later /stop, so stopping a
+// comp does not unseal it, and nothing empties a sealed list (set= refuses an empty paste).
+const buyCompSealed = (c) => !!(c && Array.isArray(c.verified) && c.verified.length);
+// What a verify's result depends on, frozen as a string at the start of /api/buycomp/verify and
+// compared after its scan: a list ranked under one prize table, window, metric, pool set or
+// exclusion list is not sealed onto a comp that has another by then.
+const buyCompVerifyInputs = (c) => JSON.stringify([c.mint, c.startTs, c.endTs, c.metric || null, c.places || [], !!c.pctPrize, c.pools || [], c.exclude || [],
+  Number(c.minVolSol) || 0, c.liveHoldFilter !== false]);
+// The seal as it stands, as a string (the comp object kv hands back is shared and mutated in place).
+const buyCompSealState = (c) => JSON.stringify([c.verifiedAt || null, Array.isArray(c.verified) ? c.verified : []]);
+const buyCompSealedRefusal = (res, levers) => res.status(403).json({ error: "master_key_required",
+  detail: `this comp's winner list is sealed, so ${levers.join(" + ")} would change what its payout pays — it ${BUYCOMP_MASTER_DETAIL}` });
+// The dry run's sealHash: sha256 over the canonical sealed list + prize mint + payer
+// (lib/buycomp-payout.js sealCanonical). run=1 must send it back as expect=; null when nothing is sealed.
+function buyCompSealHash(c, payer) {
+  if (!c || !Array.isArray(c.verified) || !c.verified.length) return null;
+  return createHash("sha256").update(buycompPayout.sealCanonical(c, { mint: buyCompPrizeMint(c), payer })).digest("hex");
+}
 app.post("/api/buycomp/start", (req, res) => {
   if (!buyCompAdminOK(req)) return res.status(404).json({ error: "not_found" });
   const q = Object.assign({}, req.query, req.body || {});
+  // payer=<vault project id> pins who signs this comp's server payout. That is the owner's call: it
+  // needs the master key in the header. Without it the comp pays from the treasury (or not at all).
+  const payerReq = q.payer != null ? String(q.payer).trim() : "";
+  let payerPin = null;
+  if (payerReq) {
+    if (!buyCompMasterOK(req)) return res.status(403).json({ error: "master_key_required", detail: "Pinning a payer (payer=) decides whose wallet signs this comp's payout — it " + BUYCOMP_MASTER_DETAIL + " Leave payer= off and the comp pays from the treasury." });
+    const projs = (whirlpoolMM.vault.listProjects && whirlpoolMM.vault.listProjects()) || {};
+    if (!/^[a-z0-9_-]{2,24}$/.test(payerReq) || (payerReq !== "treasury" && !Object.prototype.hasOwnProperty.call(projs, payerReq))) {
+      return res.status(400).json({ error: "bad payer", detail: "payer= must be treasury or a registered vault project id" });
+    }
+    payerPin = { project: payerReq, pinnedBy: "master", at: Date.now() };
+  }
   const mint = String(q.mint || "").trim();
   const chatId = String(q.chat || q.chatId || "").trim();
   const ticker = String(q.ticker || "TOKEN").trim().slice(0, 12);
@@ -7060,6 +7372,7 @@ app.post("/api/buycomp/start", (req, res) => {
   const pools = String(q.pools || "").split(",").map((s) => s.trim()).filter((w) => SOL_ADDR_RE.test(w));
   const c = { id, label: String(q.label || ticker).slice(0, 60), mint, ticker, chatId, metric, emoji, startTs, endTs, holdHours, places, pctPrize, usdPrize, exclude, minVolSol, liveHoldFilter, prizeToken: { kind: prizeTokenKind, mint: prizeTokenMint }, updateMins, prizeSummary, status: "live", boardMsgId: null, provisional: [], lastUpdateTs: 0, createdAt: Date.now() };
   c.entryUsd = entryUsd; c.entryHorses = entryHorses; c.pools = pools;
+  if (payerPin) c.payer = payerPin;
   buyCompSave(c);
   buyCompUpdate(c).catch(() => {});    // post the initial board now (if the window has started)
   return res.status(200).json({ ok: true, id, competition: c });
@@ -7072,6 +7385,9 @@ app.post("/api/buycomp/exclude", async (req, res) => {
   const q = Object.assign({}, req.query, req.body || {});
   const c = buyCompsAll()[String(q.id || "")];
   if (!c) return res.status(404).json({ error: "no such competition" });
+  // Every lever here feeds who verify ranks. On a sealed comp they are the owner's (see buyCompSealed).
+  const sealedLevers = [q.set != null && "set=", q.add && "add=", q.remove && "remove=", q.minVolSol != null && "minVolSol=", q.liveHoldFilter != null && "liveHoldFilter="].filter(Boolean);
+  if (sealedLevers.length && buyCompSealed(c) && !buyCompMasterOK(req)) return buyCompSealedRefusal(res, sealedLevers);
   const parse = (v) => String(v || "").split(",").map((s) => s.trim()).filter((w) => SOL_ADDR_RE.test(w));
   c.exclude = Array.isArray(c.exclude) ? c.exclude : [];
   if (q.set != null) c.exclude = parse(q.set);
@@ -7088,6 +7404,12 @@ app.post("/api/buycomp/stop", async (req, res) => {
   const all = buyCompsAll(); const c = all[String(req.query.id || "")];
   if (!c) return res.status(404).json({ error: "no such competition" });
   const cancel = req.query.cancel === "1";
+  // A sealed comp stays payable whatever its status (buyCompSealed, owedNow), and the Hub's public
+  // page shows its list by the same rule. So stopping one — telling the group "no winners will be
+  // drawn", or posting a provisional board over a sealed list — would contradict what the treasury
+  // pays: the owner's call, master key (review round 3, R3-MONEY-6). Stopping does not unseal.
+  const sealed = buyCompSealed(c);
+  if (sealed && !buyCompMasterOK(req)) return buyCompSealedRefusal(res, [cancel ? "stop cancel=1" : "stop"]);
   const reason = String(req.query.reason || "").trim().slice(0, 240);
   c.status = cancel ? "cancelled" : "closed";
   buyCompSave(c);
@@ -7100,7 +7422,7 @@ app.post("/api/buycomp/stop", async (req, res) => {
       await tgSend(c.chatId, `🏁 <b>$${tgEsc(c.ticker)} buy comp — closed early.</b>\n\nThe board above is the PROVISIONAL standing. Winners must hold their buys for <b>${c.holdHours}h</b> (no sells, no transfers) — official winners are confirmed by the Rose scan after the hold. 🌹`, null, { roseRoomOk: true });
     }
   } catch (_) {}
-  return res.status(200).json({ ok: true, competition: c });
+  return res.status(200).json({ ok: true, competition: c, ...(sealed ? { stillSealed: true, note: "this comp's winner list is sealed and stays payable on /api/buycomp/send — stopping it changed its status, not its list" } : {}) });
 });
 // Edit a LIVE comp's prize/metric/window fields IN PLACE — no alarming stop message. Recomputes the
 // prize line and re-renders the board (self-cleaning repost), so the group just sees the corrected
@@ -7111,6 +7433,15 @@ app.post("/api/buycomp/edit", async (req, res) => {
   const q = Object.assign({}, req.query, req.body || {});
   const c = buyCompsAll()[String(q.id || "")];
   if (!c) return res.status(404).json({ error: "no such competition" });
+  // Once the list is sealed, the prize table (places, and pct, which turns those amounts into
+  // percentages), the prize token, the pinned pools and the dust floor are the owner's: each
+  // changes what a re-seal pays. So are the metric and the end (they decide who ranks — the owner's
+  // next re-verify reads them) and the hold (it decides when a re-verify may run without force=1;
+  // review round 2, R2-MONEY-1). Edit has no prizeToken field; naming one on a sealed comp is
+  // refused rather than silently ignored. Label, ticker, emoji, cadence and the rest stay with the
+  // portal password.
+  const sealedLevers = ["places", "pct", "prizeToken", "prizeMint", "pools", "minVolSol", "metric", "end", "hold"].filter((f) => q[f] != null).map((f) => f + "=");
+  if (sealedLevers.length && buyCompSealed(c) && !buyCompMasterOK(req)) return buyCompSealedRefusal(res, sealedLevers);
   if (q.metric != null) c.metric = String(q.metric) === "single" ? "single" : "cumulative";
   if (q.hold != null && q.hold !== "") c.holdHours = Math.max(0, parseInt(q.hold) || 0);
   if (q.label != null) c.label = String(q.label).slice(0, 60);
@@ -7154,16 +7485,35 @@ app.get("/api/buycomp/list", (req, res) => {
 // works in every webview, and the same link can be re-opened later.
 // Contents are wallet addresses + amounts — already public on-chain data — but the
 // random read token keeps ids from being enumerable.
+// ⚠️ NOT in the kv blob (security scan 2026-12-22 P1-006/P1-007): the route is unauthenticated and
+// used to write ~100 KB per call into app-state.json, which every kv.set re-serialises and which
+// holds the money journals. Hand-offs live in their own store (lib/airdrop-handoff-store.js: one
+// file each under DATA_DIR/airdrop-handoffs/, a global count and byte cap that evicts the oldest,
+// pruned on read, write and a timer). Don't move them back into kv.
 const AIRDROP_HANDOFF_TTL_MS = 6 * 60 * 60 * 1000;
-const AIRDROP_HANDOFF_MAX_CHARS = 400_000;
+// One list field per hand-off (the one its mode uses), refused — never silently truncated — past
+// this. express.json's default 100 KB body limit already stops a bigger list arriving (≈2,200
+// wallet-only lines), so this changes no list that worked before.
+const AIRDROP_HANDOFF_MAX_CHARS = 100_000;
 const AIRDROP_HANDOFF_MAX_LINES = 5000;
-function airdropHandoffPrune(all) {
-  const now = Date.now();
-  for (const [id, h] of Object.entries(all)) {
-    if (!h || now - (h.createdAt || 0) > AIRDROP_HANDOFF_TTL_MS) delete all[id];
+const AIRDROP_HANDOFF_MAX_ENTRIES = 200;
+const AIRDROP_HANDOFF_MAX_BYTES = 10 * 1024 * 1024;
+const airdropHandoffs = require("./lib/airdrop-handoff-store").createHandoffStore({
+  dir: join(process.env.DATA_DIR || "/data", "airdrop-handoffs"),
+  ttlMs: AIRDROP_HANDOFF_TTL_MS, maxEntries: AIRDROP_HANDOFF_MAX_ENTRIES, maxBytes: AIRDROP_HANDOFF_MAX_BYTES,
+  maxEntryBytes: AIRDROP_HANDOFF_MAX_CHARS + 4096,
+});
+airdropHandoffs.start(10 * 60 * 1000);
+// One-time: move hand-offs the old kv-backed route left in app-state.json into the new store, so a
+// link minted just before this deploy still opens, then empty the kv key so the blob shrinks.
+try {
+  const legacy = kv.get("airdropHandoffs", null);
+  if (legacy && typeof legacy === "object" && Object.keys(legacy).length) {
+    const moved = airdropHandoffs.importLegacy(legacy);
+    kv.set("airdropHandoffs", {});
+    console.log(`[airdrop-handoff] moved ${moved} of ${Object.keys(legacy).length} legacy hand-off(s) out of the kv blob`);
   }
-  return all;
-}
+} catch (e) { console.warn(`[airdrop-handoff] legacy move skipped: ${e.message}`); }
 // ---- Airdropper COMP allowlist — the owner grants free access BY WALLET ADDRESS ----------------
 // Stored in kv ("airdropCompWallets": [pubkey,...]). A comped wallet unlocks the airdropper free,
 // same effect as holding the 50k CLKN tier, but granted by the operator. The public /check is what
@@ -7194,7 +7544,8 @@ app.get("/api/tool-comp/check", (req, res) => {
   res.json({ ok: true, comped: isToolComped(w) });
 });
 // Admin: &add=<wallet> / &remove=<wallet> ; bare call lists the allowlist. 404 without the master key.
-app.get("/api/airdrop-comp", adminGuarded(ADMIN_404), (req, res) => {
+app.all("/api/airdrop-comp", adminGuarded(ADMIN_404), (req, res) => {
+  if (mutatingGetRefused(req, res, ["add", "remove"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   let list = airdropCompList();
   const add = String((req.query && req.query.add) || "").trim();
   const rem = String((req.query && req.query.remove) || "").trim();
@@ -7204,7 +7555,8 @@ app.get("/api/airdrop-comp", adminGuarded(ADMIN_404), (req, res) => {
 });
 // Admin: ALL-TOOLS free-access comp list. &add=<wallet> / &remove=<wallet> ; bare call lists it.
 // A wallet here is treated as a full CLKN holder everywhere (see checkCLKNHolder). 404 without the master key.
-app.get("/api/tool-comp", adminGuarded(ADMIN_404), (req, res) => {
+app.all("/api/tool-comp", adminGuarded(ADMIN_404), (req, res) => {
+  if (mutatingGetRefused(req, res, ["add", "remove"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   let list = toolCompList();
   const add = String((req.query && req.query.add) || "").trim();
   const rem = String((req.query && req.query.remove) || "").trim();
@@ -7213,15 +7565,22 @@ app.get("/api/tool-comp", adminGuarded(ADMIN_404), (req, res) => {
   res.json({ ok: true, count: list.length, wallets: list });
 });
 app.use("/api/airdrop-handoff", rateLimit("airdropHandoff", { windowMs: 60000, max: 30 }));
-app.post("/api/airdrop-handoff", (req, res) => {
+// Writes get their own, tighter bucket (same scan): a real tool hands off once per click.
+app.post("/api/airdrop-handoff", rateLimit("airdropHandoffWrite", { windowMs: 60000, max: 6 }), (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store");
   const b = req.body || {};
   const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
-  const list = str(b.recipients, AIRDROP_HANDOFF_MAX_CHARS);
-  const wallets = str(b.wallets, AIRDROP_HANDOFF_MAX_CHARS);
-  if (!list && !wallets) return res.status(400).json({ ok: false, error: "nothing to hand off" });
-  const lines = (list || wallets).split("\n").filter((l) => l.trim()).length;
+  const mode = b.mode === "equal" ? "equal" : "manual";
+  const list = typeof b.recipients === "string" ? b.recipients : "";
+  const wallets = typeof b.wallets === "string" ? b.wallets : "";
+  // Keep only the field the airdrop page will read (public/airdrop.html apply(): an "equal"
+  // hand-off with wallets reads `wallets`, everything else reads `recipients`).
+  const useWallets = mode === "equal" && !!wallets;
+  const field = useWallets ? wallets : list;
+  if (!field) return res.status(400).json({ ok: false, error: "nothing to hand off" });
+  if (field.length > AIRDROP_HANDOFF_MAX_CHARS) return res.status(413).json({ ok: false, error: "that list is too large for a hand-off" });
+  const lines = field.split("\n").filter((l) => l.trim()).length;
   if (lines > AIRDROP_HANDOFF_MAX_LINES) return res.status(400).json({ ok: false, error: "too many recipients" });
   const dec = parseInt(b.decimals, 10);
   const payload = {
@@ -7230,25 +7589,20 @@ app.post("/api/airdrop-handoff", (req, res) => {
     // native=true → the prize is SOL itself, sent with a system transfer, no mint.
     native: b.native === true || b.native === "1",
     decimals: Number.isInteger(dec) && dec >= 0 && dec <= 18 ? dec : null,
-    mode: b.mode === "equal" ? "equal" : "manual",
+    mode,
     source: str(b.source, 60) || "Buy Special",
-    recipients: list, wallets,
+    recipients: useWallets ? "" : list, wallets: useWallets ? wallets : "",
   };
   if (!payload.mint && !payload.native) return res.status(400).json({ ok: false, error: "bad mint" });
-  const id = "ah_" + randomBytes(5).toString("hex");
-  const t = randomBytes(12).toString("hex");
-  const all = airdropHandoffPrune(kv.get("airdropHandoffs", {}));
-  all[id] = { t, createdAt: Date.now(), payload };
-  kv.set("airdropHandoffs", all);
-  return res.status(200).json({ ok: true, id, t });
+  const r = airdropHandoffs.put(payload);
+  if (!r.ok) return res.status(r.status || 503).json({ ok: false, error: r.error });
+  return res.status(200).json({ ok: true, id: r.id, t: r.t });
 });
 app.get("/api/airdrop-handoff", (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store");
-  const id = String(req.query.id || ""), t = String(req.query.t || "");
-  const h = kv.get("airdropHandoffs", {})[id];
-  if (!h || !t || h.t !== t) return res.status(404).json({ ok: false, error: "not_found" });
-  if (Date.now() - (h.createdAt || 0) > AIRDROP_HANDOFF_TTL_MS) return res.status(404).json({ ok: false, error: "expired" });
+  const h = airdropHandoffs.get(String(req.query.id || ""), String(req.query.t || ""));
+  if (!h.ok) return res.status(404).json({ ok: false, error: h.error || "not_found" });
   return res.status(200).json({ ok: true, ...h.payload });
 });
 
@@ -7276,7 +7630,8 @@ app.post("/api/airdrop/record", async (req, res) => {
   const b = req.body || {};
   const rows = Array.isArray(b.rows) ? b.rows : null;
   if (!rows || !rows.length) return res.status(400).json({ success: false, error: "rows must be a non-empty list of {wallet, amount, sig}" });
-  if (rows.length > airdropReceipt.MAX_ROWS_PER_DROP) return res.status(400).json({ success: false, error: `send at most ${airdropReceipt.MAX_ROWS_PER_DROP} rows per call` });
+  // Per CALL, not per drop (security scan 2026-12-22 P1-005): both clients send 100 rows or fewer.
+  if (rows.length > airdropReceipt.MAX_ROWS_PER_CALL) return res.status(400).json({ success: false, error: `send at most ${airdropReceipt.MAX_ROWS_PER_CALL} rows per call` });
   const rpcCall = heliusRpcCall(tokenMetaRpcUrl());
   const getTx = async (sig) => {
     const r = await rpcCall("airdrop-record", "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]);
@@ -7330,7 +7685,7 @@ app.get("/api/airdrop/r/:dropId/:wallet", async (req, res) => {
   if (!row) return res.status(404).json({ success: false, error: "no row for that wallet in this drop" });
   let symbol = null;
   try { const meta = await tokenOverviewData(drop.mint); symbol = burnSymbolSafe(meta && meta.symbol); } catch (_) {}
-  return res.status(200).json({ success: true, dropId: drop.dropId, mint: drop.mint, symbol, decimals: drop.decimals, createdAt: drop.createdAt, row: airdropReceipt.publicRow(row) });
+  return res.status(200).json({ success: true, dropId: drop.dropId, mint: drop.mint, symbol, decimals: drop.decimals, createdAt: drop.createdAt, row: airdropReceipt.publicRow(row, drop.decimals) });
 });
 // The receipt page itself — explicit route (public/ is only reachable through the vite dist copy,
 // CLAUDE.md — a route with no app.get 404s on a no-build boot).
@@ -7435,17 +7790,135 @@ app.get("/api/buycomp/standings", async (req, res) => {
 });
 // Run the hold-period verification (sell/transfer DQ + promotion) and build the
 // payout list. Gated; refuses until the hold is over unless force=1.
+// Review round 2 (2026-12-22, R2-MONEY-1 / R2-MONEY-5): the seal check used to run only BEFORE the
+// scan, so a portal-password verify that started before the owner's set= landed afterwards and
+// replaced his hand-set list, with nothing archived; and a scan that found nobody (every buy source
+// down) sealed an empty list the portal could then never re-verify. Now the scan runs on a frozen
+// copy and writes nothing; after it, synchronously (no await before the save), the route re-reads
+// the comp and seals only if
+//   - the comp's ranking inputs (buyCompVerifyInputs) are what the scan read, and
+//   - its seal is unchanged since the request began — or the caller holds the master key, whose
+//     re-verify may replace a list (the replaced list always goes into verifiedHistory), and
+//   - the scan found at least one qualified wallet. An empty result seals nothing and says why.
+// Review round 3 (2026-12-22, R3-MONEY-1 / R3-MONEY-4): a list was still sealed from a PARTIAL scan
+// — Helius reports reachedWindowStart:false when a page or a transaction batch failed, and the
+// fallbacks cannot prove coverage at all (GeckoTerminal keeps ~300 trades per pool) — and with a
+// wallet whose position lookup failed ("manual") ranked inside the prize places, so the next
+// qualified wallet was promoted into its money. And a portal force=1 before the hold ended sealed
+// a list the portal could no longer correct, while a wallet could still dump. Now it also seals only
+//   - a scan from Helius that covered the whole window (buyCompUnsealable), and
+//   - with no "manual" candidate inside the paid places, and
+//   - for the portal password, a scan that started after the hold ended. Before that, force=1
+//     returns the list as a preview and writes nothing; the master key may still seal early, and
+//     the dry run on /api/buycomp/send then says so (sealedBeforeHoldEnd).
+// Anything else answers ok:false, sealed:false and writes nothing; a list the scan cannot seal is
+// the owner's to seal by hand with set= on /api/buycomp/send. What the seal came from (source,
+// coverage, when the hold check ran) is stored on the comp as verifyScan and shown in that dry run.
+function buyCompUnsealable(v, placesCount) {
+  if (v.source === "none") {
+    return { status: 503, error: "buy_sources_unavailable", retryLater: true,
+      detail: "every buy source (Helius, GeckoTerminal, Solana Tracker) failed, so the scan saw no buyers" };
+  }
+  if (v.source !== "helius" || v.reachedWindowStart !== true) {
+    return { status: 503, error: "partial_scan", retryLater: true,
+      detail: v.source === "helius"
+        ? "the Helius scan did not cover the whole window (a page or a transaction batch failed), so a buyer could be missing from the ranking"
+        : `the buyers came from ${v.source || "an unknown source"}, a fallback that cannot show it saw the whole window (GeckoTerminal keeps only the last ~300 trades per pool), so a buyer could be missing from the ranking` };
+  }
+  if (!v.verified.length) {
+    const manual = (v.results || []).filter((r) => r.status === "manual").length;
+    return { status: 200, error: "no_qualified_winners",
+      detail: `the scan looked at ${(v.results || []).length} candidate(s) and none qualified automatically${manual ? ` (${manual} need a hand check — see verifyResults)` : ""}` };
+  }
+  // Had every "manual" candidate qualified, would it have been paid? Then the list below it was
+  // promoted on a lookup the scan could not make, and the wrong wallet would take that place.
+  const inMoney = (v.results || []).filter((r) => r.status !== "dq").slice(0, Math.max(0, Number(placesCount) || 0)).filter((r) => r.status === "manual");
+  if (inMoney.length) {
+    return { status: 200, error: "hand_check_needed", handCheck: inMoney.map((r) => ({ wallet: r.wallet, note: r.note })),
+      detail: `${inMoney.length} wallet(s) inside the ${placesCount} prize place(s) need a hand check (${inMoney.map((r) => r.wallet.slice(0, 6) + "…: " + r.note).join("; ")}), so the qualified wallets below them cannot be ranked into the money automatically` };
+  }
+  return null;
+}
+// What the owner needs beside the rows to judge a sealed list before run=1 (review round 3,
+// R3-MONEY-1 / -4): who sealed it and when, when the hold ends, whether the hold check ran before
+// the hold was over, and for a scanner seal which buy source ranked it and whether that scan
+// covered the whole window. Informational, not part of the sealHash. "unrecorded" = a list sealed
+// before verifyScan was stored — check it by hand.
+function buyCompSealInfo(c) {
+  if (!buyCompSealed(c)) return null;
+  const holdEndsAt = Number(c.endTs) + (Number(c.holdHours) || 0) * 3600000;
+  const byScanner = c.verifiedBy === "scanner";
+  const scan = byScanner && c.verifyScan && typeof c.verifyScan === "object" ? c.verifyScan : null;
+  const checkedAt = scan && Number(scan.scanStartedAt) > 0 ? Number(scan.scanStartedAt) : (Number(c.verifiedAt) || null);
+  return {
+    verifiedBy: c.verifiedBy || null, verifiedAt: Number(c.verifiedAt) || null,
+    holdEndsAt: Number.isFinite(holdEndsAt) ? holdEndsAt : null,
+    sealedBeforeHoldEnd: checkedAt != null && Number.isFinite(holdEndsAt) ? checkedAt < holdEndsAt : null,
+    source: byScanner ? (scan ? scan.source || null : "unrecorded") : "set by hand",
+    coverage: byScanner ? (scan ? (scan.reachedWindowStart === true ? "complete" : "partial") : "unrecorded") : "set by hand",
+  };
+}
 app.post("/api/buycomp/verify", async (req, res) => {
   if (!buyCompAdminOK(req)) return res.status(404).json({ error: "not_found" });
-  const c = buyCompsAll()[String(req.query.id || "")];
+  const id = String(req.query.id || "");
+  const c = buyCompsAll()[id];
   if (!c) return res.status(404).json({ error: "no such competition" });
+  const master = buyCompMasterOK(req);
+  // The first seal stays with the portal password. Re-sealing a list that is already sealed —
+  // with force=1 or after the hold — replaces what the owner's dry run showed: the owner's act.
+  if (buyCompSealed(c) && !master) return buyCompSealedRefusal(res, [req.query.force === "1" ? "verify force=1 (a re-seal)" : "verify (a re-seal)"]);
   const holdEndsAt = c.endTs + (c.holdHours || 0) * 3600000;
-  if (Date.now() < holdEndsAt && req.query.force !== "1") {
+  const startedAt = Date.now();
+  if (startedAt < holdEndsAt && req.query.force !== "1") {
     return res.status(400).json({ error: "hold period not over", holdEndsAt });
   }
-  try { await buyCompVerify(c); }
+  const sealAtStart = buyCompSealState(c), inputsAtStart = buyCompVerifyInputs(c);
+  let v;
+  try { v = await buyCompVerify(JSON.parse(JSON.stringify(c))); }
   catch (e) { return res.status(500).json({ error: "verify failed: " + publicErrMsg(e) }); }
-  return res.status(200).json({ ok: true, verified: c.verified, verifyResults: c.verifyResults, payoutToken: c.payoutToken, prizeMint: buyCompPrizeMint(c) });
+  // ── synchronous from here to the save ──
+  const fresh = buyCompsAll()[id];
+  if (!fresh) return res.status(404).json({ error: "no such competition" });
+  if (buyCompVerifyInputs(fresh) !== inputsAtStart) {
+    return res.status(409).json({ ok: false, sealed: false, error: "comp_changed_during_verify",
+      detail: "the comp's prize table, window, metric, pools or exclusions changed while this verify scanned — nothing was written. Run verify again; it ranks against the comp as it is now." });
+  }
+  if (buyCompSealState(fresh) !== sealAtStart && !master) {
+    return res.status(409).json({ ok: false, sealed: false, error: "sealed_during_verify",
+      detail: "the winner list was sealed or replaced (the owner's set=, or another verify) while this verify scanned — nothing was written, and the list on the comp stands. Re-verifying a sealed comp " + BUYCOMP_MASTER_DETAIL });
+  }
+  const why = buyCompUnsealable(v, (fresh.places || []).length);
+  if (why) {
+    return res.status(why.status).json({ ok: false, sealed: false, error: why.error, source: v.source, reachedWindowStart: v.reachedWindowStart,
+      ...(why.handCheck ? { handCheck: why.handCheck } : {}),
+      detail: why.detail + " — nothing was sealed, and the comp's list is unchanged. Verify again later" + (why.retryLater ? " once the buy sources answer in full" : "")
+        + "; a list the scan cannot seal (a wallet that qualifies by hand included) is sealed by the owner with set= on /api/buycomp/send.",
+      verifyResults: v.results || [], stillSealed: buyCompSealed(fresh) });
+  }
+  // The hold is measured on the comp as it is now (the master key may have moved it), from when
+  // this scan STARTED: every position lookup in it ran after that moment, and none after the hold.
+  const freshHoldEndsAt = Number(fresh.endTs) + (Number(fresh.holdHours) || 0) * 3600000;
+  const early = startedAt < freshHoldEndsAt;
+  if (early && !master) {
+    return res.status(200).json({ ok: false, sealed: false, error: "preview_only_hold_not_over", holdEndsAt: freshHoldEndsAt, preview: v.verified, source: v.source,
+      detail: `PREVIEW ONLY — the hold ends ${new Date(freshHoldEndsAt).toISOString()}, and a wallet can still sell or move its bag before then, so the portal password does not seal early. Nothing was written. Verify again once the hold is over; sealing early is the owner's call (master key).`,
+      verifyResults: v.results || [], stillSealed: buyCompSealed(fresh) });
+  }
+  const now = Date.now();
+  const prev = Array.isArray(fresh.verified) ? fresh.verified : [];
+  if (prev.length) {
+    fresh.verifiedHistory = Array.isArray(fresh.verifiedHistory) ? fresh.verifiedHistory : [];
+    fresh.verifiedHistory.push({ at: now, by: "scanner", note: "re-sealed by /api/buycomp/verify" + (master ? " (master key)" : ""), replaced: prev });
+  }
+  fresh.verified = v.verified;
+  fresh.verifyResults = v.results;
+  fresh.verifiedAt = now;
+  fresh.verifiedBy = "scanner";
+  fresh.verifyScan = { source: v.source, reachedWindowStart: true, scanStartedAt: startedAt, holdEndsAt: freshHoldEndsAt, beforeHoldEnd: early };
+  if (!fresh.payoutToken) fresh.payoutToken = randomBytes(8).toString("hex");
+  fresh.status = "verified";
+  buyCompSave(fresh);
+  return res.status(200).json({ ok: true, sealed: true, source: v.source, replaced: prev.length, sealedBeforeHoldEnd: early, holdEndsAt: freshHoldEndsAt, verified: fresh.verified, verifyResults: fresh.verifyResults, payoutToken: fresh.payoutToken, prizeMint: buyCompPrizeMint(fresh) });
 });
 // Payout list for the airdropper. Gated by the per-comp payoutToken (NOT the admin
 // key) so it can be shared with the client as a self-distribution link.
@@ -7475,7 +7948,16 @@ app.get("/api/buycomp/payout", (req, res) => {
 //   - caps are the sealed list's own max and sum (never more than verify sealed), tightened by
 //     BUYCOMP_MAX_PRIZE / BUYCOMP_MAX_PAYOUT if set. The vault refuses to sign with the token's
 //     mint authority and refuses an unfunded payer.
-// Payer: &from=treasury (default — the prize supply sits there) or any vault project id.
+// Who may pull which lever (security scan 2026-12-22): the read, the dry run and &sweep=1 take
+// either key; &run=1, &set= and &unpay= take ONLY the master key, from the x-premium-key header;
+// &set= and &run=1 are never one request.
+// What run=1 pays is what the owner read (security review 2026-12-22): every response carries a
+// sealHash over the sealed list + prize mint + payer, and run=1 must send it back as &expect= or
+// it is a 409 seal_changed. One run at a time: a store lock the run heartbeats on every journal
+// write, so a long run never looks stale; a lost lock or a wallet another run recorded stops the
+// run before its next broadcast.
+// Payer: the treasury (default — the prize supply sits there), or the vault project pinned on the
+// comp with payer= at /api/buycomp/start under the master key. &from= may name only one of those.
 // Pure half + tests: lib/buycomp-payout.js, scripts/buycomp-payout-test.cjs. Runbook:
 // docs/BUYCOMP_SERVER_PAYOUT.md.
 app.all("/api/buycomp/send", async (req, res) => {
@@ -7486,10 +7968,53 @@ app.all("/api/buycomp/send", async (req, res) => {
   const q = { ...(req.query || {}), ...(req.body || {}) };
   const mutating = q.run === "1" || q.sweep === "1" || q.unpay || q.set != null;
   if (mutating && req.method !== "POST") return res.status(405).json({ ok: false, error: "this changes payout state — send it as a POST" });
+  // Paying (run=1), rewriting who is paid (set=) and re-opening a paid row (unpay=) are the owner's
+  // acts: master key, header only (security scan 2026-12-22, P1-002/P1-016/P1-021). The portal
+  // password keeps the read, the dry run and the chain-decided sweep.
+  const ownerLevers = [q.run === "1" && "run=1", q.set != null && "set=", q.unpay && "unpay="].filter(Boolean);
+  if (ownerLevers.length && !buyCompMasterOK(req)) {
+    return res.status(403).json({ ok: false, error: "master_key_required", detail: `${ownerLevers.join(" + ")} pays out or changes who is paid — it ${BUYCOMP_MASTER_DETAIL}` });
+  }
+  // A hand-set list and the send that pays it are never one request: seal with one POST, read the
+  // dry run it returns, then send with a second POST (docs/BUYCOMP_SERVER_PAYOUT.md).
+  if (q.set != null && q.run === "1") {
+    return res.status(400).json({ ok: false, error: "set_and_run_together", detail: "set= and run=1 cannot share a request. POST &set= first and read the dry run it returns, then POST &run=1 on its own." });
+  }
   const id = String(q.id || "");
-  const c = buyCompsAll()[id];
+  let c = buyCompsAll()[id];
   if (!c) return res.status(404).json({ ok: false, error: "no such competition" });
   const out = { ok: true, id, ticker: c.ticker || null, mint: buyCompPrizeMint(c), status: c.status || null };
+  // The payer is the treasury or the project pinned on the comp at creation under the master key —
+  // never a free-text pick at send time (from= used to reach every registered vault project).
+  // Decided before anything is written, so a refused payer leaves the comp exactly as it was.
+  const pinnedPayer = buyCompPinnedPayer(c);
+  const payer = String(q.from || pinnedPayer || "treasury").trim();
+  if (payer !== "treasury" && payer !== pinnedPayer) {
+    return res.status(403).json({ ...out, ok: false, error: "payer_not_allowed", payer, pinnedPayer,
+      detail: `from=${payer} is not a payer for this comp. A buy comp pays from the treasury, or from the project pinned on it (payer=) when it was created with the master key — this comp's pin: ${pinnedPayer || "none"}.` });
+  }
+  const run = q.run === "1";
+  // run=1 pays exactly what the owner read (security review 2026-12-22): the dry run shows a
+  // sealHash over the sealed list, the prize mint and the payer, and run=1 must carry it back as
+  // expect=. A list re-sealed, a mint or payer changed since — or no expect= at all — is a 409 that
+  // sends nothing. Checked before anything is written, and again after the last await before the
+  // broadcast. The 409 carries NO hash (review round 2, R2-MONEY-3): it used to return the current
+  // one without the rows it covers, so a retry loop could clear the refusal by resending with it and
+  // pay a list nobody had read. The only responses that carry a sealHash also carry the rows.
+  const expect = typeof q.expect === "string" ? q.expect.trim().toLowerCase() : "";
+  const sealRefused = (comp) => {
+    if (!run) return false;
+    const cur = buyCompSealHash(comp, payer);
+    if (cur === null || expect === cur) return false;   // nothing sealed: owedNow answers not_verified below
+    const { sealHash: _notShown, ...shown } = out;
+    res.status(409).json({ ...shown, ok: false, error: "seal_changed", expected: expect || null, payer,
+      detail: (expect
+        ? "the sealed list, the prize mint or the payer has changed since the dry run your expect= came from — nothing was sent."
+        : "run=1 needs expect=<sealHash> from the dry run you read — nothing was sent.")
+        + " This reply carries no hash on purpose: GET this route (same from=) for the dry run, which returns the sealHash together with the rows it covers. Check every row, then POST run=1 with expect=<that sealHash>." });
+    return true;
+  };
+  if (sealRefused(c)) return;
   try {
     // Every write that touches the sealed list or the journal goes through the DISK-VERIFIED save:
     // kv.set swallows a failed persist and kv.get answers from memory, so a plain save-then-read
@@ -7499,6 +8024,7 @@ app.all("/api/buycomp/send", async (req, res) => {
       let rows;
       try { rows = bp.parseRecipientLines(q.set); } catch (e) { return res.status(400).json({ ...out, ok: false, error: "set: " + e.message }); }
       bp.setVerified(c, rows, { by: "operator", note: q.note });
+      delete c.verifyScan;   // the scan's source/coverage described the list this replaces, not this one
       if (!buyCompSaveVerified(c)) return notPersisted("the sealed list");
       out.set = { count: rows.length, total: +rows.reduce((t, r) => t + r.amount, 0).toFixed(9) };
       console.log(`[buycomp-send] ${id}: sealed list SET by operator — ${rows.length} wallets, ${out.set.total} ${c.ticker || ""}`);
@@ -7517,37 +8043,83 @@ app.all("/api/buycomp/send", async (req, res) => {
         try {
           const { connection } = require("./lib/rpc");
           const st = await connection("confirmed").getSignatureStatuses(rows.map((r) => r.rec.sig), { searchTransactionHistory: true });
-          out.sweep = { ok: true, checked: rows.length, ...bp.sweepPending(c, rows, (st && st.value) || []) };
+          const vals = (st && st.value) || [];
+          // The comp read at the top is from BEFORE that await, and a payout run may have
+          // journaled rows since. Re-read it (kv is synchronous — nothing interleaves between this
+          // read and the write below) and settle only the rows still pending under the signature
+          // that was looked up; saving the old copy would erase the run's new rows.
+          const fresh = buyCompsAll()[id];
+          if (!fresh) return res.status(404).json({ ...out, ok: false, error: "no such competition" });
+          const rowsNow = [], valsNow = [];
+          rows.forEach(({ wallet, rec }, i) => {
+            const cur = fresh.payouts && fresh.payouts[wallet];
+            if (cur && cur.pending && cur.sig === rec.sig) { rowsNow.push({ wallet, rec: cur }); valsNow.push(vals[i] || null); }
+          });
+          c = fresh;
+          out.sweep = { ok: true, checked: rowsNow.length, ...bp.sweepPending(c, rowsNow, valsNow) };
           if (!buyCompSaveVerified(c)) return notPersisted("the journal (sweep)");
         } catch (e) { out.sweep = { ok: false, error: "could not read signature statuses — nothing changed: " + publicErrMsg(e) }; }
       }
     }
+    out.payer = payer;
+    // Whether a server-signed run holds the payout lock right now (never the token). A run that is
+    // still going refreshes `since` on every row; the read is how the owner tells it from a crash.
+    { const L = bp.lockState(kv); out.runLock = L && L.at ? { compId: L.compId || null, since: L.at, ageMs: Date.now() - Number(L.at) } : null; }
+    if (sealRefused(c)) return;
+    // Who sealed the list, from which scan, and whether before the hold ended (review round 3).
+    out.seal = buyCompSealInfo(c);
     const owed = bp.owedNow(c);
     out.owed = owed;
     if (!owed.ok) return res.status(200).json(out);
+    // Set only once the rows it covers are in the same body (owed / alreadyPaid / skipped, and the
+    // vault's would-pay below): a hash is never handed out without the list it stands for.
+    out.sealHash = buyCompSealHash(c, payer);
     if (!owed.owed.length) {
       out.payout = owed.pending.length
         ? { action: "none", reason: `nothing left to send, but ${owed.pending.length} transfer(s) are journaled and UNCONFIRMED — POST &sweep=1 to settle the ones the chain knows; one it does not know stays pending until you check it on an explorer and, only if it truly never landed, POST &unpay=<wallet>&sig=<sig>` }
         : { action: "none", reason: "every sealed winner is already paid" };
       return res.status(200).json(out);
     }
-    const payer = String(q.from || "treasury");
     const envCap = (name) => { const v = Number(process.env[name]); return Number.isFinite(v) && v > 0 ? v : null; };
     const perMax = Math.min(owed.maxOwed, envCap("BUYCOMP_MAX_PRIZE") || Infinity);
     const totalMax = Math.min(owed.totalOwed, envCap("BUYCOMP_MAX_PAYOUT") || Infinity);
-    const run = q.run === "1";
-    // The journal row is written BEFORE the broadcast (the vault's prepareOne ordering) and only
-    // counts if it is on DISK: a throw here stops the batch before that recipient's transfer is
-    // sent. A kv.get read-back would answer from memory and prove nothing.
-    const onPaid = (row) => {
-      bp.recordPayout(c, [row]);
-      if (!buyCompSaveVerified(c)) throw new Error("payout journal did not reach the volume (" + (kv.lastPersistError() || "read-back mismatch") + ") — STOP; check DATA_DIR before sending more");
-    };
+    // One run at a time (bp's store lock, shared with the other server-signed payouts). A live run
+    // heartbeats it on every journal write below, so a run that outlives 10 minutes never looks
+    // stale; the TTL only frees the lock 10 minutes after a crashed run's LAST journal write.
     const lock = run ? bp.lockAcquire(kv, id) : { ok: true, token: null };
     if (!lock.ok) {
       return res.status(409).json({ ...out, payout: { ok: false, error: "payout_in_flight", lock,
-        detail: "a payout is already running (or crashed mid-run) — wait, then re-check. A stale lock clears itself after 10 minutes." } });
+        detail: `another server-signed payout holds the run lock${lock.compId ? " (" + lock.compId + ")" : ""} — nothing was sent. Do not just send again: GET this route to read what is journaled and whether runLock is still held, and once that run has finished POST &sweep=1 to settle its pending rows against the chain. Then read the dry run and POST run=1 with its sealHash; a run only ever sends rows with no journal entry. A run that is still going keeps the lock fresh on every row — the lock frees itself only 10 minutes after a crashed run's last journal write.` } });
     }
+    // The journal row is written BEFORE the broadcast (the vault's prepareOne ordering) and only
+    // counts if it is on DISK: a throw here stops the batch before that recipient's transfer is
+    // sent. A kv.get read-back would answer from memory and prove nothing.
+    // Security review 2026-12-22 (the tail paid twice): this callback used to apply each row to the
+    // copy of the comp this request read at its start, and recordPayout kept an existing record
+    // under a different signature without a word, so a retry admitted after the fixed-TTL lock
+    // went stale broadcast the remaining rows a second time. Now it heartbeats the lock, re-reads
+    // the comp from the store on every call (no await between this read and the write), and
+    // THROWS — runPayoutLoop then stops before submit() — when the pre-broadcast record finds the
+    // wallet already recorded by anyone, when a later report carries a different signature, or
+    // when the lock is no longer this run's. The same-signature pending -> confirmed update passes.
+    const journaledThisRun = new Set();
+    const lockLost = () => new Error("the payout run lock was lost mid-run — STOPPING before the next broadcast. GET this comp's payout state and POST &sweep=1 before sending again");
+    const onPaid = (row) => {
+      const held = bp.lockRefresh(kv, lock.token);   // heartbeat
+      const first = !journaledThisRun.has(row.wallet);
+      if (first && !held) throw lockLost();
+      const cur = buyCompsAll()[id];
+      if (!cur) throw new Error(`comp ${id} is no longer in the store — STOP; nothing more is sent`);
+      const prev = cur.payouts && cur.payouts[row.wallet];
+      if (prev && (first || prev.sig !== row.sig)) {
+        throw new Error(`payout for ${row.wallet} is already recorded (${prev.sig || "no sig"}) — refusing a second transfer`);
+      }
+      bp.recordPayout(cur, [row]);
+      journaledThisRun.add(row.wallet);
+      c = cur;
+      if (!buyCompSaveVerified(cur)) throw new Error("payout journal did not reach the volume (" + (kv.lastPersistError() || "read-back mismatch") + ") — STOP; check DATA_DIR before sending more");
+      if (!held) throw lockLost();   // this row's confirm is recorded; nothing further goes out
+    };
     let r;
     try {
       r = await whirlpoolMM.vault.payoutSpl({
@@ -8756,7 +9328,10 @@ hubRoutes.mount(app, {
     // payment check above and every settlement journal write in lib/hub/routes.js); the small
     // extra latency is paid once, at settlement time, never on every read of a project's numbers.
     const r = await heliusRpcCall(`https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`)("hub-access", "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "finalized" }]);
-    return r && r.result;
+    // A JSON-RPC error body (a 429 from the last failover endpoint, say) THROWS — every caller turns
+    // that into "could not read the chain, try again" — instead of reading as a transaction that
+    // does not exist (review round 3, R3-MONEY-3). null still means "the node has no such tx yet".
+    return require("./lib/hub/access-pay").txFromRpcReply(r);
   },
 });
 hubRoutes.startScheduler({ kv, scanDeps: async () => hubScanDeps, alert: hubAlert });
@@ -9041,10 +9616,8 @@ app.get("/api/admin-check", adminGuarded(ADMIN_404_FALSE, { noStore: true }), (r
   return res.status(200).json({ ok: true });
 });
 
-// GET /api/verify-sol-payment?sig=&min= — confirm a wallet-signed SOL payment to the unlock
-// wallet. The tool builds + wallet-signs a SystemProgram.transfer to UNLOCK_WALLET; we verify the
-// tx landed and the wallet's SOL balance rose by >= min lamports (post-pre delta). Alternative to
-// the CLKN micropayment for users who don't want to send CLKN. Read-only.
+// The SOL tools pass is paid to this wallet and redeemed by POST /api/tool-gate/session, bound to the
+// payer (verifySolPaymentTx below). The old public GET /api/verify-sol-payment is retired (410).
 const SOL_UNLOCK_WALLET = "7LHBcRYosycMBwBqxBHeRiDQohYzpppDALKYVT4TNY5H";
 // Server-side floor so a tampered client can't ask us to bless a dust payment.
 // 0.05 SOL — the Buy Special unlock price (owner's call 2026-07-24).
@@ -9164,7 +9737,7 @@ if (!/^(1|true|yes)$/i.test(process.env.TOOLGATE_OFF || "") && !/^(1|true|yes)$/
 //   3. every gated run sends `x-clkn-pass: t:<token>`; holder tokens are re-checked against the
 //      live balance every 5 minutes, comped tokens against the comp list every call.
 // A payment signature is evidence of payment, never the credential; it is consumed once
-// (sigStore "sol:" namespace, shared with /api/verify-sol-payment) and bound to the payer.
+// (sigStore "sol:" namespace) and bound to the payer.
 // Fail-open rule, unchanged in spirit: no usable CLKN price, or an RPC read that FAILS (as
 // opposed to a verified zero balance), never punishes a user for our outage — and an outage
 // is never cached as a denial. TOOLGATE_OFF=1 disables it everywhere, as before.
@@ -9420,7 +9993,7 @@ app.post("/api/tool-gate/session", rateLimit("pay", { windowMs: 60000, max: 30 }
     const rm = RECEIPT_MSG_RE.exec(message);
     if (rm) {
       if (rm[1] !== wallet) return res.status(400).json({ success: false, error: "message does not match wallet" });
-      if (!consumeToolPassChallenge(rm[2], wallet, "receipt")) return res.status(400).json({ success: false, error: "challenge missing, expired or already used — request a new one" });
+      if (!consumeToolPassChallenge(rm[2], wallet, "receipt")) return res.status(400).json({ success: false, code: "challenge_expired", error: "challenge missing, expired or already used — request a new one" });
       if (message !== receiptMessage(wallet, rm[2])) return res.status(400).json({ success: false, error: "message does not match the issued challenge" });
       if (!verifySolanaSignature(message, signature, wallet)) return res.status(401).json({ success: false, error: "Signature did not verify" });
       try { traction.recordWalletConnect(kv, { source: "receipt", wallet }); } catch (_) { /* counter only */ }
@@ -9430,7 +10003,7 @@ app.post("/api/tool-gate/session", rateLimit("pay", { windowMs: 60000, max: 30 }
     if (!mm || mm[1] !== wallet) return res.status(400).json({ success: false, error: "message does not match wallet" });
     // The challenge is consumed on this attempt no matter what follows: a signed message is
     // good for exactly one session request.
-    if (!consumeToolPassChallenge(mm[2], wallet, "tools")) return res.status(400).json({ success: false, error: "challenge missing, expired or already used — request a new one" });
+    if (!consumeToolPassChallenge(mm[2], wallet, "tools")) return res.status(400).json({ success: false, code: "challenge_expired", error: "challenge missing, expired or already used — request a new one" });
     if (message !== toolPassMessage(wallet, mm[2])) return res.status(400).json({ success: false, error: "message does not match the issued challenge" });
     if (!verifySolanaSignature(message, signature, wallet)) return res.status(401).json({ success: false, error: "Signature did not verify" });
   }
@@ -9513,10 +10086,19 @@ app.get("/api/token-metadata/read", async (req, res) => {
     const tm = require("./lib/token-metadata");
     const { Connection, PublicKey } = require("@solana/web3.js");
     const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
-    const [metaInfo, mintInfo] = await Promise.all([
-      conn.getAccountInfo(tm.metadataPda(mint)),
-      conn.getParsedAccountInfo(new PublicKey(mint)),
+    // minSlot: Token Lock lifts a hold only once a read reflects the chain at or after the slot its
+    // evidence was seen at (the held transaction landed, failed, or can no longer land). A node that
+    // has not reached it refuses the read instead of answering from before it; contextSlot says
+    // which slot the answer is from.
+    const minSlot = Number(req.query && req.query.minSlot);
+    const cfg = { commitment: "confirmed" };
+    if (Number.isSafeInteger(minSlot) && minSlot > 0) cfg.minContextSlot = minSlot;
+    const [metaRes, mintInfo] = await Promise.all([
+      conn.getAccountInfoAndContext(tm.metadataPda(mint), cfg),
+      conn.getParsedAccountInfo(new PublicKey(mint), cfg),
     ]);
+    const metaInfo = metaRes && metaRes.value;
+    const contextSlot = Math.min(Number(metaRes && metaRes.context && metaRes.context.slot) || 0, Number(mintInfo && mintInfo.context && mintInfo.context.slot) || 0);
     // No Metaplex metadata account is NOT a failure. Token-2022 mints commonly carry the native
     // metadata extension instead, and plenty of older tokens have none at all — those owners still
     // have a live mint or freeze authority to revoke, and arguably need that more than a metadata
@@ -9529,7 +10111,7 @@ app.get("/api/token-metadata/read", async (req, res) => {
     // Report the OTHER authorities too. "Mutable metadata" is the last flag on a token that has
     // already revoked mint and freeze; showing all three is what makes the banner's claims
     // checkable instead of taken on faith.
-    res.json({ ok: true, mint, metadataPda: tm.metadataPda(mint).toBase58(), metadata: meta,
+    res.json({ ok: true, mint, metadataPda: tm.metadataPda(mint).toBase58(), metadata: meta, contextSlot,
       hasMetadataAccount: !!metaInfo,
       authorities: { mintAuthority: mi.mintAuthority || null, freezeAuthority: mi.freezeAuthority || null,
                      decimals: mi.decimals, tokenProgram: (mintInfo.value && mintInfo.value.owner) || null,
@@ -9546,13 +10128,16 @@ app.get("/api/token-metadata/read", async (req, res) => {
 // it cannot be edited later — whatever it says when you lock is what it says forever.
 //
 // Owner's choice, 2026-09-04, for ROSE: try C, fall back to A.
-//   C  mirror the ORIGINAL image bytes to Arweave — exact and permanent. Over the 100 KiB Turbo
-//      free ceiling it needs a funded account, so it can fail on payment, hence the fallback.
+//   C  mirror the ORIGINAL image bytes to Arweave — exact and permanent. OWNER-ONLY (x-premium-key
+//      header) and held to Turbo's free tier since the 2026-12-22 security scan (P1-029): a public
+//      mirror made the server download a stranger's image of any size and sign it with the
+//      project's Turbo key. A bigger image fails the mirror and falls back to A, as a 402 always did.
 //   A  rewrite the image as ipfs://<CID> — the gateway-AGNOSTIC form. Preserves the original file
 //      byte-for-byte and stops depending on the dying ipfs.io gateway, because consumers resolve
 //      ipfs:// through their own. Permanent only as long as the CID stays pinned.
 // Never silently downscales: an earlier idea to reuse Jupiter's Arweave copy would have frozen a
 // 512x512 logo in place of the real 1080x1080 one.
+const TOKEN_META_SOURCE_JSON_MAX = 262144;   // bytes of a caller-chosen metadata JSON we will read
 app.post("/api/token-metadata/rebuild-json", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   // Declared out here so a failure ANYWHERE still reports what had already happened — an error
@@ -9562,6 +10147,14 @@ app.post("/api/token-metadata/rebuild-json", async (req, res) => {
     const b = req.body || {};
     const mint = String(b.mint || "").trim();
     if (!SOL_ADDR_RE.test(mint)) return res.status(400).json({ ok: false, error: "bad_mint" });
+    // The Arweave mirror downloads a stranger-chosen image and uploads it signed by the project's
+    // Turbo key, so it is the owner's option only — header, never ?key=. The public lock page never
+    // sends it. Refused up front, before any RPC or fetch, rather than silently ignored.
+    if (b.preferArweaveMirror === true &&
+        !secretEqual(String(req.get("x-premium-key") || ""), String(process.env.PREMIUM_ACCESS_KEY || ""))) {
+      return res.status(403).json({ ok: false, error: "mirror_owner_only",
+        detail: "preferArweaveMirror is an owner option; omit it for the ipfs:// rewrite, or pass imageOverride" });
+    }
     const tm = require("./lib/token-metadata");
     const { Connection } = require("@solana/web3.js");
     const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
@@ -9583,30 +10176,41 @@ app.post("/api/token-metadata/rebuild-json", async (req, res) => {
     catch (e) { return res.status(400).json({ ok: false, error: "refused_source_uri", detail: e.message, steps }); }
     if (!jr.ok) return res.status(502).json({ ok: false, error: `source_json_http_${jr.status}`,
       detail: "the current metadata JSON could not be read — pass sourceUrl with a working gateway" });
-    const meta = await jr.json();
+    // Read with a running byte cap, never json() on a body of unknown size (P1-029). A metadata JSON
+    // is ~1 KB; 256 KiB still admits one carrying an inline data: image that imageOverride replaces.
+    const { readJsonCapped, readBodyCapped, sniffRaster } = require("./lib/untrusted-media");
+    let meta;
+    try { meta = await readJsonCapped(jr, TOKEN_META_SOURCE_JSON_MAX); }
+    catch (e) {
+      if (e && e.code === "body_too_large") return res.status(400).json({ ok: false, error: "source_json_too_large",
+        detail: `the metadata JSON is over ${TOKEN_META_SOURCE_JSON_MAX} bytes`, steps });
+      throw e;
+    }
     if (!meta || typeof meta !== "object") return res.status(502).json({ ok: false, error: "source_json_invalid" });
 
     const imgUrl = String(meta.image || "");
     // C then A, decided by lib/token-metadata.chooseDurableImage — pure and unit-tested, because
     // the branch that matters is what happens when the Arweave mirror FAILS, and that cannot be
     // staged against a live Turbo account.
-    const { uploadBytesToArweave, uploadJsonToArweave } = require("./hatchery");
+    const { uploadBytesToArweave, uploadJsonToArweave, ARWEAVE_FREE_MAX_BYTES } = require("./hatchery");
     const pick = await tm.chooseDurableImage({
       imageUrl: imgUrl,
       // ?imageOverride=ipfs://… — point at a CID you pinned yourself. See the note in the lib:
       // a re-upload gets a different CID for the same pixels, and that new one is the whole point.
       override: b.imageOverride || null,
-      // Mirroring is OPT-IN now this route is public. It fetches a full image and spends our
+      // Mirroring is OPT-IN and owner-only (gated above). It fetches the image and spends our
       // Arweave allowance per call; the ipfs:// rewrite and a caller-supplied CID both cost
-      // nothing and are what actually worked for ROSE. Opting in still goes through safeFetch.
+      // nothing and are what actually worked for ROSE. The download stops at Turbo's free tier
+      // (anything bigger could only be a paid upload, which this route never makes), and the
+      // type comes from the bytes — a raster or nothing, never the upstream Content-Type.
       mirror: b.preferArweaveMirror === true ? async (url) => {
         const ir = await safeFetch(url, { signal: AbortSignal.timeout(40000) });
-        if (!ir.ok) throw new Error(`image fetch HTTP ${ir.status}`);
-        const bytes = Buffer.from(await ir.arrayBuffer());
-        const ctype = String(ir.headers.get("content-type") || "image/jpeg").split(";")[0];
-        if (!/^image\//.test(ctype)) throw new Error(`not an image (${ctype})`);
-        steps.push(`fetched original image: ${bytes.length} bytes, ${ctype}`);
-        return uploadBytesToArweave(bytes, ctype);
+        if (!ir.ok) { try { if (ir.body) await ir.body.cancel(); } catch (_) {} throw new Error(`image fetch HTTP ${ir.status}`); }
+        const bytes = await readBodyCapped(ir, ARWEAVE_FREE_MAX_BYTES);
+        const kind = sniffRaster(bytes);
+        if (!kind) throw new Error("not a png/jpeg/gif/webp/avif image");
+        steps.push(`fetched original image: ${bytes.length} bytes, ${kind.type}`);
+        return uploadBytesToArweave(bytes, kind.type);
       } : null,
     });
     steps.push(...pick.steps);
@@ -9654,6 +10258,36 @@ app.post("/api/token-metadata/rebuild-json", async (req, res) => {
   } catch (e) { res.status(500).json({ ok: false, error: publicErrMsg(e, "rebuild failed"), steps }); }
 });
 
+// The blockhash a prepare route's transaction was built against AND the last block height it is valid
+// through, from the SAME getLatestBlockhash answer the builder used (lib/token-metadata's builder returns
+// only the transaction). /token-lock's "dropped — nothing changed" needs the pair: a blockhash a node
+// calls invalid is only dead for good once the chain is past that height (security review R3-PX-05, a
+// lagging node answers isBlockhashValid=false for a blockhash it never saw). Wraps the builder's
+// connection and records each getLatestBlockhash answer; lifetimeOf() returns the one whose blockhash the
+// serialized transaction carries, or a null height when none matches.
+function tokenTxLifetimeRecorder(conn) {
+  const seen = [];
+  const wrapped = new Proxy(conn, {
+    get(target, key) {
+      if (key === "getLatestBlockhash") {
+        return async (...args) => { const r = await target.getLatestBlockhash(...args); if (r && typeof r.blockhash === "string") seen.push(r); return r; };
+      }
+      const v = Reflect.get(target, key);
+      return typeof v === "function" ? v.bind(target) : v;
+    },
+  });
+  return {
+    conn: wrapped,
+    lifetimeOf(unsignedBase64) {
+      let blockhash = null;
+      try { blockhash = require("@solana/web3.js").Transaction.from(Buffer.from(String(unsignedBase64 || ""), "base64")).recentBlockhash || null; } catch (_) {}
+      const hit = blockhash ? seen.find((r) => r.blockhash === blockhash) : null;
+      const lv = hit ? Number(hit.lastValidBlockHeight) : NaN;
+      return { blockhash, lastValidBlockHeight: Number.isSafeInteger(lv) && lv >= 0 ? lv : null };
+    },
+  };
+}
+
 // Build an UNSIGNED transaction. TWO STEPS, deliberately separate:
 //   makeImmutable:false  → repoint the URI while still mutable, then go LOOK at it rendering
 //   makeImmutable:true   → lock, only after you have seen it
@@ -9686,9 +10320,11 @@ app.post("/api/token-metadata/prepare", async (req, res) => {
       uploaded = await uploadJsonToArweave(b.uploadJson);
       newUri = uploaded;
     }
-    const built = await tm.buildUpdateTx({ connection: conn, current, newUri,
+    const life = tokenTxLifetimeRecorder(conn);
+    const built = await tm.buildUpdateTx({ connection: life.conn, current, newUri,
       makeImmutable: b.makeImmutable === true });
-    res.json({ ok: true, mint, current, uploadedUri: uploaded, ...built });
+    // blockhash + lastValidBlockHeight: what the page proves a "dropped" transaction with (see above).
+    res.json({ ok: true, mint, current, uploadedUri: uploaded, ...built, ...life.lifetimeOf(built.unsignedBase64) });
   } catch (e) { res.status(500).json({ ok: false, error: publicErrMsg(e, "prepare failed") }); }
 });
 
@@ -9735,14 +10371,16 @@ app.post("/api/token-authority/prepare", async (req, res) => {
       const cur = info && tm.decodeMetadata(info.data);
       if (cur && cur.symbol) symbol = String(cur.symbol).replace(/[^A-Za-z0-9]/g, "").slice(0, 12);
     } catch (_) {}
-    const built = await ta.buildRevokeTx({ connection: conn, authorityType: type, mintInfo: {
+    const life = tokenTxLifetimeRecorder(conn);
+    const built = await ta.buildRevokeTx({ connection: life.conn, authorityType: type, mintInfo: {
       mint, symbol,
       tokenProgram: (mintInfo.value && mintInfo.value.owner) || null,
       mintAuthority: mi.mintAuthority || null,
       freezeAuthority: mi.freezeAuthority || null,
       defaultAccountStateFrozen: tokenMetaDefaultFrozen(mintInfo),
     } });
-    res.json({ ok: true, mint, ...built });
+    // blockhash + lastValidBlockHeight of the transaction actually built (the page's "dropped" proof).
+    res.json({ ok: true, mint, ...built, ...life.lifetimeOf(built.unsignedBase64) });
   } catch (e) { res.status(400).json({ ok: false, error: publicErrMsg(e, "could not build the revocation") }); }
 });
 
@@ -9790,10 +10428,12 @@ app.get("/api/tool-gate/config", async (req, res) => {
       pass: (() => { const sp = TOOLGATE.skrPass; return sp ? { usd: sp.usd, days: sp.days, skrNeeded: skrUsd ? Math.ceil(sp.usd / skrUsd) : null } : null; })() },
   });
 });
-// ── /host-image: owner's permanent image host (Arweave via the funded Turbo key) ─────────────
+// ── /host-image: owner's permanent image host (Arweave via the Hatchery Turbo signer) ────────
 // One-tap "host this forever": pick a file, get back a permanent arweave.net link + txid.
 // Owner-keyed (404 without PREMIUM_ACCESS_KEY, same posture as the other owner tools) because
-// every upload above 100 KiB spends Turbo credits. The DATA is what's permanent — the txid
+// every upload above Turbo's free tier spends Turbo credits on the signer. This is the ONLY
+// caller that passes { allowPaid: true } to hatchery's byte upload — every other path is held to
+// the free tier (hatchery.js ARWEAVE_FREE_MAX_BYTES). The DATA is what's permanent — the txid
 // resolves on any Arweave gateway, so keep the txid, not just the arweave.net URL.
 app.post("/api/host-image", express.raw({ type: () => true, limit: "10mb" }), async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -9806,7 +10446,7 @@ app.post("/api/host-image", express.raw({ type: () => true, limit: "10mb" }), as
     if (!/^(image\/(png|jpeg|jpg|webp|gif|svg\+xml)|application\/json|application\/pdf)$/.test(ct)) {
       return res.status(400).json({ success: false, error: `unsupported content-type ${ct}` });
     }
-    const out = await hatchery.uploadPublicFile(buf, ct);
+    const out = await hatchery.uploadPublicFile(buf, ct, { allowPaid: true });   // owner-keyed above
     console.log(`[host-image] uploaded ${buf.length} bytes (${ct}) -> ${out.txid}`);
     return res.json({ success: true, ...out, bytes: buf.length, note: "permanent — keep the txid; it resolves on any Arweave gateway" });
   } catch (e) {
@@ -9822,8 +10462,8 @@ app.get("/host-image", (req, res) => {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Permanent Image Host</title></head>
 <body style="background:var(--bg);color:var(--text);font-family:var(--body);max-width:560px;margin:0 auto;padding:40px 16px;">
 <h1 style="font-family:var(--disp);color:var(--gold);letter-spacing:2px;">🗿 PERMANENT IMAGE HOST</h1>
-<p style="color:var(--sub);font-size:13.5px;line-height:1.6;">Uploads to <b>Arweave</b> on the project's funded Turbo key — paid once, stored forever.
-Files under 100 KiB are free; bigger ones spend a little Turbo credit. Keep the <b>txid</b>: the link works on any Arweave gateway.</p>
+<p style="color:var(--sub);font-size:13.5px;line-height:1.6;">Uploads to <b>Arweave</b> signed by the project's Turbo key — stored forever.
+Files under 100 KiB are free; bigger ones need Turbo credits on that key and fail with HTTP 402 without them. Keep the <b>txid</b>: the link works on any Arweave gateway.</p>
 <input type="file" id="f" style="margin:14px 0;display:block;color:var(--text);">
 <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--sub);margin-bottom:12px;">
 <input type="checkbox" id="shrink" checked> Auto-shrink into the free tier (&lt;100 KiB) — recommended; uncheck to upload the original full-size bytes (needs Turbo credits)</label>
@@ -9868,43 +10508,14 @@ document.getElementById('go').onclick=async()=>{
 </script></body></html>`);
 });
 
-app.get("/api/verify-sol-payment", async (req, res) => {
+// RETIRED 2026-12-23: answers 410, reads nothing, writes nothing. It has issued nothing since
+// 2026-09-10 — the tools pass is issued by POST /api/tool-gate/session to the proven payer — and a
+// public route that reads the chain and writes signature state for no grant is surface with no use.
+// No client calls it: the website, the Seeker app and the store editions all use the session route
+// (STORE_DENY_RE still lists it).
+app.all("/api/verify-sol-payment", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  const sig = (req.query.sig || "").trim();
-  const askedMin = parseInt(req.query.min, 10) || 0;
-  if (!sig || sig.length < 80 || sig.length > 100 || !askedMin) return res.status(400).json({ success: false, error: "need sig + min (lamports)" });
-  const min = Math.max(askedMin, SOL_UNLOCK_MIN_LAMPORTS);
-  try {
-    const v = await verifySolPaymentTx(sig, min);
-    if (!v.ok) return res.status(200).json({ success: false, error: v.error, lamports: v.lamports });
-    const delta = v.lamports;
-    // 🔒 REPLAY GUARD — this endpoint had NONE (found in the 2026-07-27 wallet sweep).
-    // The retired CLKN send path consumed each signature via sigStore the same way;
-    // the SOL path verified the transfer and returned success WITHOUT marking it spent. Because
-    // SOL_UNLOCK_WALLET is a public address hardcoded in a public repo, ANYONE could look up any
-    // historical >=0.05 SOL transfer to it on an explorer and replay that one signature forever,
-    // for themselves and anyone they shared it with — without paying, and without ever controlling
-    // the paying wallet. One real payment was a master key to the whole paid tool.
-    // add() is the same atomic test-and-set the CLKN path uses, so a concurrent double-submit
-    // loses too. Namespaced 'sol:' so a signature can never be spent once here and once there.
-    // A payment already claimed as a Lock-to-Earn platform month lands in this same wallet
-    // (deep dive P1-051, the sibling of the tools-pass check in lib/tool-pass-redeem.js).
-    if (sigStore.has("hub-access:" + sig) || require("./lib/hub/access").sigUsedInRegistry(hubStore.readRegistry(kv) || {}, sig)) return res.status(200).json({ success: false, error: "This payment was already used for a platform-access month." });
-    // The leg claim comes first (lib/tool-pass-redeem.js claimSolLeg): this route shares the "sol:"
-    // key with the SOL and SKR pass legs, so it must not consume a signature one of them owns.
-    const legClaim = require("./lib/tool-pass-redeem").claimSolLeg(sigStore, sig, v.payer);
-    if (!legClaim.ok) return res.status(200).json({ success: false, error: legClaim.error });
-    if (!sigStore.add("sol:" + sig)) {
-      return res.status(200).json({ success: false, error: "This payment was already redeemed — each transfer unlocks once." });
-    }
-    // NOTE (2026-09-10): this endpoint verifies and consumes a payment; it does NOT issue a tools
-    // pass. A transaction signature is public and therefore never a credential — the tools pass
-    // is issued by POST /api/tool-gate/session to the proven payer wallet.
-    return res.status(200).json({ success: true, lamports: delta });
-  } catch (err) {
-    console.error("[verify-sol-payment] error:", err.message);
-    return res.status(200).json({ success: false, error: err.message });
-  }
+  return res.status(410).json({ success: false, error: "retired — a SOL payment unlocks the tools through the tools-pass sign-in (POST /api/tool-gate/session), which binds it to the wallet that paid" });
 });
 
 // GET /api/buyspecial-trace?mint=&wallet=&from=&to= — one-hop payout trace. When a buyer
@@ -11465,6 +12076,17 @@ app.get("/api/holders", async (req, res) => {
 });
 
 // -- Helius RPC Proxy -- hides API key from client tools (rose / airdrop / buyspecial) --
+// Where a READ spills when it may not go to Helius, fixed at boot (lib/helius-proxy-guard.js
+// spillEndpoints): HELIUS_PROXY_SPILL_URL when set, else the FALLBACK_RPC_URL entries; the public node
+// only with HELIUS_PROXY_OVERFLOW_PUBLIC=1 (off by default since round 3, R2-AV-3). The spill has its
+// own shared rate and per-client share in the guard. Empty = no spill: a read over its fair share is 503.
+const _heliusProxyGuardLib = require("./lib/helius-proxy-guard");
+const HELIUS_PROXY_OVERFLOW = _heliusProxyGuardLib.spillEndpoints(process.env, rpc);
+const heliusProxyGuard = _heliusProxyGuardLib.createProxyGuard({ canOverflow: HELIUS_PROXY_OVERFLOW.length > 0 });
+let heliusProxyGuardWarnedAt = 0, heliusProxySpillWarnedAt = 0;
+if (heliusProxyGuard.config.off) console.warn("[helius-rpc] HELIUS_PROXY_BUDGET_OFF=1 — the proxy's global budget is OFF (per-IP request limiter only)");
+for (const w of heliusProxyGuard.config.warnings || []) console.warn("[helius-rpc] budget sizing: " + w);
+if (HELIUS_PROXY_OVERFLOW.includes(rpc.PUBLIC_FALLBACK)) console.warn("[helius-rpc] reads may spill to the public Solana node (HELIUS_PROXY_OVERFLOW_PUBLIC=1) — it is also the server's own last-resort failover");
 app.post("/api/helius-rpc", async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -11499,27 +12121,126 @@ app.post("/api/helius-rpc", async (req, res) => {
   if (!calls.length || calls.some(c => !c || typeof c.method !== "string" || !ALLOWED_RPC.has(c.method))) {
     return res.status(403).json({ error: "method_not_allowed" });
   }
+  // Admission (SECURITY_SCAN_2026-12-22 G10, rounds 3-4): the TRANSACTION LANE (sendTransaction, status
+  // polls, getLatestBlockhash / getBlockHeight / isBlockhashValid) is Helius only — never spilled, never
+  // failed over — limited per client and by a shared lane rate; READS have
+  // per-client shares and a shared Helius read rate + hour, and spill (own budget) beyond them. When a
+  // shared rate is spent a client is admitted on its fair share while the window's fair-share total has
+  // room, else on its FLOOR — a small per-identity allowance (one transaction flow + a few reads a
+  // minute) nothing another client does can refuse. Per-client shares key on lib/client-ip.js clientKey
+  // (IPv6 by /64); the fair share and the floor on fairKey (IPv6 by /56). A refusal is never forwarded
+  // and says so (`error.data.notForwarded`, `retryAfterSec`); a refused send is always 429. Sends have
+  // no shared rate of their own (round 5): Helius's 1/s governs them, and its 429 is relayed with
+  // `error.data.notAccepted` + `retryAfterSec` (resend the same bytes). Policy + numbers:
+  // lib/helius-proxy-guard.js.
+  const _ip = clientIp(req);
+  // The same client repeating the same single status poll within HELIUS_PROXY_REPEAT_MS gets the last
+  // answer: not forwarded, not counted — unless a lane answer has since given that client a newer slot
+  // (R3-PX-06, lib/helius-proxy-guard.js createRepeatCache).
+  const repeatId = heliusProxyGuard.repeat.idFor(heliusProxyGuard.keyOf(_ip), req.body);
+  const repeated = heliusProxyGuard.repeat.get(repeatId);
+  if (repeated !== undefined) {
+    heliusProxyGuard.stats.repeatServed++;
+    return res.status(200).json({ jsonrpc: "2.0", id: req.body.id === undefined ? null : req.body.id, result: repeated });
+  }
+  const adm = heliusProxyGuard.admit(calls, _ip);
+  if (!adm.ok) {
+    if (adm.retryAfterSec) res.setHeader("Retry-After", String(adm.retryAfterSec));
+    if (adm.scope === "lane" && Date.now() - heliusProxyGuardWarnedAt > 60000) {
+      heliusProxyGuardWarnedAt = Date.now();
+      console.warn(`[helius-rpc] shared transaction-lane rate spent — clients above their fair share are answered 429 (Retry-After ${adm.retryAfterSec}s). Stats: ${JSON.stringify(heliusProxyGuard.stats)}. Tune HELIUS_PROXY_LANE_* if this is real traffic.`);
+    } else if (adm.scope === "busy" && Date.now() - heliusProxyGuardWarnedAt > 60000) {
+      heliusProxyGuardWarnedAt = Date.now();
+      console.warn(`[helius-rpc] shared read budget spent with nowhere to spill — answering ${adm.status} (Retry-After ${adm.retryAfterSec}s). ${HELIUS_PROXY_OVERFLOW.length ? "" : "No spill endpoint configured (HELIUS_PROXY_SPILL_URL / FALLBACK_RPC_URL; the public node needs HELIUS_PROXY_OVERFLOW_PUBLIC=1). "}Stats: ${JSON.stringify(heliusProxyGuard.stats)}. Tune HELIUS_PROXY_* if this is real traffic.`);
+    }
+    return res.status(adm.status).json(adm.body);
+  }
   try {
-    const _ip = clientIp(req);
     heliusUsage.noteProxy(_ip, "helius-rpc", calls.length);
   } catch {}
+  const hasSend = calls.some((c) => c.method === "sendTransaction");
+  const hasLane = calls.some((c) => _heliusProxyGuardLib.LANE_METHODS.has(c.method));
+  const reqId = Array.isArray(req.body) ? null : (req.body && req.body.id !== undefined ? req.body.id : null);
+  const repeatKey = heliusProxyGuard.keyOf(_ip);
   const HELIUS_KEY = process.env.HELIUS_API_KEY;
-  if (!HELIUS_KEY) return res.status(500).json({ error: "Missing HELIUS_API_KEY" });
-  try {
-    // rpc.rpcFetch fails over to any backup RPC on a primary 429/outage, so the
-    // client tools (rose, airdrop, buyspecial) keep reading the chain.
-    const response = await rpc.rpcFetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req.body || {})
-    }, { caller: "proxy" });   // fixed label: the client's own JSON-RPC id must not mint one
-    const text = await response.text();
-    res.status(response.status);
-    try { return res.json(JSON.parse(text)); }
-    catch (e) { return res.send(text); }
-  } catch (err) {
-    return res.status(500).json({ error: publicErrMsg(err) });
+  const heliusUrl = HELIUS_KEY ? `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}` : null;
+  const init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req.body || {}) };
+  // R3-PX-01: once a request has been handed to an upstream, nothing this route answers carries
+  // notForwarded (forwardedBody strips it, and notAccepted, which only Helius's own 429 may carry —
+  // see below), and a send whose outcome is unknown — the fetch threw, the
+  // answer could not be read, the upstream answered 5xx or not JSON — is 502 with
+  // error.data.ambiguous:true, never 500 {error:string} (a page read that as "refused, retry is safe").
+  const unknownOutcome = (detail) => (hasSend
+    ? res.status(502).json(_heliusProxyGuardLib.ambiguousSend(reqId, detail))
+    : res.status(502).json(_heliusProxyGuardLib.upstreamFailure(reqId)));
+  const relay = async (response, { fromHelius = false } = {}) => {
+    let text;
+    try { text = await response.text(); } catch (e) { return unknownOutcome(publicErrMsg(e)); }
+    let j;
+    try { j = JSON.parse(text); } catch (e) {
+      if (hasSend && response.status >= 200 && response.status < 300) return unknownOutcome("the node's answer was not JSON");
+      if (hasSend && response.status >= 500) return unknownOutcome("upstream " + response.status);
+      return res.status(_heliusProxyGuardLib.forwardedStatus(response.status, hasSend)).send(text);
+    }
+    if (fromHelius && response.status === 200 && hasLane) {
+      // R3-PX-06: the newest slot this client has been given by a lane answer, so a cached status
+      // older than it is never served back (the expiry proof's re-read).
+      try { heliusProxyGuard.repeat.noteSlots(repeatKey, j); } catch {}
+      if (repeatId && j && !Array.isArray(j) && !j.error && j.result !== undefined) {
+        try { heliusProxyGuard.repeat.put(repeatId, j.result, repeatKey); } catch {}
+      }
+    }
+    return res.status(_heliusProxyGuardLib.forwardedStatus(response.status, hasSend))
+      .json(_heliusProxyGuardLib.forwardedBody(j, { hasSend, status: response.status, id: reqId }));
+  };
+  // The spill / failover endpoints, and only them (lib/rpc.js rpcFetch with `endpoints:` never adds
+  // Helius, the second Helius key or the public node unless that list holds it).
+  const spillFetch = () => rpc.rpcFetch(HELIUS_PROXY_OVERFLOW[0], init, { caller: "proxy", endpoints: HELIUS_PROXY_OVERFLOW });
+  if (adm.route === "fallback") {
+    // The proxy's read share of Helius is spent: this READ-only batch goes to the overflow endpoints
+    // and nowhere else. The guard never routes a sendTransaction or a lane call here.
+    if (Date.now() - heliusProxySpillWarnedAt > 60000) {
+      heliusProxySpillWarnedAt = Date.now();
+      console.warn(`[helius-rpc] proxy read share of Helius spent — reads are spilling to the fallback. Stats: ${JSON.stringify(heliusProxyGuard.stats)}`);
+    }
+    let response = null;
+    try { response = await spillFetch(); } catch (_) { response = null; }
+    if (!response || rpc.isRetriableStatus(response.status)) {
+      try { if (response) await response.body?.cancel?.(); } catch {}
+      res.setHeader("Retry-After", "10");
+      return res.status(503).json({ error: { code: -32005, message: "Chain reads are busy right now — try again in 10s.", data: { retryAfterSec: 10 } }, retryAfterSec: 10 });
+    }
+    return relay(response);
   }
+  if (!heliusUrl) return res.status(500).json({ error: "Missing HELIUS_API_KEY" });
+  // Helius ONLY (R3-PX-04). rpcFetch's default list would replay a Helius 429 to FALLBACK_RPC_URL, the
+  // second Helius key and the public node with no budget, for every stranger's call. A read Helius
+  // refuses or does not answer may be retried on the spill endpoints inside the spill budget
+  // (admitFailover); a lane call (a send above all) never is.
+  let response = null, threw = null;
+  try {
+    response = await rpc.rpcFetch(heliusUrl, init, { caller: "proxy", endpoints: [heliusUrl] });   // fixed label: the client's own JSON-RPC id must not mint one
+  } catch (err) { threw = err; }
+  if ((threw || rpc.isRetriableStatus(response.status)) && HELIUS_PROXY_OVERFLOW.length && heliusProxyGuard.admitFailover(calls, _ip).ok) {
+    try { if (response) await response.body?.cancel?.(); } catch {}
+    try { return await relay(await spillFetch()); } catch (err) { threw = err; response = null; }
+  }
+  if (!response) return unknownOutcome(threw ? publicErrMsg(threw) : "");
+  // Helius's OWN 429 (its rate limit — the free plan's 1 sendTransaction a second above all, since the
+  // guard has no shared send rate by default): nothing in the request was accepted. Relayed as 429 with
+  // error.data.notAccepted + retryAfterSec (Helius's Retry-After, else 1 s) so a page resends the SAME
+  // signed bytes after the wait instead of calling the send failed and asking for a new signature.
+  if (response.status === 429) {
+    const ra = _heliusProxyGuardLib.retryAfterSecFrom(response.headers && typeof response.headers.get === "function" ? response.headers.get("retry-after") : null);
+    let detail = "";
+    try {
+      const t = await response.text();
+      try { const j = JSON.parse(t); const e = Array.isArray(j) ? (j[0] && j[0].error) : (j && j.error); detail = e && typeof e === "object" ? String(e.message || "") : typeof e === "string" ? e : ""; } catch (_) {}
+    } catch (_) {}
+    res.setHeader("Retry-After", String(ra));
+    return res.status(429).json(_heliusProxyGuardLib.notAcceptedAnswer(req.body, { hasSend, retryAfterSec: ra, detail }));
+  }
+  return relay(response, { fromHelius: true });
 });
 
 // A Helius JSON-RPC caller: rpcCall(id, method, params) — forwards params as given
@@ -11597,7 +12318,8 @@ async function recordOrderbookSnapshot(mint) {
   return { at, spotUsd: m.spotUsd, asks: asks.length, bids: bids.length, diff };
 }
 // Day-to-day view (gated): current resting orders + recent history + last change.
-app.get("/api/order-watch", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/order-watch", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["setOwners", "run"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   // Register your LP wallet(s) so the monitor never alerts on your own positions.
   if (req.query.setOwners != null) {
     const list = String(req.query.setOwners).split(",").map(s => s.trim()).filter(w => SOL_ADDR_RE.test(w));
@@ -11692,7 +12414,8 @@ async function recordClknStructureSnapshot() {
   return snap;
   } catch (e) { console.warn("[clkn-structure] snapshot failed:", e.message); return null; }
 }
-app.get("/api/order-watch/structure", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/order-watch/structure", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["run"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try {
     if (req.query.run === "1") await recordClknStructureSnapshot();
     const hist = kv.get("clknStructureLog", []) || [];
@@ -12002,25 +12725,32 @@ app.get("/lock/:mint", async (req, res) => {
 body{background:#0a0a0a;color:#F9FAFB;font:15px/1.6 'Chakra Petch',system-ui,sans-serif;padding:20px 14px 60px}
 .wrap{max-width:640px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}.brand img{width:34px;height:34px;border-radius:50%;border:2px solid #D97706}
-.brand b{color:#D97706;letter-spacing:2px;font-size:13px}.brand span{color:#6B7280;font-size:12px}
+.brand b{color:#D97706;letter-spacing:2px;font-size:13px}.brand span{color:#9CA3AF;font-size:12px}
 .card{background:#141414;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:18px;margin-bottom:14px}
 .pct{font-size:56px;font-weight:900;color:#10B981;line-height:1.05}.pctcap{color:#9CA3AF;font-size:13px;letter-spacing:2px}
 .tname{font-size:22px;font-weight:700}.tsym{color:#9CA3AF;font-size:13px;word-break:break-all}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
 .stat{background:#0f0f0f;border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 12px}
-.k{color:#6B7280;font-size:11px;letter-spacing:1px}.v{font-size:20px;font-weight:700}
+.k{color:#9CA3AF;font-size:12px;letter-spacing:1px;font-weight:400}h2.k{margin:0}.v{font-size:20px;font-weight:700}
 .bar{height:8px;border-radius:5px;background:#1f2937;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:#D97706}
 .brow{display:flex;justify-content:space-between;font-size:13px}
-.muted{color:#6B7280;font-size:12px}
+.muted{color:#9CA3AF;font-size:12.5px}
 .btn{display:inline-block;background:#D97706;color:#0a0a0a;font-weight:700;border:0;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;cursor:pointer;margin:4px 6px 0 0}
 .btn.alt{background:#1f2937;color:#F9FAFB;border:1px solid rgba(255,255,255,.14)}
 .lockrow{display:flex;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .lockrow .amt{font-weight:700;min-width:90px}.lockrow .lbl{color:#9CA3AF;flex:1;word-break:break-all}
-a{color:#FCD34D}
-</style></head><body><div class="wrap">
+a{color:#FCD34D;text-decoration:underline}
+.btn{min-height:44px}a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid #FCD34D;outline-offset:2px}
+h2.sub{font-size:15px;font-weight:700;margin:0}
+.skip{position:absolute;left:8px;top:-60px;background:#FCD34D;color:#0a0a0a;padding:8px 12px;border-radius:8px;z-index:9}.skip:focus{top:8px}
+</style></head><body><a class="skip" href="#main">Skip to the lock report</a><main class="wrap" id="main">
+<h1 class="sr">Token lock report</h1>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
 <div class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LOCK OF FAME</b><br/><span>on-chain token lock report — read live from Solana</span></div></div>
-<div id="body"><div class="card"><p class="muted">Reading on-chain locks…</p></div></div>
-<div class="card"><b>🔒 Lock your own tokens — free.</b><br/><span class="muted">The Locker Room locks any Solana token non-custodially on the audited Jupiter Lock program — including brand-new Token-2022 mints — with no cut and no fee. Your community gets this page as the receipt.</span><br/><a class="btn" href="/locker-room">Open the Locker Room</a><a class="btn alt" href="/locker-room?fame=${escH(mint)}">Full report</a></div>
+<div id="body" aria-busy="true"><div class="card"><p class="muted">Reading on-chain locks…</p></div></div>
+<div class="card"><h2 class="sub"><span aria-hidden="true">🔒 </span>Lock your own tokens — free.</h2><span class="muted">The Locker Room locks any Solana token non-custodially on the audited Jupiter Lock program — including brand-new Token-2022 mints — with no cut and no fee. Your community gets this page as the receipt.</span><br/><a class="btn" href="/locker-room">Open the Locker Room</a><a class="btn alt" href="/locker-room?fame=${escH(mint)}">Full report</a></div>
 <script>
 (function(){
   var MINT=${JSON.stringify(mint)};
@@ -12028,30 +12758,32 @@ a{color:#FCD34D}
   function fmt(n){if(n==null||!isFinite(n))return'—';var a=Math.abs(n);if(a>=1e9)return(n/1e9).toFixed(2)+'B';if(a>=1e6)return(n/1e6).toFixed(2)+'M';if(a>=1e3)return(n/1e3).toFixed(1)+'K';return String(Math.round(n));}
   fetch('/api/locks?mint='+encodeURIComponent(MINT)).then(function(r){return r.json();}).then(function(d){
     var el=document.getElementById('body');
-    if(!d||!d.success){el.innerHTML='<div class="card"><p class="muted">Could not read locks'+(d&&d.error?': '+esc(d.error):'')+'.</p></div>';return;}
+    if(!d||!d.success){el.setAttribute('aria-busy','false');el.innerHTML='<div class="card"><p class="muted" role="alert">Could not read locks'+(d&&d.error?': '+esc(d.error):'')+'.</p></div>';return;}
     var t=d.token||{},pct=d.pctOfSupply!=null?(d.pctOfSupply*100):null;
     var bars=(d.breakdown||[]).map(function(b){var w=d.totalLocked>0?(b.tokens/d.totalLocked*100):0;
-      return '<div class="brow"><span>'+esc(b.label)+' · <b>'+fmt(b.tokens)+'</b></span><span class="muted">'+w.toFixed(1)+'%</span></div><div class="bar"><i style="width:'+w.toFixed(1)+'%"></i></div>';}).join('');
-    var rows=(d.topLocks||[]).slice(0,8).map(function(l,i){return '<div class="lockrow"><span class="muted">'+(i+1)+'</span><span class="amt">'+fmt(l.tokens)+'</span><span class="lbl">'+esc(l.authority.slice(0,4)+'…'+l.authority.slice(-4))+'</span><span class="muted">'+esc(l.label)+'</span></div>';}).join('');
+      return '<div class="brow"><span>'+esc(b.label)+' · <b>'+fmt(b.tokens)+'</b></span><span class="muted">'+w.toFixed(1)+'%</span></div><div class="bar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></div>';}).join('');
+    var rows=(d.topLocks||[]).slice(0,8).map(function(l,i){return '<div class="lockrow" role="listitem"><span class="muted">'+(i+1)+'<span class="sr">.</span></span><span class="amt">'+fmt(l.tokens)+'</span><span class="lbl">'+esc(l.authority.slice(0,4)+'…'+l.authority.slice(-4))+'</span><span class="muted">'+esc(l.label)+'</span></div>';}).join('');
     var share='🔒 '+(pct!=null?pct.toFixed(1)+'% of ':'')+(t.symbol?'$'+t.symbol:'this token')+(pct!=null?' supply is locked':' has on-chain locks')+' — '+fmt(d.totalLocked)+' tokens across '+(d.lockCount||0)+' locks, verifiable on-chain. '+location.origin+'/lock/'+MINT+' @JupiterExchange';
     el.innerHTML='<div class="card">'
-      +'<div class="tname">'+esc(t.name||t.symbol||'Token')+'</div><div class="tsym">'+(t.symbol?esc(t.symbol)+' · ':'')+esc(MINT)+'</div>'
+      +'<h2 class="tname" style="font-size:22px;font-weight:700;margin:0">'+esc(t.name||t.symbol||'Token')+'</h2><div class="tsym">'+(t.symbol?esc(t.symbol)+' · ':'')+esc(MINT)+'</div>'
       +'<div style="display:flex;align-items:end;gap:12px;margin-top:12px"><div class="pct">'+(pct!=null?pct.toFixed(1)+'%':'—')+'</div><div class="pctcap">OF SUPPLY<br/>LOCKED</div></div>'
       +'<div class="grid"><div class="stat"><div class="k">TOTAL LOCKED</div><div class="v">'+fmt(d.totalLocked)+'</div></div>'
       +'<div class="stat"><div class="k">LOCK ACCOUNTS</div><div class="v">'+(d.lockCount||0)+'</div></div>'
       +'<div class="stat"><div class="k">TOTAL SUPPLY</div><div class="v">'+fmt(d.supply)+'</div></div></div>'
-      +(d.partial?'<p class="muted" style="margin-top:8px">⚠ Partial read — totals may undercount; refresh in a moment.</p>':'')
+      +(d.partial?'<p class="muted" style="margin-top:8px" role="note"><span aria-hidden="true">⚠ </span>Partial read — totals may undercount; refresh in a moment.</p>':'')
       +'<p class="muted" style="margin-top:8px">Scope: counts Jupiter Lock, Streamflow and Bonfida Vesting escrows plus permanently frozen self-owned accounts, read live on-chain. Locks on other vesting platforms are not yet detected.</p>'
-      +'<div style="margin-top:14px"><button class="btn" id="shareX">𝕏 Share</button><button class="btn alt" id="copyLink">Copy link</button></div>'
+      +'<div style="margin-top:14px"><button type="button" class="btn" id="shareX"><span aria-hidden="true">𝕏 </span>Share<span class="sr"> on X (opens in a new tab)</span></button><button type="button" class="btn alt" id="copyLink">Copy link</button></div>'
       +'</div>'
-      +(bars?'<div class="card"><div class="k" style="margin-bottom:8px">BY PLATFORM</div>'+bars+'</div>':'')
-      +(rows?'<div class="card"><div class="k" style="margin-bottom:4px">BIGGEST LOCKS</div>'+rows+'<p class="muted" style="margin-top:8px">Cross-check any escrow at <a href="https://lock.jup.ag/token/'+encodeURIComponent(MINT)+'" target="_blank" rel="noopener">lock.jup.ag</a></p></div>':'<div class="card"><p class="muted">No locks found for this token yet — be the first: <a href="/locker-room">lock free in the Locker Room</a>.</p></div>');
+      +(bars?'<div class="card"><h2 class="k" style="margin-bottom:8px">BY PLATFORM</h2>'+bars+'</div>':'')
+      +(rows?'<div class="card"><h2 class="k" style="margin-bottom:4px">BIGGEST LOCKS</h2><div role="list" aria-label="Biggest locks">'+rows+'</div>'+'<p class="muted" style="margin-top:8px">Cross-check any escrow at <a href="https://lock.jup.ag/token/'+encodeURIComponent(MINT)+'" target="_blank" rel="noopener">lock.jup.ag<span class="sr"> (opens in a new tab)</span></a></p></div>':'<div class="card"><p class="muted">No locks found for this token yet — be the first: <a href="/locker-room">lock free in the Locker Room</a>.</p></div>');
+    el.setAttribute('aria-busy','false');
+    document.getElementById('live').textContent='Lock report loaded for '+(t.name||t.symbol||'this token')+': '+(pct!=null?pct.toFixed(1)+'% of supply locked, ':'')+(d.lockCount||0)+' lock accounts.';
     document.getElementById('shareX').onclick=function(){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(share),'_blank','noopener');};
-    document.getElementById('copyLink').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy link';},1400);}).catch(function(){prompt('Copy:',location.href);});};
-  }).catch(function(){document.getElementById('body').innerHTML='<div class="card"><p class="muted">Network error reading locks.</p></div>';});
+    document.getElementById('copyLink').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent='Copied ✓';document.getElementById('live').textContent='Link copied.';setTimeout(function(){b.textContent='Copy link';},1400);}).catch(function(){prompt('Copy:',location.href);});};
+  }).catch(function(){document.getElementById('body').setAttribute('aria-busy','false');document.getElementById('body').innerHTML='<div class="card"><p class="muted" role="alert">Network error reading locks.</p></div>';});
 })();
 </script>
-</div></body></html>`);
+</main></body></html>`);
 });
 
 // Jupiter Lock — build an unsigned create-vesting-escrow tx. Non-custodial: we only pre-sign with
@@ -12098,9 +12830,43 @@ app.get("/api/lock/claimable", async (req, res) => {
 // bytes on the /data volume, serve from us forever. Exists because the raw metadata URLs are
 // mostly ipfs.io gateway links that rate-limit/time out in real browsers — the Locker Room
 // strip was rendering letter fallbacks despite having icon URLs. 404 = client keeps its
-// letter avatar. SSRF-guarded: https only, no IP-literal/localhost hosts, image/* only, 512KB cap.
+// letter avatar.
+//
+// The icon URL is whatever the token's creator put in its metadata, so everything this route
+// serves FROM OUR ORIGIN is a stranger's bytes (security scan 2026-12-22, P1-018 / P1-028 /
+// P2-114). The rules, each one closing a hole that was open:
+//   • The type is decided by MAGIC BYTES (lib/untrusted-media sniffRaster: png, jpeg, gif, webp,
+//     avif), never by the upstream Content-Type, and served as that fixed raster type with
+//     nosniff, an inline icon.<ext> Content-Disposition and a sandboxing CSP. An SVG — a script
+//     container that used to be cached and served here as image/svg+xml — is never served.
+//   • The same check runs on every CACHE HIT, so an entry written before the fix (an SVG, a
+//     durable redirect, a torn write) is purged and re-fetched under these rules, never served.
+//   • No redirects. A logo too big to cache (CLKN's is a 1.7 MB 1536x1024 PNG) is downscaled to a
+//     small WebP and cached like any other, so the route can no longer be made a permanent 302 to
+//     a URL a creator controls.
+//   • The fetch goes through lib/safe-fetch (every resolved address and every redirect hop
+//     checked, not a hostname regex), and the body is read with a running byte cap.
+//   • With no redirect, our own fetch is the only way a logo arrives, and ipfs.io throttles
+//     (it answered 429 while this was written). An /ipfs/<CID> path is content-addressed, so when
+//     the creator's gateway fails the same CID is tried on a fixed public gateway — same bytes,
+//     same safeFetch, caps and sniff, one shared deadline.
+// ⚠ The route CSP only takes effect once Cloudflare stops overwriting CSP at the edge
+// (docs/CLOUDFLARE_WAF_RUNBOOK.md); the byte sniff is what actually holds.
 const TOKEN_ICON_DIR = path.join(process.env.DATA_DIR || "/data", "token-icons");
+const TOKEN_ICON_CACHE_MAX = 524288;            // bytes kept on disk and served as-is
+const TOKEN_ICON_FETCH_MAX = 4 * 1024 * 1024;   // bytes read at all; bigger → letter fallback
+const TOKEN_ICON_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
+const TOKEN_ICON_IPFS_GATEWAYS = ["https://gateway.pinata.cloud", "https://dweb.link"];
 const _tokenIconMiss = new Map();   // mint -> ts of last failed fetch (10-min negative cache)
+const _untrustedMedia = require("./lib/untrusted-media");
+function sendTokenIcon(res, buf, kind) {
+  res.setHeader("Content-Type", kind.type);
+  res.setHeader("Content-Disposition", `inline; filename=icon.${kind.ext}`);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", TOKEN_ICON_CSP);
+  res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+  return res.status(200).send(buf);
+}
 app.get("/api/token-icon", async (req, res) => {
   try {
     const mint = String((req.query && req.query.mint) || "").trim();
@@ -12109,44 +12875,59 @@ app.get("/api/token-icon", async (req, res) => {
     const metaPath = path.join(TOKEN_ICON_DIR, mint + ".json");
     const binPath = path.join(TOKEN_ICON_DIR, mint + ".img");
     if (fs.existsSync(metaPath)) {
-      const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-      if (meta.redirect) {   // icon too big to cache — send the client to the source
-        res.setHeader("Cache-Control", "public, max-age=604800, immutable");
-        return res.redirect(302, meta.redirect);
-      }
-      if (fs.existsSync(binPath)) {
-        res.setHeader("Content-Type", meta.type || "image/png");
-        res.setHeader("Cache-Control", "public, max-age=604800, immutable");
-        return res.status(200).send(fs.readFileSync(binPath));
-      }
+      let meta = null;
+      try { meta = JSON.parse(fs.readFileSync(metaPath, "utf8")); } catch (_) {}
+      const cached = meta && !meta.redirect && fs.existsSync(binPath) ? fs.readFileSync(binPath) : null;
+      const kind = cached && cached.length <= TOKEN_ICON_CACHE_MAX ? _untrustedMedia.sniffRaster(cached) : null;
+      if (kind) return sendTokenIcon(res, cached, kind);
+      // A stored redirect, a non-raster body (an SVG cached before the fix) or a torn write: purge
+      // it and fall through to a fresh fetch under the rules above.
+      try { fs.unlinkSync(metaPath); } catch (_) {}
+      try { fs.unlinkSync(binPath); } catch (_) {}
     }
     const miss = _tokenIconMiss.get(mint);
     if (miss && Date.now() - miss < 600000) return res.status(404).end();
     if (_tokenIconMiss.size > 2000) _tokenIconMiss.clear();
+    const fail = () => { _tokenIconMiss.set(mint, Date.now()); return res.status(404).end(); };
     let iconUrl = null;
     try {
       const tm = await jupTokensSearch(mint);
-      const t = Array.isArray(tm) ? (tm.find((x) => x && x.id === mint) || tm[0]) : null;
+      // The exact mint only. Falling back to the first search hit cached ANOTHER token's logo
+      // under this mint, permanently.
+      const t = Array.isArray(tm) ? tm.find((x) => x && x.id === mint) : null;
       if (t && typeof t.icon === "string" && /^https:\/\//.test(t.icon)) iconUrl = t.icon;
     } catch (_) {}
-    let hostOk = false;
-    try { const h = new URL(iconUrl || "").hostname; hostOk = !!h && !/^(\d+\.\d+\.\d+\.\d+|\[|localhost$)/i.test(h); } catch (_) {}
-    if (!iconUrl || !hostOk) { _tokenIconMiss.set(mint, Date.now()); return res.status(404).end(); }
-    const r = await fetch(iconUrl, { signal: AbortSignal.timeout(9000), redirect: "follow" });
-    const type = String(r.headers.get("content-type") || "");
-    if (!r.ok || !/^image\//.test(type)) { _tokenIconMiss.set(mint, Date.now()); return res.status(404).end(); }
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (!buf.length) { _tokenIconMiss.set(mint, Date.now()); return res.status(404).end(); }
-    if (buf.length > 524288) {   // real image, too big for the disk cache (e.g. CLKN's 1.7MB ipfs
-      // PNG) — durable 302 to the source instead of a 404, so big-icon tokens still get a logo.
-      try { fs.writeFileSync(metaPath, JSON.stringify({ redirect: iconUrl, at: Date.now() })); } catch (_) {}
-      res.setHeader("Cache-Control", "public, max-age=604800, immutable");
-      return res.redirect(302, iconUrl);
+    if (!iconUrl) return fail();
+    const candidates = [iconUrl];
+    const ipfsPath = (iconUrl.match(/^https:\/\/[^/?#]+(\/ipfs\/[A-Za-z0-9]{32,}(?:\/[^?#]*)?)$/) || [])[1];
+    if (ipfsPath) for (const g of TOKEN_ICON_IPFS_GATEWAYS) if (!iconUrl.startsWith(g + "/")) candidates.push(g + ipfsPath);
+    const { safeFetch } = require("./lib/safe-fetch");
+    const deadline = AbortSignal.timeout(candidates.length > 1 ? 15000 : 9000);
+    let buf = null, srcUrl = null;
+    for (const url of candidates) {
+      try {
+        const r = await safeFetch(url, { signal: deadline });
+        if (!r.ok) { try { if (r.body) await r.body.cancel(); } catch (_) {} continue; }   // throttled/gone here: next gateway
+        buf = await _untrustedMedia.readBodyCapped(r, TOKEN_ICON_FETCH_MAX);
+        srcUrl = url;
+        break;   // bytes in hand — the same CID elsewhere is the same bytes, so no second opinion
+      } catch (e) {
+        if (deadline.aborted || (e && e.code === "body_too_large")) break;   // out of time / same size everywhere
+      }
     }
-    try { fs.writeFileSync(binPath, buf); fs.writeFileSync(metaPath, JSON.stringify({ type, src: iconUrl, at: Date.now() })); } catch (_) {}
-    res.setHeader("Content-Type", type);
-    res.setHeader("Cache-Control", "public, max-age=604800, immutable");
-    return res.status(200).send(buf);
+    if (!buf) return fail();
+    let kind = _untrustedMedia.sniffRaster(buf);
+    if (!kind) return fail();
+    if (buf.length > TOKEN_ICON_CACHE_MAX) {
+      let small = null;
+      try { small = await _untrustedMedia.downscaleRaster(buf); }
+      catch (e) { if (e && e.code === "busy") return res.status(503).end(); }   // transient — no negative cache
+      kind = small ? _untrustedMedia.sniffRaster(small) : null;
+      if (!kind || small.length > TOKEN_ICON_CACHE_MAX) return fail();
+      buf = small;
+    }
+    try { fs.writeFileSync(binPath, buf); fs.writeFileSync(metaPath, JSON.stringify({ type: kind.type, src: srcUrl, at: Date.now() })); } catch (_) {}
+    return sendTokenIcon(res, buf, kind);
   } catch (err) { return res.status(404).end(); }
 });
 
@@ -12479,6 +13260,11 @@ app.get("/api/cuna-stake/config", async (req, res) => {
       ok: true,
       armed: p.armed,
       startedAt: p.startedAt,
+      // Started once and now disarmed = the programme has STOPPED (owner, 2026-11-09: "stop lock
+      // to earn"), which is not the same page as "not launched yet". disarm() keeps startedAt, so
+      // this is the one signal that tells the two apart; the page swaps "lock now" for a stopped
+      // notice on it.
+      ended: !p.armed && !!p.startedAt,
       mint: p.config.mint,
       decimals: 9,
       terms: {
@@ -13183,8 +13969,9 @@ async function cunaBurnTickInner(reason, extra) {
     //
     // Deliberately routed through the existing /api/burn-receipt path rather than posting
     // directly: that endpoint re-reads the transaction FROM THE CHAIN, confirms it carries a real
-    // burn of this mint by this wallet, and derives the amount from the balance delta — never from
-    // what the caller claims. So the post says what actually happened, not what this code believed
+    // burnChecked of this mint by this wallet, and derives the amount from that instruction — never
+    // from what the caller claims (lib/burn-verify.js; scripts/sec-burn-receipt-test.cjs replays a
+    // real daily CUNA burn through it). So the post says what actually happened, not what this code believed
     // it was doing, and the receipt link in it resolves because the same call stored it.
     // It is idempotent by signature, so a retry cannot double-post.
     //
@@ -13370,17 +14157,22 @@ async function cunaPayoutChecks(batch, { days, paid, batches }) {
   return out;
 }
 
+// The payout desk's own lock (security scan 2026-12-22, P1-024/P1-015): every MUTATING request
+// below holds it from before its first kv read until it answers. Each branch reads the two money
+// maps, awaits the chain, then writes them back WHOLE — two overlapping requests (two "record on
+// server" clicks, a record during a server-signed run, a sweep beside a void) each wrote their own
+// stale copy and erased the other's paid row, which the next send then paid again. A server-signed
+// run heartbeats it on every journal write (hubStore.lockRefresh), so a long run never looks stale.
+// Reads (GET) never take it. Same shape as /api/hub/:project/payout's `hublock:` lock.
+const CUNA_PAYOUT_DESK_LOCK = "cunalock:payout";
 app.all("/api/cuna-stake/payout", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.cluckDirect) return res.status(404).json({ ok: false, error: "not_found" });
   if (!adminAuthOK(req)) return res.status(404).json({ ok: false, error: "not_found" });
+  let deskLock = { ok: true, token: null };
   try {
     const pay = require("./lib/cuna-payout");
     const q = { ...(req.query || {}), ...(req.body || {}) };
-    const days = kv.get(CUNA_STAKE_DAYS_KV, {}) || {};
-    let paid = kv.get(CUNA_PAID_KV, {}) || {};
-    let batches = kv.get(CUNA_BATCH_KV, {}) || {};
-    const nowUnix = Math.floor(Date.now() / 1000);
 
     // Anything that changes money is POST-only. A GET that mutates is one pasted link away from
     // running — link-preview bots fetch URLs in chats, browsers prerender history entries — which
@@ -13390,6 +14182,18 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
     if (mutating && req.method !== "POST") {
       return res.status(405).json({ ok: false, error: "this changes payout state — send it as a POST" });
     }
+    if (mutating) {
+      deskLock = hubStore.lockAcquire(kv, CUNA_PAYOUT_DESK_LOCK);
+      if (!deskLock.ok) {
+        return res.status(409).json({ ok: false, error: "payout desk busy — another payout request is still running, so nothing was changed",
+          detail: "a record, sweep, void, export or a server-signed run holds the desk. Wait for it to finish, re-check the batch with a GET (?batch=<id>), then retry. A run that crashed frees the desk 10 minutes after its last journal write.",
+          lock: { since: deskLock.since || null, ageMs: deskLock.ageMs != null ? deskLock.ageMs : null } });
+      }
+    }
+    const days = kv.get(CUNA_STAKE_DAYS_KV, {}) || {};
+    let paid = kv.get(CUNA_PAID_KV, {}) || {};
+    let batches = kv.get(CUNA_BATCH_KV, {}) || {};
+    const nowUnix = Math.floor(Date.now() / 1000);
 
     let sentReport = null;
     if (q.sent) {
@@ -13397,7 +14201,7 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
       // Each row is recorded once, with its signature; the batch stays pending until every row is
       // in, so a partial send leaves exactly the unsent rows owed and nothing else.
       const id = String(q.batch || "");
-      const b = batches[id];
+      let b = batches[id];
       if (!b) return res.status(404).json({ ok: false, error: "no such batch" });
       let results = q.sent;
       if (typeof results === "string") { try { results = JSON.parse(results); } catch (_) { results = null; } }
@@ -13422,6 +14226,7 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
           for (const sg of sigs) {
             const r = await rpcCall("cuna-payout-sent", "getTransaction", [sg, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]);
             txBySig.set(sg, (r && r.result) || null);
+            hubStore.lockRefresh(kv, CUNA_PAYOUT_DESK_LOCK, deskLock.token);   // up to 500 reads: keep the desk ours
           }
         } catch (e) {
           // Cannot verify -> record nothing, say so plainly. The page keeps the signatures locally
@@ -13429,6 +14234,16 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
           return res.status(503).json({ ok: false, error: "could not verify signatures on chain right now — nothing recorded, try again: " + publicErrMsg(e) });
         }
       }
+      // P1-024: the maps read at the top are from BEFORE those awaits. Re-read them now — kv is
+      // synchronous, so nothing can interleave between this read and the write below — and refuse
+      // if the desk lock is no longer ours, rather than write over whoever holds it.
+      if (!hubStore.lockRefresh(kv, CUNA_PAYOUT_DESK_LOCK, deskLock.token)) {
+        return res.status(409).json({ ok: false, error: "payout desk busy — the desk lock was taken while the signatures were being read, so nothing was recorded; the page keeps its signatures for a retry" });
+      }
+      paid = kv.get(CUNA_PAID_KV, {}) || {};
+      batches = kv.get(CUNA_BATCH_KV, {}) || {};
+      b = batches[id];
+      if (!b) return res.status(404).json({ ok: false, error: "no such batch" });
       // The same row verification the hub payout runs (lib/payout-verify.verifyBatchRows): the
       // transaction must have moved the batch's token to that wallet for the amount owed, landed
       // after the batch was exported, and not already settled that wallet in another batch.
@@ -13488,17 +14303,40 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
         const payer = q.from === "cuna" ? "cuna" : "treasury";
         const totalUi = recipients.reduce((t, r) => t + r.amountUi, 0);
         const perMax = recipients.reduce((m, r) => Math.max(m, r.amountUi), 0);
+        // P1-015: this callback runs once per row BEFORE the broadcast (pending:true) and again after
+        // the confirm, with no await between its read and its write. It used to apply each row to
+        // the snapshot this request took at its start and never refused a row already recorded, so
+        // a retry admitted after a fixed-TTL lock expired broadcast the same tail rows a second
+        // time and the two runs' whole-map writes hid it. Now it re-reads both maps from kv every
+        // call, THROWS (runPayoutLoop then stops before submit()) when the pre-broadcast record
+        // finds the row already recorded or a later report carries a different signature, and lets
+        // the same-signature pending -> confirmed update through (the bonus path's rule below).
+        const journaledThisRun = new Set();
+        const lockLost = () => new Error("the payout desk lock was lost mid-run — STOPPING before the next broadcast. Re-check the batch (GET ?batch=<id>) and sweep before sending again");
         const onPaid = (row) => {
-          const r = pay.recordSent({ batch: batches[id], paid, results: [{ wallet: row.wallet, sig: row.sig, pending: !!row.pending }], nowUnix: Math.floor(Date.now() / 1000) });
-          paid = r.paid; batches = { ...batches, [id]: r.batch };
+          const held = hubStore.lockRefresh(kv, CUNA_PAYOUT_DESK_LOCK, deskLock.token);   // heartbeat
+          const first = !journaledThisRun.has(row.wallet);
+          if (first && !held) throw lockLost();
+          const curBatches = kv.get(CUNA_BATCH_KV, {}) || {};
+          const curPaid = kv.get(CUNA_PAID_KV, {}) || {};
+          const cur = curBatches[id];
+          if (!cur) throw new Error(`batch ${id} is no longer in the store — STOP; nothing more is sent`);
+          const prev = (cur.sent || {})[row.wallet];
+          if (prev && (first || prev.sig !== row.sig)) {
+            throw new Error(`row for ${row.wallet} is already recorded (${prev.sig || "manual"}) — refusing a second transfer`);
+          }
+          const r = pay.recordSent({ batch: cur, paid: curPaid, results: [{ wallet: row.wallet, sig: row.sig, pending: !!row.pending }], nowUnix: Math.floor(Date.now() / 1000) });
+          journaledThisRun.add(row.wallet);
+          paid = r.paid; batches = { ...curBatches, [id]: r.batch };
           // Batches first (remainingOf is what stops a re-send), then paid. One kv persist writes
           // the whole store, so the second write carries the first. A false stops the batch.
           if (!kv.setManyVerified({ [CUNA_BATCH_KV]: batches, [CUNA_PAID_KV]: paid })) {
             throw new Error("payout journal did not reach the volume (" + (kv.lastPersistError() || "read-back mismatch") + ") — STOP; do not export another batch until this one is reconciled");
           }
+          if (!held) throw lockLost();   // this row's confirm is recorded; nothing further goes out
         };
         const lock = run ? bp.lockAcquire(kv, "cuna-stake:" + id) : { ok: true, token: null };
-        if (!lock.ok) return res.status(409).json({ ok: false, error: "payout_in_flight", lock, detail: "a payout is already running (or crashed mid-run) — wait, then re-check. A stale lock clears itself after 10 minutes." });
+        if (!lock.ok) return res.status(409).json({ ok: false, error: "payout_in_flight", lock, detail: "another server-signed payout is running (or crashed mid-run) — nothing was sent. Re-check the batch with a GET (?batch=<id>) and sweep any pending rows before retrying; a retry only ever sends rows with no journal entry." });
         let r;
         try {
           r = await whirlpoolMM.vault.payoutSpl({ projectId: payer, mintAddr: SUPPLY_FEEDS.cuna.mint, recipients, perRecipientMaxUi: perMax, totalMaxUi: totalUi, dryRun: !run, onPaid });
@@ -13537,18 +14375,26 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
         const run = q.run === "1";
         const totalUi = recipients.reduce((t, r) => t + r.amountUi, 0);
         const perMax = recipients.reduce((m, r) => Math.max(m, r.amountUi), 0);
+        const bonusThisRun = new Set();
         const onPaid = (row) => {
+          // Heartbeat the desk lock (P1-015); a run that lost it stops before its next broadcast.
+          const held = hubStore.lockRefresh(kv, CUNA_PAYOUT_DESK_LOCK, deskLock.token);
+          const first = !bonusThisRun.has(row.wallet);
+          if (first && !held) throw new Error("the payout desk lock was lost mid-run — STOPPING before the next broadcast");
           const all = kv.get(CUNA_BONUS_KV, {}) || {};
           const cur = all[id] || { batch: id, kind: "double", at: Math.floor(Date.now() / 1000), sent: {} };
           const amt = (b.amounts || {})[row.wallet];
           // Never overwrite a recorded bonus with a different signature — that would be a second
-          // transfer to the same wallet, and overwriting would also erase the evidence of it.
+          // transfer to the same wallet, and overwriting would also erase the evidence of it. The
+          // pre-broadcast record must find no bonus at all for the wallet.
           const prev = cur.sent && cur.sent[row.wallet];
-          if (prev && prev.sig && prev.sig !== row.sig) throw new Error(`bonus for ${row.wallet} already recorded with ${prev.sig} — refusing a second transfer`);
+          if (prev && prev.sig && (first || prev.sig !== row.sig)) throw new Error(`bonus for ${row.wallet} already recorded with ${prev.sig} — refusing a second transfer`);
           cur.sent = { ...cur.sent, [row.wallet]: { sig: row.sig, amountRaw: String(amt), pending: !!row.pending, at: Math.floor(Date.now() / 1000) } };
+          bonusThisRun.add(row.wallet);
           if (!kv.setVerified(CUNA_BONUS_KV, { ...all, [id]: cur })) {
             throw new Error("bonus journal did not reach the volume (" + (kv.lastPersistError() || "read-back mismatch") + ") — STOP; do not re-run until it is reconciled");
           }
+          if (!held) throw new Error("the payout desk lock was lost mid-run — STOPPING before the next broadcast");
         };
         const lock = run ? bp.lockAcquire(kv, "cuna-bonus:" + id) : { ok: true, token: null };
         if (!lock.ok) return res.status(409).json({ ok: false, error: "payout_in_flight", lock });
@@ -13582,7 +14428,12 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
           const { connection } = require("./lib/rpc");
           const st = await connection("confirmed").getSignatureStatuses(rows.map((x) => x.sig), { searchTransactionHistory: true });
           const vals = (st && st.value) || [];
-          const rs = pay.resolveSent({ batch: b, paid, rows: rows.map((x, i) => ({ ...x, status: vals[i] || null })), nowUnix });
+          // P1-024: re-read after the await (no await between this read and the write below).
+          paid = kv.get(CUNA_PAID_KV, {}) || {};
+          batches = kv.get(CUNA_BATCH_KV, {}) || {};
+          const bNow = batches[id];
+          if (!bNow) return res.status(404).json({ ok: false, error: "no such batch (pass &batch=)" });
+          const rs = pay.resolveSent({ batch: bNow, paid, rows: rows.map((x, i) => ({ ...x, status: vals[i] || null })), nowUnix });
           paid = rs.paid; batches = { ...batches, [id]: rs.batch };
           if (!kv.setManyVerified({ [CUNA_BATCH_KV]: batches, [CUNA_PAID_KV]: paid })) return res.status(500).json({ ok: false, error: "sweep did not reach the volume — check DATA_DIR" });
           sweepReport = { ok: true, checked: rows.length, confirmed: rs.confirmed, voided: rs.voided, stillPending: rs.stillPending };
@@ -13666,6 +14517,8 @@ app.all("/api/cuna-stake/payout", async (req, res) => {
     });
   } catch (err) {
     return res.status(400).json({ ok: false, error: publicErrMsg(err) });
+  } finally {
+    if (deskLock.token) hubStore.lockRelease(kv, CUNA_PAYOUT_DESK_LOCK, deskLock.token);
   }
 });
 function fmtOwed(owed) {
@@ -14074,8 +14927,13 @@ app.get("/certificate/:id", (req, res) => {
   const c = (kv.get(CERT_KEY, {}) || {})[id];
   res.setHeader("Cache-Control", "public, max-age=300");
   res.type("html");
-  if (!c) return res.status(404).send(`<!doctype html><meta charset="utf-8"><title>Certificate not found</title><link rel="stylesheet" href="/theme.css"><body style="padding:40px;font-family:var(--body)"><h1 style="font-family:var(--disp)">No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p>`);
-  return res.send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate ${escHtml(c.id)} — Cluck Norris</title><link rel="stylesheet" href="/theme.css"><body style="padding:40px 20px;font-family:var(--body);max-width:640px;margin:0 auto"><div style="font-family:var(--disp);letter-spacing:3px;color:#9CA3AF;font-size:12px">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1 style="font-family:var(--disp);color:#FFB627;margin:8px 0">Certificate of Completion</h1><p>Certificate <code>${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued ${new Date(c.issuedAt).toUTCString()}.</p><p style="color:#9CA3AF;font-size:13px">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school" style="color:#FF7A18">Take the school yourself →</a></p>`);
+  // Both pages are standalone documents a graduate shares publicly, so each carries <html lang>, a
+  // viewport, one <h1> inside <main>, and the shared shell (skip link, help/legal line) via cluck-nav.js.
+  const certHead = (title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="/theme.css"><style>body{padding:40px 20px;font-family:var(--body);max-width:640px;margin:0 auto}h1{font-family:var(--disp);font-weight:400;color:#FFB627;margin:8px 0}.cert-brand{font-family:var(--disp);letter-spacing:3px;color:var(--sub);font-size:12.5px}.cert-note{color:var(--sub);font-size:13px}</style></head><body>`;
+  const certTail = `<script src="/cluck-util.js"></script><script defer src="/cluck-nav.js"></script></body></html>`;
+  if (!c) return res.status(404).send(`${certHead("Certificate not found")}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p><p><a href="/school">Take the school yourself</a></p></main>${certTail}`);
+  const issued = new Date(c.issuedAt);
+  return res.send(`${certHead(`Certificate ${escHtml(c.id)} — Cluck Norris`)}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>Certificate of Completion</h1><p>Certificate <code translate="no">${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued <time datetime="${issued.toISOString()}">${issued.toUTCString()}</time>.</p><p class="cert-note">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school">Take the school yourself</a> <span aria-hidden="true">→</span></p></main>${certTail}`);
 });
 // ── Ask Cluck: report an AI answer (store edition; Google Play generative-AI policy) ───────────
 // A report is a plain record for the owner to read — no identity, no device id. Capped so a loop
@@ -14961,7 +15819,7 @@ app.get("/api/claims", async (req, res) => {
 // then DELETED once the owner confirmed no contest or activity was pending and the
 // chain showed no transfer to that wallet for 5.5 days — so nothing could be
 // stranded. Every gate now resolves through the connected wallet; see
-// /api/premium-verify-sig and /api/verify-sol-payment. Git has the implementation.
+// /api/premium-verify-sig and POST /api/tool-gate/session. Git has the implementation.
 const CLKN_MINT_ADDR = CLKN_MINT; // alias of the single top-level constant (kept so the ~45 call sites below stay put)
 
 // Project deployer wallet — buys from here are the team reinvesting earned
@@ -15050,7 +15908,8 @@ function noteTradeForArb(addr, action, tsMs) {
   if (changed) kv.set("arbBotWallets", bots);
 })();
 // View / manually add / remove flagged arb bots (gated). ?add=<wallet> / ?remove=<wallet>.
-app.get("/api/arb-bots", adminGuarded(ADMIN_404, { noStore: true }), (req, res) => {
+app.all("/api/arb-bots", adminGuarded(ADMIN_404, { noStore: true }), (req, res) => {
+  if (mutatingGetRefused(req, res, ["add", "remove"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   if (req.query.add && SOL_ADDR_RE.test(String(req.query.add))) flagArbBot(String(req.query.add), "manual");
   if (req.query.remove) { const b = getArbBots(); delete b[String(req.query.remove)]; kv.set("arbBotWallets", b); }
   const bots = getArbBots();
@@ -15060,7 +15919,8 @@ app.get("/api/arb-bots", adminGuarded(ADMIN_404, { noStore: true }), (req, res) 
 // ── Wall ratchet control (owner protect mode, 2026-07-10). ?enabled=0/1 flips the
 //    auto pull-and-reopen; numeric params patch tunables (trigFrac 0-1, usd, lowPct,
 //    upPct, minSec, maxPerDay). Always returns cfg + state + recent log. Gated.
-app.get("/api/wall-ratchet", adminGuarded(ADMIN_404, { noStore: true }), (req, res) => {
+app.all("/api/wall-ratchet", adminGuarded(ADMIN_404, { noStore: true }), (req, res) => {
+  if (mutatingGetRefused(req, res, ["enabled", "trigFrac", "usd", "lowPct", "upPct", "minSec", "maxPerDay"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   const cur = kv.get("wallRatchetCfg", {});
   const patch = {};
   if (req.query.enabled != null) patch.enabled = req.query.enabled === "1";
@@ -15292,7 +16152,8 @@ async function walletWatchReport(day, cfg) {
   }
   await wwOperatorDM(lines.join("\n"));
 }
-app.get("/api/wallet-watch", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+app.all("/api/wallet-watch", adminGuarded(ADMIN_404, { noStore: true }), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["add", "remove", "enabled", "reportHourUtc", "resetDay", "run", "report"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   const cfg = wwCfg();
   if (req.query.add && SOL_ADDR_RE.test(String(req.query.add))) {
     if (!cfg.wallets.some((w) => w.addr === req.query.add)) cfg.wallets.push({ addr: String(req.query.add), label: String(req.query.label || "") });
@@ -15409,6 +16270,7 @@ app.post("/api/ask-cluck", async (req, res) => {
   if (!ANTHROPIC_KEY) {
     return res.status(500).json({ success: false, error: "AI not configured" });
   }
+  if (aiGlobalRefused(req, res, "haiku", "/api/ask-cluck")) return;
 
   try {
     const systemPrompt = `You are Cluck Norris -- the toughest crypto professor in the schoolyard. You teach DeFi, blockchain, and crypto concepts at the School of Crypto Hard Knocks, powered by the CLKN token on Solana and built on Bags.fm.
@@ -16908,6 +17770,7 @@ HOW YOU ANSWER:
 - If asked something the data can't answer, say so and suggest what to check (Solscan, the token's autopsy, tracing a counterparty).
 - Keep it tight: 2–6 sentences usually. No markdown headers or asterisks. No financial advice or price predictions.`;
 
+  if (aiGlobalRefused(req, res, "sonnet", "/api/wallet-xray/ask")) return;
   try {
     const messages = [...hist, { role: "user", content: q }];
     const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -17468,6 +18331,8 @@ app.get(["/lp-rescue", "/tools/lp-rescue"], (req, res) => {
   res.sendFile(join(__dirname, "public", "lp-rescue.html"));
 });
 
+// Per-IP arrivals. Concurrency, a per-request deadline and the per-request position cap are inside the
+// dispatcher (lib/lp-rescue/guard.js, meteora-dlmm.js maxPositions) — G17.
 app.use("/api/lp-rescue", rateLimit("lprescue", { windowMs: 60000, max: 20 }));
 
 // Best-effort token symbols for display only (never authority for anything).
@@ -17507,7 +18372,7 @@ app.get("/api/lp-rescue/scan", async (req, res) => {
     const out = await lpRescue.scanRescue({
       pool: pool || undefined, owner: owner || undefined,
       mint: mint || undefined, position: position || undefined,
-    });
+    }, { client: clientIp(req) });
     // display-only symbol enrichment
     const mints = new Set();
     for (const p of out.positions || []) { mints.add(p.tokenX.mint); mints.add(p.tokenY.mint); }
@@ -17523,6 +18388,16 @@ app.get("/api/lp-rescue/scan", async (req, res) => {
   } catch (e) {
     if (e && e.code === "BAD_ADDRESS" || e && e.code === "BAD_REQUEST") {
       return res.status(400).json({ success: false, code: e.code, error: e.message, positions: null });
+    }
+    // The process-wide gate (lib/lp-rescue/guard.js, G17): too many scans at once, or this one ran past its
+    // deadline. positions stays NULL — busy is not "no liquidity" either.
+    if (e && e.code === "CLIENT_BUSY") {   // one scan per connection in the SCAN lane only — never blocks a build
+      res.setHeader("Retry-After", "10");
+      return res.status(429).json({ success: false, code: e.code, error: "A scan from this connection is still running — wait for it to finish, then try again.", positions: null });
+    }
+    if (e && (e.code === "BUSY" || e.code === "SCAN_TIMEOUT")) {
+      res.setHeader("Retry-After", e.code === "BUSY" ? "5" : "15");
+      return res.status(503).json({ success: false, code: e.code, error: publicErrMsg(e), positions: null });
     }
     // RPC/scan failure: positions is NULL, not [] — the client must not render "no liquidity".
     return res.json({ success: false, code: (e && e.code) || "RPC_SCAN_FAILED", error: publicErrMsg(e), positions: null });
@@ -17555,7 +18430,7 @@ app.post("/api/lp-rescue/build-withdraw", async (req, res) => {
   // position it is optional (derived from the position, and checked against it if given).
   if (!position || !owner) return res.status(400).json({ success: false, error: "position and owner are required" });
   try {
-    const { transactions, preview } = await lpRescue.buildFullWithdrawal({ pool, position, owner, slippageBps });
+    const { transactions, preview } = await lpRescue.buildFullWithdrawal({ pool, position, owner, slippageBps }, { client: clientIp(req) });
     const ownerKeyForTx = new PublicKey(owner);
     const { blockhash, lastValidBlockHeight } = await rpc.connection().getLatestBlockhash("confirmed");
     const txsB64 = [];
@@ -17582,6 +18457,14 @@ app.post("/api/lp-rescue/build-withdraw", async (req, res) => {
     return res.json({ success: true, preview, lastValidBlockHeight, transactions: txsB64 });
   } catch (e) {
     const code = (e && e.code) || "BUILD_FAILED";
+    if (code === "CLIENT_BUSY") {   // the BUILD lane's own one-per-connection rule (a scan never causes this)
+      res.setHeader("Retry-After", "10");
+      return res.status(429).json({ success: false, code, error: "A withdrawal build from this connection is still running — wait for it to finish, then try again." });
+    }
+    if (code === "BUSY" || code === "SCAN_TIMEOUT") {   // the LP Rescue gate (G17): nothing was built
+      res.setHeader("Retry-After", code === "BUSY" ? "5" : "15");
+      return res.status(503).json({ success: false, code, error: publicErrMsg(e) });
+    }
     const status = ["NOT_POSITION_OWNER", "POSITION_LOCKED", "BAD_ADDRESS", "BAD_SLIPPAGE", "NOT_ORCA_POSITION", "NOT_RAYDIUM_POSITION", "NOT_DAMM_POSITION", "NOTHING_TO_DO", "POSITION_NOT_FOUND", "POOL_MISMATCH", "NFT_NOT_IN_ATA", "DESTINATION_UNSAFE"].includes(code) ? 400 : 500;
     return res.status(status).json({ success: false, code, error: publicErrMsg(e) });
   }
@@ -17634,8 +18517,11 @@ app.get("/api/burn-token-info", async (req, res) => {
     if (wallet) {
       try {
         const d = await rpcCall("burn-bal", "getTokenAccountsByOwner", [wallet, { mint }, { encoding: "jsonParsed" }]);
+        // An RPC error or a rate-limit answer is NOT an empty wallet: leave the balance null (unknown) so
+        // Project Burn keeps an unresolved burn on hold instead of reading "your balance is now 0".
+        if (!d || d.error || !d.result || !Array.isArray(d.result.value)) throw new Error("balance read failed");
         let best = 0n;
-        for (const acc of (d && d.result && d.result.value) || []) {
+        for (const acc of d.result.value) {
           const amt = acc.account?.data?.parsed?.info?.tokenAmount?.amount;
           if (amt && BigInt(amt) > best) { best = BigInt(amt); tokenAccount = acc.pubkey; }
         }
@@ -17654,9 +18540,35 @@ app.get("/api/burn-token-info", async (req, res) => {
 });
 
 // Record a burn receipt — but ONLY after verifying the transaction on-chain, so a receipt
-// page can never be faked. We read the tx, confirm it carries a Burn/BurnChecked of THIS
-// mint signed by THIS wallet, and store the TRUE burned amount from the balance delta —
-// never the client's claim. Keyed by signature (idempotent).
+// page can never be faked. We read the tx and require a parsed Burn/BurnChecked of THIS mint
+// from an account THIS wallet owns, authorised by it (lib/burn-verify.js). The burned amount is
+// the sum of those instructions — never the balance delta, never the client's claim — and a
+// balance drop the burns do not explain is refused. Keyed by signature (idempotent).
+// ⚠️ Security scan 2026-12-22 P0-001: this used to take ANY balance drop as the burn, so a
+// stranger could submit someone's swap or transfer and the brand X account posted "burned
+// forever". Don't go back to the delta.
+const BURN_RECEIPT_CAP = 5000;
+// Retention (same scan): the cap used to keep the newest 5,000 by block time, so a run of
+// one-unit burns of a self-minted token evicted every real receipt. The house's own burner
+// wallets are kept first (a burn needs their key), then receipts priced at or above this figure.
+const BURN_RECEIPT_KEEP_USD = BURN_BROADCAST_MIN_USD > 0 ? BURN_BROADCAST_MIN_USD : 1;
+function burnReceiptHouseWallets() {
+  const s = new Set([TREASURY_WALLET]);
+  try { const w = require("./lib/cuna-burn").readBurn(kv.get(CUNA_BURN_KV, null)).config.wallet; if (w) s.add(w); } catch (_) {}
+  return s;
+}
+function burnReceiptTier(r, house) {
+  if (r && house.has(r.wallet)) return 0;
+  const usd = Number(r && r.usdValue);
+  return Number.isFinite(usd) && usd >= BURN_RECEIPT_KEEP_USD ? 1 : 2;
+}
+const BURN_VERIFY_ERRORS = {
+  not_found: "That transaction isn't a confirmed success on-chain.",
+  failed: "That transaction isn't a confirmed success on-chain.",
+  not_signer: "That transaction wasn't signed by this wallet.",
+  no_burn: "No burn of that token by this wallet was found in that transaction.",
+  unexplained_outflow: "That transaction also moves that token out of this wallet without burning it — only a burn gets a receipt.",
+};
 app.post("/api/burn-receipt", rateLimit("burnreceipt", { windowMs: 60000, max: 20 }), async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   const { sig, mint, wallet } = req.body || {};
@@ -17670,19 +18582,12 @@ app.post("/api/burn-receipt", rateLimit("burnreceipt", { windowMs: 60000, max: 2
   try {
     const tx = await rpcCall("burn-verify", "getTransaction", [String(sig), { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]);
     const t = tx && tx.result;
-    if (!t || (t.meta && t.meta.err)) return res.status(400).json({ success: false, error: "That transaction isn't a confirmed success on-chain." });
-    // Confirm the wallet signed it (fee payer / first signer).
-    const keys = (t.transaction?.message?.accountKeys || []).map(k => (typeof k === "string" ? k : k.pubkey));
-    const signers = (t.transaction?.message?.accountKeys || []).filter(k => k && typeof k === "object" && k.signer).map(k => k.pubkey);
-    if (!signers.includes(wallet)) return res.status(400).json({ success: false, error: "That transaction wasn't signed by this wallet." });
-    // Find a burn of this mint and read the TRUE amount from pre/post token balances.
-    const pre = (t.meta?.preTokenBalances || []).filter(b => b.mint === mint && keys[b.accountIndex] && (b.owner === wallet));
-    const post = (t.meta?.postTokenBalances || []).filter(b => b.mint === mint && (b.owner === wallet));
-    const preSum = pre.reduce((s, b) => s + BigInt(b.uiTokenAmount.amount), 0n);
-    const postSum = post.reduce((s, b) => s + BigInt(b.uiTokenAmount.amount), 0n);
-    const burnedRaw = preSum - postSum;
-    if (burnedRaw <= 0n) return res.status(400).json({ success: false, error: "No burn of that token by this wallet was found in that transaction." });
-    const decimals = pre[0]?.uiTokenAmount?.decimals ?? post[0]?.uiTokenAmount?.decimals ?? 0;
+    // The wallet signed it, a real Burn/BurnChecked of this mint by this wallet is in it, and the
+    // amount is what those instructions burned (lib/burn-verify.js — see the header above).
+    const v = burnVerify.verifyBurnTx(t, { mint, wallet });
+    if (!v.ok) return res.status(400).json({ success: false, error: BURN_VERIFY_ERRORS[v.why] || BURN_VERIFY_ERRORS.no_burn });
+    const burnedRaw = v.burnedRaw;
+    const decimals = v.decimals;
     const burned = Number(burnedRaw) / 10 ** decimals;
     // Enrich with symbol/supply/price for the receipt (best-effort).
     let symbol = "TOKEN", name = "", supplyUi = null, priceUsd = null;
@@ -17702,15 +18607,20 @@ app.post("/api/burn-receipt", rateLimit("burnreceipt", { windowMs: 60000, max: 2
       pctSupply: supplyUi ? (burned / supplyUi) * 100 : null,
       supply: supplyUi, at: blockTime,
     };
-    store[sig] = receipt;
-    // Cap the store so it can't grow unbounded (keep the newest 5000 by timestamp).
-    const keysByAge = Object.keys(store).sort((x, y) => (store[y].at || 0) - (store[x].at || 0));
-    if (keysByAge.length > 5000) for (const k of keysByAge.slice(5000)) delete store[k];
-    kv.set("burnReceipts", store);
+    // Commit: re-read the store HERE, after every await, and claim the signature in the same
+    // synchronous stretch as the write — two posts of one signature racing through the chain
+    // reads must not both store and both broadcast (deep dive 2026-09-17 P2-116).
+    const fresh = kv.get("burnReceipts", {}) || {};
+    if (Object.prototype.hasOwnProperty.call(fresh, sig)) return res.status(200).json({ success: true, receipt: fresh[sig], already: true });
+    fresh[sig] = receipt;
+    // Cap the store so it can't grow unbounded, evicting junk before real receipts.
+    const house = burnReceiptHouseWallets();
+    burnVerify.pruneBurnReceipts(fresh, { cap: BURN_RECEIPT_CAP, tierOf: (r) => burnReceiptTier(r, house) });
+    kv.set("burnReceipts", fresh);
     // Celebrate — every verified burn auto-broadcasts (owner's call). Fire-and-forget so the
-    // response never waits on X/Telegram; the `already` guard above means a re-POST of the
-    // same signature won't double-post.
-    broadcastBurnCelebration(receipt).catch(() => {});
+    // response never waits on X/Telegram; the claim above means a re-POST of the same signature
+    // won't double-post. A receipt the cap just evicted is not broadcast (its link would 404).
+    if (Object.prototype.hasOwnProperty.call(fresh, sig)) broadcastBurnCelebration(receipt).catch(() => {});
     return res.status(200).json({ success: true, receipt });
   } catch (e) {
     return res.status(500).json({ success: false, error: publicErrMsg(e) });
@@ -17829,7 +18739,10 @@ function verifyJvpToken(token) {
   if (!body || !sig) return null;
   if (!secretEqual(createHmac("sha256", secret).update(body).digest("base64url"), sig)) return null;
   let p; try { p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch (_) { return null; }
-  if (!p || p.aud !== "jvp" || !p.w || !p.id || Date.now() > (p.exp || 0)) return null;
+  // aud:"jvp" is what keeps a premium proof ({w,exp}, same key, same unprefixed MAC) out of here;
+  // a pid means a vault client body, never ours (security scan 2026-12-22, P1-001/P1-022).
+  if (!p || typeof p !== "object" || p.aud !== "jvp" || p.pid !== undefined) return null;
+  if (typeof p.w !== "string" || !p.w || typeof p.id !== "string" || !p.id || Date.now() > (p.exp || 0)) return null;
   return { wallet: p.w, id: p.id };
 }
 const jvpSignMessage = (wallet, ts) =>
@@ -18328,7 +19241,7 @@ function loadLearnAssets() {
 // Translations: data/learn-assets.<lang>.json (same shape, translated fields only) is
 // overlay-merged per-asset onto the English base — a missing file/asset/field falls back
 // to English, so a partial translation degrades gracefully instead of 404ing.
-const LEARN_TR_LANGS = ["es", "it", "pt", "vi", "zh", "hi"];
+const LEARN_TR_LANGS = ["es", "it", "pt", "vi", "zh", "hi", "ko", "tr", "id"];
 const _learnTrCache = new Map(); // lang -> {at, map: slug->overlay}
 function loadLearnTranslations(lang) {
   const now = Date.now();
@@ -18433,6 +19346,12 @@ app.get("/privacy", (req, res) => {
 
 app.get("/terms", (req, res) => {
   res.sendFile(join(__dirname, "public", "terms.html"));
+});
+// Accessibility statement (WCAG 2.2 AA target, known limitations, how to report a barrier) —
+// added 2026-12-22 with the a11y + legal audit. An explicit route because public/ is only served
+// through dist/, so without one the page 404s on a no-build boot.
+app.get("/accessibility", (req, res) => {
+  res.sendFile(join(__dirname, "public", "accessibility.html"));
 });
 // STORE-edition legal pages (docs/STORE_EDITION.md): the Google Play / App Store build is a
 // separately built, education-only edition with no wallet, no payments and no address collection,
@@ -18644,7 +19563,7 @@ app.post("/api/listing-checkup/run", async (req, res) => {
   try { canonical = listingCheckup.canonicalFrom(req.body || {}); }
   catch (e) { return res.status(400).json({ ok: false, error: String(e.message || e) }); }
   const tier = req.body && req.body.tier === "full" ? "full" : "preview";
-  const ip = String(req.headers["cf-connecting-ip"] || req.ip || "").slice(0, 64);
+  const ip = clientIp(req);   // G09: never the raw header (forgeable off the edge) nor req.ip (the client-written left-most XFF entry)
   if (tier === "full") {
     const u = listingUsage();
     if ((u.byMint[canonical.mint] || 0) >= LISTING_CAPS.fullPerMintPerDay) return res.status(429).json({ ok: false, error: "daily_cap_mint", detail: `That token has had ${LISTING_CAPS.fullPerMintPerDay} full sweeps today — the last report is still readable at /listing/${canonical.mint}.` });
@@ -18691,22 +19610,22 @@ function listingChecksHtml(checks, escH) {
     const cells = [["Mint authority", auth(f.mintAuthority)], ["Freeze authority", auth(f.freezeAuthority)], ["Metadata", f.metadataMutable === true ? "mutable" : f.metadataMutable === false ? "immutable" : "unknown"], ["Program", escH(f.tokenProgram || "?")]];
     if (cf.lpLockedPct != null) cells.push(["LP locked (Rugcheck)", `${escH(String(Math.round(cf.lpLockedPct)))}%`]);
     if (cf.locks) cells.push(["Token locks", `${escH(String(cf.locks.lockCount))} lock${cf.locks.lockCount === 1 ? "" : "s"} · ${cf.locks.pctOfSupply != null ? escH((cf.locks.pctOfSupply * 100).toFixed(1)) + "% of supply" : "?"}${cf.locks.partial ? " (partial read)" : ""} · <a href="${escH(cf.locks.page)}">Lock of Fame</a>`]);
-    out.push(`<div class="card"><div class="sec">CHAIN FACTS</div><div class="facts">${cells.map(([k, v]) => `<div><span>${escH(k)}</span>${v}</div>`).join("")}</div><div class="muted">What the chain holds, read directly. We say what is on-chain, never why.</div></div>`);
+    out.push(`<div class="card"><h2 class="sec">CHAIN FACTS</h2><div class="facts">${cells.map(([k, v]) => `<div><span>${escH(k)}</span>${v}</div>`).join("")}</div><div class="muted">What the chain holds, read directly. We say what is on-chain, never why.</div></div>`);
   }
   const im = checks.impersonators;
   if (im && im.status === "ok") {
     const rows = im.matches.length ? im.matches.map((m) => `<div class="frow imp"><span class="mono">${escH(m.mint)}</span><span>${escH(m.name || "")} <b>$${escH(m.symbol || "")}</b> · same ${escH(m.matchOn.join(" + "))}</span><span>${m.liquidityUsd ? "$" + escH(Math.round(m.liquidityUsd).toLocaleString("en-US")) + " liq" : "no liquidity"}${m.holders ? " · " + escH(String(m.holders)) + " holders" : ""}${m.verified ? " · Jupiter-verified" : ""}</span></div>`).join("") : `<div class="muted">No other Solana mint using this name or symbol was found on Jupiter or DexScreener.</div>`;
-    out.push(`<div class="card${im.matches.length ? " warn" : ""}"><div class="sec">POSSIBLE IMPERSONATORS · ${im.matches.length}${im.total > im.matches.length ? " of " + im.total : ""}</div>${rows}<div class="muted">${escH(im.note)}${im.partial ? " One search source did not answer, so this list may be short." : ""}</div></div>`);
-  } else if (im && im.status === "unread") out.push(`<div class="card"><div class="sec">POSSIBLE IMPERSONATORS</div><div class="muted">Could not read the search sources: ${escH(im.error || "")}</div></div>`);
+    out.push(`<div class="card${im.matches.length ? " warn" : ""}"><h2 class="sec">POSSIBLE IMPERSONATORS · ${im.matches.length}${im.total > im.matches.length ? " of " + im.total : ""}</h2>${rows}<div class="muted">${escH(im.note)}${im.partial ? " One search source did not answer, so this list may be short." : ""}</div></div>`);
+  } else if (im && im.status === "unread") out.push(`<div class="card"><h2 class="sec">POSSIBLE IMPERSONATORS</h2><div class="muted">Could not read the search sources: ${escH(im.error || "")}</div></div>`);
   const lh = checks.linkHealth;
   if (lh && lh.status === "ok" && lh.links.length) {
     const col = { ok: "var(--green)", broken: "#F87171", redirect: "var(--gold)", unverified: "var(--sub)", unread: "var(--sub)" };
-    out.push(`<div class="card"><div class="sec">LINK HEALTH</div>${lh.links.map((l) => `<div class="frow"><span class="fk">${escH(l.field)}</span><span class="mono">${escH(l.url)}</span><span style="color:${col[l.status] || "var(--sub)"}"><b>${escH(l.status)}</b>${l.http ? " " + escH(String(l.http)) : ""}${l.note ? " — " + escH(l.note) : ""}</span></div>`).join("")}</div>`);
+    out.push(`<div class="card"><h2 class="sec">LINK HEALTH</h2>${lh.links.map((l) => `<div class="frow"><span class="fk">${escH(l.field)}</span><span class="mono">${escH(l.url)}</span><span style="color:${col[l.status] || "var(--sub)"}"><b>${escH(l.status)}</b>${l.http ? " " + escH(String(l.http)) : ""}${l.note ? " — " + escH(l.note) : ""}</span></div>`).join("")}</div>`);
   }
   const lg = checks.logoSpec;
   if (lg && lg.status === "ok") {
-    out.push(`<div class="card"><div class="sec">LOGO</div><div class="muted">${escH(String(lg.format || "?").toUpperCase())} · ${lg.width && lg.height ? escH(lg.width + "×" + lg.height) : "size unknown"} · ${escH(String(Math.round((lg.bytes || 0) / 1024)))} KB${lg.alpha === true ? " · transparent" : lg.alpha === false ? " · no transparency" : ""}${lg.https ? "" : " · not https"}</div>${lg.sites.map((s) => `<div class="frow"><span class="fk">${escH(s.label)}</span><span>${escH(s.wants)}</span><span style="color:${s.ok === true ? "var(--green)" : s.ok === false ? "#F87171" : "var(--sub)"}"><b>${s.ok === true ? "passes" : s.ok === false ? "fails" : "unknown"}</b>${s.why ? " — " + escH(s.why) : ""}</span></div>`).join("")}<div class="muted">${escH(lg.note)}</div></div>`);
-  } else if (lg && lg.status === "unread") out.push(`<div class="card"><div class="sec">LOGO</div><div class="muted">Could not read the logo URL: ${escH(lg.error || "")}</div></div>`);
+    out.push(`<div class="card"><h2 class="sec">LOGO</h2><div class="muted">${escH(String(lg.format || "?").toUpperCase())} · ${lg.width && lg.height ? escH(lg.width + "×" + lg.height) : "size unknown"} · ${escH(String(Math.round((lg.bytes || 0) / 1024)))} KB${lg.alpha === true ? " · transparent" : lg.alpha === false ? " · no transparency" : ""}${lg.https ? "" : " · not https"}</div>${lg.sites.map((s) => `<div class="frow"><span class="fk">${escH(s.label)}</span><span>${escH(s.wants)}</span><span style="color:${s.ok === true ? "var(--green)" : s.ok === false ? "#F87171" : "var(--sub)"}"><b>${s.ok === true ? "passes" : s.ok === false ? "fails" : "unknown"}</b>${s.why ? " — " + escH(s.why) : ""}</span></div>`).join("")}<div class="muted">${escH(lg.note)}</div></div>`);
+  } else if (lg && lg.status === "unread") out.push(`<div class="card"><h2 class="sec">LOGO</h2><div class="muted">Could not read the logo URL: ${escH(lg.error || "")}</div></div>`);
   return out.join("");
 }
 app.get("/listing/:mint", (req, res) => {
@@ -18720,10 +19639,10 @@ app.get("/listing/:mint", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=120");
   const rows = run ? run.sources.map((sr) => {
-    const badge = { correct: ["✅", "CORRECT", "#7BE26B"], incorrect: ["⚠️", "NEEDS A FIX", "#FFB627"], "not-found": ["—", "NOT FOUND", "#9C7E68"], unread: ["?", "COULD NOT READ", "#C9A892"] }[sr.status] || ["?", sr.status, "#C9A892"];
+    const badge = { correct: ["✅", "CORRECT", "#7BE26B"], incorrect: ["⚠️", "NEEDS A FIX", "#FFB627"], "not-found": ["—", "NOT FOUND", "#C9A892"], unread: ["?", "COULD NOT READ", "#C9A892"] }[sr.status] || ["?", sr.status, "#C9A892"];
     const fields = sr.fields.filter((f) => f.status === "differs" || f.status === "missing").map((f) => `<div class="frow"><span class="fk">${escH(f.label)}</span><span class="fo">ours: ${escH(f.ours)}</span><span class="ft">theirs: ${f.theirs ? escH(f.theirs) : "<i>missing</i>"}</span></div>`).join("");
     const how = sr.status === "not-found" && sr.howToList ? `<div class="muted">To be listed there: ${escH(sr.howToList.needs)}.</div>` : "";
-    return `<div class="src"><div class="srow"><b>${escH(sr.label)}</b><span class="badge" style="color:${badge[2]}">${badge[0]} ${badge[1]}</span></div>${fields}${how}${sr.error ? `<div class="muted">${escH(sr.error)}</div>` : ""}<div class="links">${sr.pageUrl ? `<a href="${escH(sr.pageUrl)}" target="_blank" rel="noopener noreferrer">view listing</a>` : ""}${sr.status === "incorrect" ? `<a href="${escH(sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">where to fix it</a>` : ""}${sr.status === "not-found" ? `<a href="${escH((sr.howToList && sr.howToList.url) || sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">how to get listed</a>` : ""}</div></div>`;
+    return `<div class="src"><div class="srow"><b>${escH(sr.label)}</b><span class="badge" style="color:${badge[2]}"><span aria-hidden="true">${badge[0]}</span> ${badge[1]}</span></div>${fields}${how}${sr.error ? `<div class="muted">${escH(sr.error)}</div>` : ""}<div class="links">${sr.pageUrl ? `<a href="${escH(sr.pageUrl)}" target="_blank" rel="noopener noreferrer">view listing</a>` : ""}${sr.status === "incorrect" ? `<a href="${escH(sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">where to fix it</a>` : ""}${sr.status === "not-found" ? `<a href="${escH((sr.howToList && sr.howToList.url) || sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">how to get listed</a>` : ""}</div></div>`;
   }).join("") : "";
   const checksHtml = run && run.checks ? listingChecksHtml(run.checks, escH) : "";
   const fixFirst = run && run.fixFirst.length ? `<div class="card warn"><b>Fix this first.</b> The on-chain metadata differs from your record on: ${run.fixFirst.map(escH).join(", ")}. Most sites copy the on-chain record, so fixing it there fixes the copies over time.</div>` : "";
@@ -18735,25 +19654,26 @@ app.get("/listing/:mint", (req, res) => {
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--body-text);font-family:var(--body);font-size:15px;line-height:1.6;padding:20px 14px 60px}
 .wrap{max-width:680px;margin:0 auto}.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}.brand img{width:34px;height:34px;border-radius:50%;border:2px solid var(--orange)}
-.brand b{color:var(--orange);letter-spacing:2px;font-size:13px;font-family:var(--disp);font-weight:400}.brand span{color:var(--muted);font-size:12px}
+.brand b{color:var(--orange);letter-spacing:2px;font-size:13px;font-family:var(--disp);font-weight:400}.brand span{color:var(--sub);font-size:12px}
 h1{font-family:var(--disp);font-weight:400;font-size:26px;letter-spacing:1px;color:var(--text);margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}.card.warn{border-color:rgba(255,182,39,.4);background:rgba(255,182,39,.07)}
-.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sum div{background:rgba(0,0,0,.25);border:1px solid var(--border-soft);border-radius:10px;padding:10px;text-align:center}.sum b{display:block;font-family:var(--disp);font-weight:400;font-size:26px;color:var(--text)}.sum span{font-size:10px;letter-spacing:2px;color:var(--sub)}
-.src{border-top:1px solid var(--border-soft);padding:12px 0}.srow{display:flex;justify-content:space-between;align-items:center;gap:10px}.badge{font-size:11px;letter-spacing:1.5px;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sum div{background:rgba(0,0,0,.25);border:1px solid var(--border-soft);border-radius:10px;padding:10px;text-align:center}.sum b{display:block;font-family:var(--disp);font-weight:400;font-size:26px;color:var(--text)}.sum span{font-size:12px;letter-spacing:2px;color:var(--sub)}
+.src{border-top:1px solid var(--border-soft);padding:12px 0}.srow{display:flex;justify-content:space-between;align-items:center;gap:10px}.badge{font-size:12px;letter-spacing:1.5px;font-weight:700}
 .frow{display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;font-size:12.5px;margin-top:6px;word-break:break-all}.fk{color:var(--sub)}.fo{color:var(--green)}.ft{color:#F87171}
-.links{display:flex;gap:12px;margin-top:6px;font-size:12px}.links a{color:var(--gold)}.muted{color:var(--muted);font-size:12px;margin-top:4px}
+.links{display:flex;gap:12px;margin-top:6px;font-size:12px}.links a{color:var(--gold)}.muted{color:var(--sub);font-size:12px;margin-top:4px}
 .mono{font-family:var(--mono);font-size:12px;color:var(--sub);word-break:break-all}
-.sec{font-size:11px;letter-spacing:2px;color:var(--sub);margin-bottom:8px}.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:13px}.facts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-soft);padding:4px 0}.facts span{color:var(--sub)}.frow.imp{grid-template-columns:1fr 1fr 1fr}
-.btn{display:inline-block;background:var(--orange);color:#0a0a0a;font-weight:700;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;margin-top:8px}
-</style></head><body><div class="wrap">
-<div class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LISTING CHECKUP</b><br/><span>what every site shows for this token, compared to the project's own record</span></div></div>
+.sec{font-size:12px;letter-spacing:2px;color:var(--sub);margin-bottom:8px}.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:13px}.facts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-soft);padding:4px 0}.facts span{color:var(--sub)}.frow.imp{grid-template-columns:1fr 1fr 1fr}
+.skip{position:absolute;left:-9999px;top:0;background:var(--bg);color:var(--gold);padding:8px 12px;z-index:10}.skip:focus{left:8px;top:8px}.links a,.facts a{text-decoration:underline}h2.sec{font-weight:400;font-size:12px}.btn{display:inline-block;background:var(--orange);color:#0a0a0a;font-weight:700;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;margin-top:8px}
+</style></head><body><a class="skip" href="#main">Skip to main content</a><div class="wrap">
+<header class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LISTING CHECKUP</b><br/><span>what every site shows for this token, compared to the project's own record</span></div></header>
+<main id="main">
 ${run ? `<h1>${escH(run.canonical.name)} <span style="color:var(--sub)">$${escH(run.canonical.symbol)}</span></h1><div class="mono">${escH(mint)}</div>
 <div class="sum"><div><b>${run.summary.correct}</b><span>CORRECT</span></div><div><b>${run.summary.incorrect}</b><span>NEED A FIX</span></div><div><b>${run.summary["not-found"]}</b><span>NOT FOUND</span></div><div><b>${run.summary.unread}</b><span>UNREAD</span></div></div>
 ${fixFirst}${checksHtml}<div class="card">${rows}</div>
 <div class="muted">Checked ${run.checked} sources on ${escH(new Date(run.at).toISOString().slice(0, 16).replace("T", " "))} UTC (${escH(run.tier)} tier). We report what each site shows, never why. "Not found" means the site answered with no record; "unread" means we could not read it — it is not a pass.</div>`
   : `<h1>No checkup yet</h1><div class="mono">${escH(mint)}</div><div class="card">Nobody has run a Listing Checkup for this token. Run one below — the preview is free.</div>`}
 <a class="btn" href="/listing-checkup?mint=${escH(mint)}">${run ? "Run it again" : "Run a checkup"}</a>
-</div></body></html>`);
+</main></div></body></html>`);
 });
 // ── Owners Snapshot access gate + spend caps ────────────────────────────────
 // Owner, 2026-09-03: "we also need some type caps on owners snapshot crawl they should hold at
@@ -19145,7 +20065,8 @@ app.use("/brand", express.static(join(__dirname, "public", "brand"), { maxAge: "
 // -- Homepage: a lightweight front door at / (learn + build + token story). The
 // Preview/fire the school credential watcher manually: /api/grad-alert-test?key=…[&run=1].
 // MUST be before the catch-all below. schoolGradTick is a hoisted fn declared later.
-app.get("/api/grad-alert-test", adminGuarded(ADMIN_404), async (req, res) => {
+app.all("/api/grad-alert-test", adminGuarded(ADMIN_404), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["run"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try { res.json(await schoolGradTick({ dryRun: req.query.run !== "1" })); }
   catch (e) { res.status(500).json({ error: publicErrMsg(e) }); }
 });
@@ -19180,7 +20101,7 @@ const SITEMAP_PAGES = [
   "/", "/school", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
   "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/buyspecial", "/hatchery", "/security-coop",
   "/wallet-checkup", "/locker-room", "/clkn", "/alpha", "/lp-lab",
-  "/classroom", "/about", "/privacy", "/terms",
+  "/classroom", "/about", "/privacy", "/terms", "/accessibility",
   // /token-lock became public + indexable 2026-09-04 (was operator-only, noindex).
   "/token-lock", "/firepit", "/project-burn",
   // /liquidity + /liquidity-engine dropped 2026-07-19 (audit): both serve a locked
@@ -19271,7 +20192,8 @@ app.use(require("./pirates/routes")({ getUsdPrice: (m) => orderbook.getUsdPrice(
 // Gated dry-run / manual-fire of the Normie Quest playtest digest (the twice-daily auto-DM).
 // Dry by default (returns the preview it WOULD send); &send=1 actually DMs the operator chat;
 // &reset=1 re-baselines the "since" watermark to now (skip already-seen comments).
-app.get("/api/nq-digest-test", adminGuarded(ADMIN_404_OK_US), async (req, res) => {
+app.all("/api/nq-digest-test", adminGuarded(ADMIN_404_OK_US), async (req, res) => {
+  if (mutatingGetRefused(req, res, ["send", "reset"])) return;   // security sweep 2026-12-22 (P1-003 class): acting flags are POST-only, the flag-less GET stays a read
   try {
     const r = await nqDigest.run({ send: req.query.send === "1" || req.query.send === "true", reset: req.query.reset === "1", notify: nqNotify });
     res.json({ ok: true, ...r });

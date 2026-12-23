@@ -123,7 +123,7 @@ export default function Certificate() {
 
         {cert
           ? <button type="button" className="seeker-btn seeker-cert-btn" onClick={share}>{t("Share")}</button>
-          : <button type="button" className="seeker-btn seeker-cert-btn" onClick={issue} disabled={busy}>{t("Try again")}</button>}
+          : <button type="button" className="seeker-btn seeker-cert-btn" onClick={(busy) ? undefined : (issue)} aria-disabled={(busy) ? "true" : undefined}>{t("Try again")}</button>}
       </div>
     </div>
   );

@@ -12,8 +12,9 @@
 // string scan (store-edition.json) is the second lock on the door.
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import { t, useI18nReady } from "../i18n.js";
+import { t, tf, useI18nReady } from "../i18n.js";
 import { shortAddr } from "../addr.js";
+import { announce, PauseAnimations } from "../a11y.jsx";
 import { NeedsWallet } from "../needswallet.jsx";
 import RentReclaimPane from "../RentReclaim.jsx";
 import AskCluckPane from "../AskCluck.jsx";
@@ -100,10 +101,19 @@ export function useWallet() {
 
 // The header's wallet zone: status + the one connect/disconnect control.
 export function HeaderExtra({ wallet }) {
+  // Connecting or disconnecting changes the header with no focus move (the same button keeps
+  // focus and only its label flips), so say it (WCAG 4.1.3). Skipped on first render.
+  const seen = React.useRef(wallet.connected);
+  React.useEffect(() => {
+    if (seen.current === wallet.connected) return;
+    seen.current = wallet.connected;
+    announce(wallet.connected ? tf("Wallet connected: {addr}", { addr: shortAddr(wallet.address) }) : "Wallet disconnected.");
+  }, [wallet.connected]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <div className="seeker-walletzone">
-        <span className="seeker-walletstatus">
+        {/* Not connected is for screen readers only — see the wallet zone in full.css. */}
+        <span className={wallet.connected ? "seeker-walletstatus" : "seeker-walletstatus ck-sr-only"}>
           {wallet.connected ? shortAddr(wallet.address) : t("Not connected")}
         </span>
         <button
@@ -247,5 +257,33 @@ export function EditionRoutes({ wallet }) {
   );
 }
 
-// The full app has no legal footer of its own — the dApp Store listing carries the links.
-export function Footer() { return null; }
+// Help and legal, in the app itself (WCAG 3.2.6 Consistent Help; the audit found no in-app link to
+// the privacy policy or the terms in this edition — only the dApp Store listing carried them). The
+// same line the website's shell shows on every page, in the same order: help, then Privacy, Terms,
+// Accessibility. The pages are the website's own (this edition calls the same servers); each opens
+// in the browser. The education edition has its own store-specific pair (edu.jsx).
+const LEGAL = [
+  { href: "https://clucknorris.app/privacy", label: "Privacy Policy" },
+  { href: "https://clucknorris.app/terms", label: "Terms of Use" },
+  { href: "https://clucknorris.app/accessibility", label: "Accessibility" },
+];
+export function Footer() {
+  useI18nReady();
+  return (
+    <footer className="seeker-legal">
+      <nav aria-label={t("Help and legal")}>
+        <ul>
+          <li>
+            {t("Need help?")} <a href="mailto:clucknorrisapp@gmail.com">clucknorrisapp@gmail.com</a>
+          </li>
+          {LEGAL.map((l) => (
+            <li key={l.href}>
+              <a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
+            </li>
+          ))}
+          <li><PauseAnimations /></li>
+        </ul>
+      </nav>
+    </footer>
+  );
+}

@@ -112,6 +112,28 @@ expectAsync(11);
   ok(r429.e && r429.e.refused && /Rate limit/.test(r429.e.message) && createSafeOf(r429.e, true), "429 {error} is a refusal: safe to retry");
   const r500 = cls({ ok: false, st: 500, j: { error: "write threw" } });
   ok(r500.e && !r500.e.refused && !createSafeOf(r500.e, true), "500 {error} (may have been broadcast) is AMBIGUOUS after the send started");
+  // The proxy's own refusals (lib/helius-proxy-guard.js): a refused send is 429 with data.notForwarded.
+  // Every 5xx is AMBIGUOUS whatever its body says (security review R3-PX-01) — the client never decides
+  // "not sent" from a body tag on a 5xx; no refusal of a send is ever a 503.
+  const busy = { error: { code: -32005, message: "Chain reads are busy right now — try again in 20s.", data: { notForwarded: true, retryAfterSec: 20 } }, retryAfterSec: 20 };
+  const r503 = cls({ ok: false, st: 503, j: busy });
+  ok(r503.e && !r503.e.refused && !createSafeOf(r503.e, true), "a 503 tagged notForwarded on a send stays AMBIGUOUS (the tag is never believed on a 5xx)");
+  const r503plain = cls({ ok: false, st: 503, j: { error: { code: -32005, message: "busy" } } });
+  ok(r503plain.e && !r503plain.e.refused && !createSafeOf(r503plain.e, true), "a 503 carrying a JSON-RPC error object stays AMBIGUOUS");
+  const r500nf = cls({ ok: false, st: 500, j: { error: { code: -32005, message: "x", data: { notForwarded: true } } } });
+  ok(r500nf.e && !r500nf.e.refused && !createSafeOf(r500nf.e, true), "a 500 tagged notForwarded stays AMBIGUOUS");
+  const r502amb = cls({ ok: false, st: 502, j: { error: { code: -32603, message: "upstream", data: { ambiguous: true } } } });
+  ok(r502amb.e && !r502amb.e.refused && !createSafeOf(r502amb.e, true), "the route's 502 {data.ambiguous} stays AMBIGUOUS");
+  const r429nf = cls({ ok: false, st: 429, j: { error: { code: -32005, message: "Too many transactions from this connection — this one was NOT sent.", data: { notForwarded: true } } } });
+  ok(r429nf.e && r429nf.e.refused && createSafeOf(r429nf.e, true) && /NOT sent/.test(r429nf.e.message), "429 notForwarded is a refusal and says so");
+  const r413nf = cls({ ok: false, st: 413, j: { error: { code: -32600, message: "batch too heavy", data: { notForwarded: true } } } });
+  ok(r413nf.e && r413nf.e.refused && createSafeOf(r413nf.e, true), "a 4xx tagged notForwarded is a refusal (it never left the server)");
+  const r503html = cls({ ok: false, st: 503, j: null });
+  ok(r503html.e && !r503html.e.refused && !createSafeOf(r503html.e, true), "a 503 with no JSON-RPC body (an edge page) stays AMBIGUOUS");
+  const r503str = cls({ ok: false, st: 503, j: { error: "upstream" } });
+  ok(r503str.e && !r503str.e.refused, "a 503 with a bare string error stays AMBIGUOUS");
+  const r502rpc = cls({ ok: false, st: 502, j: { error: { code: -32603, message: "upstream" } } });
+  ok(r502rpc.e && !r502rpc.e.refused && !createSafeOf(r502rpc.e, true), "a 502 with an RPC error (the proxy's relabelled upstream 503 on a send) stays AMBIGUOUS");
   const r502 = cls({ ok: false, st: 502, j: null });
   ok(r502.e && !r502.e.refused && !createSafeOf(r502.e, true), "502 non-JSON is AMBIGUOUS");
   const r200t = cls({ ok: true, st: 200, j: null });
@@ -130,6 +152,23 @@ expectAsync(11);
   cx.readSend({ ok: false, status: 502, json: () => Promise.reject(new Error("bad json")) }).then((o) => okA(o.j === null && o.st === 502, "readSend turns an unreadable body into j:null, not a rejection"));
   cx.readSend({ ok: true, status: 200, json: () => Promise.resolve({ result: SG }) }).then((o) => okA(o.ok && o.j.result === SG, "readSend passes a readable body through"));
   function createSafeOf(e, started) { return cx.createSafe(started, e); }
+}
+
+// ---- Token lookup: "No token found" only when the node said "not a mint", never on a busy chain.
+{
+  const src = html.slice(html.indexOf("//tokBusyStart"), html.indexOf("//tokBusyEnd"));
+  ok(src.length > 40, "token-lookup classification block is present");
+  const cx = {}; vm.createContext(cx);
+  vm.runInContext(src + "\nthis.tokNotAMint=tokNotAMint;", cx);
+  const rpcErr = (code, message) => Object.assign(new Error(message), { rpcError: true, rpcCode: code });
+  ok(cx.tokNotAMint(rpcErr(-32602, "Invalid param: not a Token mint")), "the node's 'not a Token mint' is No token found");
+  ok(!cx.tokNotAMint(rpcErr(-32005, "Chain reads are busy right now — try again in 20s.")), "the proxy's 429/503 busy (-32005) is NOT 'No token found'");
+  ok(!cx.tokNotAMint(Object.assign(new Error("RPC error"), { rpcError: true })), "the route limiter's string error is NOT 'No token found'");
+  ok(!cx.tokNotAMint(new TypeError("Failed to fetch")), "a dropped connection is NOT 'No token found'");
+  const tokUi = html.slice(html.indexOf("function tokSupply"), html.indexOf("var tokT=null;"));
+  ok(/if\(tokNotAMint\(e\)\)\{[^}]*TOK\.missing=true/.test(tokUi) && /TOK\.busy=true/.test(tokUi) && /setTimeout\(function\(\)\{ if\(TOK\.mint===m\) tokSupply\(m,tries\+1\)/.test(tokUi),
+    "tokLoad marks missing only on 'not a mint', otherwise shows busy and retries");
+  ok(/TOK\.busy \? 'The chain is busy/.test(html), "a busy lookup reads as 'the chain is busy', not 'No token found'");
 }
 
 // ---- Source assertions for the claim UI.

@@ -624,6 +624,87 @@ function baseIo(overrides) {
     }
 
     // ════════════════════════════════════════════════════════════════════════════════════════
+    // R2-LEGIT-02 (Helius proxy round 3): a 12-batch run used to submit back to back, the proxy's
+    // per-client send allowance refused batches 9-12 (notForwarded — nothing was sent), and those
+    // came back "failed" and were re-planned as ~40 single-account transactions. Now each refused
+    // submit is resent with the SAME signed bytes after Retry-After, and the submits are paced.
+    // ════════════════════════════════════════════════════════════════════════════════════════
+    console.log("\nR2-LEGIT-02 — a refused-not-sent submit is resent with the same bytes; submits are paced\n");
+    {
+      const kp = web3.Keypair.generate();
+      const R_OWNER = kp.publicKey.toBase58();
+      const descs = Array.from({ length: 12 }, () => [CRP.buildCloseInstruction({ tokenAccount: pk(), mint: pk(), destination: R_OWNER, owner: R_OWNER, programId: CRP.TOKEN_PROGRAM_CLASSIC })]);
+      const blockhash = web3.Keypair.generate().publicKey.toBase58();
+      const provider = { publicKey: { toString: () => R_OWNER }, signAllTransactions: async (txs) => { txs.forEach((tx) => tx.sign(kp)); return txs; } };
+      global.window.CluckWallet = { asTransaction: (signed) => signed };
+      const refusal = () => { const e = new Error("Too many transactions from this connection — this one was NOT sent."); e.rpcError = true; e.notForwarded = true; e.retryAfterSec = 0.25; e.httpStatus = 429; return e; };
+      const sends = [];   // { at, bytes, refused }
+      let n = 0;
+      const rpcAllowance = async (method, params) => {
+        if (method !== "sendTransaction") throw new Error("unexpected " + method);
+        n++;
+        const refused = n >= 9 && n <= 12;   // the proxy's allowance runs out at batch 9, once
+        sends.push({ at: Date.now(), bytes: params[0], refused });
+        if (refused) throw refusal();
+        return require("bs58").encode(web3.Transaction.from(Buffer.from(params[0], "base64")).signature);
+      };
+      const out = await seam.signAndSendAll(provider, rpcAllowance, descs, blockhash, R_OWNER, { paceMs: 40 });
+      ok("R2-LEGIT-02: all 12 batches end with a signature (the refused ones were resent, not reported failed)", out.length === 12 && out.every((o) => o.sig && !o.error), out);
+      const refusedBytes = sends.filter((x) => x.refused).map((x) => x.bytes);
+      const accepted = sends.filter((x) => !x.refused).map((x) => x.bytes);
+      ok("R2-LEGIT-02: …each resend carried the SAME signed bytes the proxy refused (no re-sign, no second approval)", refusedBytes.length === 4 && refusedBytes.every((b) => accepted.includes(b)), { refused: refusedBytes.length });
+      ok("R2-LEGIT-02: …and 12 distinct transactions were sent in all (nothing doubled)", new Set(accepted).size === 12 && accepted.length === 12, accepted.length);
+      const firstSends = []; const seen = new Set(); for (const x of sends) if (!seen.has(x.bytes)) { seen.add(x.bytes); firstSends.push(x.at); }
+      const gaps = firstSends.slice(1).map((t, i) => t - firstSends[i]);
+      ok("R2-LEGIT-02: …the submits are paced (every first submit at least paceMs after the previous one)", gaps.every((g) => g >= 35), gaps);
+      ok("R2-LEGIT-02: the default pace keeps a run at the plan's 1 sendTransaction a second", seam.SUBMIT_PACE_MS >= 1000, seam.SUBMIT_PACE_MS);
+      // A proxy that keeps refusing past the wait budget → a clean failure tagged notForwarded (nothing was sent).
+      let m = 0;
+      const rpcNever = async (method) => { if (method === "sendTransaction") { m++; throw refusal(); } throw new Error("unexpected " + method); };
+      const out2 = await seam.signAndSendAll(provider, rpcNever, descs.slice(0, 2), blockhash, R_OWNER, { paceMs: 0, notSentWaitMs: 300 });
+      ok("R2-LEGIT-02: refused past the wait budget → each batch is { error, notForwarded: true }, never a signature", out2.length === 2 && out2.every((o) => o.error && o.notForwarded === true), out2);
+      ok("R2-LEGIT-02: …after a bounded number of resends", m >= 2 && m <= 6, m);
+      // A node that REJECTED the transaction (simulation failed) is not a proxy refusal: no resend.
+      let k = 0;
+      const rpcReject = async (method) => { if (method === "sendTransaction") { k++; const e = new Error("Transaction simulation failed"); e.rpcError = true; e.httpStatus = 200; throw e; } throw new Error("unexpected " + method); };
+      const out3 = await seam.signAndSendAll(provider, rpcReject, descs.slice(0, 1), blockhash, R_OWNER, { paceMs: 0 });
+      ok("R2-LEGIT-02: a node rejection is never resent and never tagged notForwarded", k === 1 && out3[0].error && !out3[0].notForwarded, { k, out3 });
+
+      // Round 5: the proxy has no shared send rate, so Helius's OWN 1/s is what refuses a busy moment —
+      // relayed as 429 + error.data.notAccepted (CluckUtil.rpc tags e.notAccepted). Not accepted = never
+      // taken: the SAME bytes go again after Retry-After, exactly like a not-forwarded refusal.
+      const notAcc = () => { const e = new Error("The RPC node is rate-limiting transactions — this one was NOT accepted."); e.rpcError = true; e.notAccepted = true; e.retryAfterSec = 0.25; e.httpStatus = 429; return e; };
+      const sendsNA = []; let nNA = 0;
+      const rpcHelius = async (method, params) => {
+        if (method !== "sendTransaction") throw new Error("unexpected " + method);
+        nNA++;
+        const busy = nNA >= 3 && nNA <= 6;   // Helius's 1/s is full for a moment, once
+        sendsNA.push({ bytes: params[0], busy });
+        if (busy) throw notAcc();
+        return require("bs58").encode(web3.Transaction.from(Buffer.from(params[0], "base64")).signature);
+      };
+      const outNA = await seam.signAndSendAll(provider, rpcHelius, descs, blockhash, R_OWNER, { paceMs: 0 });
+      ok("round 5: batches Helius would not accept (429 notAccepted) are resent, and all 12 end with a signature (round 4: { error } — a new approval)",
+        outNA.length === 12 && outNA.every((o) => o.sig && !o.error), outNA.filter((o) => o.error));
+      const busyBytes = sendsNA.filter((x) => x.busy).map((x) => x.bytes), tookBytes = sendsNA.filter((x) => !x.busy).map((x) => x.bytes);
+      ok("round 5: …each resend carried the SAME signed bytes (no re-sign), and 12 distinct transactions went out",
+        busyBytes.length === 4 && busyBytes.every((b) => tookBytes.includes(b)) && new Set(tookBytes).size === 12 && tookBytes.length === 12, { busy: busyBytes.length, took: tookBytes.length });
+      let mNA = 0;
+      const rpcHeliusNever = async (method) => { if (method === "sendTransaction") { mNA++; throw notAcc(); } throw new Error("unexpected " + method); };
+      const outNA2 = await seam.signAndSendAll(provider, rpcHeliusNever, descs.slice(0, 2), blockhash, R_OWNER, { paceMs: 0, notSentWaitMs: 300 });
+      ok("round 5: not accepted past the wait budget → each batch is { error, notAccepted: true } (nothing sent), never a signature or 'unconfirmed'",
+        outNA2.length === 2 && outNA2.every((o) => o.error && o.notAccepted === true && !o.unconfirmedSubmit), outNA2);
+      ok("round 5: …after a bounded number of resends", mNA >= 2 && mNA <= 6, mNA);
+      let jNA = 0;
+      const rpcTagged5xx = async (method) => { if (method === "sendTransaction") { jNA++; const e = new Error("upstream unavailable"); e.ambiguous = true; e.notAccepted = true; e.httpStatus = 503; throw e; } throw new Error("unexpected " + method); };
+      global.window.CluckWallet = { asTransaction: (signed) => signed, b58encode: (b) => require("bs58").encode(Buffer.from(b)) };   // so the seam holds the local signature
+      const outNA3 = await seam.signAndSendAll(provider, rpcTagged5xx, descs.slice(0, 1), blockhash, R_OWNER, { paceMs: 0 });
+      ok("round 5: a notAccepted tag on a 5xx is never believed — sent once, unconfirmedSubmit with the local signature (it may have landed)",
+        jNA === 1 && outNA3[0].unconfirmedSubmit === true && typeof outNA3[0].sig === "string" && !outNA3[0].notAccepted, { jNA, outNA3 });
+      global.window.CluckWallet = { asTransaction: (_signed, original) => original };
+    }
+
+    // ════════════════════════════════════════════════════════════════════════════════════════
     // P2-J (adversarial review, 2026-09-21, mutation-proved below): `owner` was captured once, at
     // connect time, and never re-read before building. If the wallet's live public key no longer
     // matches, signAndSendAll must refuse outright, before building or signing anything.
@@ -724,6 +805,35 @@ function baseIo(overrides) {
     const soloRes = await CRP.runReclaimFlow({ accounts: [fixtureAccount()], owner: OWNER, closedTokenAccounts: [] }, soloIo);
     ok("P1-D: a batch of exactly one account is never retried (nothing to isolate)", soloCalls === 1, soloCalls);
     ok("P1-D: it is still honestly reported failed", soloRes.rows[0].outcome === "failed", soloRes.rows[0]);
+  }
+  console.log("\nR2-LEGIT-02 — a batch our proxy refused without sending is not split into single-account retries\n");
+  {
+    const accs = [fixtureAccount(), fixtureAccount(), fixtureAccount()];
+    let calls = 0;
+    const io = baseIo({
+      signAndSendAll: async (batches) => { calls++; return batches.map(() => ({ error: "Too many transactions from this connection — this one was NOT sent.", notForwarded: true })); },
+      confirmSignature: async () => { throw new Error("must not confirm an unsent batch"); },
+    });
+    const res = await CRP.runReclaimFlow({ accounts: accs, owner: OWNER, closedTokenAccounts: [] }, io);
+    ok("R2-LEGIT-02: one signAndSendAll call — the refused batch is NOT re-planned as singles (a second wallet approval for nothing)", calls === 1, calls);
+    ok("R2-LEGIT-02: …every row is 'failed' (nothing landed, safe to run again) and marked notSent", res.rows.length === 3 && res.rows.every((r) => r.outcome === "failed" && r.notSent === true), res.rows);
+    ok("R2-LEGIT-02: …and nothing is counted as reclaimed", res.reclaimedLamports === 0, res.reclaimedLamports);
+    // Control: the same batch failing for a reason ABOUT its accounts is still isolated and retried.
+    let calls2 = 0;
+    const io2 = baseIo({
+      signAndSendAll: async (batches) => { calls2++; return batches.map(() => ({ error: "Transaction simulation failed: custom program error" })); },
+    });
+    await CRP.runReclaimFlow({ accounts: accs, owner: OWNER, closedTokenAccounts: [] }, io2);
+    ok("R2-LEGIT-02 control: a node-rejected batch is still split and retried once (P1-D unchanged)", calls2 === 2, calls2);
+    // Round 5: a batch the RPC node's own rate limit would not accept (notAccepted) is the same: never sent.
+    let calls3 = 0;
+    const io3 = baseIo({
+      signAndSendAll: async (batches) => { calls3++; return batches.map(() => ({ error: "The RPC node is rate-limiting transactions — this one was NOT accepted.", notAccepted: true })); },
+      confirmSignature: async () => { throw new Error("must not confirm an unsent batch"); },
+    });
+    const res3 = await CRP.runReclaimFlow({ accounts: accs, owner: OWNER, closedTokenAccounts: [] }, io3);
+    ok("round 5: a batch Helius did not accept (notAccepted) is NOT re-planned as singles either", calls3 === 1, calls3);
+    ok("round 5: …every row 'failed' and marked notSent", res3.rows.length === 3 && res3.rows.every((r) => r.outcome === "failed" && r.notSent === true), res3.rows);
   }
 
   // ══════════════════════════════════════════════════════════════════════════════════════════

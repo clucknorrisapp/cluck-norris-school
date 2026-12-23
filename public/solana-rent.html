@@ -28,7 +28,7 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
   .fact b, .fact code { color:var(--text); }
@@ -72,6 +72,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as
@@ -143,25 +146,25 @@
 
     // ── the scam warning — deliberately placed early and styled distinctly, not a footnote ──
     html += '<div class="card scam" data-section="scam-warning">';
-    html += '<div class="sec-title">' + esc(t('The scam this invites')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('The scam this invites')) + '</h2>';
     html += '<div class="fact">' + esc(t('"Claim your free SOL" sites are the predictable next wave — the same way every past airdrop bred a wave of fake claim pages. This is not free money appearing from nowhere. It is your own deposit, sized down, and it was always yours.')) + '</div>';
     html += '<div class="fact"><b>' + esc(t('Nobody needs your seed phrase to give you back your own rent. Nobody needs you to approve a token delegate, sign a blank transaction, or send SOL first to "unlock" it. The real amounts are small — fractions of a cent per account today. Any site promising more, or asking for any of that, is lying. Close the tab.')) + '</b></div>';
     html += '</div>';
 
     html += '<div class="card" data-section="not-an-airdrop">';
-    html += '<div class="sec-title">' + esc(t('It is not an airdrop')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('It is not an airdrop')) + '</h2>';
     html += '<div class="fact">' + esc(t('Headlines saying "hundreds of thousands of SOL unlocked" are counting the whole network at once — every token account that exists, added together. Your own share of that is currently a fraction of a cent per account, and it grows roughly tenfold once the last steps land. Nothing new is being created. It\'s your own deposit, coming back smaller than it was.')) + '</div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('What changed, in lamports')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('What changed, in lamports')) + '</h2>';
     html += '<div class="fact" style="margin-bottom:10px">' + esc(t('A standard token account holds 165 bytes of data. Solana also charges rent on 128 bytes of bookkeeping overhead, so the deposit is priced on 293 bytes in total.')) + '</div>';
     for (var i = 0; i < STAGES.length; i++) html += stageRowHtml(STAGES[i]);
     html += '<div class="footnote">' + esc(t('Steps 3 through 5 are deferred to the Agave 4.4 release, expected around November 2026.')) + '</div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Closing an account vs. withdrawing the surplus')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Closing an account vs. withdrawing the surplus')) + '</h2>';
     html += '<div class="fact">' + esc(t("If you're completely done with a token — you'll never hold it again — closing the account returns the whole rent-exempt deposit, and that's worth more per account than only withdrawing the surplus.")) + '</div>';
     html += '<div class="fact">' + esc(t('If you still hold the token and want the account to stay open, a newer instruction called WithdrawExcessLamports moves out only the surplus above what\'s currently required — without closing the account and without touching your token balance. The account owner signs it: the mint authority for a mint account, or enough signers for a multisig. It refuses to run on a wrapped SOL account, and it can never take an account below the current minimum deposit. It ships in the official @solana-program/token client library.')).replace('@solana-program/token', '<code>@solana-program/token</code>') + '</div>';
     html += '<div class="fact">' + esc(t("There's no page here yet that walks you through withdrawing a surplus from your own accounts — said plainly, rather than pretending one exists.")) + '</div>';
@@ -172,9 +175,9 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Sources')) + '</div>';
-    html += '<div class="small"><a href="https://solana.com/upgrades/reduced-rent" target="_blank" rel="noopener">' + esc(t('Reduced Rent — SIMD-0437, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/advanced/withdraw-excess-lamports" target="_blank" rel="noopener">' + esc(t('Withdraw Excess Lamports — the instruction, on solana.com →')) + '</a></div>';
+    html += '<h2 class="sec-title">' + esc(t('Sources')) + '</h2>';
+    html += '<div class="small"><a href="https://solana.com/upgrades/reduced-rent" target="_blank" rel="noopener">' + esc(t('Reduced Rent — SIMD-0437, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/advanced/withdraw-excess-lamports" target="_blank" rel="noopener">' + esc(t('Withdraw Excess Lamports — the instruction, on solana.com →')) + NT + '</a></div>';
     html += '</div>';
 
     html += '<div class="small" style="text-align:center"><a href="/solana">' + esc(t('Back to the Solana Room →')) + '</a></div>';

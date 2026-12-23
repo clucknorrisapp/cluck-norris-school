@@ -18,7 +18,7 @@
 //
 // Pure functions over injected deps (fetch, storage, rpc) so scripts/seeker-skr-pay-test.cjs can
 // drive every branch with a fake window — no React here.
-import { checkPendingSwap, signSendConfirm, splTokenShim } from "./sign.js";
+import { checkPendingSwap, signSendConfirm, splTokenShim, notSentRetryMs } from "./sign.js";
 
 // The SKR mint is part of the token's identity, like the CLKN mint; a quote naming any other mint
 // is refused before signing. (A look-alike mint named "Seeker" exists — docs/SEEKER_APP_PLAN.md §7.)
@@ -324,12 +324,28 @@ export async function redeemRecord({ fetchFn, storage, wallet, refreshIntent, ca
 // priced it) minus a margin — never the phone's clock (a phone 10 minutes fast skipped the real
 // payment). Throws never escape: a failure is reported as incomplete.
 const SEARCH_PAGE = 100, SEARCH_MAX_PAGES = 10, SEARCH_MAX_CANDIDATES = 150, SEARCH_MARGIN_MS = 10 * 60e3, SEARCH_RETRIES = 3;
+// Helius proxy round 3, R2-LEGIT-05 — the search could never finish past ~35 candidates: the proxy's
+// per-client read share refuses the 36th getTransaction, three 700 ms retries die at the same wall,
+// and every "Check payment" re-ran the whole search into it again. Now:
+//   · a refusal from our proxy (`notForwarded`, with Retry-After) is WAITED OUT, not counted as a
+//     retry — up to SEARCH_WAIT_MS of waiting per check;
+//   · the search is RESUMABLE: a candidate whose transaction was read and is provably not this
+//     attempt's payment (another blockhash, or no matching transfer — a signature's content never
+//     changes) is remembered on the attempt (`checkedSigs`, at most CHECKED_MAX) and never read
+//     again, and each check reads at most SEARCH_MAX_CANDIDATES unread candidates — so a wallet with
+//     a busy history converges over a few checks instead of failing at the same call forever.
+const SEARCH_WAIT_MS = 90e3, CHECKED_MAX = 1000;
 // One search call, retried a couple of times: a node that has not caught up to `minContextSlot` answers
 // an error (-32016) until it does, and a brief lag must not be mistaken for a failed search.
-async function searchCall(rpc, method, params) {
+async function searchCall(rpc, method, params, budget) {
   let last;
   for (let i = 0; i < SEARCH_RETRIES; i++) {
-    try { return await rpc(method, params); } catch (e) { last = e; await new Promise((r) => setTimeout(r, 700)); }
+    try { return await rpc(method, params); } catch (e) {
+      last = e;
+      const w = notSentRetryMs(e);
+      if (w != null && budget && budget.left >= w) { budget.left -= w; i--; await new Promise((r) => setTimeout(r, w)); continue; }
+      await new Promise((r) => setTimeout(r, 700));
+    }
   }
   throw last;
 }
@@ -344,33 +360,46 @@ async function searchCall(rpc, method, params) {
 // the blockhash saved on the attempt before the wallet was asked (Codex, #421 round 3: an identical
 // older transfer with a different blockhash was selected and the current attempt deleted). Signatures
 // the attempt has already decided to ignore are skipped.
-async function findAttempt(rpc, rec, proofSlot) {
+// `onChecked(sigs)` — called once at the end (complete or not) with every signature newly proven not
+// to be this attempt's payment, so the caller can persist them for the next check.
+async function findAttempt(rpc, rec, proofSlot, onChecked) {
   const issued = Number(rec.quoteIssuedAt);
   if (!Number.isFinite(issued) || !rec.recentBlockhash) return { sig: null, complete: false };   // no server-time bound / no blockhash to match: cannot prove anything
   const lowerSec = (issued - SEARCH_MARGIN_MS) / 1000;
   const ignore = new Set(Array.isArray(rec.ignoreSigs) ? rec.ignoreSigs : []);
+  const checked = new Set(Array.isArray(rec.checkedSigs) ? rec.checkedSigs : []);
+  const newlyChecked = [];
+  const budget = { left: SEARCH_WAIT_MS };
   const histCfg = (before) => ({ limit: SEARCH_PAGE, commitment: "confirmed", ...(Number.isFinite(proofSlot) ? { minContextSlot: proofSlot } : {}), ...(before ? { before } : {}) });
   let before, candidates = [], complete = false;
   try {
+    return await searchPages();
+  } catch (_) { return { sig: null, complete: false }; }
+  finally {
+    if (newlyChecked.length && typeof onChecked === "function") { try { onChecked(newlyChecked); } catch (_) { /* progress is an optimisation; the search result stands */ } }
+  }
+  async function searchPages() {
     for (let page = 0; page < SEARCH_MAX_PAGES && !complete; page++) {
-      const list = await searchCall(rpc, "getSignaturesForAddress", [rec.wallet, histCfg(before)]);
+      const list = await searchCall(rpc, "getSignaturesForAddress", [rec.wallet, histCfg(before)], budget);
       if (!Array.isArray(list)) return { sig: null, complete: false };
       for (const e of list) {
         if (!e || !e.signature) return { sig: null, complete: false };
         if (e.blockTime && e.blockTime < lowerSec) { complete = true; break; }   // newest-first: everything after this is older than the quote
-        if (!e.err && !ignore.has(e.signature)) candidates.push(e.signature);
+        if (!e.err && !ignore.has(e.signature) && !checked.has(e.signature)) candidates.push(e.signature);
       }
       if (!complete && list.length < SEARCH_PAGE) complete = true;              // the wallet's history ends here
       if (list.length) before = list[list.length - 1].signature;
     }
     if (!complete) return { sig: null, complete: false };                       // page cap hit before the bound
-    if (candidates.length > SEARCH_MAX_CANDIDATES) return { sig: null, complete: false };
-    for (const sig of candidates) {
-      const tx = await searchCall(rpc, "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]);
+    // At most SEARCH_MAX_CANDIDATES unread candidates per check; what is read is remembered, so the
+    // next check carries on from there (an incomplete search never releases anything).
+    const slice = candidates.slice(0, SEARCH_MAX_CANDIDATES);
+    for (const sig of slice) {
+      const tx = await searchCall(rpc, "getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }], budget);
       if (!tx || !tx.meta) return { sig: null, complete: false };               // details unavailable → cannot rule it out
       if (tx.meta.err) continue;
       const msg = (tx.transaction && tx.transaction.message) || {};
-      if (msg.recentBlockhash !== rec.recentBlockhash) continue;                // not THIS attempt's transaction
+      if (msg.recentBlockhash !== rec.recentBlockhash) { newlyChecked.push(sig); continue; }   // not THIS attempt's transaction, ever
       const ixs = (msg.instructions || []).slice();
       for (const g of tx.meta.innerInstructions || []) ixs.push(...(g.instructions || []));
       for (const ix of ixs) {
@@ -378,9 +407,19 @@ async function findAttempt(rpc, rec, proofSlot) {
         if (p && p.type === "transferChecked" && i && i.mint === SKR_MINT && i.destination === rec.receiverAta
             && i.authority === rec.wallet && i.tokenAmount && String(i.tokenAmount.amount) === String(rec.amountRaw)) return { sig, complete: true };
       }
+      newlyChecked.push(sig);                                                   // read, and no matching transfer in it
     }
+    if (candidates.length > slice.length) return { sig: null, complete: false }; // more to read next check
     return { sig: null, complete: true };
-  } catch (_) { return { sig: null, complete: false }; }
+  }
+}
+// Remember signatures proven not to be the attempt's payment — on the SAME attempt only (the record
+// is re-read: a grant, a release or a new attempt in between must not be overwritten).
+function rememberChecked(storage, wallet, attempt, sigs) {
+  const cur = loadRecord(storage, wallet);
+  if (!cur || cur.paySig || cur.attempt !== true || cur.recentBlockhash !== attempt.recentBlockhash || cur.quoteIssuedAt !== attempt.quoteIssuedAt) return;
+  const merged = [...new Set([...(Array.isArray(cur.checkedSigs) ? cur.checkedSigs : []), ...sigs])].slice(-CHECKED_MAX);
+  saveRecord(storage, { ...cur, checkedSigs: merged });
 }
 
 // "Check payment": redeem; if the chain has not shown it, ask whether the transaction can still
@@ -390,6 +429,22 @@ async function findAttempt(rpc, rec, proofSlot) {
 // that the chain is SEARCHED for the signature: only after the blockhash is proven dead — so nothing
 // can land any more — does an empty search release it.
 //   → redeemRecord's kinds, plus { kind:"never-landed" }
+// A "never-landed" release clears the record only if it is still the record this check started from.
+// The search and the expiry read await the chain for seconds (minutes, with the proxy busy); if a
+// new attempt was saved meanwhile (the person paid again, or the wallet's onSigned attached a
+// signature), the old record's answer says nothing about it, so it is kept and the answer is
+// "cannot-confirm" — never a release of a payment this check never looked at.
+function sameRecord(a, b) {
+  return !!a && !!b && (a.paySig || null) === (b.paySig || null) && a.recentBlockhash === b.recentBlockhash &&
+    a.quoteIssuedAt === b.quoteIssuedAt && a.at === b.at && !!a.attempt === !!b.attempt;
+}
+function releaseIfUnchanged(storage, wallet, rec, answer) {
+  const cur = loadRecord(storage, wallet);
+  if (cur && !sameRecord(cur, rec)) return { kind: "cannot-confirm", error: null };
+  if (cur) clearRecord(storage, wallet);
+  return answer;
+}
+
 export async function checkPayment({ fetchFn, storage, wallet, rpc, refreshIntent }) {
   let rec = loadRecord(storage, wallet);
   let first = null;
@@ -403,7 +458,7 @@ export async function checkPayment({ fetchFn, storage, wallet, rpc, refreshInten
       proofSlot = valid && valid.context && Number.isFinite(valid.context.slot) ? valid.context.slot : null;
       if (dead && proofSlot == null) dead = false;
     } catch (_) { return { kind: "cannot-confirm", error: null }; }
-    const found = await findAttempt(rpc, rec, dead ? proofSlot : null);
+    const found = await findAttempt(rpc, rec, dead ? proofSlot : null, (sigs) => rememberChecked(storage, wallet, rec, sigs));
     if (found.sig) {
       // Codex round 4 on #421 (P2): the candidate is redeemed IN MEMORY. The stored record stays
       // the attempt throughout — it is never overwritten with the candidate and never deleted
@@ -412,7 +467,7 @@ export async function checkPayment({ fetchFn, storage, wallet, rpc, refreshInten
       // searches again and finds it again.
       first = await redeemRecord({ fetchFn, storage, wallet, refreshIntent, candidate: { ...rec, paySig: found.sig, attempt: false }, blockhashDead: dead });
       if (first.kind !== "retry") return first;
-    } else if (dead && found.complete) { clearRecord(storage, wallet); return { kind: "never-landed", error: null }; }
+    } else if (dead && found.complete) return releaseIfUnchanged(storage, wallet, rec, { kind: "never-landed", error: null });
     else if (!found.complete) return { kind: "cannot-confirm", error: null };   // incomplete search: never a release, whatever the blockhash says
     else return { kind: "retry", error: null };                                  // searched everything, nothing yet, but it could still land
   }
@@ -423,6 +478,6 @@ export async function checkPayment({ fetchFn, storage, wallet, rpc, refreshInten
   let st;
   try { st = await checkPendingSwap(rpc, { signature: rec.paySig, lastValidBlockHeight: rec.lastValidBlockHeight, recentBlockhash: rec.recentBlockhash }); }
   catch (_) { return first; }
-  if (st.status === "expired" || st.status === "failed") { clearRecord(storage, wallet); return { kind: "never-landed", error: st.error || null }; }
+  if (st.status === "expired" || st.status === "failed") return releaseIfUnchanged(storage, wallet, rec, { kind: "never-landed", error: st.error || null });
   return first;
 }

@@ -27,7 +27,7 @@
   .header h1 { font-family:var(--disp); font-size:26px; letter-spacing:.3px; color:var(--gold); font-weight:400; line-height:1.25; }
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .group-lede { font-size:13px; color:var(--sub); line-height:1.6; margin:-2px 0 12px; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
@@ -72,6 +72,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as the rest of the
@@ -212,7 +215,7 @@
     var html = '';
 
     html += '<div class="card scam" data-section="safety-rule">';
-    html += '<div class="sec-title">' + esc(t('Before you click anything')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Before you click anything')) + '</h2>';
     html += '<div class="fact">' + esc(t('Type the address into your browser, or use your own bookmark.')) + ' ' + esc(t("Don't reach any of these through a link in a DM, a reply under a post, or a search ad.")) + '</div>';
     html += '<div class="fact"><b>' + esc(t("A lookalike domain that takes your seed phrase or a signature is the single most common way people get drained — and it works because the fake looks exactly like the real one.")) + '</b></div>';
     html += '<div class="fact">' + esc(t('Bookmark this page, or type the domains listed below yourself.')) + '</div>';
@@ -221,7 +224,7 @@
     for (var g = 0; g < GROUPS.length; g++) {
       var grp = GROUPS[g];
       html += '<div class="card" data-section="' + esc(grp.id) + '">';
-      html += '<div class="sec-title">' + esc(t(grp.title)) + '</div>';
+      html += '<h2 class="sec-title">' + esc(t(grp.title)) + '</h2>';
       if (grp.id === 'wallets') {
         html += '<div class="warn-block"><b>' + esc(t(grp.lede)) + '</b></div>';
       } else {
@@ -231,7 +234,7 @@
         var it = grp.items[i];
         html += '<div class="link-row">';
         html += '<span class="link-name">' + esc(t(it.name)) + '</span>';
-        html += '<a class="link-domain" href="' + esc(it.href) + '" target="_blank" rel="noopener noreferrer">' + esc(it.domain) + '</a>';
+        html += '<a class="link-domain" href="' + esc(it.href) + '" target="_blank" rel="noopener noreferrer">' + esc(it.domain) + NT + '</a>';
         html += '<div class="link-for"><b>' + esc(t('For:')) + '</b> ' + esc(t(it.for)) + '</div>';
         html += '<div class="link-wont"><b>' + esc(t("Won't tell you:")) + '</b> ' + esc(t(it.wont)) + '</div>';
         html += '</div>';
@@ -240,7 +243,7 @@
     }
 
     html += '<div class="card" data-section="cant-tell-you">';
-    html += '<div class="sec-title">' + esc(t('What none of these can tell you')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('What none of these can tell you')) + '</h2>';
     html += '<div class="fact"><b>' + esc(t("The chain shows what happened. It never shows why. An explorer can show you a wallet sold — it can't tell you that was the team, that it was a rug, or that it was a mistake.")) + '</b></div>';
     html += '<div class="fact">' + esc(t('Anyone telling you the chain proves motive is selling you something.')) + '</div>';
     html += '</div>';

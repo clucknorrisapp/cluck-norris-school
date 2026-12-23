@@ -28,7 +28,7 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
   .fact b, .fact code { color:var(--text); }
@@ -67,6 +67,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as
@@ -98,33 +101,33 @@
     html += '<div class="card"><div class="intro">' + esc(t("Sending a token feels like handing something from your wallet to theirs. What actually moves is a balance between two token accounts, and if the recipient has never held that token before, their account might not exist yet — which is why the very first send to someone new can cost noticeably more than every send after it.")) + '</div></div>';
 
     html += '<div class="card" data-section="account-to-account">';
-    html += '<div class="sec-title">' + esc(t('A transfer moves between token accounts, not wallets')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('A transfer moves between token accounts, not wallets')) + '</h2>';
     html += '<div class="fact">' + esc(t("Transferring an SPL token moves a balance from one token account to another token account for that same mint. It never touches the mint's total supply — a transfer only updates the two balances involved.")) + '</div>';
     html += '<div class="fact">' + esc(t("As covered on the wallet page, every token you hold lives in its own token account, not inside your main wallet account. Sending a token is really telling the network: move this many units out of my token account for this mint, into the matching token account on the other side.")) + '</div>';
     html += '<div class="footnote"><a href="/solana/wallet">' + esc(t('What your wallet actually holds, covered on the previous page →')) + '</a></div>';
     html += '</div>';
 
     html += '<div class="card" data-section="sol-vs-spl">';
-    html += '<div class="sec-title">' + esc(t('Sending SOL is simpler than sending a token')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Sending SOL is simpler than sending a token')) + '</h2>';
     html += '<div class="fact">' + esc(t("SOL lives directly in a wallet's own account, and that account already exists the moment a wallet does. Sending SOL to anyone never needs to create anything new — it just adjusts two numbers that already exist.")) + '</div>';
     html += '<div class="fact">' + esc(t("Every other token is different. It needs its own token account for that specific mint, and if the person you're sending to has never held that token before, that account doesn't exist yet — someone has to create it before the transfer can land.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="first-transfer-cost">';
-    html += '<div class="sec-title">' + esc(t("The first transfer of a token can cost more — and it surprises people")) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t("The first transfer of a token can cost more — and it surprises people")) + '</h2>';
     html += '<div class="fact">' + esc(t('Creating that missing token account needs the same small, refundable rent-exempt SOL deposit covered on the rent page. Whoever signs as the "payer" when the account is created funds that deposit up front — and in most wallets and apps, when you send a token to someone for the first time, that payer is you, the sender.')) + '</div>';
     html += '<div class="fact">' + esc(t("That's why a first-ever send of a token can cost visibly more than a normal transfer, with nothing wrong having happened — you paid a small, refundable deposit to open a door on the other end, not a fee that disappears.")) + '</div>';
     html += '<div class="footnote"><a href="/solana/rent">' + esc(t('The full breakdown of that deposit, and the scam it invites →')) + '</a></div>';
     html += '</div>';
 
     html += '<div class="card scam" data-section="memo-warning">';
-    html += '<div class="sec-title">' + esc(t('Sending to an exchange without a required note can lose your deposit')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Sending to an exchange without a required note can lose your deposit')) + '</h2>';
     html += '<div class="fact">' + esc(t("Solana's token program has an option some accounts turn on called a required memo, which forces every incoming transfer to carry a short attached note. Exchanges and platforms that pool many users behind one shared deposit address commonly use this to tell deposits apart — the memo, tag, or reference number is how they know which account to credit.")) + '</div>';
     html += '<div class="fact"><b>' + esc(t("If a platform tells you to include a memo, tag, or reference number with a deposit, that instruction is doing real work — it is not optional decoration. Sending without it, when one is required, can mean nobody can tell it was meant for you, and there is no address book on the other end that already knows.")) + '</b></div>';
     html += '</div>';
 
     html += '<div class="card scam" data-section="no-undo">';
-    html += '<div class="sec-title">' + esc(t('A transfer that lands cannot be taken back')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('A transfer that lands cannot be taken back')) + '</h2>';
     html += '<div class="fact"><b>' + esc(t("Once a transaction confirms on Solana, it is final. There is no support line that reverses it, no chargeback, and no undo — for a wrong address, a wrong amount, or a missing memo. Double-check the address and any required note every single time, especially the first time you send to somewhere new.")) + '</b></div>';
     html += '</div>';
 
@@ -134,10 +137,10 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Sources')) + '</div>';
-    html += '<div class="small"><a href="https://solana.com/docs/tokens/basics/transfer-tokens" target="_blank" rel="noopener">' + esc(t('Transfer Tokens — moving balances between token accounts, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/basics/create-token-account" target="_blank" rel="noopener">' + esc(t('Create a Token Account — the rent-exempt deposit and who can pay it, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/extensions" target="_blank" rel="noopener">' + esc(t('Token Extensions — the required-memo extension, on solana.com →')) + '</a></div>';
+    html += '<h2 class="sec-title">' + esc(t('Sources')) + '</h2>';
+    html += '<div class="small"><a href="https://solana.com/docs/tokens/basics/transfer-tokens" target="_blank" rel="noopener">' + esc(t('Transfer Tokens — moving balances between token accounts, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/basics/create-token-account" target="_blank" rel="noopener">' + esc(t('Create a Token Account — the rent-exempt deposit and who can pay it, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/extensions" target="_blank" rel="noopener">' + esc(t('Token Extensions — the required-memo extension, on solana.com →')) + NT + '</a></div>';
     html += '</div>';
 
     html += '<div class="small" style="text-align:center"><a href="/solana">' + esc(t('Back to the Solana Room →')) + '</a></div>';

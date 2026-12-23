@@ -12,17 +12,17 @@
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);padding:0 16px 60px;-webkit-font-smoothing:antialiased}
 .wrap{max-width:780px;margin:0 auto}
 .hero{text-align:center;padding:28px 0 18px}
-.hero .kick{font-family:var(--head);font-size:11px;letter-spacing:5px;color:var(--accent2);text-transform:uppercase}
+.hero .kick{font-family:var(--head);font-size:12px;letter-spacing:5px;color:var(--accent2);text-transform:uppercase}
 .hero h1{font-family:var(--head);font-size:34px;font-weight:900;margin:6px 0 6px;letter-spacing:1px}
 .hero p{color:var(--subtext);font-size:15px;line-height:1.6;margin:0}
 .badge-beta{display:inline-block;border:1px solid var(--border);border-radius:6px;padding:3px 11px;font-size:12px;letter-spacing:2px;color:var(--accent2);margin-top:8px}
-html.embed .hero{display:none}
+html.embed .hero{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.embed body{padding:6px 12px 24px}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
-.cfg-label{font-size:11px;letter-spacing:2px;color:var(--subtext);text-transform:uppercase;margin-bottom:6px}
+.cfg-label{font-size:12px;letter-spacing:2px;color:var(--subtext);text-transform:uppercase;margin-bottom:6px}
 input{width:100%;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:7px;padding:13px 14px;color:var(--text);font-family:var(--mono);font-size:15px;margin-bottom:10px}
-.runbtn{width:100%;background:linear-gradient(135deg,#FF7A18,#E81E0E);border:none;border-radius:9px;padding:15px;font-family:var(--head);font-size:18px;font-weight:900;letter-spacing:2px;color:#fff;cursor:pointer}
-.runbtn:disabled{background:rgba(255,255,255,.05);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
+.runbtn{width:100%;background:var(--cta-grad);border:none;border-radius:9px;padding:15px;font-family:var(--head);font-size:18px;font-weight:900;letter-spacing:2px;color:var(--on-cta);cursor:pointer}
+.runbtn:disabled{background:rgba(255,255,255,.05);color:var(--sub);box-shadow:none;transform:none;cursor:not-allowed;}
 .feat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
 .feat h2{font-family:var(--head);font-size:20px;font-weight:900;letter-spacing:1px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 .feat .sub{font-size:13px;color:var(--subtext);margin-bottom:12px;line-height:1.5}
@@ -33,18 +33,22 @@ input{width:100%;background:rgba(0,0,0,0.35);border:1px solid var(--border);bord
 .v-neutral{background:rgba(255,122,24,0.12);border:1px solid var(--border);color:var(--accent2)}
 .kv{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .kv .box{background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:9px 13px;min-width:96px}
-.kv .box .l{font-size:11px;letter-spacing:1px;color:var(--subtext);text-transform:uppercase}
+.kv .box .l{font-size:12px;letter-spacing:1px;color:var(--subtext);text-transform:uppercase}
 .kv .box .v{font-family:var(--head);font-size:21px;font-weight:900;margin-top:2px}
 .summary{font-size:15px;line-height:1.65;color:var(--text);margin-bottom:10px}
 .note{font-size:13px;line-height:1.6;color:var(--subtext);font-style:italic;border-left:2px solid var(--border);padding-left:10px;margin-top:10px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
-th{text-align:left;font-size:11px;letter-spacing:1px;color:var(--subtext);text-transform:uppercase;padding:7px 8px;border-bottom:1px solid var(--border)}
+th{text-align:left;font-size:12px;letter-spacing:1px;color:var(--subtext);text-transform:uppercase;padding:7px 8px;border-bottom:1px solid var(--border)}
 td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:top}
 .mono-sm{font-size:13px;color:var(--subtext)}
-.exited{color:#fca5a5}.held{color:#86efac}.partial{color:#fcd34d}
+.exited{color:var(--red-text)}.held{color:#86efac}.partial{color:#fcd34d}
 .status{padding:18px;text-align:center;color:var(--subtext);font-size:13px;letter-spacing:1px}
-.err{color:#fca5a5;text-align:center;padding:14px;font-size:14px}
-a{color:var(--accent2)}
+.err{color:var(--red-text);text-align:center;padding:14px;font-size:14px}
+a{color:var(--accent2);text-decoration:underline}
+label.cfg-label{display:block}
+.tbl-scroll{overflow-x:auto}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--accent2);text-decoration:underline;cursor:pointer}
+.wbtn,.vbtn{min-height:36px}
 .skip{font-size:13px;color:var(--dim);font-style:italic;padding:6px 0;line-height:1.5}
 .vmethod{background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:9px;padding:13px;margin-top:10px}
 .vm-title{font-family:var(--head);font-size:16px;font-weight:700;letter-spacing:1px;color:var(--accent2);margin-bottom:4px}
@@ -68,21 +72,21 @@ body{background:transparent;font-family:var(--body);}
   <meta name="description" content="Deep-trace add-ons: downstream dumps, cash-out flow, creator track records, wallet P&L rankings. Free while you hold 2M CLKN.">
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <div class="hero">
     <div class="kick">Cluck Norris · Private</div>
-    <h1>🔬 PREMIUM FORENSICS</h1>
+    <h1><span aria-hidden="true">🔬</span> PREMIUM FORENSICS</h1>
     <p>Deep-trace add-ons that follow the money and the people: prove downstream dumps, map cash-out flow, pull a creator's full track record, and rank every wallet's P&amp;L.</p>
     <div class="badge-beta">HOLDER BETA · 2,000,000+ CLKN</div>
   </div>
 
   <div class="panel">
-    <div class="cfg-label">Token mint</div>
-    <input id="mint" placeholder="Paste any Solana token mint address" spellcheck="false"/>
+    <label class="cfg-label" for="mint">Token mint</label>
+    <input id="mint" aria-describedby="status" placeholder="Paste any Solana token mint address" spellcheck="false"/>
 
     <div id="verifyBox">
       <div class="cfg-label" style="margin-top:6px">Access — prove you hold 2,000,000+ CLKN</div>
-      <div id="verifyStatus" class="skip">Verifying just <strong>proves the wallet is yours</strong>. It does not authorize a transaction, move tokens, or grant any spending permission.</div>
+      <div id="verifyStatus" class="skip" role="status">Verifying just <strong>proves the wallet is yours</strong>. It does not authorize a transaction, move tokens, or grant any spending permission.</div>
 
       <!-- The old "send a few CLKN" door was retired 2026-07-30 (owner's call: the
            manual-send flow complicated every gated tool for no real uptake). Connect
@@ -96,17 +100,18 @@ body{background:transparent;font-family:var(--body);}
       </div>
     </div>
 
-    <div id="verified" class="vok" style="display:none"></div>
-    <button class="runbtn" id="runBtn" onclick="run()">RUN DEEP TRACE</button>
+    <div id="verified" class="vok" role="status" style="display:none"></div>
+    <button type="button" class="runbtn" id="runBtn" onclick="run()">RUN DEEP TRACE</button>
     <div class="skip">Heavy trace — typically 20–70s: it scans the creator's full history, every funnel recipient, and the top holders' funding.</div>
     <details style="margin-top:10px"><summary class="cfg-label" style="cursor:pointer">Admin access key</summary>
+      <label class="ck-sr-only" for="key">Admin access key</label>
       <input id="key" type="password" placeholder="Premium access key (admin only)" spellcheck="false" style="margin-top:8px"/>
     </details>
   </div>
 
   <div id="status"></div>
-  <div id="results"></div>
-</div>
+  <div id="results" tabindex="-1"></div>
+</main>
 
 <script src="/cluck-wallet.js?v=2"></script>
 <script src="/cluck-util.js"></script>
@@ -120,7 +125,7 @@ $('mint').value = new URLSearchParams(location.search).get('mint') || '';
 $('key').value = localStorage.getItem('clkn_premium_key') || '';
 
 function shortA(a){ return a ? CluckUtil.shortAddr(a) : '—'; }
-function setVMsg(html, err){ $('verifyStatus').innerHTML = err ? '<span style="color:#fca5a5">'+html+'</span>' : html; }
+function setVMsg(html, err){ $('verifyStatus').innerHTML = err ? '<span style="color:var(--red-text)">'+html+'</span>' : html; try{ CluckUtil.announce($('verifyStatus').textContent, { assertive: !!err }); }catch(_){} }
 
 // Same 11 injected wallets as the airdropper / hatchery.
 // The 11-wallet registry lives in /cluck-wallet.js — five pages used to carry
@@ -139,7 +144,7 @@ function renderPremiumPicker(){
     el.innerHTML = CluckWallet.isMobile() ? '' : '<div style="font-size:13px;color:var(--sub);line-height:1.6">No Solana wallet detected. Install a wallet extension (Phantom, Solflare, Backpack, SafePal…) and refresh.</div>';
     return;   // mobile-with-no-wallet is handled by initPremiumDeepLinks() below
   }
-  el.innerHTML = list.map(function(w){ return '<button class="wbtn" onclick="connectAndSign(\''+w.id+'\')">'+w.icon+' '+w.name+'</button>'; }).join('');
+  el.innerHTML = list.map(function(w){ return '<button type="button" class="wbtn" onclick="connectAndSign(\''+w.id+'\')"><span aria-hidden="true">'+w.icon+'</span> '+w.name+'</button>'; }).join('');
 }
 renderPremiumPicker();
 
@@ -173,7 +178,7 @@ function markVerified(wallet, balance, proof){
   localStorage.setItem('clkn_premium_proof_wallet', wallet);
   $('verifyBox').style.display = 'none';
   $('verified').style.display = 'block';
-  $('verified').innerHTML = '✓ Verified — '+shortA(wallet)+(balance!=null?(' · '+Math.round(balance).toLocaleString()+' CLKN'):'')+' &nbsp;·&nbsp; <a href="#" onclick="resetVerify();return false">disconnect</a>';
+  $('verified').innerHTML = '<span aria-hidden="true">✓</span> Verified — '+shortA(wallet)+(balance!=null?(' · '+Math.round(balance).toLocaleString()+' CLKN'):'')+' &nbsp;·&nbsp; <button type="button" class="linkbtn" onclick="resetVerify()">disconnect</button>';
 }
 function resetVerify(){
   // A real disconnect, not just a local forget: drop the wallet's own session too,
@@ -186,6 +191,7 @@ function resetVerify(){
   localStorage.removeItem('clkn_premium_proof'); localStorage.removeItem('clkn_premium_proof_wallet');
   $('verified').style.display='none'; $('verifyBox').style.display='block';
   setVMsg('Disconnected. Connect a wallet to verify.');
+  var fb = document.querySelector('#walletPicker button, #mobileConnect a'); if(fb) fb.focus(); else $('mint').focus();
 }
 if(PROOF && PROOF_WALLET){
   markVerified(PROOF_WALLET, null, PROOF); // restore prior verification
@@ -244,11 +250,12 @@ function vbadgeClass(v){
 async function run(){
   const mint = $('mint').value.trim();
   const key = $('key').value.trim();
-  if(!mint){ $('status').innerHTML='<div class="err">Enter a token mint.</div>'; return; }
-  if(!PROOF && !key){ $('status').innerHTML='<div class="err">Verify your wallet above first (or enter an admin key).</div>'; return; }
+  if(!mint){ $('status').innerHTML='<div class="err" role="alert">Enter a token mint.</div>'; return; }
+  if(!PROOF && !key){ $('status').innerHTML='<div class="err" role="alert">Verify your wallet above first (or enter an admin key).</div>'; return; }
   if(key) localStorage.setItem('clkn_premium_key', key);
   $('runBtn').disabled = true;
   $('results').innerHTML = '';
+  CluckUtil.announce('Running deep trace. This usually takes 20 to 70 seconds.');
   let dots=0; const t0=Date.now();
   const tick = setInterval(()=>{ dots=(dots+1)%4; const secs=((Date.now()-t0)/1000).toFixed(0);
     $('status').innerHTML='<div class="status">RUNNING DEEP TRACE'+'.'.repeat(dots)+' &nbsp;·&nbsp; '+secs+'s &nbsp;·&nbsp; scanning creator history, funnel recipients, holder funding…</div>'; },500);
@@ -258,23 +265,24 @@ async function run(){
     // Admin key rides in the x-premium-key header (the server reads it) — never in the URL, which lands in logs/history.
     const res = await fetch('/api/autopsy-premium?'+qs, { headers: key ? { 'x-premium-key': key } : {} });
     clearInterval(tick);
-    if(res.status===404){ $('status').innerHTML='<div class="err">Premium endpoint is disabled on the server.</div>'; $('runBtn').disabled=false; return; }
+    if(res.status===404){ $('status').innerHTML='<div class="err" role="alert">Premium endpoint is disabled on the server.</div>'; $('runBtn').disabled=false; return; }
     if(res.status===403){
       let j={}; try{ j=await res.json(); }catch(_){}
       if(j.error==='insufficient_holdings'){
         const bal=Math.round(j.balance||0).toLocaleString(), need=Math.round(j.threshold||2000000).toLocaleString();
-        $('status').innerHTML='<div class="err">🔒 That wallet now holds '+bal+' CLKN — beta needs '+need+'+.</div>';
+        $('status').innerHTML='<div class="err" role="alert">🔒 That wallet now holds '+bal+' CLKN — beta needs '+need+'+.</div>';
       } else {
-        $('status').innerHTML='<div class="err">Access expired or invalid — verify your wallet again.</div>'; resetVerify();
+        $('status').innerHTML='<div class="err" role="alert">Access expired or invalid — verify your wallet again.</div>'; resetVerify();
       }
       $('runBtn').disabled=false; return;
     }
     const d = await res.json();
-    if(!d.success){ $('status').innerHTML='<div class="err">'+esc(d.error||'Trace failed')+'</div>'; $('runBtn').disabled=false; return; }
+    if(!d.success){ $('status').innerHTML='<div class="err" role="alert">'+esc(d.error||'Trace failed')+'</div>'; $('runBtn').disabled=false; return; }
     const access = d.accessVia==='holder' ? ('✓ holder · '+Math.round(d.holderBalance||0).toLocaleString()+' CLKN') : (d.accessVia==='admin-key'?'✓ admin':'');
-    $('status').innerHTML='<div class="status">✓ complete in '+((Date.now()-t0)/1000).toFixed(1)+'s · '+access+' · creator '+shortA(d.creatorWallet)+' ('+(d.creatorSource||'?')+')</div>';
+    $('status').innerHTML='<div class="status"><span aria-hidden="true">✓</span> complete in '+((Date.now()-t0)/1000).toFixed(1)+'s · '+access+' · creator '+shortA(d.creatorWallet)+' ('+(d.creatorSource||'?')+')</div>';
     render(d);
-  }catch(e){ clearInterval(tick); $('status').innerHTML='<div class="err">'+esc(e.message)+'</div>'; }
+    CluckUtil.focusAfter('#resHead', { announce: 'Deep trace complete in ' + ((Date.now()-t0)/1000).toFixed(0) + ' seconds.' });
+  }catch(e){ clearInterval(tick); $('status').innerHTML='<div class="err" role="alert">'+esc(e.message)+'</div>'; }
   $('runBtn').disabled=false;
 }
 
@@ -285,7 +293,28 @@ function render(d){
   html += renderRapSheet(f.creatorRapSheet);
   html += renderPnl(f.pnlExpress);
   html += renderClusters(f.walletClusters);
-  $('results').innerHTML = html;
+  $('results').innerHTML = '<h2 class="ck-sr-only" id="resHead" tabindex="-1">Deep trace results</h2>' + html;
+  decorate($('results'));
+}
+// This page builds its report from template strings; one pass gives the result the structure a
+// screen reader needs: leading emoji hidden, tables named + scoped + in a focusable scroll region.
+var EMOJI_LEAD = /^(\s*(?:[\p{Extended_Pictographic}\uFE0F\u200D]+\s*)+)/u;
+function hideEmoji(el){
+  var t = el.firstChild; if(!t || t.nodeType !== 3) return;
+  var m = EMOJI_LEAD.exec(t.nodeValue); if(!m) return;
+  var sp = document.createElement('span'); sp.setAttribute('aria-hidden','true'); sp.textContent = m[1];
+  t.nodeValue = t.nodeValue.slice(m[1].length); el.insertBefore(sp, t);
+}
+function decorate(root){
+  root.querySelectorAll('.feat h2, .cfg-label, .box .l').forEach(hideEmoji);
+  root.querySelectorAll('table').forEach(function(tb){
+    var feat = tb.closest('.feat'), h = feat && feat.querySelector('h2');
+    var name = (h ? h.textContent.replace(/·.*$/, '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim() : 'Results') + ' table';
+    tb.setAttribute('aria-label', name);
+    tb.querySelectorAll('th').forEach(function(th){ th.setAttribute('scope','col'); });
+    var w = document.createElement('div'); w.className = 'tbl-scroll'; w.tabIndex = 0; w.setAttribute('role','region'); w.setAttribute('aria-label', name);
+    tb.parentNode.insertBefore(w, tb); w.appendChild(tb);
+  });
 }
 
 function skipped(title, icon, x){

@@ -17,6 +17,10 @@
     <link rel="apple-touch-icon" href="/cluck-norris.png" />
     <!-- Shared fire theme: loads Anton + Chakra Petch and the warm ember ground -->
     <link rel="stylesheet" href="/theme.css" />
+    <!-- The shared accessibility helpers (docs/ACCESSIBILITY.md): the school's announcements
+         (quiz verdicts, claim errors, "Copied") go through CluckUtil.announce. Synchronous and
+         before the bundle, so the live regions exist before the first message. -->
+    <script src="/cluck-util.js"></script>
     <meta property="og:title" content="Cluck Norris: School of Crypto Hard Knocks" />
     <meta property="og:description" content="Learn crypto, beginner to advanced — from your first wallet to advanced strategy. Free, on Solana. Powered by CLKN." />
     <meta property="og:image" content="https://clucknorris.app/cluck-norris.png" />
@@ -26,15 +30,10 @@
     <meta name="twitter:description" content="Learn crypto, beginner to advanced — from your first wallet to advanced strategy. Free, on Solana. Powered by CLKN." />
     <meta name="twitter:image" content="https://clucknorris.app/cluck-norris.png" />
     <title>Cluck Norris: School of Crypto Hard Knocks</title>
-    <!-- STORE:OUT — analytics and the swap widget are not part of the store edition -->
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-994PEREKFY"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-994PEREKFY');
-    </script>
+    <!-- STORE:OUT — the swap widget is not part of the store edition -->
+    <!-- Google Analytics was REMOVED 2026-12-22 (owner): the privacy policy says no third-party
+         analytics and no cookies, and lib/analytics.js (first-party, cookieless) already counts
+         traffic. Don't add a tag manager back without changing /privacy in the same commit. -->
     <!-- Jupiter Plugin -->
     <script src="https://plugin.jup.ag/plugin-v1.js" data-preload defer></script>
     <!-- /STORE:OUT -->

@@ -87,7 +87,7 @@ const GET_MULTIPLE_ACCOUNTS_BATCH = 100;
 // RE-EXPORTED here so this file's own public surface is unchanged. Read sign.js's header for
 // what each of its four protections costs when it is missing.
 export { confirmSignature, isUserRejection, bytesToBase64, messageBytes, sameBytes, submitSigned } from "./sign.js";
-import { confirmSignature, isUserRejection, bytesToBase64, messageBytes, sameBytes, submitSigned } from "./sign.js";
+import { confirmSignature, isUserRejection, bytesToBase64, messageBytes, sameBytes, submitSigned, patientRead } from "./sign.js";
 
 export async function getFreshBalances(rpc, tokenAccounts) {
   if (!tokenAccounts.length) return {};
@@ -122,7 +122,7 @@ export async function getFreshBalances(rpc, tokenAccounts) {
 
 export async function getBlockhash(rpc) {
   try {
-    const bh = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
+    const bh = await patientRead(rpc, "getLatestBlockhash", [{ commitment: "confirmed" }]);
     return (bh && bh.value && bh.value.blockhash) || null;
   } catch (_) {
     return null;
@@ -138,7 +138,22 @@ export async function getBlockhash(rpc) {
 // expects: one { sig } | { rejected: true } | { error } per batch. Throws { rejected: true } only
 // when the ENTIRE run was declined in one prompt (the signAllTransactions path) before any
 // signature exists at all.
-export async function signAndSendAll(provider, rpc, descriptorBatches, blockhash, owner) {
+// Submits are PACED (R2-LEGIT-02): every signed batch used to go out back to back, and the proxy's
+// per-client send allowance refused batches 9-12 of a 12-batch run — which then came back as
+// "failed" and were re-planned as ~40 single-account transactions needing a second approval. A
+// refused submit is now resent with the same bytes after Retry-After (submitSigned), and a run's
+// submits are spaced SUBMIT_PACE_MS apart.
+// What governs a submit (round 5): the proxy has NO shared sendTransaction rate by default
+// (HELIUS_PROXY_SEND_RATE unset/0) — only this client's own caps (16 sends / 20 s) and its floor.
+// Helius's own 1 sendTransaction a second, for the whole site, is the limit: a send it 429s comes
+// back notAccepted and submitSigned resends the SAME bytes after its Retry-After (never re-signed).
+// So a 12-batch run on its own takes ~11 s; when other visitors are sending at the same moment it
+// takes ~11 s plus their share of Helius's 1/s (measured: 24-54 s with 2-6 reclaims at once). With 4 or
+// more reclaims in the same seconds a batch can still end "not sent" or past its blockhash's ~60 s life
+// (it is then re-planned and asked again) — Helius's 1/s for the whole site is the hard limit.
+export const SUBMIT_PACE_MS = 1000;
+export async function signAndSendAll(provider, rpc, descriptorBatches, blockhash, owner, opts) {
+  const paceMs = opts && Number.isFinite(opts.paceMs) ? Math.max(0, opts.paceMs) : SUBMIT_PACE_MS;
   const CW = typeof window !== "undefined" ? window.CluckWallet : null;
   if (!CW) throw new Error("Wallet layer did not load.");
 
@@ -177,6 +192,7 @@ export async function signAndSendAll(provider, rpc, descriptorBatches, blockhash
     }
     const arr = Array.isArray(signed) ? signed : [signed];
     const out = [];
+    let submitted = 0;
     for (let i = 0; i < txs.length; i++) {
       try {
         const realTx = CW.asTransaction(arr[i], txs[i]);
@@ -198,10 +214,14 @@ export async function signAndSendAll(provider, rpc, descriptorBatches, blockhash
         // A dropped connection here meant every account in the batch was reported "failed"
         // AND fed to the P1-D single-account retry below, which re-signs and re-sends closes
         // for accounts that may already be closed. submitSigned() is the only submit path.
-        const res = await submitSigned(rpc, realTx, { skipPreflight: false });
+        if (submitted++ && paceMs) await new Promise((r) => setTimeout(r, paceMs));
+        const res = await submitSigned(rpc, realTx, { skipPreflight: false, ...(opts && Number.isFinite(opts.notSentWaitMs) ? { notSentWaitMs: opts.notSentWaitMs } : {}) });
         if (res.transportFailed) out.push({ sig: res.sig, unconfirmedSubmit: true, error: res.error });
         else if (res.sig && !res.error) out.push({ sig: res.sig });
-        else out.push({ error: res.error || "wallet/RPC returned no signature", sig: res.sig });
+        // `notForwarded` (our proxy refused it) / `notAccepted` (the node's own rate limit), even after
+        // waiting — NOTHING was sent. It is a clean failure, but not one about the accounts in the
+        // batch, so the plan keeps it out of the single-account retry (public/rent-reclaim-plan.js).
+        else out.push({ error: res.error || "wallet/RPC returned no signature", sig: res.sig, ...(res.notForwarded ? { notForwarded: true } : {}), ...(res.notAccepted ? { notAccepted: true } : {}) });
       } catch (e) {
         out.push(isUserRejection(e) ? { rejected: true } : { error: (e && e.message) || String(e) });
       }

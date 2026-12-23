@@ -34,6 +34,7 @@ import { Pane, Loading, Empty, Unavailable, Refused, useOnline } from "../pane.j
 import { usePass } from "../pass.js";
 import { PassGate, gatedToolFetch } from "../passgate.jsx";
 import { shortAddr } from "../addr.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -63,7 +64,7 @@ function HolderRow({ h, rank, decimals, mint }) {
   const isTeam = !!h.bagsTeam;
   const isHuman = h.type === "human";
   return (
-    <div className="seeker-forensic-row">
+    <div role="listitem" className="seeker-forensic-row">
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top">
           <span>#{rank} {shortAddr(h.wallet)}</span>
@@ -87,7 +88,7 @@ export default function HoldersPane({ wallet }) {
   const online = useOnline();
   const pass = usePass();
   const [input, setInput] = React.useState("");
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [phase, setPhase] = React.useState("form"); // form | loading | result | unavailable | refused
   const [errKind, setErrKind] = React.useState("unavailable");
   const [errMsg, setErrMsg] = React.useState(null);
@@ -160,13 +161,13 @@ export default function HoldersPane({ wallet }) {
           autoComplete="off"
           spellCheck="false"
         />
-        {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
-        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={run} disabled={runDisabled}>
+        <FormError error={formError} tick={formErrTick} id="holders-form-error" />
+        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(runDisabled) ? undefined : (run)} aria-disabled={(runDisabled) ? "true" : undefined}>
           {phase === "loading" ? t("Reading holders…") : t("Run Holders")}
         </button>
         {pass.status === "unsignable" ? (
           <div className="seeker-tool-notyet" role="status">
-            <p className="seeker-tool-notyet-title">🔒 {t("No wallet on this device can sign")}</p>
+            <p className="seeker-tool-notyet-title"><span aria-hidden="true">🔒</span> {t("No wallet on this device can sign")}</p>
             <p>{t("The tools pass needs a signature, and this device has no wallet that can produce one yet. This resolves itself once wallet support lands in the app — nothing you can do here unlocks it early.")}</p>
           </div>
         ) : null}
@@ -194,9 +195,9 @@ export default function HoldersPane({ wallet }) {
           {data.bagsTeam && data.bagsTeam.isBagsToken && data.bagsTeam.creators && data.bagsTeam.creators.length ? (
             <div className="seeker-forensic-verdict">
               <strong>{t("Bags-verified creators")}</strong>
-              <div className="seeker-forensic-rows" style={{ marginTop: 8 }}>
+              <div role="list" className="seeker-forensic-rows" style={{ marginTop: 8 }}>
                 {data.bagsTeam.creators.map((c, i) => (
-                  <div className="seeker-forensic-row" key={i}>
+                  <div role="listitem" className="seeker-forensic-row" key={i}>
                     <div className="seeker-forensic-row-main">{c.username || shortAddr(c.wallet)}{c.isAdmin ? " · " + t("admin") : ""}</div>
                     <div className="seeker-forensic-row-value">{c.provider || ""}</div>
                   </div>
@@ -216,7 +217,7 @@ export default function HoldersPane({ wallet }) {
 
           <div className="seeker-listing-card">
             <h2 className="seeker-listing-card-title">{t("Holders, largest first")}</h2>
-            <div className="seeker-forensic-rows">
+            <div role="list" className="seeker-forensic-rows">
               {data.holders.slice(0, shown).map((h, i) => <HolderRow key={h.wallet} h={h} rank={i + 1} decimals={data.decimals} mint={data.mint} />)}
             </div>
             {data.holders.length > shown ? (
@@ -228,7 +229,7 @@ export default function HoldersPane({ wallet }) {
 
           {solscanToken(data.mint) ? (
             <p style={{ textAlign: "center" }}>
-              <a className="seeker-forensic-link" href={solscanToken(data.mint)} target="_blank" rel="noopener noreferrer">{t("View token on Solscan")} ↗</a>
+              <a className="seeker-forensic-link" href={solscanToken(data.mint)} target="_blank" rel="noopener noreferrer">{t("View token on Solscan")} <span aria-hidden="true">↗</span><span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
             </p>
           ) : null}
         </>

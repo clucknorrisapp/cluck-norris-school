@@ -36,7 +36,7 @@
         border-radius:20px;padding:5px 13px;font-size:12.5px;font-weight:600;}
   .chip.g{background:rgba(16,185,129,.10);border-color:rgba(16,185,129,.4);color:var(--green);}
   .card{background:var(--card-grad);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px;}
-  .sec{font-family:var(--disp);letter-spacing:1px;color:var(--gold);font-size:15px;
+  .sec{font-weight:400;font-family:var(--disp);letter-spacing:1px;color:var(--gold);font-size:15px;
        margin-bottom:12px;text-transform:uppercase;}
   label{display:block;font-size:12.5px;color:var(--sub);font-weight:600;margin:12px 0 5px;}
   input{width:100%;background:#180d07;border:1px solid var(--border);color:var(--text);border-radius:12px;
@@ -51,12 +51,12 @@
   .sideby > div{flex:1;min-width:0;}
   .flipwrap{display:flex;justify-content:center;margin:10px 0 2px;}
   .flip{background:#1c1d24;border:1px solid var(--border);color:var(--gold);border-radius:50%;
-        width:38px;height:38px;font-size:17px;cursor:pointer;}
+        width:44px;height:44px;font-size:17px;cursor:pointer;}
   .flip:hover{border-color:var(--gold);}
   .tokbox{border:1px solid var(--border);border-radius:12px;padding:12px 13px;background:rgba(255,255,255,.03);}
   .tokbox .tk{font-family:var(--disp);font-size:19px;letter-spacing:.5px;color:var(--text);}
   .tksel{font-family:var(--disp);font-size:19px;letter-spacing:.5px;color:var(--text);
-         background:transparent;border:0;outline:none;cursor:pointer;padding:0;appearance:auto;width:100%;}
+         background:transparent;border:0;cursor:pointer;padding:0;appearance:auto;width:100%;}
   .tksel option{background:#1c1d24;color:#e9e9ee;font-size:16px;}
   .tokbox .bal{font-size:12px;color:var(--sub);margin-top:3px;font-family:var(--mono);}
   .quote{margin-top:14px;padding:13px;border:1px solid rgba(16,185,129,.34);border-radius:12px;
@@ -72,6 +72,7 @@
   .inv b{color:var(--gold);}
   .wallet{font-size:12.5px;color:var(--sub);text-align:center;margin-top:10px;}
   .wallet a{color:var(--gold);}
+  .linkbtn{background:none;border:0;padding:0 2px;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer;min-height:24px;}
   .picker{display:flex;flex-direction:column;gap:7px;margin-top:10px;}
   .pick{display:flex;align-items:center;gap:10px;background:#1c1d24;border:1px solid var(--border);
         color:var(--text);border-radius:11px;padding:11px 13px;font-size:14px;cursor:pointer;text-align:left;}
@@ -80,49 +81,50 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-  <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt="" style="height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid var(--orange);"/>&larr; Cluck Norris home</a>
+<main class="wrap" id="main">
+  <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt="" style="height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid var(--orange);"/><span aria-hidden="true">&larr; </span>Cluck Norris home</a>
 
   <div class="hero">
-    <div class="crest"><img class="avatar" src="/cluck-norris-mascot.jpg" alt="Cluck Norris"><span class="swapbadge">⇄</span></div>
+    <div class="crest"><img class="avatar" src="/cluck-norris-mascot.jpg" alt=""><span class="swapbadge" aria-hidden="true">⇄</span></div>
     <div class="kicker">School of Crypto Hard Knocks</div>
     <h1>TOKEN SWAP</h1>
     <div class="hero-sub">Swap between CLKN, NORMIE and ROSE at live market value, straight from the desk's own float — so it never touches any chart. Pick any two: you sign one transaction and both sides move together, or neither does.</div>
     <div class="chips">
-      <span class="chip g">✓ No price impact</span>
-      <span class="chip g">✓ One atomic transaction</span>
+      <span class="chip g"><span aria-hidden="true">✓ </span>No price impact</span>
+      <span class="chip g"><span aria-hidden="true">✓ </span>One atomic transaction</span>
       <span class="chip" id="chipSpread">Live-priced</span>
     </div>
   </div>
 
   <div class="card" id="offCard" style="display:none">
-    <div class="sec">Not live yet</div>
+    <h2 class="sec">Not live yet</h2>
     <p class="muted">The swap desk isn't funded and running at the moment. Nothing you do on this page can move tokens right now. Check back soon.</p>
   </div>
 
   <div class="card" id="mainCard" style="display:none">
-    <div class="sec">🔄 Swap</div>
+    <h2 class="sec"><span aria-hidden="true">🔄 </span>Swap</h2>
 
-    <button class="btn alt" id="connectBtn">👛 Connect wallet — see your balance</button>
-    <div class="picker" id="picker" style="display:none"></div>
-    <div class="wallet" id="walletLine" style="display:none">🟢 Connected as <b id="walletAddr" style="color:var(--text)"></b> · <a href="#" id="disconnectLink">Disconnect / switch wallet</a></div>
+    <button type="button" class="btn alt" id="connectBtn"><span aria-hidden="true">👛 </span>Connect wallet — see your balance</button>
+    <div class="picker" id="picker" role="group" aria-label="Choose a wallet to connect" style="display:none"></div>
+    <div class="wallet" id="walletLine" style="display:none"><span aria-hidden="true">🟢</span> Connected as <b id="walletAddr" style="color:var(--text)"></b> · <button type="button" class="linkbtn" id="disconnectLink">Disconnect / switch wallet</button></div>
 
-    <label>You pay</label>
+    <label for="paySel">You pay</label>
     <div class="tokbox">
-      <select class="tksel" id="paySel" aria-label="Token you pay"></select>
+      <select class="tksel" id="paySel"></select>
       <div class="bal" id="inBal">Connect your wallet to see your balance</div>
     </div>
-    <input id="amount" type="text" inputmode="decimal" placeholder="0.0" autocomplete="off"/>
+    <label for="amount" class="ck-sr-only">Amount you pay</label>
+    <input id="amount" type="text" inputmode="decimal" placeholder="0.0" autocomplete="off" aria-describedby="inBal"/>
 
-    <div class="flipwrap"><button class="flip" id="flipBtn" title="Swap direction">⇅</button></div>
+    <div class="flipwrap"><button type="button" class="flip" id="flipBtn" aria-label="Switch direction: pay and receive tokens trade places"><span aria-hidden="true">⇅</span></button></div>
 
-    <label>You receive</label>
+    <label for="recvSel">You receive</label>
     <div class="tokbox">
-      <select class="tksel" id="recvSel" aria-label="Token you receive"></select>
+      <select class="tksel" id="recvSel" aria-describedby="outAvail"></select>
       <div class="bal" id="outAvail">—</div>
     </div>
 
-    <div class="quote" id="quoteBox" style="display:none">
+    <div class="quote" id="quoteBox" role="group" aria-label="Price quote" style="display:none">
       <div class="big" id="qOut">—</div>
       <div class="row"><span>Rate</span><b id="qRate">—</b></div>
       <div class="row"><span>Value</span><b id="qUsd">—</b></div>
@@ -130,18 +132,18 @@
       <div class="row"><span>Quote expires</span><b id="qExp">—</b></div>
     </div>
 
-    <button class="btn" id="swapBtn" disabled>Enter an amount</button>
+    <button type="button" class="btn" id="swapBtn" disabled>Enter an amount</button>
     <div class="msg" id="msg"></div>
   </div>
 
   <div class="card" id="invCard" style="display:none">
-    <div class="sec">📦 What the desk holds</div>
+    <h2 class="sec"><span aria-hidden="true">📦 </span>What the desk holds</h2>
     <div class="inv" id="invRows"><span>—</span></div>
     <p class="muted" style="margin-top:10px">A swap only works if the desk holds enough of the side you're buying. It keeps a reserve back, so the last of it is never sold.</p>
   </div>
 
   <div class="card">
-    <div class="sec">ℹ️ How this works</div>
+    <h2 class="sec"><span aria-hidden="true">ℹ️ </span>How this works</h2>
     <p class="muted">Both tokens are priced in dollars at the moment you swap, and the desk re-checks that price again right before the transaction is built — if the market moves while you're deciding, you get a fresh quote instead of a stale price. The desk takes a small spread, shown above before you commit.</p>
     <details>
       <summary>Why doesn't this move the price?</summary>
@@ -153,7 +155,7 @@
     </details>
     <p class="muted" style="margin-top:12px">Not investment advice. Nothing on this page is a promise about any token here. $NORMIE and $ROSE are separate community projects — this desk is a convenience for people who hold one and want another, nothing more.</p>
   </div>
-</div>
+</main>
 
 <script>
 (function(){
@@ -167,7 +169,7 @@
   function inMint(){ return payMint; }
   function outMint(){ return recvMint; }
 
-  function say(text, kind){ var m = $('#msg'); m.className = 'msg' + (kind ? ' ' + kind : ''); m.textContent = text || ''; }
+  function say(text, kind){ var m = $('#msg'); m.className = 'msg' + (kind ? ' ' + kind : ''); m.textContent = text || ''; if (text) CluckUtil.announce(text, { assertive: kind === 'err' }); }   // spoken through the shared live regions
 
   function grp(n){
     n = Number(n) || 0;
@@ -182,8 +184,7 @@
   // ---- boot ----
   fetch('/api/swap/config').then(function(r){ return r.json(); }).then(function(d){
     CFG = d;
-    if (!d || !d.ok || !d.enabled) { $('#offCard').style.display = 'block'; return; }
-    if (!d.tokens || d.tokens.length < 2) { $('#offCard').style.display = 'block'; return; }
+    if (!d || !d.ok || !d.enabled || !d.tokens || d.tokens.length < 2) { $('#offCard').style.display = 'block'; CluckUtil.announce('The swap desk is not live yet. Nothing on this page can move tokens right now.'); return; }
     payMint = d.tokens[0].mint; recvMint = d.tokens[1].mint;
     fillSelects();
     $('#paySel').addEventListener('change', function(){ onSelChange('pay'); });
@@ -199,6 +200,7 @@
     $('#offCard').style.display = 'block';
     $('#offCard .sec').textContent = "Couldn't reach the desk";
     $('#offCard .muted').textContent = "Couldn't reach the desk — refresh to retry.";
+    CluckUtil.announce("Couldn't reach the desk — refresh to retry.", { assertive: true });
   });
 
   function loadInventory(){
@@ -251,12 +253,14 @@
     p.innerHTML = '';
     list.forEach(function(w){
       var b = document.createElement('button');
-      b.className = 'pick';
-      b.innerHTML = '<span>' + esc(w.icon || '👛') + '</span><span>' + esc(w.name) + '</span>';
+      b.className = 'pick'; b.type = 'button';
+      b.innerHTML = '<span aria-hidden="true">' + esc(w.icon || '👛') + '</span><span>' + esc(w.name) + '</span>';
       b.addEventListener('click', function(){ doConnect(w.id); });
       p.appendChild(b);
     });
     p.style.display = 'flex';
+    CluckUtil.announce('More than one wallet found. Choose which one to connect.');
+    var first = p.querySelector('button'); if (first) first.focus();
   });
 
   function doConnect(id){
@@ -333,6 +337,7 @@
         $('#quoteBox').style.display = 'block';
         say('');
         startCountdown(d.expiresAt);
+        CluckUtil.announce('Price ready: ' + $('#qOut').textContent + ' for ' + amt + ' ' + symOf(inMint()) + '. ' + $('#qRate').textContent + '. This quote refreshes by itself when it expires.');
         gate();
       }).catch(function(){ say('Network error getting a price.', 'err'); });
   }
@@ -350,8 +355,12 @@
     }, 250);
   }
 
+  // Set once a signed swap was handed to the desk and its outcome is unknown: the desk may have
+  // co-signed and sent it. A second swap could trade twice, so the button stays off until a reload.
+  var swapHeld = false;
   function gate(){
     var b = $('#swapBtn');
+    if (swapHeld) { b.disabled = true; b.textContent = 'Check your wallet, then reload'; return; }
     var amt = parseFloat(($('#amount').value || '').replace(/,/g, '')) || 0;
     var bal = parseFloat($('#inBal').dataset.bal || 'NaN');
     if (!connected) { b.disabled = true; b.textContent = 'Connect your wallet'; return; }
@@ -365,8 +374,18 @@
   // ---- execute ----
   var busy = false;
   $('#swapBtn').addEventListener('click', function(){
-    if (busy || !curQuote) return;
+    if (busy || swapHeld || !curQuote) return;
     busy = true;
+    // From the moment the signed swap is posted to the desk, a lost or unreadable answer is NOT proof
+    // nothing traded: the desk co-signs and sends server-side (send-outcome sweep).
+    var submitted = false, settled = false, localSig = null;
+    function holdSwap(why){
+      swapHeld = true;
+      var m = $('#msg'); m.className = 'msg err';
+      m.innerHTML = 'We couldn’t tell whether the swap went through (' + esc(why) + ') — it may have. Check your wallet'
+        + (localSig ? ' or <a href="https://solscan.io/tx/' + encodeURIComponent(localSig) + '" target="_blank" rel="noopener">its transaction on Solscan</a>' : '')
+        + ' before swapping again, then reload.';
+    }
     var b = $('#swapBtn'); b.disabled = true; b.textContent = 'Building…';
     clearInterval(quoteTimer);
 
@@ -390,21 +409,37 @@
           var raw = signed.serialize({ requireAllSignatures: false, verifySignatures: false });
           var bin = ''; var bytes = new Uint8Array(raw);
           for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          // The connected wallet pays the fee, so its signature is the swap's id before any answer.
+          try { var ws = signed.signatures && signed.signatures[0] && signed.signatures[0].signature; if (ws && ws.length === 64) localSig = CluckWallet.b58encode(ws); } catch (_) {}
+          submitted = true;
           return fetch('/api/swap/submit', { method:'POST', headers:{'Content-Type':'application/json'},
             body: JSON.stringify({ buildToken: d.buildToken, signedTx: btoa(bin) }) });
         });
       })
-      .then(function(r){ return r.json(); })
+      .then(function(r){
+        // A 5xx or an unreadable body after the swap was handed over says nothing about whether it traded.
+        return r.json().then(function(d){
+          if (r.status >= 500) { var e5 = new Error((d && d.error) || ('HTTP ' + r.status)); e5.ambiguous = true; throw e5; }
+          return d;
+        }, function(){ var ej = new Error('an unreadable answer, HTTP ' + r.status); ej.ambiguous = true; throw ej; });
+      })
       .then(function(d){
+        settled = true;
+        // The desk's own "the network didn't confirm the send" answer is exactly this unknown, not a refusal.
+        if (d && !d.ok && /check your wallet before retrying/i.test(d.error || '')) { holdSwap(d.error); return; }
         if (!d || !d.ok) { say((d && d.error) || 'The swap did not go through.', 'err'); return; }
         var m = $('#msg'); m.className = 'msg ok';
+        CluckUtil.announce('Swapped. The transaction is confirmed. Signature ' + shortAddr(d.signature) + '.');
         m.innerHTML = 'Swapped. Signature: <a href="https://solscan.io/tx/' + esc(d.signature)
           + '" target="_blank" rel="noopener">' + esc(d.signature) + '</a>';
         $('#quoteBox').style.display = 'none';
         $('#amount').value = ''; curQuote = null;
         loadBalance(); loadInventory();
       })
-      .catch(function(e){ if (!e || e.message !== 'halt') say((e && e.message) || 'The swap was cancelled.', 'err'); })
+      .catch(function(e){
+        if (submitted && !settled) { holdSwap((e && e.message) || 'no answer'); return; }
+        if (!e || e.message !== 'halt') say((e && e.message) || 'The swap was cancelled.', 'err');
+      })
       .finally(function(){ busy = false; gate(); });
   });
 })();

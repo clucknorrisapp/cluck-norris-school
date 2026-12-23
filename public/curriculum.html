@@ -23,9 +23,9 @@
   .stat-line { font-family: var(--mono); font-size: 13px; color: var(--sub); letter-spacing: 0.5px; }
   .langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px auto 4px; max-width: 720px; }
   .lang-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--sub); background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; }
-  .lang-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .lang-note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
   .cta-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 20px 0 6px; }
-  .cta { font-family: var(--disp); letter-spacing: 1px; color: #fff; background: linear-gradient(135deg, var(--orange), var(--red)); border: none; border-radius: 12px; padding: 11px 20px; font-size: 14px; text-decoration: none; display: inline-block; }
+  .cta { font-family: var(--disp); letter-spacing: 1px; color: var(--on-cta); background: var(--cta-grad); border: none; border-radius: 12px; padding: 11px 20px; font-size: 14px; text-decoration: none; display: inline-block; }
   .cta.alt { background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); }
   .track { margin-top: 34px; }
   .track-head h2 { font-family: var(--disp); font-size: 20px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
@@ -35,33 +35,33 @@
   .lesson { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
   .lesson-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .lesson .icon { font-size: 22px; line-height: 1; }
-  .lesson .level { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; color: var(--muted); text-align: right; }
+  .lesson .level { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; color: var(--muted); text-align: right; }
   .ltitle { font-family: var(--disp); font-size: 16px; margin: 0 0 6px; }
   .tagline { font-size: 13px; color: var(--sub); font-style: italic; margin: 0 0 8px; line-height: 1.5; }
   .objective { font-size: 13.5px; color: var(--body-text); margin: 0 0 10px; line-height: 1.55; }
   .terms { display: flex; flex-wrap: wrap; gap: 6px; }
-  .term { font-size: 11px; font-weight: 600; color: #FFD9A0; background: rgba(255,122,24,0.08); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; }
+  .term { font-size: 12px; font-weight: 600; color: #FFD9A0; background: rgba(255,122,24,0.08); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; }
   footer.page-foot { margin-top: 44px; text-align: center; color: var(--muted); font-size: 12px; }
   @media (max-width: 480px) { .lesson-grid { grid-template-columns: 1fr; } h1.title { font-size: 24px; } }
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <a class="back" href="/">← HOME</a>
   <header class="page-head">
     <h1 class="title">Curriculum — <span class="c">School of Crypto Hard Knocks</span></h1>
     <p class="stat-line">43 lessons · 10 languages · free · no signup</p>
-    <div class="langs">
-      <span class="lang-chip">🇺🇸 English</span>
-      <span class="lang-chip">🇪🇸 Español</span>
-      <span class="lang-chip">🇮🇳 हिन्दी</span>
-      <span class="lang-chip">🇮🇹 Italiano</span>
-      <span class="lang-chip">🇵🇹 Português</span>
-      <span class="lang-chip">🇻🇳 Tiếng Việt</span>
-      <span class="lang-chip">🇨🇳 中文</span>
-      <span class="lang-chip">🇰🇷 한국어</span>
-      <span class="lang-chip">🇹🇷 Türkçe</span>
-      <span class="lang-chip">🇮🇩 Bahasa Indonesia</span>
+    <div class="langs" role="group" aria-label="Languages the lessons are available in">
+      <span class="lang-chip"><span aria-hidden="true">🇺🇸</span> <span lang="en">English</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇪🇸</span> <span lang="es">Español</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇮🇳</span> <span lang="hi">हिन्दी</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇮🇹</span> <span lang="it">Italiano</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇵🇹</span> <span lang="pt">Português</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇻🇳</span> <span lang="vi">Tiếng Việt</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇨🇳</span> <span lang="zh">中文</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇰🇷</span> <span lang="ko">한국어</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇹🇷</span> <span lang="tr">Türkçe</span></span>
+      <span class="lang-chip"><span aria-hidden="true">🇮🇩</span> <span lang="id">Bahasa Indonesia</span></span>
     </div>
     <p class="lang-note">Every lesson below renders in all ten languages inside the school — pick yours from the language toggle once you start.</p>
     <div class="cta-row">
@@ -402,7 +402,7 @@
   <footer class="page-foot">
     This page lists what's taught, not the assessment — no quiz questions, answers, or full lesson text. Take the real lessons (with the quizzes) inside the school.
   </footer>
-</div>
+</main>
 <script defer src="/cluck-nav.js"></script>
 </body>
 </html>

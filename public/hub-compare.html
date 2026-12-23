@@ -11,28 +11,28 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:760px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:32px; letter-spacing:1px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
+  .header p { font-size:12.5px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact b { color:var(--text); }
-  .fact a, .small a { color:var(--cyan, #67E8F9); }
-  .small { font-size:12px; color:var(--sub); }
+  .fact a, .small a { color:var(--cyan, #67E8F9); text-decoration:underline; text-underline-offset:2px; }
+  .small { font-size:12.5px; color:var(--sub); }
   .mono { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; word-break:break-all; }
   a.mono, .mono a { color:var(--cyan, #67E8F9); text-decoration:none; }
-  .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:18px 0; }
-  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:#FCA5A5; margin-top:12px; }
+  .status { text-align:center; color:var(--sub); font-size:12.5px; letter-spacing:2px; padding:18px 0; }
+  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:var(--red-text); margin-top:12px; }
   .verGrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   @media (max-width:480px) { .verGrid { grid-template-columns:1fr; } }
   .verCard { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
-  .verTag { font-family:var(--disp); font-size:10.5px; letter-spacing:2px; color:var(--sub); text-transform:uppercase; }
+  .verTag { font-family:var(--disp); font-size:12.5px; letter-spacing:2px; color:var(--sub); text-transform:uppercase; }
   .verNum { font-family:var(--disp); font-size:22px; color:var(--text); margin-top:2px; }
   .tscroll { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -6px; padding:0 6px; }
   table { width:100%; min-width:420px; border-collapse:collapse; font-size:12.5px; }
-  th { text-align:left; font-size:9.5px; letter-spacing:2px; color:var(--sub); text-transform:uppercase; padding:6px 6px; border-bottom:1px solid var(--border); }
+  th { text-align:left; font-size:12.5px; letter-spacing:2px; color:var(--sub); text-transform:uppercase; padding:6px 6px; border-bottom:1px solid var(--border); }
   td { padding:8px 6px; border-bottom:1px solid var(--border-soft, rgba(255,255,255,.06)); vertical-align:top; font-size:12.5px; color:var(--subtext, #9CA3AF); }
   td.field { color:var(--text); font-weight:600; }
   tr.changedRow td { color:var(--text); }
@@ -42,8 +42,9 @@
   /* Standalone one-line CTA links get invisible tap-area padding — the negative margin cancels
      the padding's visual footprint, so the link looks identical but its hit box grows toward
      44px tall (a11y gate: tap targets >= 44x44). */
-  .small a { display:inline-block; padding:14px 3px; margin:-14px -3px; text-decoration:none; }
-  .fact > a { display:inline-block; padding:14px 3px; margin:-14px -3px; text-decoration:none; }
+  .small a { display:inline-block; padding:14px 3px; margin:-14px -3px; text-decoration:underline; }
+  .tscroll:focus-visible { outline-offset:-3px; }
+  .fact > a { display:inline-block; padding:14px 3px; margin:-14px -3px; text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -53,7 +54,7 @@
     <h1 id="title" data-clkn-avoid="1">Project Hub</h1>
     <p id="subtitle" data-clkn-avoid="1">RECEIPTS YOU CAN VERIFY · NO WALLET NEEDED</p>
   </div>
-  <div id="app"><div class="status">LOADING…</div></div>
+  <div id="app"><div class="status" role="status">LOADING…</div></div>
   <div class="card caveat" data-clkn-avoid-kids="1">
     <div class="fact">A hash commits to the published terms, not to intent. <a href="/hub/trust">Read the trust boundary →</a></div>
   </div>
@@ -143,7 +144,7 @@
       '<div class="mono" style="margin-top:6px">' + esc(String(doc.hash || '').slice(0, 16)) + '…</div>' +
       '<div class="small" style="margin-top:6px">Published ' + esc(doc.effectiveFrom) + (doc.effectiveTo ? ' · superseded ' + esc(doc.effectiveTo) : ' · currently in force') + '</div>' +
       '<div class="small" style="margin-top:6px">' + esc(noticeFor(doc)) + '</div>' +
-      (doc.commitment ? '<div class="small" style="margin-top:4px"><a class="mono" target="_blank" rel="noopener" href="https://solscan.io/tx/' + encodeURIComponent(doc.commitment.sig) + '">' + esc(shortAddr(doc.commitment.sig, 6, 6)) + '</a></div>' : '') +
+      (doc.commitment ? '<div class="small" style="margin-top:4px"><a class="mono" target="_blank" rel="noopener" href="https://solscan.io/tx/' + encodeURIComponent(doc.commitment.sig) + '">' + esc(shortAddr(doc.commitment.sig, 6, 6)) + '<span class="ck-sr-only"> (opens in a new tab)</span></a></div>' : '') +
       '</div>';
   }
   // EE2: every key in ORDER above is also a glossary term id — link the field label to its
@@ -152,8 +153,9 @@
   function fieldLabel(r) {
     return (r.key in LABEL) ? '<a href="/hub/glossary#' + encodeURIComponent(r.key) + '">' + esc(r.label) + '</a>' : esc(r.label);
   }
-  function diffTable(rows, sym, dec) {
-    return '<div class="tscroll"><table><thead><tr><th>Field</th><th>Version A</th><th>Version B</th></tr></thead><tbody>' +
+  // A changed row is not told apart by colour alone: the table it sits in is named (caption + region label).
+  function diffTable(rows, sym, dec, label) {
+    return '<div class="tscroll" tabindex="0" role="region" aria-label="' + esc(label) + '"><table><caption class="ck-sr-only">' + esc(label) + '</caption><thead><tr><th scope="col">Field</th><th scope="col">Version A</th><th scope="col">Version B</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr' + (r.changed ? ' class="changedRow"' : '') + '><td class="field">' + fieldLabel(r) + '</td>' +
           '<td>' + esc(fmtVal(r.key, r.va, sym, dec)) + '</td><td>' + esc(fmtVal(r.key, r.vb, sym, dec)) + '</td></tr>';
@@ -173,9 +175,9 @@
       '<div class="verGrid">' + verCard(A, 'Version A') + verCard(B, 'Version B') + '</div>' +
       (A.version === B.version ? '<div class="fact" style="margin-top:12px">Comparing a version with itself — nothing changed.</div>' : '') +
       '</div>' +
-      '<div class="card"><div class="sec-title">What changed</div>' +
-      (changed.length ? diffTable(changed, sym, dec) : '<div class="fact">No changes between these two versions.</div>') +
-      (unchanged.length ? '<details style="margin-top:10px"><summary>' + unchanged.length + ' unchanged field' + (unchanged.length === 1 ? '' : 's') + '</summary>' + diffTable(unchanged, sym, dec) + '</details>' : '') +
+      '<div class="card"><h2 class="sec-title">What changed</h2>' +
+      (changed.length ? diffTable(changed, sym, dec, 'Fields that changed between version A and version B') : '<div class="fact">No changes between these two versions.</div>') +
+      (unchanged.length ? '<details style="margin-top:10px"><summary>' + unchanged.length + ' unchanged field' + (unchanged.length === 1 ? '' : 's') + '</summary>' + diffTable(unchanged, sym, dec, 'Fields that did not change') + '</details>' : '') +
       '</div>' +
       '<div class="small" style="text-align:center"><a href="/api/hub/' + esc(v.id) + '/program/' + esc(A.version) + '">v' + esc(A.version) + ' raw JSON</a> · <a href="/api/hub/' + esc(v.id) + '/program/' + esc(B.version) + '">v' + esc(B.version) + ' raw JSON</a></div>' +
       '<div class="small" style="text-align:center;margin-top:8px"><a href="/hub/' + esc(v.id) + '/programs">← all programs for ' + esc(v.label) + '</a></div>';
@@ -210,8 +212,10 @@
       if (!docs[0].ok) throw new Error(docs[0].error || 'no such program version');
       if (!docs[1].ok) throw new Error(docs[1].error || 'no such program version');
       renderCompare(v, docs[0].version, docs[1].version, latest);
+      CluckUtil.announce('Compared version ' + docs[0].version.version + ' with version ' + docs[1].version.version + '.');
     } catch (e) {
-      app.innerHTML = '<div class="card"><div class="err">' + esc(e.message || String(e)) + '</div><div class="small" style="margin-top:10px"><a href="/hub' + (projectId ? '/' + esc(projectId) + '/programs' : '') + '">← ' + (projectId ? 'all programs' : 'all projects') + '</a></div></div>';
+      CluckUtil.announce(e.message || String(e), { assertive: true });
+      app.innerHTML = '<div class="card"><div class="err" role="alert">' + esc(e.message || String(e)) + '</div><div class="small" style="margin-top:10px"><a href="/hub' + (projectId ? '/' + esc(projectId) + '/programs' : '') + '">← ' + (projectId ? 'all programs' : 'all projects') + '</a></div></div>';
     }
   })();
 })();

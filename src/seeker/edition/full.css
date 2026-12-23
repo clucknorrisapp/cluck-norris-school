@@ -2,22 +2,23 @@
    that sheet ships in the Google Play / iOS bundle too, and a rule named after a wallet control
    is a wallet reference in an education-only app (the store contract test refuses "walletbtn").
    Imported by src/seeker/edition/full.jsx only. */
-/* flex-basis: 0 (the "1 1 0" below), not "auto" — load-bearing, not decorative. The line-wrap
-   decision in a wrapping flex container (.seeker-header has flex-wrap: wrap, needed so
-   .seeker-walleterr's flex-basis:100% forces IT onto its own line below) is made from each item's
-   HYPOTHETICAL size before any shrinking, and with flex-basis:auto that hypothetical size is the
-   zone's full unshrunk content ("Not connected" + the button at natural width) — which no longer
-   fits next to the brand once the header logo narrows the brand's own share of a 360px screen, so
-   the header dropped to two rows even though the content could shrink to fit one. flex-basis: 0
-   makes the hypothetical size 0, so the wrap decision never fires here; flex-grow: 1 then gives it
-   the real remaining width, and min-width: 0 (also load-bearing — a flex item with no non-'visible'
-   overflow of its own defaults its automatic minimum to its min-content, not 0) lets it actually
-   shrink to that width instead of overflowing. justify-content pins the button to the right edge
-   as the status text truncates. */
-.seeker-walletzone { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; justify-content: flex-end; }
+/* The header (flex-wrap: wrap, so .seeker-walleterr's flex-basis:100% puts IT on its own line) decides
+   where to wrap from each item's HYPOTHETICAL, unshrunk size. Two rules here make that size the
+   button and nothing else:
+   - the zone keeps flex-basis auto and its automatic minimum, so it is never narrower than its
+     button: when the button does not fit beside the brand and the 🌐 pill, the zone takes its own
+     row (flex-grow fills it, justify-content keeps the button on the right);
+   - the status adds nothing to that size: when connected it is contain:inline-size and only takes
+     the room the button leaves (truncating the address), and "Not connected" is screen-reader text
+     (full.jsx), since at 412px it only ever showed as "No…".
+   The old rule (basis 0, min-width 0) never wrapped, so the button slid under the pill and the pill
+   covered the start of CONNECT WALLET: 2px at 360px in English, 16px in Indonesian, up to 375px
+   wide (WCAG 1.4.10 at 320px). Measured in all ten languages, connected and not, 320-412px: no
+   overlap anywhere, and still one row at 360px in nine of them (Indonesian wraps cleanly). */
+.seeker-walletzone { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; justify-content: flex-end; }
 .seeker-walletstatus {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--sub);
   max-width: 40vw;
   overflow: hidden;
@@ -25,6 +26,10 @@
   white-space: nowrap;
   flex: 1 1 auto;
   min-width: 0;
+  /* Takes only the room the button leaves, so the address never decides whether the header wraps;
+     right-aligned so it sits against the button. (Not connected is screen-reader text, full.jsx.) */
+  contain: inline-size;
+  text-align: right;
 }
 .seeker-walletbtn {
   min-height: 44px;
@@ -35,7 +40,7 @@
   background: transparent;
   color: var(--orange);
   font-family: var(--disp);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -44,9 +49,26 @@
 .seeker-walletbtn:active { background: rgba(255, 122, 24, .12); }
 .seeker-walleterr {
   flex-basis: 100%;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--red-soft);
 }
 /* Wallet Checkup: the quiet control under the connected wallet's own result that opens the
    paste-an-address form (FullCheckup, edition/full.jsx). */
 .seeker-checkup-another { display: block; width: auto; margin: 4px auto 0; }
+
+/* Help and legal line, at the foot of every screen (Footer in full.jsx). Links are 44px targets;
+   the text colour is --sub (6:1 or better on --bg) and the links are underlined, so they are not
+   marked by colour alone. */
+.seeker-legal { max-width: 480px; margin: 28px auto 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--sub); }
+.seeker-legal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; }
+.seeker-legal li { display: flex; align-items: center; min-height: 44px; }
+.seeker-legal a { color: var(--gold); text-decoration: underline; display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Narrow phones: a little less spacing so the header still fits on one row at 360px. The element
+   in "header.seeker-header" is load-bearing: the bundle emits seeker.css AFTER this sheet, so a bare
+   .seeker-header here would lose to seeker.css's own gap. */
+@media (max-width: 380px) {
+  header.seeker-header { gap: 6px; }
+  .seeker-walletbtn { padding: 0 10px; letter-spacing: .5px; }
+}
+.seeker-calm-btn { min-height: 44px; padding: 0 4px; background: none; border: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }

@@ -225,7 +225,7 @@ Two of the hardening items above shipped as fixes to findings from our security-
 Cloudflare WAF/CDN cutover and a `CF_ORIGIN_SECRET` origin lockdown that 403s any request that
 didn't traverse the WAF. Both are live since 2026-08-04.
 
-**Public API:** `/api/wallet-xray` · `/api/snapshot` (the holder engine) · `/api/trace` · `/api/wallet-checkup` · `/api/token-overview` · `/api/ask-cluck` · `/api/verify-sol-payment` · `/api/premium-verify-sig` · `/api/hatchery/*` · `/api/security-coop/*` · `/api/holders`, `/api/locks`, `/api/fees`, `/api/supply` · `/api/helius-rpc` (key hidden server-side) · `/api/credential/:slug`, `/api/school-stats` — `/api/wallet-xray`, `/api/snapshot` and `/api/trace` require the unified tools pass server-side; the page's free preview stays free, RUN needs the pass.
+**Public API:** `/api/wallet-xray` · `/api/snapshot` (the holder engine) · `/api/trace` · `/api/wallet-checkup` · `/api/token-overview` · `/api/ask-cluck` · `/api/premium-verify-sig` · `/api/hatchery/*` · `/api/security-coop/*` · `/api/holders`, `/api/locks`, `/api/fees`, `/api/supply` · `/api/helius-rpc` (key hidden server-side) · `/api/credential/:slug`, `/api/school-stats` — `/api/wallet-xray`, `/api/snapshot` and `/api/trace` require the unified tools pass server-side; the page's free preview stays free, RUN needs the pass.
 
 ### CI
 

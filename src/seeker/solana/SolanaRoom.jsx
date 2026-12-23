@@ -18,7 +18,7 @@ import "./solana.css";
 // numbers) if it somehow didn't load — never a fabricated number.
 function RentStages({ names }) {
   const RM = typeof window !== "undefined" ? window.CluckRentMath : null;
-  if (!RM) return <>{names.map((n, i) => <div className="seeker-solana-stagerow" key={i}><div className="seeker-solana-stagename">{t(n)}</div></div>)}</>;
+  if (!RM) return <>{names.map((n, i) => <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}><div className="seeker-solana-stagename">{t(n)}</div></div>)}</>;
   const original = RM.minimumLamports(RM.STAGES[0].lamportsPerByte);
   return (
     <>
@@ -71,19 +71,19 @@ function CtaLink({ link }) {
   // Internal room/app routes use the router so no full reload happens; anything else (a
   // solana.com source, per Section) is a real external link.
   if (link.to) return <Link to={link.to}>{t(link.label)}</Link>;
-  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}</a>;
+  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>;
 }
 
 function Section({ block }) {
   const cls = "seeker-solana-card" + (block.scam ? " scam" : "");
   return (
     <div className={cls}>
-      {block.title ? <div className="seeker-solana-sectitle">{t(block.title)}</div> : null}
+      {block.title ? <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(block.title)}</div> : null}
       {block.lede ? <div className="seeker-solana-fact" style={{ marginBottom: 8 }}>{t(block.lede)}</div> : null}
       {(block.facts || []).map((f, i) => <Fact key={i} f={f} />)}
       {block.rentStages ? <RentStages names={block.rentStages} /> : null}
       {(block.stageRows || []).map((row, i) => (
-        <div className="seeker-solana-stagerow" key={i}>
+        <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}>
           <div className="seeker-solana-stagename">{t(row.name)}</div>
           {row.vals ? (
             <div className="seeker-solana-stagevals">
@@ -116,9 +116,9 @@ function Section({ block }) {
 function Table({ block }) {
   return (
     <div className="seeker-solana-card">
-      <div className="seeker-solana-sectitle">{t(block.title)}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(block.title)}</div>
       {block.rows.map((row, i) => (
-        <div className="seeker-solana-stagerow" key={i}>
+        <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}>
           <div className="seeker-solana-stagename">{t(row.axis)}</div>
           <div className="seeker-solana-stagevals">
             {["a", "b", "c"].map((k) => (
@@ -139,12 +139,12 @@ function LinkGroups({ block }) {
     <>
       {block.groups.map((g) => (
         <div className="seeker-solana-card" key={g.id}>
-          <div className="seeker-solana-sectitle">{t(g.title)}</div>
+          <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(g.title)}</div>
           <div className="seeker-solana-fact" style={{ marginBottom: 8 }}>{g.warn ? <b>{t(g.lede)}</b> : t(g.lede)}</div>
           {g.items.map((it, i) => (
             <div className="seeker-solana-linkrow" key={i}>
               <div className="seeker-solana-linkname">{t(it.name)}</div>
-              <a className="seeker-solana-linkdomain" href={it.href} target="_blank" rel="noopener noreferrer">{it.domain}</a>
+              <a className="seeker-solana-linkdomain" href={it.href} target="_blank" rel="noopener noreferrer">{it.domain}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
               <div className="seeker-solana-linkfor"><b>{t("For:")}</b> {t(it.for)}</div>
               <div className="seeker-solana-linkwont"><b>{t("Won't tell you:")}</b> {t(it.wont)}</div>
             </div>
@@ -158,10 +158,10 @@ function LinkGroups({ block }) {
 function Sources({ block }) {
   return (
     <div className="seeker-solana-card">
-      <div className="seeker-solana-sectitle">{t("Sources")}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t("Sources")}</div>
       {block.links.map((l, i) => (
         <div className="seeker-solana-cta" key={i}>
-          <a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}</a>
+          <a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
         </div>
       ))}
     </div>
@@ -222,22 +222,22 @@ export function SolanaRoomIndex({ extra }) {
         </div>
       </div>
       <div className="seeker-solana-card" data-clkn-avoid-kids="1">
-        <div className="seeker-solana-sectitle">{t(INDEX.mechanicsTitle)}</div>
+        <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(INDEX.mechanicsTitle)}</div>
         <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(INDEX.mechanicsLede)}</div>
         {MECHANICS.map((topic) => (
           <div className="seeker-solana-topic" key={topic.id}>
-            <h2>{t(topic.title)}</h2>
+            <h2 aria-level={3}>{t(topic.title)}</h2>
             <p>{t(topic.blurb)}</p>
             <Link className="seeker-solana-topic-link" to={`/solana/${topic.id}`}>{t(INDEX.readIt)}</Link>
           </div>
         ))}
       </div>
       <div className="seeker-solana-card" data-clkn-avoid-kids="1">
-        <div className="seeker-solana-sectitle">{t(INDEX.biggerTitle)}</div>
+        <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(INDEX.biggerTitle)}</div>
         <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(INDEX.biggerLede)}</div>
         {BIGGER_PICTURE.map((topic) => (
           <div className="seeker-solana-topic" key={topic.id}>
-            <h2>{t(topic.title)}</h2>
+            <h2 aria-level={3}>{t(topic.title)}</h2>
             <p>{t(topic.blurb)}</p>
             <Link className="seeker-solana-topic-link" to={`/solana/${topic.id}`}>{t(INDEX.readIt)}</Link>
           </div>

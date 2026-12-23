@@ -33,6 +33,7 @@ import { buildLessonSteps, clampStep, loadStep, saveStep, clearStep } from "../.
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { t, tf, tBlock, useI18nReady } from "../i18n.js";
 import { track } from "../../track.js";
+import { announce, focusEl } from "../a11y.jsx";
 import { INDEX as SOLANA_ROOM_INDEX } from "../solana/content.js";
 import "../solana/solana.css";
 import {
@@ -52,7 +53,8 @@ function beaconId(id) {
 function Bar({ done, total }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div className="seeker-school-bar" role="img" aria-label={`${done} / ${total}`}>
+    <div className="seeker-school-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
+      aria-valuetext={tf("{done} of {total} lessons complete", { done, total })} aria-label={t("Lessons complete")}>
       <div className="seeker-school-bar-fill" style={{ width: pct + "%" }} />
     </div>
   );
@@ -323,7 +325,7 @@ export function SchoolCourse() {
           course page, so every course page carries the school home's hero logo. The title and
           lede carry data-clkn-avoid for the same reason the home's do (the fixed 🌐 pill). */}
       <img className="seeker-school-logo" src="/cluck-norris.png" alt="" decoding="async" />
-      <h1 className="seeker-school-title" data-clkn-avoid="1">{course.icon} {t(course.title)}</h1>
+      <h1 className="seeker-school-title" data-clkn-avoid="1"><span aria-hidden="true">{course.icon}</span> {t(course.title)}</h1>
       <p className="seeker-tool-lede" data-clkn-avoid="1">{t(course.sub)}</p>
 
       <ol className="seeker-school-lessons">
@@ -332,7 +334,7 @@ export function SchoolCourse() {
           return (
             <li key={l.key}>
               <Link className={"seeker-school-lesson" + (finished ? " done" : "")} to={`/school/${course.id}/${l.id}`}>
-                <span className="seeker-school-lesson-n">{finished ? "✓" : i + 1}</span>
+                <span className="seeker-school-lesson-n">{finished ? <><span aria-hidden="true">✓</span><span className="ck-sr-only">{t("Completed")}: </span></> : i + 1}</span>
                 <span className="seeker-school-lesson-text">
                   <span className="seeker-school-lesson-title">{l.title}</span>
                   {l.belt ? <span className="seeker-school-lesson-belt">{l.belt}</span> : null}
@@ -466,14 +468,14 @@ function LessonStepper({ course, lesson, steps, need, onStartQuiz, onMarkRead })
   if (step.kind === "open") {
     body = (
       <>
-        <h1 className="seeker-school-title" ref={headRef} tabIndex={-1}>{lesson.icon} {lesson.title}</h1>
+        <h1 className="seeker-school-title" ref={headRef} tabIndex={-1}><span aria-hidden="true">{lesson.icon}</span> {lesson.title}</h1>
         {lesson.belt ? <div className="seeker-school-belt">{lesson.belt}</div> : null}
         {lesson.tagline && lesson.tagline !== lesson.intro ? (
           <div className="seeker-school-tagline">{lesson.tagline}</div>
         ) : null}
         {lesson.intro ? <p className="seeker-school-intro">{lesson.intro}</p> : null}
         <div className="seeker-step-outline">
-          <div className="seeker-step-outline-title">{t("In this lesson")}</div>
+          <div role="heading" aria-level="2" className="seeker-step-outline-title">{t("In this lesson")}</div>
           <ol>
             {outlineSteps.map(({ s, n }) => (
               <li key={n}>
@@ -493,7 +495,7 @@ function LessonStepper({ course, lesson, steps, need, onStartQuiz, onMarkRead })
   } else if (step.kind === "terms") {
     body = (
       <div className="seeker-school-concepts">
-        <div className="seeker-school-concepts-title" ref={headRef} tabIndex={-1}>{t("The terms that matter")}</div>
+        <div role="heading" aria-level="2" className="seeker-school-concepts-title" ref={headRef} tabIndex={-1}>{t("The terms that matter")}</div>
         {lesson.concepts.map((c, k) => (
           <div className="seeker-school-concept" key={k}>
             <span className="seeker-school-concept-term">{c.term}</span>
@@ -506,7 +508,7 @@ function LessonStepper({ course, lesson, steps, need, onStartQuiz, onMarkRead })
     const s = lesson.sections[step.index] || {};
     body = (
       <section className="seeker-school-section seeker-step-section">
-        <div className="seeker-step-kicker">{lesson.icon} {lesson.title}</div>
+        <div className="seeker-step-kicker"><span aria-hidden="true">{lesson.icon}</span> {lesson.title}</div>
         {s.heading ? <h2 className="seeker-school-section-h" ref={headRef} tabIndex={-1}>{s.heading}</h2> : null}
         <Prose text={s.body} className="seeker-school-section-body" />
       </section>
@@ -518,7 +520,7 @@ function LessonStepper({ course, lesson, steps, need, onStartQuiz, onMarkRead })
     // boot test counts those headings against the curriculum's own.
     body = (
       <section className="seeker-step-section">
-        <div className="seeker-step-kicker">{lesson.icon} {lesson.title}</div>
+        <div className="seeker-step-kicker"><span aria-hidden="true">{lesson.icon}</span> {lesson.title}</div>
         <h2 className="seeker-school-section-h" ref={headRef} tabIndex={-1}>{t("The lesson")}</h2>
         <Prose text={lesson.content} className="seeker-school-content" />
       </section>
@@ -526,7 +528,7 @@ function LessonStepper({ course, lesson, steps, need, onStartQuiz, onMarkRead })
   } else if (step.kind === "verdict") {
     body = (
       <>
-        <div className="seeker-step-kicker">{lesson.icon} {lesson.title}</div>
+        <div className="seeker-step-kicker"><span aria-hidden="true">{lesson.icon}</span> {lesson.title}</div>
         <h2 className="seeker-school-section-h" ref={headRef} tabIndex={-1}>{t("Cluck's verdict")}</h2>
         <blockquote className="seeker-school-verdict seeker-step-verdict">{lesson.verdict}</blockquote>
       </>
@@ -672,6 +674,22 @@ export function SchoolLesson() {
     [lesson && lesson.key, attempt]
   );
 
+  // Focus and speech for the quiz (WCAG 2.4.3 / 4.1.3): the options disable themselves on an answer,
+  // which used to drop focus onto <body> and say nothing about right or wrong. A new question takes
+  // focus on its text; an answer is announced (verdict + the explanation) and focus moves to Next;
+  // the result screen takes focus on its heading.
+  React.useEffect(() => {
+    if (phase !== "quiz") return;
+    const qq = questions[qi];
+    if (picked === null) { focusEl(document.getElementById("seeker-quiz-q")); return; }
+    if (qq) announce((picked === qq.correct ? t("Correct.") : t("Not quite.")) + (qq.explanation ? " " + qq.explanation : ""));
+    focusEl(nextBtnRef.current);
+  }, [phase, qi, picked]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (phase !== "passed" && phase !== "failed") return;
+    focusEl(resultRef.current && resultRef.current.querySelector("h1"));
+  }, [phase]);
+
   if (!course || !lesson) {
     return (
       <div className="seeker-pane seeker-school">
@@ -787,16 +805,21 @@ export function SchoolLesson() {
           <span className="seeker-school-quizhead-lesson">{lesson.title}</span>
         </div>
 
-        <p className="seeker-school-q">{q.q}</p>
+        <p className="seeker-school-q" id="seeker-quiz-q" tabIndex={-1}>{q.q}</p>
 
-        <div className="seeker-school-options">
+        <div className="seeker-school-options" role="group" aria-labelledby="seeker-quiz-q">
           {(q.options || []).map((opt, i) => {
             let cls = "seeker-school-option";
             if (answered && i === q.correct) cls += " correct";
             else if (answered && i === picked) cls += " wrong";
+            // Right and wrong are never colour alone: a mark for the eye, words for the ear.
+            const mark = answered && i === q.correct ? "✓" : answered && i === picked ? "✗" : null;
             return (
-              <button key={i} type="button" className={cls} onClick={() => choose(i)} disabled={answered}>
+              <button key={i} type="button" className={cls} onClick={() => choose(i)} aria-disabled={answered ? "true" : undefined}>
+                {mark ? <span aria-hidden="true">{mark} </span> : null}
                 {opt}
+                {answered && i === q.correct ? <span className="ck-sr-only"> — {t("Correct answer")}</span> : null}
+                {answered && i === picked && i !== q.correct ? <span className="ck-sr-only"> — {t("Your answer, not correct")}</span> : null}
               </button>
             );
           })}
@@ -835,7 +858,7 @@ export function SchoolLesson() {
   return (
     <div className="seeker-pane seeker-school seeker-school-read">
       <Link className="seeker-school-back" to={`/school/${course.id}`}>{t("Back to")} {t(course.title)}</Link>
-      <h1 className="seeker-school-title">{lesson.icon} {lesson.title}</h1>
+      <h1 className="seeker-school-title"><span aria-hidden="true">{lesson.icon}</span> {lesson.title}</h1>
       {lesson.belt ? <div className="seeker-school-belt">{lesson.belt}</div> : null}
       {lesson.tagline && lesson.tagline !== lesson.intro ? (
         <div className="seeker-school-tagline">{lesson.tagline}</div>
@@ -845,7 +868,7 @@ export function SchoolLesson() {
 
       {lesson.concepts.length ? (
         <div className="seeker-school-concepts">
-          <div className="seeker-school-concepts-title">{t("The terms that matter")}</div>
+          <div role="heading" aria-level="2" className="seeker-school-concepts-title">{t("The terms that matter")}</div>
           {lesson.concepts.map((c, i) => (
             <div className="seeker-school-concept" key={i}>
               <span className="seeker-school-concept-term">{c.term}</span>

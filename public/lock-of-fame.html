@@ -32,20 +32,20 @@
   .header p { font-family: var(--body); font-weight: 500; font-size: 12.5px; color: var(--sub); letter-spacing: .3px; margin-top: 7px; }
 
   .hero { background: rgba(217,119,6,0.06); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
-  .hero-tag { font-family: var(--disp); font-size: 10px; color: var(--accent); letter-spacing: 3px; margin-bottom: 6px; }
-  .hero-title { font-family: var(--disp); font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: 1px; margin-bottom: 4px; }
+  .hero-tag { font-family: var(--disp); font-size: 11px; color: var(--accent); letter-spacing: 3px; margin-bottom: 6px; }
+  .hero-title { font-family: var(--disp); font-size: 16px; font-weight: 400; color: var(--text); letter-spacing: 1px; margin-bottom: 4px; }
   .hero-sub { font-family: var(--body); font-weight: 500; font-size: 13.5px; color: var(--body-text); line-height: 1.7; }
 
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .stat-cell { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-  .stat-cell .lbl { font-family: var(--disp); font-size: 10.5px; color: var(--sub); letter-spacing: 1.5px; margin-bottom: 6px; }
+  .stat-cell .lbl { font-family: var(--disp); font-size: 11px; color: var(--sub); letter-spacing: 1.5px; margin-bottom: 6px; }
   .stat-cell .val { font-family: var(--mono); font-size: 20px; color: var(--text); font-weight: 700; line-height: 1.2; }
   .stat-cell.accent .val { color: var(--accent); }
   .stat-cell.green .val { color: var(--green); }
 
   .view-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
   .view-chip { padding:7px 13px; border-radius:999px; border:1px solid rgba(255,122,24,0.28); background:rgba(255,122,24,0.06);
-    color:var(--sub); font-family:var(--mono); font-size:11.5px; letter-spacing:.5px; cursor:pointer; white-space:nowrap; }
+    color:var(--sub); font-family:var(--mono); font-size:12.5px; letter-spacing:.5px; cursor:pointer; white-space:nowrap; min-height:32px; }
   .view-chip:hover { border-color:rgba(255,122,24,0.55); }
   .view-chip.on { background:rgba(255,122,24,0.22); border-color:#FF7A18; color:var(--text); font-weight:700; }
   .view-chip .n { opacity:.65; margin-left:5px; }
@@ -70,15 +70,15 @@
     display:flex; align-items:center; justify-content:center; font-family:var(--disp); font-size:16px; color:var(--accent); overflow:hidden; }
   .lof-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .lof-id { min-width:0; flex:1; }
-  .lof-name { font-family: var(--disp); font-size: 15px; font-weight:700; color: var(--text); letter-spacing:.5px; overflow-wrap:anywhere; }
+  .lof-name { font-family: var(--disp); font-size: 15px; font-weight:400; color: var(--text); letter-spacing:.5px; overflow-wrap:anywhere; }
   .lof-sym { font-family: var(--mono); font-size: 11.5px; color: var(--subtext); margin-top:2px; }
-  .lof-badge { display:inline-block; font-family: var(--disp); font-size: 9.5px; letter-spacing: 1.4px; font-weight:700; padding: 3px 8px; border-radius: 5px; margin-top: 6px; }
+  .lof-badge { display:inline-block; font-family: var(--disp); font-size: 11px; letter-spacing: 1.4px; font-weight:700; padding: 3px 8px; border-radius: 5px; margin-top: 6px; }
   .lof-badge.community { background: rgba(123,226,107,0.12); border: 1px solid rgba(123,226,107,0.35); color: var(--green); }
   .lof-badge.ours { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted); }
 
   .lof-stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap:8px; margin-top:14px; }
   .lof-stat { background: rgba(255,255,255,0.03); border: 1px solid var(--border-soft); border-radius: 8px; padding: 8px 10px; }
-  .lof-stat .k { font-family: var(--disp); font-size: 9.5px; color: var(--sub); letter-spacing: 1.2px; margin-bottom: 3px; }
+  .lof-stat .k { font-family: var(--disp); font-size: 11px; color: var(--sub); letter-spacing: 1.2px; margin-bottom: 3px; }
   .lof-stat .v { font-family: var(--mono); font-size: 13px; color: var(--text); font-weight:700; word-break: break-all; }
 
   .lof-links { display:flex; flex-wrap:wrap; gap: 10px; margin-top: 14px; }
@@ -90,7 +90,7 @@
   .honesty b { color: var(--sub); }
 
   .cta-row { text-align:center; }
-  .cta-btn { display:inline-block; padding: 14px 26px; background: linear-gradient(135deg, var(--orange), var(--red)); border: none; border-radius: 12px; font-family: var(--disp); font-size: 14px; color: #fff; letter-spacing: 2px; text-decoration:none; box-shadow: 0 6px 18px rgba(232,30,14,.35); }
+  .cta-btn { display:inline-block; padding: 14px 26px; background: var(--cta-grad); border: none; border-radius: 12px; font-family: var(--disp); font-size: 14px; color: var(--on-cta); letter-spacing: 2px; text-decoration:none; box-shadow: 0 6px 18px rgba(232,30,14,.35); }
   .cta-btn:hover { opacity: .92; }
 
   .foot-note { font-family: var(--mono); font-size: 11px; color: var(--subtext); text-align:center; margin-top: 18px; line-height: 1.7; }
@@ -98,11 +98,11 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-  <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt=""/>&larr; CLUCK NORRIS HOME</a>
+<main class="wrap" id="main">
+  <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt=""/><span aria-hidden="true">&larr; </span>CLUCK NORRIS HOME</a>
 
   <div class="header">
-    <div class="header-icon">🏆</div>
+    <div class="header-icon" aria-hidden="true">🏆</div>
     <div>
       <div class="brand-mini">CLUCK NORRIS</div>
       <h1>LOCK OF FAME</h1>
@@ -112,27 +112,28 @@
 
   <div class="hero">
     <div class="hero-tag">VERIFIED ON-CHAIN · GROUPED BY PROJECT</div>
-    <div class="hero-title">Every lock that carries our memo, honestly labelled</div>
+    <h2 class="hero-title">Every lock that carries our memo, honestly labelled</h2>
     <div class="hero-sub">The Locker Room lets any project lock tokens on the audited, non-custodial Jupiter Lock program and stamp the transaction with an on-chain memo. This page is the index of everyone who did — grouped by token, sorted by the most recent lock, with our own token marked separately so it is never mistaken for outside adoption.</div>
   </div>
 
-  <div class="stats-grid" id="statsGrid" style="display:none">
+  <div class="stats-grid" id="statsGrid" role="group" aria-label="Summary" style="display:none">
     <div class="stat-cell accent"><div class="lbl">DISTINCT TOKENS</div><div class="val" id="statMints">—</div></div>
     <div class="stat-cell"><div class="lbl">TOTAL LOCKS</div><div class="val" id="statLocks">—</div></div>
     <div class="stat-cell green"><div class="lbl">LAST 30 DAYS</div><div class="val" id="stat30d">—</div></div>
     <div class="stat-cell"><div class="lbl">CREATOR WALLETS</div><div class="val" id="statWallets">—</div></div>
   </div>
 
-  <div class="view-chips" id="viewChips" style="display:none"></div>
+  <div class="view-chips" id="viewChips" role="group" aria-label="Filter projects" style="display:none"></div>
 
-  <div class="loading show" id="loading">
-    <div class="loading-spinner">🔒</div>
+  <div class="loading show" id="loading" role="status">
+    <div class="loading-spinner" aria-hidden="true">🔒</div>
     <div class="loading-title">READING ON-CHAIN LOCKS…</div>
   </div>
 
-  <div class="err" id="err"></div>
-  <div class="empty" id="empty">No locks carrying our on-chain memo have landed yet. Be the first — <a href="/locker-room" style="color:var(--accent)">lock in the Locker Room</a>.</div>
+  <div class="err" id="err" role="alert"></div>
+  <div class="empty" id="empty" role="status">No locks carrying our on-chain memo have landed yet. Be the first — <a href="/locker-room" style="color:var(--accent)">lock in the Locker Room</a>.</div>
 
+  <h2 class="ck-sr-only" id="cardsHead" tabindex="-1">Projects that locked tokens</h2>
   <div id="cards"></div>
 
   <div class="honesty">
@@ -140,11 +141,11 @@
   </div>
 
   <div class="cta-row">
-    <a href="/locker-room" class="cta-btn">🔒 LOCK YOUR OWN — FREE</a>
+    <a href="/locker-room" class="cta-btn"><span aria-hidden="true">🔒 </span>LOCK YOUR OWN — FREE</a>
   </div>
 
   <div class="foot-note">Locker Room · non-custodial, powered by <a href="https://lock.jup.ag/" target="_blank" rel="noopener">Jupiter Lock</a> · data via <a href="/api/lock/recent">/api/lock/recent</a></div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script defer src="/cluck-nav.js"></script>
@@ -176,7 +177,7 @@
       var altAttr = icon ? " data-alt=\"" + esc(icon) + "\" onerror=\"if(this.dataset.t){this.remove()}else{this.dataset.t=1;this.src=this.dataset.alt}\"" : " onerror=\"this.remove()\"";
       img = "<img src=\"/api/token-icon?mint=" + encodeURIComponent(mint) + "\" alt=\"\"" + altAttr + "/>";
     }
-    return "<div class=\"lof-avatar\">" + initial + img + "</div>";
+    return "<div class=\"lof-avatar\" aria-hidden=\"true\">" + initial + img + "</div>";
   }
 
   function buildGroups(locks) {
@@ -222,7 +223,7 @@
   }
 
   function chipHtml(key, label, n) {
-    return "<div class=\"view-chip" + (key === currentFilter ? " on" : "") + "\" data-k=\"" + key + "\">" + esc(label) + "<span class=\"n\">" + n.toLocaleString() + "</span></div>";
+    return "<button type=\"button\" class=\"view-chip" + (key === currentFilter ? " on" : "") + "\" data-k=\"" + key + "\" aria-pressed=\"" + (key === currentFilter) + "\">" + esc(label) + " <span class=\"n\">" + n.toLocaleString() + "</span></button>";
   }
 
   function renderChips() {
@@ -233,7 +234,12 @@
     chips.innerHTML = chipHtml("all", "ALL", nAll) + chipHtml("community", "COMMUNITY", nCommunity) + chipHtml("ours", "OURS", nOurs);
     chips.style.display = "flex";
     chips.querySelectorAll(".view-chip").forEach(function (el) {
-      el.addEventListener("click", function () { currentFilter = el.getAttribute("data-k"); renderChips(); renderCards(); });
+      el.addEventListener("click", function () {
+        var label = el.firstChild.textContent.toLowerCase();
+        currentFilter = el.getAttribute("data-k"); renderChips(); var n = renderCards();
+        var again = $("#viewChips .view-chip[data-k=\"" + currentFilter + "\"]"); if (again) again.focus();
+        CluckUtil.announce("Showing " + n + " project" + (n === 1 ? "" : "s") + ": " + label);
+      });
     });
   }
 
@@ -247,14 +253,14 @@
     var lockHref = MINT_RE.test(g.mint) ? "/lock/" + encodeURIComponent(g.mint) : null;
     var solscanHref = (g.lastSig && SIG_RE.test(g.lastSig)) ? "https://solscan.io/tx/" + encodeURIComponent(g.lastSig) : null;
     var links = "";
-    if (lockHref) links += "<a class=\"lof-link\" href=\"" + esc(lockHref) + "\">📊 View lock page</a>";
-    if (solscanHref) links += "<a class=\"lof-link alt\" href=\"" + esc(solscanHref) + "\" target=\"_blank\" rel=\"noopener\">↗ Verify latest on Solscan</a>";
+    if (lockHref) links += "<a class=\"lof-link\" href=\"" + esc(lockHref) + "\" aria-label=\"View lock page for " + esc(name) + "\"><span aria-hidden=\"true\">📊 </span>View lock page</a>";
+    if (solscanHref) links += "<a class=\"lof-link alt\" href=\"" + esc(solscanHref) + "\" target=\"_blank\" rel=\"noopener\" aria-label=\"Verify latest on Solscan: " + esc(name) + " (opens in a new tab)\"><span aria-hidden=\"true\">↗ </span>Verify latest on Solscan</a>";
     return "" +
       "<div class=\"lof-card\">" +
         "<div class=\"lof-top\">" +
           avatarHtml(g.mint, g.name, g.symbol, g.icon) +
           "<div class=\"lof-id\">" +
-            "<div class=\"lof-name\">" + esc(name) + (g.symbol ? " <span style=\"color:var(--subtext);font-weight:400\">$" + esc(g.symbol) + "</span>" : "") + "</div>" +
+            "<h3 class=\"lof-name\">" + esc(name) + (g.symbol ? " <span style=\"color:var(--subtext);font-weight:400\">$" + esc(g.symbol) + "</span>" : "") + "</h3>" +
             "<div class=\"lof-sym\">" + esc(shortAddr(g.mint)) + "</div>" +
             badge +
           "</div>" +
@@ -278,10 +284,11 @@
     });
     var el = $("#cards");
     if (!filtered.length) {
-      el.innerHTML = "<div class=\"empty show\">Nothing in this view yet.</div>";
-      return;
+      el.innerHTML = "<div class=\"empty show\" role=\"status\">Nothing in this view yet.</div>";
+      return 0;
     }
     el.innerHTML = filtered.map(cardHtml).join("");
+    return filtered.length;
   }
 
   function showError(msg) {
@@ -297,11 +304,12 @@
       if (!d || d.ok === false) { showError((d && d.error) || "server error"); return; }
       var locks = Array.isArray(d.locks) ? d.locks : [];
       overallLocks = locks.length;
-      if (!locks.length) { $("#empty").classList.add("show"); return; }
+      if (!locks.length) { $("#empty").classList.add("show"); CluckUtil.announce("No locks carrying our memo have landed yet."); return; }
       groups = buildGroups(locks);
       renderStats(overallLocks);
       renderChips();
       renderCards();
+      CluckUtil.announce("Lock of Fame loaded: " + groups.length + " token" + (groups.length === 1 ? "" : "s") + ", " + overallLocks + " lock" + (overallLocks === 1 ? "" : "s") + ".");
     }).catch(function () { showError("network error"); });
   }
 

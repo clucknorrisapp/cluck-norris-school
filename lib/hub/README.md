@@ -66,8 +66,14 @@ see **What is NOT independently verified yet** below.
    is not a fact this route can assert once the chain has an on-chain transfer for that exact row;
    the refusal names the `xferKey`. A legacy-recorded row whose transfer never journaled (an
    ambiguous/batched transaction — see §5) is not "already journaled" and can still be voided.
-   Voiding is otherwise unchanged: the exact signature is required, the amount comes off `paid`,
-   and a completed batch reopens for a re-send of that one row.
+   **A row OUR managed payer signed (`sent[w].managed`, or a live `submitted` attempt) is never
+   voidable by an operator** (security scan 2026-12-22, P1-025): it may already have landed, and a
+   void put it back in front of the next `&send=`. The owner may void one only with `force=1`,
+   after an explorer shows the signature never landed; that also retires the attempt, and `&send=`
+   skips any wallet that still has a live attempt. `&sweep=` re-journals confirmed managed rows the
+   `&send=` pass could not yet read at `finalized`. Voiding is otherwise unchanged: the exact
+   signature is required, the amount comes off `paid`, and a completed batch reopens for a re-send
+   of that one row.
 2. **Overpayment is kept as `excess`, never netted across wallets — and, on the live route path,
    never reachable at all.** `paidApplied = min(paidTotal, accrued)`; `excess = paidTotal −
    paidApplied` remains true of the pure ledger arithmetic and its own unit tests. Every live

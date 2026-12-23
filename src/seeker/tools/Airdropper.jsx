@@ -61,6 +61,7 @@ import { t, tf, useI18nReady } from "../i18n.js";
 import { Pane, Loading, Unavailable, Confirm, useOnline } from "../pane.jsx";
 import { NeedsWallet } from "../needswallet.jsx";
 import { shortAddr } from "../addr.js";
+import { useFormError, FormError, announce } from "../a11y.jsx";
 import "./tools.css";
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -96,14 +97,14 @@ const STATUS_CLASS = { sent: " seeker-drop-row-sent", failed: " seeker-drop-row-
 function ResultRow({ r }) {
   const href = solscanTx(r.sig);
   return (
-    <div className={"seeker-forensic-row" + (STATUS_CLASS[r.status] || "")}>
+    <div role="listitem" className={"seeker-forensic-row" + (STATUS_CLASS[r.status] || "")}>
       <div className="seeker-forensic-row-main">
         <div className="seeker-forensic-row-top"><span>{shortAddr(r.addr)}</span></div>
         <div className="seeker-forensic-row-sub">
           {t(STATUS_LABEL[r.status] || r.status)}
           {r.error ? ` · ${r.error}` : ""}
         </div>
-        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View on Solscan")}</a> : null}
+        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
       </div>
       <div className="seeker-forensic-row-value">{r.amount}</div>
     </div>
@@ -124,7 +125,7 @@ export default function AirdropperPane({ wallet }) {
   const [minAmount, setMinAmount] = React.useState("");
   const [memo, setMemo] = React.useState("");
 
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [parsed, setParsed] = React.useState(null);      // the plan module's full result
   const [cost, setCost] = React.useState(null);
   const [phase, setPhase] = React.useState("form");      // form | checking | review | sending | done | unavailable
@@ -154,6 +155,17 @@ export default function AirdropperPane({ wallet }) {
   // TRUE in the effect body: StrictMode re-runs the effect on the same instance after its cleanup,
   // so a cleanup-only effect would leave liveRef false and every post-await guard would fire.
   React.useEffect(() => { liveRef.current = true; return () => { liveRef.current = false; stopRef.current = true; }; }, []);
+
+  // The review and the finished drop each change the screen with focus left on the button that was
+  // pressed: say what the user now has to decide on, or what happened (WCAG 4.1.3).
+  React.useEffect(() => {
+    if (phase === "review" && parsed) announce(tf("Review ready: {n} wallets, {total} to send.", { n: parsed.rows.length, total: parsed.total }));
+    else if (phase === "done") {
+      const sent = results.filter((r) => r.status === "sent").length;
+      const failed = results.filter((r) => r.status === "failed").length;
+      announce(tf("Drop finished: {sent} sent, {failed} failed.", { sent, failed }), { assertive: failed > 0 });
+    }
+  }, [phase]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ⚠️ LOSING THE WALLET MID-DROP MUST STOP THE DROP (adversarial review P3-10, 2026-09-21).
   // App.jsx drops the connection outright when the wallet switches accounts — the right call —
@@ -512,7 +524,7 @@ export default function AirdropperPane({ wallet }) {
           <button type="button" className="seeker-btn seeker-btn-quiet seeker-drop-stop" onClick={() => { stopRef.current = true; setStopped(true); }}>
             {t("Stop before the next batch")}
           </button>
-          {results.length ? <div className="seeker-forensic-rows">{results.slice(-12).map((r, i) => <ResultRow key={i} r={r} />)}</div> : null}
+          {results.length ? <div role="list" className="seeker-forensic-rows">{results.slice(-12).map((r, i) => <ResultRow key={i} r={r} />)}</div> : null}
         </>
       ) : phase === "done" ? (
         <>
@@ -533,7 +545,7 @@ export default function AirdropperPane({ wallet }) {
           ) : null}
           {counts.unconfirmed ? (
             <div className="seeker-drop-unconfirmed" role="alert">
-              <p className="seeker-tool-notyet-title">⏳ {counts.unconfirmed} {t("unconfirmed")}</p>
+              <p className="seeker-tool-notyet-title"><span aria-hidden="true">⏳</span> {counts.unconfirmed} {t("unconfirmed")}</p>
               <p>{t("These were submitted but had no on-chain status after 30 seconds. They may still have landed. Check each signature on Solscan BEFORE resending — resending one that landed pays that wallet twice.")}</p>
             </div>
           ) : null}
@@ -545,7 +557,7 @@ export default function AirdropperPane({ wallet }) {
             <>
               <p className="seeker-tool-note">
                 {t("Public receipt:")}{" "}
-                <a className="seeker-forensic-link" href={`https://clucknorris.app${receipt.url}`} target="_blank" rel="noopener noreferrer">{t("open it")}</a>
+                <a className="seeker-forensic-link" href={`https://clucknorris.app${receipt.url}`} target="_blank" rel="noopener noreferrer">{t("open it")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>
               </p>
               {receipt.error ? (
                 <p className="seeker-tool-note seeker-passgate-err" role="alert">
@@ -558,7 +570,7 @@ export default function AirdropperPane({ wallet }) {
               {t("The tokens sent. The public receipt did not record them:")} {receipt.error}
             </p>
           ) : null}
-          <div className="seeker-forensic-rows">{results.map((r, i) => <ResultRow key={i} r={r} />)}</div>
+          <div role="list" className="seeker-forensic-rows">{results.map((r, i) => <ResultRow key={i} r={r} />)}</div>
           <button type="button" className="seeker-btn seeker-btn-quiet seeker-forensic-more" onClick={() => { resetRun(); setPhase("form"); }}>
             {t("Start another drop")}
           </button>
@@ -584,9 +596,9 @@ export default function AirdropperPane({ wallet }) {
             ) : null}
 
             <div className="seeker-drop-modes" role="group" aria-label={t("How much each wallet gets")}>
-              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "equal" ? " seeker-drop-mode-on" : "")}
+              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "equal" ? " seeker-drop-mode-on" : "")} aria-pressed={mode === "equal"}
                 onClick={() => { setMode("equal"); setParsed(null); setCost(null); setPhase("form"); }}>{t("Same to everyone")}</button>
-              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "perWallet" ? " seeker-drop-mode-on" : "")}
+              <button type="button" className={"seeker-btn seeker-btn-quiet" + (mode === "perWallet" ? " seeker-drop-mode-on" : "")} aria-pressed={mode === "perWallet"}
                 onClick={() => { setMode("perWallet"); setParsed(null); setCost(null); setPhase("form"); }}>{t("Amount per wallet")}</button>
             </div>
 
@@ -611,9 +623,9 @@ export default function AirdropperPane({ wallet }) {
             <input id="drop-memo" className="seeker-listing-input" value={memo} maxLength={80} autoComplete="off"
               onChange={(e) => setMemo(e.target.value)} placeholder={t("e.g. September rewards")} />
 
-            {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
+            <FormError error={formError} tick={formErrTick} id="airdropper-form-error" />
 
-            <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={review} disabled={runDisabled}>
+            <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(runDisabled) ? undefined : (review)} aria-disabled={(runDisabled) ? "true" : undefined}>
               {phase === "checking" ? t("Checking…") : t("Review the drop")}
             </button>
           </div>
@@ -694,7 +706,7 @@ export default function AirdropperPane({ wallet }) {
               {phase === "review" && parsed.rows.length ? (
                 !wallet.connected
                   ? <NeedsWallet why={t("Connect the wallet holding the tokens to send them.")} wallet={wallet} />
-                  : <button type="button" className="seeker-btn seeker-drop-send" onClick={askToSend} disabled={runDisabled}>
+                  : <button type="button" className="seeker-btn seeker-drop-send" onClick={(runDisabled) ? undefined : (askToSend)} aria-disabled={(runDisabled) ? "true" : undefined}>
                       {t("Send to")} {parsed.rows.length} {t("wallets")}
                     </button>
               ) : null}

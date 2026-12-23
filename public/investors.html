@@ -49,6 +49,7 @@
     margin-bottom: 16px;
   }
   .section-title {
+    margin-top: 0;
     font-family: var(--disp);
     font-size: 13px;
     color: var(--accent);
@@ -154,6 +155,7 @@
   .footer-tag a { color: var(--orange); text-decoration: none; }
 
   .ca-row {
+    display: block; width: 100%; text-align: left; color: inherit; font: inherit;
     background: rgba(0,0,0,0.4);
     border: 1px solid rgba(217,119,6,0.3);
     border-radius: 8px;
@@ -163,9 +165,9 @@
     margin-bottom: 8px;
   }
   .ca-row:hover { border-color: var(--accent); }
-  .ca-row .lbl { font-family: var(--disp); font-size: 10px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 6px; }
-  .ca-row .val { font-family: var(--mono); font-size: 15px; font-weight: 600; color: #FFB627; word-break: break-all; line-height: 1.5; }
-  .ca-row .hint { font-family: var(--disp); font-size: 10px; color: var(--accent); text-align: right; margin-top: 6px; letter-spacing: 1px; }
+  .ca-row .lbl { display: block; font-family: var(--disp); font-size: 10px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 6px; }
+  .ca-row .val { display: block; font-family: var(--mono); font-size: 15px; font-weight: 600; color: #FFB627; word-break: break-all; line-height: 1.5; }
+  .ca-row .hint { display: block; font-family: var(--disp); font-size: 10px; color: var(--accent); text-align: right; margin-top: 6px; letter-spacing: 1px; }
 
   html { scroll-behavior: smooth; }
   .section { scroll-margin-top: 140px; }
@@ -218,11 +220,11 @@ body{background:transparent;font-family:var(--body);}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main id="main" class="wrap" tabindex="-1">
   <a href="/" class="back-home" style="display:inline-flex;align-items:center;gap:6px;font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:2px;color:#D97706;text-decoration:none;margin:0 0 12px;"><img src="/cluck-norris-logo.jpg" alt="" style="height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid #D97706;"/>&larr; CLUCK NORRIS HOME</a>
 
   <div class="header">
-    <div class="header-icon">📜</div>
+    <div class="header-icon" aria-hidden="true">📜</div>
     <div>
       <div class="brand-mini">SCHOOL OF CRYPTO HARD KNOCKS</div>
       <h1>ABOUT CLUCK NORRIS</h1>
@@ -231,7 +233,7 @@ body{background:transparent;font-family:var(--body);}
   </div>
 
   <div class="hero">
-    <div class="hero-tag">🐔 ABOUT CLUCK NORRIS</div>
+    <div class="hero-tag"><span aria-hidden="true">🐔</span> ABOUT CLUCK NORRIS</div>
     <div class="hero-title">A live Solana platform. What we're working toward: educate, build, earn.</div>
     <div class="hero-sub">
       <strong style="color:#FFB627">Educate:</strong> a free crypto school — courses, a hands-on LP Lab, a reference library, live token data and an AI tutor, in multiple languages, no signup. <strong style="color:#FFB627">Build:</strong> forensics, holder analysis, non-custodial locking and campaign tools projects use to strengthen their communities. <strong style="color:#FFB627">Earn:</strong> reward programs whose terms and payouts any holder can verify without trusting us. Behind it is a real community — <strong style="color:#FFB627">the flock</strong> — and the studio, <strong style="color:#FFB627">CLKN Productions</strong>, now builds for other communities too: Normie Quest for NORMIE, lock-to-earn for CUNA, free locking for any project (see <a href="#studio" style="color:#FFB627">the portfolio</a>). We don't pump, and we don't beg anyone to buy. CLKN is the key that opens the operator tools — hold it and they're free — and the fee it earns is reinvested back into the token, on-chain and checkable, not promised as income. Everything here is live and open source.
@@ -240,7 +242,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Live stats — pulled fresh on every page load -->
   <!-- Quick links — jump to any section -->
-  <nav class="quicklinks">
+  <nav class="quicklinks" aria-label="Jump to a section">
     <div class="ql-label">JUMP TO &darr;</div>
     <a href="#built">What We Built</a>
     <a href="#studio">The Studio</a>
@@ -256,36 +258,36 @@ body{background:transparent;font-family:var(--body);}
   </nav>
 
   <div class="section">
-    <div class="section-title">📊 LIVE ON-CHAIN STATS</div>
+    <h2 class="section-title"><span aria-hidden="true">📊</span> LIVE ON-CHAIN STATS</h2>
     <p style="font-size:13px;color:var(--text);font-family:var(--mono);margin-bottom:14px">Pulled fresh from Helius and DexScreener every time this page loads. We don't hard‑code numbers in the README.</p>
     <div class="stat-grid">
       <div class="stat gold">
-        <div class="stat-label">👥 HOLDERS</div>
+        <div class="stat-label"><span aria-hidden="true">👥</span> HOLDERS</div>
         <div class="stat-value" id="statHolders">—</div>
         <div class="stat-sub">unique wallets on-chain</div>
       </div>
       <div class="stat green">
-        <div class="stat-label">💰 LIFETIME FEES</div>
+        <div class="stat-label"><span aria-hidden="true">💰</span> LIFETIME FEES</div>
         <div class="stat-value" id="statFees">—</div>
         <div class="stat-sub">SOL collected on Bags</div>
       </div>
       <div class="stat blue">
-        <div class="stat-label">💱 PRICE</div>
+        <div class="stat-label"><span aria-hidden="true">💱</span> PRICE</div>
         <div class="stat-value" id="statPrice">—</div>
         <div class="stat-sub" id="statPriceChange">DexScreener live</div>
       </div>
       <div class="stat purple">
-        <div class="stat-label">💧 LIQUIDITY</div>
+        <div class="stat-label"><span aria-hidden="true">💧</span> LIQUIDITY</div>
         <div class="stat-value" id="statLiq">—</div>
         <div class="stat-sub" id="statLiqSub">across all pools</div>
       </div>
       <div class="stat orange">
-        <div class="stat-label">📈 24H VOLUME</div>
+        <div class="stat-label"><span aria-hidden="true">📈</span> 24H VOLUME</div>
         <div class="stat-value" id="statVol">—</div>
         <div class="stat-sub">trading activity</div>
       </div>
       <div class="stat green">
-        <div class="stat-label">🎓 GRADUATES</div>
+        <div class="stat-label"><span aria-hidden="true">🎓</span> GRADUATES</div>
         <div class="stat-value" id="statGrads">—</div>
         <div class="stat-sub" id="statGradsSub">full curriculum completed</div>
       </div>
@@ -294,7 +296,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- What we built -->
   <div class="section" id="built">
-    <div class="section-title">🛠 WHAT WE'VE ACTUALLY BUILT</div>
+    <h2 class="section-title"><span aria-hidden="true">🛠</span> WHAT WE'VE ACTUALLY BUILT</h2>
     <p>A whole product suite under one token. All deployed, all working in production:</p>
     <ul>
       <li><a class="xref" href="/">The Schoolyard</a> — 7 beginner lessons, 15 belted progressive lessons that mint a <strong>permanent, verifiable transcript</strong> keyed to your wallet, a 15‑lesson LP Lab with interactive calculators and visualizers, a 52‑term glossary, deep dives across Survival / Research / Concepts, and a Claude‑powered AI tutor embedded everywhere (150 free questions/day per IP address, server-enforced). New here? A <strong>"Where do I start?" concierge</strong> right on the landing asks where you are on your crypto journey and points you to the right lesson or tool — or just ask Cluck anything.</li>
@@ -309,7 +311,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- The studio view: CLKN Productions builds more than the school. Owner ask 2026-09-06. -->
   <div class="section" id="studio" style="background:rgba(255,182,39,0.07);border-color:rgba(255,182,39,0.3)">
-    <div class="section-title" style="color:#FFB627;border-color:rgba(255,182,39,0.25)">🏗 CLKN PRODUCTIONS · MORE THAN A SCHOOL</div>
+    <h2 class="section-title" style="color:#FFB627;border-color:rgba(255,182,39,0.25)"><span aria-hidden="true">🏗</span> CLKN PRODUCTIONS · MORE THAN A SCHOOL</h2>
     <p>The school is the flagship, but the same stack, team and token now carry a portfolio of live products, several of them built for <strong>other communities</strong> on their own terms. Everything below is in production today; anything held back is marked.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:14px 0 6px">
       <div style="background:rgba(0,0,0,0.22);border:1px solid rgba(255,182,39,0.25);border-radius:10px;padding:12px 14px">
@@ -322,7 +324,7 @@ body{background:transparent;font-family:var(--body);}
       </div>
       <div style="background:rgba(0,0,0,0.22);border:1px solid rgba(255,182,39,0.25);border-radius:10px;padding:12px 14px">
         <div style="font-family:var(--disp);font-size:10px;color:#FFB627;letter-spacing:2px;margin-bottom:6px;font-weight:700">🪙 CUNA LOCK-TO-EARN</div>
-        <div style="font-family:var(--body);font-size:13px;color:#D1D5DB;line-height:1.6">A lock-and-earn programme built for the <strong>CUNA</strong> community on Jupiter Lock: holders lock, the programme scans the chain hourly, weights each lock by its real terms and accrues a share of the daily pool, paid weekly. Live since 2026-09-05 with a public dashboard on the partner's own domain and automatic lock announcements in their room. The daily-burn companion is built and ships on the team's schedule. <a class="xref" href="/cuna-staking">See it</a>.</div>
+        <div style="font-family:var(--body);font-size:13px;color:#D1D5DB;line-height:1.6">A lock-and-earn programme built for the <strong>CUNA</strong> community on Jupiter Lock: holders lock, the programme scans the chain hourly, weights each lock by its real terms and accrues a share of the daily pool, paid weekly. Ran from 2026-09-05 to 2026-11-09 with a public dashboard and automatic lock announcements in the community room; the programme and its daily burn were both stopped on 2026-11-09 and nothing accrues now. <a class="xref" href="/cuna-staking">See where it ended</a>.</div>
       </div>
       <div style="background:rgba(0,0,0,0.22);border:1px solid rgba(255,182,39,0.25);border-radius:10px;padding:12px 14px">
         <div style="font-family:var(--disp);font-size:10px;color:#FFB627;letter-spacing:2px;margin-bottom:6px;font-weight:700">🔒 THE LOCKER ROOM</div>
@@ -338,14 +340,14 @@ body{background:transparent;font-family:var(--body);}
       </div>
       <div style="background:rgba(0,0,0,0.22);border:1px solid rgba(255,182,39,0.25);border-radius:10px;padding:12px 14px">
         <div style="font-family:var(--disp);font-size:10px;color:#FFB627;letter-spacing:2px;margin-bottom:6px;font-weight:700">📱 PLATFORM</div>
-        <div style="font-family:var(--body);font-size:13px;color:#D1D5DB;line-height:1.6">Live in the Solana Seeker dApp Store as a native Android wrapper, behind Cloudflare WAF with origin lockdown, open source under MIT, with CI gates that render every screen, replay engine decisions against past incidents and pixel-diff the game before anything ships. Security scans by <a href="https://rootcrak.com/?ref=clucknorris" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">RootCrak</a>.</div>
+        <div style="font-family:var(--body);font-size:13px;color:#D1D5DB;line-height:1.6">Live in the Solana Seeker dApp Store as a native Android wrapper, behind Cloudflare WAF with origin lockdown, open source under MIT, with CI gates that render every screen, replay engine decisions against past incidents and pixel-diff the game before anything ships. Security scans by <a href="https://rootcrak.com/?ref=clucknorris" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">RootCrak<span class="ck-sr-only"> (opens in a new tab)</span></a>.</div>
       </div>
     </div>
   </div>
 
   <!-- Everything we built — inventory of features so investors can see the work -->
   <div class="section" id="shipped">
-    <div class="section-title">📦 EVERYTHING SHIPPED · ONE GLANCE</div>
+    <h2 class="section-title"><span aria-hidden="true">📦</span> EVERYTHING SHIPPED · ONE GLANCE</h2>
     <p style="font-size:13px;color:var(--text);font-family:var(--mono);margin-bottom:14px">Not a roadmap. Not &quot;coming soon.&quot; This is live in production today.</p>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px">
@@ -420,7 +422,7 @@ body{background:transparent;font-family:var(--body);}
       <div style="background:rgba(255,122,24,0.06);border:1px solid rgba(255,122,24,0.25);border-radius:10px;padding:12px 14px">
         <div style="font-family:var(--disp);font-size:10px;color:#FF7A18;letter-spacing:2px;margin-bottom:6px;font-weight:700">🪙 PARTNER-TOKEN SERVICES</div>
         <div style="font-family:var(--body);font-size:13px;color:#D1D5DB;line-height:1.6">
-          • CUNA lock-to-earn — live since 2026-09-05, hourly accrual, weekly payouts<br>
+          • CUNA lock-to-earn — ran 2026-09-05 to 2026-11-09, hourly accrual, weekly payouts (stopped)<br>
           • Public dashboard on the partner's own domain<br>
           • Lock announcements to the community room, automatically<br>
           • Per-community buy bots, meme requests, lesson feeds<br>
@@ -445,7 +447,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Momentum / traction / what's next — forward-looking, honest, no promises -->
   <div class="section" id="momentum" style="background:rgba(255,182,39,0.07);border-color:rgba(255,182,39,0.3)">
-    <div class="section-title" style="color:#FFB627;border-color:rgba(255,182,39,0.25)">🚀 MOMENTUM · WHERE WE'RE HEADED</div>
+    <h2 class="section-title" style="color:#FFB627;border-color:rgba(255,182,39,0.25)"><span aria-hidden="true">🚀</span> MOMENTUM · WHERE WE'RE HEADED</h2>
     <p>The product is built and shipping daily. Right now we're pointing that momentum at growth:</p>
     <ul>
       <li><strong>🟢 Live on the Solana Seeker dApp Store.</strong> We wrapped the live site as a <strong>native Android app</strong> with Capacitor, tested it on a real Android device, published a <a class="xref" href="/privacy">Privacy Policy</a> and <a class="xref" href="/terms">Terms of Use</a> for the listing, and it's now <strong>live in the Seeker dApp Store</strong> (search "Cluck Norris"). Because the app loads the live site, every daily web ship reaches the app instantly, no resubmission. <span style="color:var(--subtext)">(Honest scope: deeper Mobile Wallet Adapter / Seed Vault integration is on the roadmap — today the app delivers the full Cluck Norris experience natively; it does not yet do in‑app native wallet signing.)</span></li>
@@ -458,7 +460,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Tech under the hood -->
   <div class="section" id="hood" style="background:rgba(255,122,24,0.06);border-color:rgba(255,122,24,0.3)">
-    <div class="section-title" style="color:#FFB627;border-color:rgba(255,122,24,0.25)">⚙️ UNDER THE HOOD</div>
+    <h2 class="section-title" style="color:#FFB627;border-color:rgba(255,122,24,0.25)"><span aria-hidden="true">⚙️</span> UNDER THE HOOD</h2>
     <p>Real engineering, not vibes:</p>
     <ul>
       <li><strong>Frontend:</strong> React + Vite for the school; vanilla HTML + JS for the operator tool pages (faster iteration, smaller surface)</li>
@@ -467,27 +469,27 @@ body{background:transparent;font-family:var(--body);}
       <li><strong>Solana data:</strong> Helius (DAS + enhanced txns) with automatic RPC failover (public node + optional backup keys on rate‑limit/outage), Solana Tracker (independent trade/holder/risk cross‑verification), DexScreener, Bubblemaps, Bags.fm API, Jupiter — all proxied server‑side so keys are never exposed</li>
       <li><strong>Persistence:</strong> a Railway volume backs durable state (consumed‑payment signatures, post schedulers) so nothing resets on a redeploy</li>
       <li><strong>Image generation:</strong> @napi-rs/canvas with bundled Anton typeface for the credential &amp; share cards</li>
-      <li><strong>Security:</strong> full hardening pass — per‑IP rate limiting on every API, RPC method allow‑listing, locked‑down admin/debug endpoints, replay‑proof on‑chain payment verification, output escaping (XSS) across all tool pages, plus HSTS / X‑Frame‑Options / X‑Content‑Type‑Options / Referrer‑Policy and vendored solana‑web3.js (same‑origin) — plus a Cloudflare WAF/CDN cutover and a <code>CF_ORIGIN_SECRET</code> origin lockdown (live since 2026‑08‑04) shipped as fixes to findings from our security‑scan partner <a href="https://rootcrak.com/?ref=clucknorris" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">RootCrak</a> (X: <a href="https://x.com/ro0TCr4k" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">@ro0TCr4k</a>)</li>
+      <li><strong>Security:</strong> full hardening pass — per‑IP rate limiting on every API, RPC method allow‑listing, locked‑down admin/debug endpoints, replay‑proof on‑chain payment verification, output escaping (XSS) across all tool pages, plus HSTS / X‑Frame‑Options / X‑Content‑Type‑Options / Referrer‑Policy and vendored solana‑web3.js (same‑origin) — plus a Cloudflare WAF/CDN cutover and a <code>CF_ORIGIN_SECRET</code> origin lockdown (live since 2026‑08‑04) shipped as fixes to findings from our security‑scan partner <a href="https://rootcrak.com/?ref=clucknorris" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">RootCrak<span class="ck-sr-only"> (opens in a new tab)</span></a> (X: <a href="https://x.com/ro0TCr4k" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">@ro0TCr4k<span class="ck-sr-only"> (opens in a new tab)</span></a>)</li>
       <li><strong>No custody:</strong> Server never sees a private key. Every signing flow runs in the user's wallet extension.</li>
     </ul>
-    <p style="margin-top:12px;background:rgba(217,119,6,0.08);border:1px solid rgba(217,119,6,0.3);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.65"><strong style="color:#FFB627">📂 A note on the repo — straight talk:</strong> the GitHub is <strong>live and current</strong> at its new home, <a href="https://github.com/clucknorrisapp/cluck-norris-school" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">github.com/clucknorrisapp/cluck-norris-school</a>. For about 11 days an earlier account was flagged and restricted by an automated system for unusually high commit volume (we ship daily, sometimes many pushes an hour), so we migrated the project to this new home and kept going. The original restriction was later <strong>fully lifted</strong> — but we'd already moved, so we're staying here. We never stopped shipping: we built <strong>roughly half of this entire product during that stretch</strong>, deploying every day through a separate pipeline, and the repo now reflects the complete, current codebase. MIT‑licensed and open source — every claim on this page lives in the code.</p>
+    <p style="margin-top:12px;background:rgba(217,119,6,0.08);border:1px solid rgba(217,119,6,0.3);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.65"><strong style="color:#FFB627">📂 A note on the repo — straight talk:</strong> the GitHub is <strong>live and current</strong> at its new home, <a href="https://github.com/clucknorrisapp/cluck-norris-school" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">github.com/clucknorrisapp/cluck-norris-school<span class="ck-sr-only"> (opens in a new tab)</span></a>. For about 11 days an earlier account was flagged and restricted by an automated system for unusually high commit volume (we ship daily, sometimes many pushes an hour), so we migrated the project to this new home and kept going. The original restriction was later <strong>fully lifted</strong> — but we'd already moved, so we're staying here. We never stopped shipping: we built <strong>roughly half of this entire product during that stretch</strong>, deploying every day through a separate pipeline, and the repo now reflects the complete, current codebase. MIT‑licensed and open source — every claim on this page lives in the code.</p>
   </div>
 
   <!-- The community moat — answers "what makes you different from every other
        education + utility project on Solana?" -->
   <div class="section" id="flock" style="background:rgba(255,122,24,0.07);border-color:rgba(255,122,24,0.3)">
-    <div class="section-title" style="color:#FFB627;border-color:rgba(255,122,24,0.25)">👥 THE FLOCK · WHY WE'RE NOT JUST ANOTHER EDUCATION PROJECT</div>
+    <h2 class="section-title" style="color:#FFB627;border-color:rgba(255,122,24,0.25)"><span aria-hidden="true">👥</span> THE FLOCK · WHY WE'RE NOT JUST ANOTHER EDUCATION PROJECT</h2>
     <div style="background:rgba(255,122,24,0.06);border:1px solid rgba(255,122,24,0.3);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div style="font-family:var(--mono);font-size:12px;color:#FFB627;line-height:1.5">
         <strong>The Cluck Norris Telegram is open and active.</strong><br>
         <span style="color:var(--sub);font-size:13px">Come hang out, ask questions, see who's actually behind this.</span>
       </div>
-      <a href="https://t.me/FireChicken007" target="_blank" rel="noreferrer" class="action-btn primary" style="flex:0 0 auto;min-width:auto">✈️ JOIN TELEGRAM</a>
+      <a href="https://t.me/FireChicken007" target="_blank" rel="noreferrer" class="action-btn primary" style="flex:0 0 auto;min-width:auto">✈️ JOIN TELEGRAM<span class="ck-sr-only"> (opens in a new tab)</span></a>
     </div>
     <p>There are other crypto education projects. Other tokens with airdroppers. Other holder analyzers. Plenty of them. <strong>What we have that nobody else does is the community that built this in the first place.</strong></p>
     <ul>
       <li><strong>Started as a community, became a product.</strong> Cluck Norris didn't begin as a token launch — it grew from the FireChicken community on Bags.fm. People helping each other learn, calling out scams, sharing alpha. CLKN is the formal layer on top of what was already happening.</li>
-      <li><strong>Real humans answer real questions.</strong> Reach us on X (<a href="https://x.com/firechicken007" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:none">@FireChicken007</a>) or in Telegram (<a href="https://t.me/FireChicken007" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:none">@FireChicken007</a>). There's someone there — not a chatbot, not a ticket system, not "we'll get back to you in 3 business days." Someone in the flock who's already been through what you're stuck on.</li>
+      <li><strong>Real humans answer real questions.</strong> Reach us on X (<a href="https://x.com/firechicken007" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">@FireChicken007<span class="ck-sr-only"> (opens in a new tab)</span></a>) or in Telegram (<a href="https://t.me/FireChicken007" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">@FireChicken007<span class="ck-sr-only"> (opens in a new tab)</span></a>). There's someone there — not a chatbot, not a ticket system, not "we'll get back to you in 3 business days." Someone in the flock who's already been through what you're stuck on.</li>
       <li><strong>The school is the community's voice.</strong> Every lesson and every Cluck quip was written by people who watched their friends get rugged and decided to do something about it.</li>
       <li><strong>First‑timers get answered.</strong> Stuck on the airdrop tool? Confused by a Phantom popup? Don't understand what a token account is? Ask. The bird is tough but the flock is patient. That's where most projects fail — they have docs but nobody's home to read them with you.</li>
       <li><strong>This is the compound effect.</strong> Every person we help becomes someone who can help the next person. The school grows. The flock grows. The token grows. None of those happen at a rate a competitor can copy by reading the README.</li>
@@ -497,7 +499,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Why we think it's a good value -->
   <div class="section" id="value">
-    <div class="section-title">💡 WHAT THE TOKEN ACTUALLY DOES</div>
+    <h2 class="section-title"><span aria-hidden="true">💡</span> WHAT THE TOKEN ACTUALLY DOES</h2>
     <p>Most token utilities are theater — governance you never use, staking that locks supply and forgets. CLKN is an access key, not an investment pitch: hold it and the operator tools are free. Here's the factual case for that mechanic:</p>
     <ul>
       <li class="yes"><strong>The token is a key, not a vote.</strong> CLKN isn't a governance badge you never use — it's what opens the operator tools. Hold the threshold and they're free; that's a standing reason to acquire and keep the token rather than trade around it.</li>
@@ -506,14 +508,14 @@ body{background:transparent;font-family:var(--body);}
       <li class="yes"><strong>Holding is checked on‑chain, at the moment you use it.</strong> The free tier isn't a coupon or a snapshot — when you connect, we read that wallet's live CLKN balance from the chain. Premium forensics re‑reads it on <em>every single run</em>, so access always reflects what you hold right now, not what you held when you signed up. Nothing to submit, nothing to spoof.</li>
       <li class="yes"><strong>We retired an idea that didn't land, and we'll say so.</strong> Until July 2026 every paid door worked with no wallet connect at all: the app minted a unique amount like <code>100.347 CLKN</code>, you sent exactly that, and the server matched the decimal to your session and read your address out of the transaction. Replay‑guarded, anti‑tampered, and it worked as designed — almost nobody used it. Copying an exact amount into a wallet by hand and waiting for the chain turned out to be <em>more</em> friction than the popup it avoided. We don't yet know whether that was the limiting step or whether the tools just need exposure, so we simplified to find out. <strong>The endpoint is retired and deleted from the running app</strong> — the code lives in git history, so bringing it back is a revert, not a rebuild. Being early to an idea and being wrong about it look the same from the inside; we'd rather test it than defend it.</li>
       <li class="yes"><strong>The guardrails are the brand.</strong> First‑timers can't unlock a tool until they've ticked off what it will actually do to their wallet. That's rare in crypto and judges/investors notice.</li>
-      <li class="yes"><strong>The roadmap is short on words and long on commits.</strong> Open source and MIT-licensed — every claim on this page lives in the code, live and current on <a href="https://github.com/clucknorrisapp/cluck-norris-school" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:none">GitHub</a>.</li>
+      <li class="yes"><strong>The roadmap is short on words and long on commits.</strong> Open source and MIT-licensed — every claim on this page lives in the code, live and current on <a href="https://github.com/clucknorrisapp/cluck-norris-school" target="_blank" rel="noreferrer" style="color:#FFB627;text-decoration:underline">GitHub<span class="ck-sr-only"> (opens in a new tab)</span></a>.</li>
     </ul>
   </div>
 
   <!-- Pricing strategy — answers "but the fees are like a penny right now, how
        does that even matter?" with the compound-growth story. -->
   <div class="section" id="pricing" style="background:rgba(16,185,129,0.07);border-color:rgba(16,185,129,0.3)">
-    <div class="section-title" style="color:#6EE7B7;border-color:rgba(16,185,129,0.25)">💰 PRICING STRATEGY · WHY IT'S 1¢ TODAY (AND WHAT THAT MEANS LATER)</div>
+    <h2 class="section-title" style="color:#6EE7B7;border-color:rgba(16,185,129,0.25)"><span aria-hidden="true">💰</span> PRICING STRATEGY · WHY IT'S 1¢ TODAY (AND WHAT THAT MEANS LATER)</h2>
     <p>Look at our pricing table — most tools are 1–6¢ in USD terms. Some investors see that and ask "how is this ever real revenue?" Fair question. Here's the play:</p>
     <ul>
       <li class="yes"><strong>Low pricing now is a growth choice.</strong> The cheaper the door, the lower the friction for first‑time users. We'd rather a stranger try the airdropper for a few dollars and tell their friends than charge real money and never see them. Adoption beats early margin every time.</li>
@@ -530,18 +532,18 @@ body{background:transparent;font-family:var(--body);}
   <!-- 100% fee reinvestment story — verifiable on-chain, structurally aligned.
        This is the kind of commitment that doesn't fit in a tokenomics graphic. -->
   <div class="section" id="reinvestment" style="background:rgba(16,185,129,0.07);border-color:rgba(16,185,129,0.3)">
-    <div class="section-title" style="color:#6EE7B7;border-color:rgba(16,185,129,0.25)">🔁 100% FEE REINVESTMENT · WHERE EVERY SOL OF CREATOR REVENUE GOES</div>
+    <h2 class="section-title" style="color:#6EE7B7;border-color:rgba(16,185,129,0.25)"><span aria-hidden="true">🔁</span> 100% FEE REINVESTMENT · WHERE EVERY SOL OF CREATOR REVENUE GOES</h2>
     <p>The project earns a <strong style="color:#6EE7B7">1% fee on every CLKN trade</strong> — and every cent of that SOL goes <strong style="color:#6EE7B7">directly back into buying CLKN on the chart</strong>.</p>
     <p>Not "we'll reinvest later." Not "we'll consider buybacks at $X market cap." Already happening, every day.</p>
     <p style="color:#6EE7B7"><strong>This is a token commitment, not operating revenue.</strong> The fee funds buybacks, not payroll or the roadmap — it's a standing rule about where trade fees go, not a claim about income.</p>
     <!-- Live fee-claim record — collapsible; pulled from the Bags API; hidden until data loads -->
     <details id="reinvestFeed" style="display:none;background:rgba(0,0,0,0.25);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:12px 16px;margin:14px 0">
-      <summary style="cursor:pointer;font-family:var(--disp);font-size:11px;letter-spacing:2px;color:#6EE7B7;font-weight:700">📊 LIVE · CREATOR FEES CLAIMED<span id="reinvestSummary" style="color:#9CA3AF;font-weight:400;letter-spacing:1px"></span></summary>
+      <summary style="cursor:pointer;font-family:var(--disp);font-size:11px;letter-spacing:2px;color:#6EE7B7;font-weight:700"><span aria-hidden="true">📊</span> LIVE · CREATOR FEES CLAIMED<span id="reinvestSummary" style="color:#9CA3AF;font-weight:400;letter-spacing:1px"></span></summary>
       <div style="font-family:var(--body);font-size:13px;color:#9CA3AF;line-height:1.6;margin:10px 0 8px">Every row below is the project pulling its 1% creator fee off Bags — the exact SOL that funds the CLKN buybacks. Real on-chain transactions; tap any one to verify it yourself.</div>
-      <div id="reinvestFeedBody" style="max-height:260px;overflow-y:auto"></div>
+      <div id="reinvestFeedBody" tabindex="0" role="region" aria-label="Creator fee claims, each linking to its transaction" style="max-height:260px;overflow-y:auto"></div>
     </details>
     <ul>
-      <li class="yes"><strong>The creator wallet is on‑chain and verifiable.</strong> <a href="https://solscan.io/account/3VELZ2avSUq79qstuR8a7C3euJ834WmQyrjt4uRnn4eb" target="_blank" rel="noreferrer" style="color:#6EE7B7;text-decoration:underline;font-family:var(--mono);font-size:13px;word-break:break-all">3VELZ2avSUq79qstuR8a7C3euJ834WmQyrjt4uRnn4eb</a> — pull it up on Solscan and count the buys yourself. Multiple per day during active periods. Buys after green candles. Buys after red candles. Buys on quiet weekends.</li>
+      <li class="yes"><strong>The creator wallet is on‑chain and verifiable.</strong> <a href="https://solscan.io/account/3VELZ2avSUq79qstuR8a7C3euJ834WmQyrjt4uRnn4eb" target="_blank" rel="noreferrer" style="color:#6EE7B7;text-decoration:underline;font-family:var(--mono);font-size:13px;word-break:break-all">3VELZ2avSUq79qstuR8a7C3euJ834WmQyrjt4uRnn4eb<span class="ck-sr-only"> (opens in a new tab)</span></a> — pull it up on Solscan and count the buys yourself. Multiple per day during active periods. Buys after green candles. Buys after red candles. Buys on quiet weekends.</li>
       <li class="yes"><strong>No bag dumps. No surprise unlocks. No "team allocation rotated to a fresh wallet" patterns.</strong> The wallet has one direction: in.</li>
       <li class="yes"><strong>The effect is small right now because volume is small.</strong> Honest framing: we're not deploying thousands of SOL — we're deploying what the platform actually paid out. But it's <strong>100% of what came in</strong>. The ratio doesn't get more aligned than that.</li>
       <li class="yes"><strong>As volume scales, the loop tightens.</strong> More trading → more fees → more buybacks → tighter price discovery → more confident traders → more trading. Compound, not promise.</li>
@@ -556,7 +558,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Who it's for / not for -->
   <div class="section" id="audience" style="background:rgba(16,185,129,0.07);border-color:rgba(16,185,129,0.3)">
-    <div class="section-title" style="color:#6EE7B7;border-color:rgba(16,185,129,0.25)">🎯 WHO CLKN IS FOR</div>
+    <h2 class="section-title" style="color:#6EE7B7;border-color:rgba(16,185,129,0.25)"><span aria-hidden="true">🎯</span> WHO CLKN IS FOR</h2>
     <ul>
       <li class="yes">Crypto educators and content creators who want a real product behind their teaching</li>
       <li class="yes">Community operators running giveaways and contests — our <a class="xref" href="/airdrop">airdropper</a> handles the payout flow</li>
@@ -568,7 +570,7 @@ body{background:transparent;font-family:var(--body);}
   </div>
 
   <div class="section" id="notfor" style="background:rgba(239,68,68,0.06);border-color:rgba(239,68,68,0.3)">
-    <div class="section-title" style="color:#FCA5A5;border-color:rgba(239,68,68,0.25)">🚫 WHO CLKN IS NOT THE BEST FIT FOR</div>
+    <h2 class="section-title" style="color:#FCA5A5;border-color:rgba(239,68,68,0.25)"><span aria-hidden="true">🚫</span> WHO CLKN IS NOT THE BEST FIT FOR</h2>
     <p style="color:#FCA5A5">We're not for everyone. If any of these describe you, just be honest with yourself before you size in:</p>
     <ul>
       <li class="no">Pure meme speculators chasing the next 100× moonshot — we are not a meme, we are a product, and we won't pump like one</li>
@@ -607,21 +609,21 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Contract + links -->
   <div class="section" id="contract">
-    <div class="section-title">🪙 CONTRACT &amp; LINKS</div>
-    <div class="ca-row" onclick="copyCa()">
-      <div class="lbl">CLKN CONTRACT ADDRESS</div>
-      <div class="val">DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS</div>
-      <div class="hint" id="caHint">TAP TO COPY</div>
-    </div>
+    <h2 class="section-title"><span aria-hidden="true">🪙</span> CONTRACT &amp; LINKS</h2>
+    <button type="button" class="ca-row" onclick="copyCa()" aria-describedby="caHint">
+      <span class="lbl">CLKN CONTRACT ADDRESS</span>
+      <span class="val">DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS</span>
+      <span class="hint" id="caHint">TAP TO COPY</span>
+    </button>
     <div class="actions">
-      <a class="action-btn primary" href="https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer">⚡ JUPITER</a>
-      <a class="action-btn" href="https://dexscreener.com/solana/64WXkHM4zyWUkYy32TfUeBV5wDAfdcUGDxe5ntM4xaTd" target="_blank" rel="noreferrer">📊 DEXSCREENER</a>
-      <a class="action-btn" href="https://solscan.io/token/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer">↗ SOLSCAN</a>
+      <a class="action-btn primary" href="https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer">⚡ JUPITER<span class="ck-sr-only"> (opens in a new tab)</span></a>
+      <a class="action-btn" href="https://dexscreener.com/solana/64WXkHM4zyWUkYy32TfUeBV5wDAfdcUGDxe5ntM4xaTd" target="_blank" rel="noreferrer">📊 DEXSCREENER<span class="ck-sr-only"> (opens in a new tab)</span></a>
+      <a class="action-btn" href="https://solscan.io/token/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" target="_blank" rel="noreferrer">↗ SOLSCAN<span class="ck-sr-only"> (opens in a new tab)</span></a>
     </div>
   </div>
 
   <div class="section">
-    <div class="section-title">🐔 EXPLORE THE PRODUCT</div>
+    <h2 class="section-title"><span aria-hidden="true">🐔</span> EXPLORE THE PRODUCT</h2>
     <div class="actions">
       <a class="action-btn" href="/">🏫 SCHOOL</a>
       <a class="action-btn" href="/tools">🛠 TOOLS &amp; UTILITIES</a>
@@ -636,7 +638,7 @@ body{background:transparent;font-family:var(--body);}
 
   <div class="footer-tag">🐔 POWERED BY <a href="https://clucknorris.app">CLKN</a> · MIT OPEN SOURCE · NOT FINANCIAL ADVICE</div>
 
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -648,6 +650,7 @@ function copyCa() {
     const hint = document.getElementById('caHint');
     hint.textContent = ok ? '✓ COPIED' : 'COPY FAILED';
     hint.style.color = ok ? '#10B981' : '#FCA5A5';
+    CluckUtil.announce(ok ? 'Contract address copied' : 'Copy failed — select the address and copy it by hand', { assertive: !ok });
     setTimeout(() => { hint.textContent = 'TAP TO COPY'; hint.style.color = '#FFB627'; }, 1500);
   });
 }
@@ -727,7 +730,7 @@ fetch('/api/reinvestment')
         + 'style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.07);color:inherit;text-decoration:none">'
         + '<span style="font-family:var(--mono);font-size:12px;color:#9CA3AF">' + CluckUtil.esc(date) + '</span>'
         + '<span style="font-family:var(--mono);font-size:13px;color:#6EE7B7;font-weight:700">' + c.sol.toFixed(4) + ' SOL</span>'
-        + '<span style="font-family:var(--disp);font-size:9px;letter-spacing:1px;color:#FFB627">VERIFY ↗</span>'
+        + '<span style="font-family:var(--disp);font-size:11px;letter-spacing:1px;color:#FFB627">VERIFY <span aria-hidden="true">↗</span><span class="ck-sr-only"> on Solscan (opens in a new tab)</span></span>'
         + '</a>';
     }).join('');
     document.getElementById('reinvestFeedBody').innerHTML = rows;

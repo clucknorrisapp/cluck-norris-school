@@ -36,7 +36,7 @@ export default function Library() {
     <div className="seeker-pane seeker-school seeker-school-read seeker-library">
       {/* A bottom-nav tab since 2026-09-25 (it took the Solana Room's slot), so no "back" link —
           like Ask and Daily, it is a place you go, not a page you drill into. */}
-      <h1 className="seeker-school-title">📖 {t("The Library")}</h1>
+      <h1 className="seeker-school-title"><span aria-hidden="true">📖</span> {t("The Library")}</h1>
       <p className="seeker-tool-lede">
         {t("Every term in the school, in plain words. Tap a lesson to learn it properly.")}
       </p>
@@ -62,7 +62,7 @@ export default function Library() {
         <ul className="seeker-library-list">
           {shown.map((e) => (
             <li key={e.key} className="seeker-library-item">
-              <div className="seeker-library-term">{t(e.term)}</div>
+              <div role="heading" aria-level="2" className="seeker-library-term">{t(e.term)}</div>
               {/* Outside English, the English name sits under the translated one: wallets,
                   explorers and exchanges show these words in English, so a reader can match what
                   they learned here to the screen in front of them (owner, 2026-09-25: "little

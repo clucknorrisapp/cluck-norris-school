@@ -5,139 +5,408 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Privacy Policy — Cluck Norris</title>
-<meta name="description" content="How Cluck Norris (the School of Crypto Hard Knocks website and mobile app) handles your data. No custody, no seed phrases, no wallet-connect required to learn."/>
+<meta name="description" content="How CLKN Productions LLC handles your information on clucknorris.app and the Cluck Norris Seeker app: what is collected, why, who receives it, how long it is kept, and your rights. No cookies, no third-party analytics, no custody."/>
 <style>
-  /* palette + type scale come from theme.css — the page-local :root that shadowed it was removed 2026-09-02 */
+  /* Palette + type scale come from theme.css — never redefine a theme token here. Legal-page
+     chrome kept at or above the 12.5px small-print floor (a11y audit, 2026-12-22). */
   :root{color-scheme:dark;}
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    
-    color: var(--text); font-family: var(--body); min-height: 100vh;
-  }
+  html { background: var(--bg-grad); background-attachment: fixed; }
+  body { background: transparent; color: var(--text); font-family: var(--body); min-height: 100vh; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 80px; }
-  .back { display: inline-block; font-family: var(--disp); font-size: 11px; letter-spacing: 2px;
-    color: var(--orange); text-decoration: none; margin-bottom: 18px; }
-  .back:hover { color: var(--accent); }
+  .back { display: inline-block; font-family: var(--disp); font-size: 13px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--orange); text-decoration: none; margin-bottom: 18px; }
+  .back:hover, .back:focus-visible { color: var(--accent); text-decoration: underline; }
   .header { text-align: center; margin-bottom: 6px; }
   .header .icon { font-size: 42px; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
-  .header .brand-mini { font-family: var(--disp); font-size: 10px; letter-spacing: 4px; color: var(--orange); margin-top: 8px; font-weight: 700; }
-  .header h1 {
-    font-family: var(--disp); font-size: 34px; font-weight: 900; letter-spacing: 3px;
-    background: #FCD34D;
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    line-height: 1.05; margin: 2px 0;
-  }
-  .updated { text-align: center; font-family: var(--disp); font-size: 11px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 22px; }
+  .header .brand-mini { font-family: var(--disp); font-size: 13px; letter-spacing: 3px; color: var(--orange); margin-top: 8px; }
+  .header h1 { font-family: var(--disp); font-size: 34px; letter-spacing: 3px; color: #FCD34D; line-height: 1.05; margin: 2px 0; }
+  .updated { text-align: center; font-family: var(--disp); font-size: 13px; color: var(--sub); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 22px; }
   .tldr { background: var(--card); border: 1px solid rgba(252,211,77,0.35); border-radius: 12px; padding: 16px 18px; margin-bottom: 26px; }
   .tldr strong { color: var(--accent); font-family: var(--disp); letter-spacing: 1px; }
-  h2 { font-family: var(--disp); font-size: 18px; font-weight: 700; letter-spacing: 1px; color: var(--accent); margin: 26px 0 8px; }
-  p, li { font-size: 14px; line-height: 1.75; color: #D1D5DB; }
-  ul { margin: 6px 0 6px 22px; }
+  .toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  .toc h2 { margin-top: 0; }
+  h2 { font-family: var(--disp); font-size: 18px; letter-spacing: 1px; color: var(--accent); margin: 30px 0 8px; scroll-margin-top: 16px; }
+  h3 { font-family: var(--disp); font-size: 15.5px; letter-spacing: .6px; color: var(--text); margin: 20px 0 6px; }
+  p, li { font-size: 15px; line-height: 1.7; color: var(--body-text); }
+  p + p { margin-top: 10px; }
+  ul, ol { margin: 6px 0 6px 22px; }
   li { margin-bottom: 6px; }
+  code { font-family: var(--mono); font-size: 13.5px; }
   a { color: var(--orange); }
-  .foot { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--subtext); text-align: center; }
-
-html{background:var(--bg-grad);background-attachment:fixed;}
-body{background:transparent;font-family:var(--body);}
+  a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+  .foot { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--sub); text-align: center; }
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <a class="back" href="/">&larr; CLUCK NORRIS HOME</a>
-    <div class="header">
-      <div class="icon">&#128274;</div>
-      <div class="brand-mini">CLUCK NORRIS &middot; SCHOOL OF CRYPTO HARD KNOCKS</div>
-      <h1>PRIVACY POLICY</h1>
-    </div>
-    <div class="updated">LAST UPDATED: MAY 29, 2026</div>
+<div class="wrap">
+  <header class="header">
+    <a class="back" href="/"><span aria-hidden="true">&larr; </span>Cluck Norris home</a>
+    <div class="icon" aria-hidden="true">&#128274;</div>
+    <p class="brand-mini">Cluck Norris &middot; School of Crypto Hard Knocks</p>
+    <h1>Privacy Policy</h1>
+  </header>
+
+  <main id="main">
+    <p class="updated">Last updated: December 22, 2026</p>
 
     <div class="tldr">
-      <strong>The short version:</strong> The school is free and anonymous &mdash; no account, no email,
-      and no wallet connection required to learn. We never ask for your seed phrase or private keys, never
-      take custody of your funds, and never sell your data. The only personal identifier we store is a Solana
-      wallet address, and only if <em>you</em> choose to claim a transcript or join the airdrop.
+      <p><strong>The short version:</strong> You can learn here without an account, an email or a wallet.
+      We never ask for your seed phrase or private keys and we never hold your funds. We don&rsquo;t sell your
+      data, we don&rsquo;t run ads, and clucknorris.app sets no cookies and runs no third-party analytics.
+      Some things do leave your browser: an anonymous random id that records which lessons you finished, your IP
+      address (used for security and kept briefly), anything you choose to submit (a wallet address, a social
+      handle, a project form), and the text you send to our AI tutor. Everything on a blockchain is public and
+      permanent, and some of our pages (transcripts, receipts) are public on purpose. The details are below.</p>
     </div>
 
-    <p>This policy explains how Cluck Norris (&ldquo;we,&rdquo; the School of Crypto Hard Knocks website at
-    clucknorris.app and the Cluck Norris mobile app) handles information. The mobile app loads the same live
-    site, so the practices below apply to both.</p>
+    <nav class="toc" aria-labelledby="contents">
+      <h2 id="contents">On this page</h2>
+      <ol>
+        <li><a href="#who">Who we are and what this covers</a></li>
+        <li><a href="#collect">What we collect, and why</a></li>
+        <li><a href="#never">What we never do</a></li>
+        <li><a href="#share">Who we share it with</a></li>
+        <li><a href="#public">What is public by design</a></li>
+        <li><a href="#cookies">Cookies and storage on your device</a></li>
+        <li><a href="#retention">How long we keep things</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#rights">Your choices and rights</a></li>
+        <li><a href="#eu-uk">If you are in the EU, the UK or Switzerland</a></li>
+        <li><a href="#us-states">If you live in a US state with a privacy law</a></li>
+        <li><a href="#children">Children</a></li>
+        <li><a href="#changes">Changes to this policy</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
 
-    <h2>Information we collect</h2>
+    <h2 id="who">1. Who we are and what this covers</h2>
+    <p>Cluck Norris, the School of Crypto Hard Knocks, is run by <strong>CLKN Productions LLC</strong>
+    (&ldquo;we&rdquo;, &ldquo;us&rdquo;). CLKN Productions LLC is responsible for the personal information
+    described here. You can reach us at <a href="mailto:clucknorrisapp@gmail.com">clucknorrisapp@gmail.com</a>.</p>
+    <p>This policy covers:</p>
     <ul>
-      <li><strong>Your Solana wallet address &mdash; only when you choose to provide it.</strong> When you
-      claim a transcript/diploma or opt into the token airdrop, you submit a Solana address. We store it to
-      issue your credential and to maintain the airdrop list. Nothing about the school requires this &mdash;
-      it&rsquo;s entirely optional.</li>
-      <li><strong>Addresses you enter into research tools.</strong> When you use free tools like Wallet
-      X‑Ray, Token Autopsy, Transaction Trace, or Wallet Safety Checkup, the token mint or wallet address you
-      paste is used to query <em>public</em> on-chain data and generate the report. These are public
-      blockchain identifiers, not private information.</li>
-      <li><strong>Questions you ask &ldquo;Ask Cluck.&rdquo;</strong> Text you send to the in-app AI tutor is
-      transmitted to our AI provider to generate an educational answer.</li>
-      <li><strong>Aggregate usage analytics.</strong> We count page visits in a privacy-respecting way to
-      understand traffic. We do not build advertising profiles or track you across other sites.</li>
-      <li><strong>Local storage on your device.</strong> Your lesson progress, interface preferences, and a
-      record of any premium tools you&rsquo;ve unlocked are kept locally on your device.</li>
+      <li>the website at <strong>clucknorris.app</strong>: the school, the tools, the Project Hub and every other
+      page on that domain;</li>
+      <li>the <strong>Cluck Norris app on the Solana dApp Store</strong> (the Seeker app), which uses the same
+      servers and services as the website;</li>
+      <li>other pages we run that link to this policy, including the Normie Quest game and the CUNA Lock to Earn
+      pages;</li>
+      <li>our Telegram bot and our accounts on Telegram and X, where they handle your messages.</li>
+    </ul>
+    <p>The education-only app on Google Play and the App Store has no wallet features and its own, shorter policy
+    at <a href="/privacy/store">clucknorris.app/privacy/store</a>.</p>
+    <p>This policy does not cover services we link to or that you use alongside us: your wallet app, Jupiter,
+    Telegram, X, block explorers, partner projects&rsquo; own sites and similar. They have their own policies.</p>
+
+    <h2 id="collect">2. What we collect, and why</h2>
+
+    <h3>2.1 Things that stay on your device</h3>
+    <p>Most of what the site remembers about you lives in your browser&rsquo;s local storage (or the Seeker
+    app&rsquo;s own storage), not on our servers: lessons and coursework you finished, your place in a lesson,
+    your daily streak, your language and read-aloud settings, a name you type on a certificate, a cache of
+    translated text, how many free tutor questions you have used today, any tools pass you hold, and drafts and
+    in-progress transactions so a tool can pick up where you left off. We don&rsquo;t receive these unless a
+    feature below says so. Clearing your browser&rsquo;s site data, or the app&rsquo;s storage, deletes
+    them.</p>
+
+    <h3>2.2 An anonymous lesson record</h3>
+    <p>When you use the school, your browser makes a random id and keeps it in local storage. When you start or
+    finish a lesson, your browser sends that id and the lesson name to us. We keep, for each id, which lessons
+    were finished and when. This is how we check that a graduation claim reflects real coursework. The id is not
+    tied to your name, your email or any device identifier. If you later claim a diploma with a wallet, we also note that wallet
+    against the id, so one course record leads to one diploma. A record that sees no activity for 120 days is
+    deleted.</p>
+
+    <h3>2.3 Traffic counts</h3>
+    <p>Our own analytics, run on our own server, count page views, the website that referred you (its domain
+    only), which tools are used and where learners drop off. To count unique visitors without storing who they
+    are, we combine your IP address and browser type with the date and a secret value and keep only a one-way
+    hash, which changes every day. We keep these daily counts for 90 days. Some product counters (for example,
+    how many wallets signed in to a tool on a given day) work the same way, with a salted hash in place of the
+    wallet, and are kept for up to 400 days. None of this uses a cookie, and no analytics company receives
+    it.</p>
+
+    <h3>2.4 Your IP address, for security and to keep things running</h3>
+    <p>Every request to our servers carries your IP address. We use it to stop abuse and to keep paid services
+    (blockchain data, AI) from being drained:</p>
+    <ul>
+      <li>Rate limits hold your IP address in memory for the length of the limit (up to 24 hours). They are not
+      written to disk.</li>
+      <li>When you use a tool that reads blockchain data through our server (for example Wallet X-Ray, or a page
+      that reads the chain through our connection), we log your IP address with a count of calls, so heavy
+      scripted use can be traced. We keep this for 14 days.</li>
+      <li>The Listing Checkup&rsquo;s full check counts checks per IP address per day; the count is replaced the
+      next day.</li>
+      <li>Our hosting and network providers (see section 4) also see your IP address and keep their own request
+      logs. Our server logs can also contain wallet addresses, the first 50 characters of a tutor question (see
+      section 2.9) and, occasionally, an IP address.</li>
     </ul>
 
-    <h2>What we never collect or do</h2>
+    <h3>2.5 Addresses you paste into the tools</h3>
+    <p>When you paste a wallet address or token address into a tool (Wallet Checkup, Wallet X-Ray, Holders,
+    Trace, Listing Checkup, LP Rescue and others), we send it to blockchain and market-data providers to build the
+    report. These are public blockchain identifiers. We don&rsquo;t link them to your lesson id. Some reports are
+    published so they can be shared, for example a Listing Checkup report at
+    <code>/listing/&lt;token&gt;</code>.</p>
+
+    <h3>2.6 Connecting a wallet and signing in with it</h3>
+    <p>You never need a wallet to learn. Some features ask you to connect one:</p>
     <ul>
-      <li>We never ask for or store your <strong>seed phrase or private keys</strong>.</li>
-      <li>We never take <strong>custody</strong> of your funds, and there is <strong>no wallet-connect</strong>
-      required &mdash; not to learn, and not to pay.</li>
-      <li>We don&rsquo;t require a name, email, or password to use the school.</li>
-      <li>We don&rsquo;t sell or rent your data to anyone.</li>
+      <li><strong>The tools pass.</strong> To run Wallet X-Ray, Holders, Trace or Buy Special you connect a wallet
+      and sign a one-line message (not a transaction). We read that wallet&rsquo;s public CLKN balance (in the
+      Seeker app, its SKR balance too) on the blockchain, or check a pass payment it made, and issue a pass token
+      that your browser keeps for the length of the pass (up to 7 days, or 30 days for a wallet we have given free
+      access). The premium sections of Token Autopsy check a CLKN balance the same way. We hold the result of a
+      balance check in memory for about 5 minutes. We don&rsquo;t keep a list of the wallets that signed in, only
+      a daily salted hash to count them.</li>
+      <li><strong>Receipt sign-in.</strong> To publish a public receipt for an airdrop you sent, the sending
+      wallet signs a one-line message, and the receipt is tied to that wallet.</li>
+      <li><strong>Proving you own a transcript&rsquo;s wallet</strong>, <strong>operator sign-in</strong> on the
+      Project Hub, and <strong>verifying a wallet</strong> in Normie Quest work the same way.</li>
+      <li><strong>Payments.</strong> If you pay for a pass, we keep the payment&rsquo;s transaction signature and
+      the paying wallet permanently, so the same payment can&rsquo;t be used twice.</li>
+    </ul>
+    <p>Connecting a wallet shows us its public address. It never gives us your keys or the power to move your
+    funds. Your wallet app (Phantom, Solflare, Seed Vault, Jupiter and others) is a separate service with its own
+    policy.</p>
+
+    <h3>2.7 Transcripts and diplomas</h3>
+    <p>If you graduate and submit a Solana wallet address, we:</p>
+    <ul>
+      <li>create a <strong>public transcript page</strong> showing that wallet address, what you completed and whether
+      the wallet held CLKN when you claimed. Anyone with the link, or the wallet address, can look it up, and
+      transcript pages are listed in our sitemap, so search engines can find them. The page never shows your
+      balance;</li>
+      <li>record the wallet&rsquo;s CLKN balance at the time, privately, and add the wallet, your score, the date,
+      its holder status and that balance to our graduate list in Google Sheets;</li>
+      <li>send the wallet address to a private Telegram chat that only we can read, so we can review graduate
+      rewards;</li>
+      <li>may mint a <strong>diploma NFT</strong> to that wallet. It is on the Solana blockchain: we can&rsquo;t
+      delete it, though the wallet that holds it can burn it.</li>
+    </ul>
+    <p>The education app on Google Play and the App Store offers a certificate of completion instead, with no
+    wallet. Its own policy describes it. Anyone with a certificate id can check it at
+    <code>/certificate/&lt;id&gt;</code>.</p>
+
+    <h3>2.8 Lists you choose to join</h3>
+    <ul>
+      <li><strong>Community drop list</strong> (<code>/drop</code>): your wallet address, an optional X handle and
+      the time. Joining it is not a promise that a drop will happen.</li>
+      <li><strong>Classroom graduate rewards:</strong> your wallet address and the X or Telegram link or handle you
+      give us, so we can check the post and stop one person claiming twice.</li>
+      <li><strong>Draws and giveaways:</strong> your wallet address and the time and, for some draws, a keyed hash
+      of your IP address, used only to review abuse.</li>
     </ul>
 
-    <h2>Premium tools &amp; payments</h2>
-    <p>Premium operator tools are unlocked by sending a small on-chain transfer of the CLKN token. We verify
-    that transaction on the public Solana blockchain to confirm payment. We never handle card or bank details.
-    Blockchain transactions are public and permanent by nature &mdash; that is a property of Solana, not
-    something we control.</p>
-
-    <h2>Public transcripts</h2>
-    <p>If you earn a transcript, a shareable public page is created to display your achievement. It shows your
-    completion/verification status and, if applicable, whether the associated wallet currently holds CLKN
-    &mdash; it never displays your token balance. If you&rsquo;d like your transcript or wallet address
-    removed, contact us at the address below.</p>
-
-    <h2>Third-party services</h2>
-    <p>To deliver features, limited data (typically a public wallet or token address) is shared with service
-    providers, including:</p>
+    <h3>2.9 The AI tutor and other AI features</h3>
+    <p>Ask Cluck, the Classroom, lectures, the question box on Wallet X-Ray and our Telegram bot send what you type
+    (plus the lesson or scan you are looking at, for context, and in the Classroom the recent conversation from
+    your device) to our AI provider, Anthropic, to write the answer. Please don&rsquo;t put personal information
+    in a question. We don&rsquo;t store your conversations, with these exceptions:</p>
     <ul>
-      <li>Solana RPC and on-chain data providers (e.g. Helius, Solana Tracker, Solscan, Bags.fm) &mdash; to
-      fetch blockchain data for the research tools.</li>
-      <li>An AI provider (Anthropic) &mdash; to power the &ldquo;Ask Cluck&rdquo; tutor.</li>
-      <li>Google Sheets &mdash; to maintain the airdrop list of addresses you voluntarily submit.</li>
-      <li>Embedded tools such as a swap aggregator (Jupiter) and chart widgets (e.g. DexScreener), which
-      operate under their own privacy policies.</li>
+      <li>the first 50 characters of an Ask Cluck or lecture question can appear in our server logs;</li>
+      <li>if you report an answer, we keep the question, the answer and the reason you picked, with no identifier
+      (we keep the latest 500 reports);</li>
+      <li>on Telegram, when you reply to the bot, we keep the most recent 60 conversation threads so a follow-up
+      makes sense, then they roll off. Telegram&rsquo;s own policy covers everything else in that chat.</li>
     </ul>
-    <p>Each receives only the minimum needed to perform its function.</p>
+    <p>AI answers can be wrong. See our <a href="/terms#ai">Terms, section 5</a>.</p>
 
-    <h2>Data retention &amp; your choices</h2>
-    <p>Wallet addresses on the airdrop and credential lists are retained so we can deliver the airdrop and keep
-    your transcript live. You can request removal of your address and/or transcript at any time by emailing us.</p>
+    <h3>2.10 Read-aloud and translation</h3>
+    <p>On the website, when you press Listen, the text being read (the page&rsquo;s main content, which can
+    include a tool&rsquo;s result) is sent to our text-to-speech provider, ElevenLabs, and the audio is stored on
+    our server so the same text is not paid for twice. If that service is off, your device&rsquo;s own voice is
+    used and nothing is sent. When you pick a language, page text that has no ready-made translation is sent to
+    Anthropic to translate.</p>
 
-    <h2>Children</h2>
-    <p>Cluck Norris involves cryptocurrency and is intended for adults. It is not directed to children under
-    13, and crypto-related features are intended for users who are of legal age in their jurisdiction.</p>
+    <h3>2.11 Transactions you sign, and our bots</h3>
+    <p>When you use a tool that builds a transaction (the Airdropper, the Locker Room, the Firepit and Project
+    Burn, LP Rescue, the Hatchery, swaps, rent reclaim, revoking approvals), your wallet signs it and it goes on
+    the blockchain, where it is public and permanent. Some tools also create a public page from it, for example an
+    airdrop receipt listing recipient wallets and amounts, or a burn receipt. The Hatchery uploads the name,
+    symbol, description and logo you give it to Arweave, a permanent storage network, where it can&rsquo;t be
+    deleted.</p>
+    <p>Our Telegram and X accounts post public on-chain events, such as buys, locks and burns of tokens we cover.
+    A post can include a wallet address and a link to a block explorer.</p>
 
-    <h2>Security</h2>
-    <p>Because we don&rsquo;t custody funds or store sensitive credentials, the data we hold is limited by
-    design. We apply reasonable measures to protect the information we do keep, but no system is perfectly
-    secure.</p>
+    <h3>2.12 Project and business forms</h3>
+    <p>If you apply on behalf of a project (the Project Hub application or the Jup Verification intake), we
+    collect what the form asks for: the project&rsquo;s details, links and wallets, a Telegram or X handle or an
+    email so we can reach you, the wallet you signed with and, for the Jup Verification intake, the IP address the
+    form was sent from. We use this to review and run the service you asked about.</p>
 
-    <h2>Changes to this policy</h2>
-    <p>We may update this policy from time to time. The &ldquo;Last updated&rdquo; date above reflects the most
-    recent revision.</p>
+    <h3>2.13 Normie Quest</h3>
+    <p>The game&rsquo;s leaderboard shows the name you type and, if you verify one, your wallet address. If you
+    connect and verify a wallet, we save your progress and any in-game rewards against that wallet so they follow
+    you between devices, and we read the wallet&rsquo;s public token balance to open the worlds it qualifies for.
+    Gameplay statistics (where players fall, how long levels take, the path one play session took, tied to a
+    random id the game makes) carry no name, wallet or IP address. Comments sent from the game&rsquo;s test
+    version are kept for us to read (the latest 2,000).</p>
+    <p><strong>Physical prizes.</strong> If you win a physical prize, you give us a name and a shipping address and
+    sign a message with the winning wallet. We encrypt the address, use it only to ship that prize, and delete it
+    once the prize ships. After that we keep the week, the wallet, the date it shipped and a one-way fingerprint
+    of the address (used to spot duplicate claims).</p>
 
-    <h2>Contact</h2>
-    <p>Questions, or a request to remove your data? Email
-    <a href="mailto:clucknorrisapp@gmail.com">clucknorrisapp@gmail.com</a>.</p>
+    <h3>2.14 When you email us</h3>
+    <p>We get your email address and whatever you write, and use it to answer you.</p>
 
-    <div class="foot">&#128020; Cluck Norris &mdash; the school is free, your keys are yours.</div>
-  </div>
+    <h2 id="never">3. What we never do</h2>
+    <ul>
+      <li>We never ask for, and never store, your seed phrase or private keys. Anyone who asks for them is not
+      us.</li>
+      <li>We never take custody of your funds. Every transaction our tools build for you is signed by your own
+      wallet.</li>
+      <li>We don&rsquo;t sell your personal information, and we don&rsquo;t share it for targeted
+      advertising.</li>
+      <li>There are no ads, no advertising trackers and no third-party analytics.</li>
+      <li>We don&rsquo;t need your name, email or a password to use the school.</li>
+    </ul>
+
+    <h2 id="share">4. Who we share it with</h2>
+    <p>We share information only with services that run part of the site for us, and only what that part
+    needs:</p>
+    <ul>
+      <li><strong>Hosting and network:</strong> Railway (our servers and storage) and Cloudflare (network, firewall
+      and protection against attacks). Both see every request, including your IP address.</li>
+      <li><strong>Blockchain data:</strong> Helius and other Solana RPC providers, Solscan, Solana Tracker, Bags.fm,
+      Jupiter, Raydium, Meteora, Webacy and IPFS or Arweave gateways receive the addresses and transactions a tool
+      needs to read.</li>
+      <li><strong>Market data:</strong> DexScreener, GeckoTerminal, CoinGecko, CoinMarketCap, Birdeye and RugCheck
+      receive token addresses for price and listing checks.</li>
+      <li><strong>AI:</strong> Anthropic receives tutor questions and their context, and text to translate.</li>
+      <li><strong>Read-aloud:</strong> ElevenLabs receives the text being read.</li>
+      <li><strong>Google:</strong> Google Sheets holds the graduate list.</li>
+      <li><strong>Telegram and X:</strong> our bots send messages and posts there. Graduate wallet addresses go to a
+      private operator chat on Telegram (section 2.7).</li>
+      <li><strong>Arweave</strong> (through ArDrive) stores Hatchery token details permanently.</li>
+      <li><strong>Jupiter</strong> builds swaps.</li>
+    </ul>
+    <p><strong>Straight from your browser.</strong> A few pages load something directly from another company, so
+    that company receives your IP address and browser details when the page loads:</p>
+    <ul>
+      <li><strong>Jupiter:</strong> its swap plugin loads on our home page and the school pages, and the CLKN token
+      pages ask Jupiter for token and price data.</li>
+      <li><strong>DexScreener:</strong> the school&rsquo;s CLKN token page asks it for price data.</li>
+      <li><strong>Google Fonts:</strong> the <code>/learn</code> pages and a few others load their fonts from
+      Google.</li>
+      <li><strong>Token images:</strong> some tool results show a token&rsquo;s logo straight from wherever its
+      creator hosts it (often an IPFS or Arweave gateway).</li>
+    </ul>
+    <p>We don&rsquo;t send these services anything about you beyond what the request itself carries. When we
+    checked in December 2026, none of them set a cookie.</p>
+    <p>We may also share information if the law requires it, to protect people from fraud or harm, or as part of a
+    sale or reorganisation of CLKN Productions LLC, in which case this policy would still apply to what we
+    hold.</p>
+
+    <h2 id="public">5. What is public by design</h2>
+    <p>Blockchains are public. Anything a wallet does on Solana can be seen by anyone, forever, and linked together
+    by anyone who looks. We can&rsquo;t change or delete what is on a blockchain. On top of that, these pages of
+    ours are public on purpose: transcripts, certificates, airdrop and burn receipts, lock pages, Project Hub
+    programs and their payout receipts (which list wallets and amounts), Listing Checkup reports, and the Normie
+    Quest leaderboard. If you don&rsquo;t want a wallet linked to you, don&rsquo;t put it on a public page, and
+    think about using a separate wallet.</p>
+
+    <h2 id="cookies">6. Cookies and storage on your device</h2>
+    <p>clucknorris.app does not set cookies, and we don&rsquo;t use third-party analytics or advertising tags.
+    Cloudflare, our network provider, may set a short-lived security cookie if it needs to check that a visitor is
+    not a bot; that cookie is used only for security. The site uses your browser&rsquo;s local storage for the
+    things listed in section 2.1; those stay on your device unless a feature in section 2 says otherwise.</p>
+    <p><strong>Do Not Track and Global Privacy Control.</strong> Our own analytics work the same whether or not your
+    browser sends one of these signals, because they don&rsquo;t identify you. Because we don&rsquo;t sell or
+    share personal information for advertising, there is nothing further for those signals to switch off.</p>
+
+    <h2 id="retention">7. How long we keep things</h2>
+    <ul>
+      <li>Daily traffic counts and visitor hashes: 90 days.</li>
+      <li>Product counters (salted hashes): up to 400 days.</li>
+      <li>Your anonymous lesson record: deleted after 120 days without activity.</li>
+      <li>IP addresses: in memory for the length of a rate limit (up to 24 hours); in our blockchain-data usage log
+      for 14 days; the Listing Checkup count is replaced daily.</li>
+      <li>A wallet balance check for the tools pass: about 5 minutes, in memory.</li>
+      <li>Transcripts, the graduate list, certificates, the community drop list, classroom reward claims and draw
+      entries: until you ask us to remove them, or until we close that list. We don&rsquo;t delete these
+      automatically today.</li>
+      <li>Payment signatures and the wallet that paid: permanently, to stop the same payment being used
+      twice.</li>
+      <li>Answer reports: the latest 500. Telegram conversation threads: the latest 60.</li>
+      <li>Read-aloud audio: kept so the same text is not paid for twice. It contains only the text that was
+      read.</li>
+      <li>Project and business forms: while we review or run the service; closed or rejected Jup Verification
+      intakes are deleted 180 days after they close.</li>
+      <li>Normie Quest prize addresses: deleted once the prize ships.</li>
+      <li>Server logs: kept by our hosting provider for its standard log period.</li>
+      <li>Anything on a blockchain or on Arweave: permanent, and outside our control.</li>
+    </ul>
+
+    <h2 id="security">8. Security</h2>
+    <p>All traffic to our servers is encrypted (HTTPS), our servers sit behind Cloudflare&rsquo;s firewall, and we
+    hold very little about any one person by design: no accounts, no passwords, no keys. Prize shipping addresses
+    are encrypted. No system is perfectly secure. If you find a security problem, or think something of yours was
+    exposed, email <a href="mailto:clucknorrisapp@gmail.com?subject=Security">clucknorrisapp@gmail.com</a> with
+    &ldquo;Security&rdquo; in the subject. If we learn of a breach that affects you, we will tell you and the
+    authorities when the law requires it.</p>
+
+    <h2 id="rights">9. Your choices and rights</h2>
+    <p>Wherever you live, you can ask us to:</p>
+    <ul>
+      <li>tell you what we hold about you and give you a copy;</li>
+      <li>correct it;</li>
+      <li>delete it, for example your transcript, your place on a list, or your lesson record;</li>
+      <li>stop using it for something you object to.</li>
+    </ul>
+    <p>Email <a href="mailto:clucknorrisapp@gmail.com?subject=Privacy%20request">clucknorrisapp@gmail.com</a> with
+    &ldquo;Privacy request&rdquo; in the subject. Because we have no accounts, we may ask you to prove a wallet is
+    yours by signing a one-line message with it (never a transaction), or to give us a certificate id or your
+    browser&rsquo;s lesson id. We will answer within <strong>30 days</strong>. We won&rsquo;t treat you
+    differently for asking.</p>
+    <p>Some things we can&rsquo;t delete: anything on a blockchain (including a diploma NFT) or on Arweave, and the
+    payment records we keep to stop a payment being reused. We will tell you when that applies.</p>
+
+    <h2 id="eu-uk">10. If you are in the EU, the UK or Switzerland</h2>
+    <p>We rely on these legal bases:</p>
+    <ul>
+      <li><strong>Contract</strong>, to provide something you asked for: a transcript, a tools pass, a receipt, a
+      prize, a project service.</li>
+      <li><strong>Legitimate interests</strong>, to keep the site secure and working, prevent abuse, and count
+      traffic in a way that doesn&rsquo;t identify you. We have weighed these against your interests and kept the
+      data small.</li>
+      <li><strong>Consent</strong>, for the lists you choose to join. You can withdraw consent at any time by
+      asking us to remove you.</li>
+      <li><strong>Legal obligation</strong>, where a law requires us to keep or share something.</li>
+    </ul>
+    <p>Most of our providers are based in the United States, so your information is processed there and in other
+    countries where they operate. Where the law requires it, we rely on our providers&rsquo; standard contractual
+    clauses or their certification under the EU-US Data Privacy Framework and its UK and Swiss extensions. You can
+    also complain to your local data protection authority.</p>
+
+    <h2 id="us-states">11. If you live in a US state with a privacy law</h2>
+    <p>In the last 12 months we have collected these categories of personal information, from you or your browser,
+    for the purposes in section 2: identifiers (wallet addresses, IP addresses, the random lesson id, social
+    handles, email addresses you give us); internet activity (pages and tools used, counted by our own analytics);
+    commercial information (pass payments, which are public on the blockchain); and, for prize winners only, a name
+    and postal address. We disclose them for business purposes to the service providers in section 4. We do not
+    sell personal information and we do not share it for cross-context behavioural advertising. You have the rights
+    in section 9, and you can appeal a decision by replying to our answer with &ldquo;Appeal&rdquo; in the subject.
+    You may use an authorised agent; we may ask them to show your permission.</p>
+
+    <h2 id="children">12. Children</h2>
+    <p>Cluck Norris is about cryptocurrency and is meant for adults. It is not directed to children under 13, and we
+    don&rsquo;t knowingly collect personal information from them. Features that involve a wallet or crypto are only
+    for people of legal age where they live. If you think a child has given us personal information, email us and we
+    will delete it.</p>
+
+    <h2 id="changes">13. Changes to this policy</h2>
+    <p>When we change what we collect or how we use it, we update this page and the date at the top. For a big change
+    we will also post a notice on the site.</p>
+
+    <h2 id="contact">14. Contact</h2>
+    <p>CLKN Productions LLC &mdash; <a href="mailto:clucknorrisapp@gmail.com">clucknorrisapp@gmail.com</a>. See also
+    our <a href="/terms">Terms of Use</a> and our <a href="/accessibility">Accessibility statement</a>.</p>
+  </main>
+
+  <footer class="foot"><span aria-hidden="true">&#128020; </span>Cluck Norris &mdash; the school is free, your keys are yours.</footer>
+</div>
 <script defer src="/cluck-nav.js"></script>
 </body>
 </html>

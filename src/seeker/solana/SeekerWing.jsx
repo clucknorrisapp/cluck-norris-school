@@ -38,7 +38,7 @@ function Fact({ f }) {
 
 function CtaLink({ link }) {
   if (link.to) return <Link to={link.to}>{t(link.label)}</Link>;
-  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}</a>;
+  return <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a>;
 }
 
 // The SKR page's live door figure — same tf() strings passgate.jsx already carries (already
@@ -74,11 +74,11 @@ function Section({ block, swapAvailable }) {
   const cls = "seeker-solana-card" + (block.scam ? " scam" : "");
   return (
     <div className={cls}>
-      {block.title ? <div className="seeker-solana-sectitle">{t(block.title)}</div> : null}
+      {block.title ? <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(block.title)}</div> : null}
       {(block.facts || []).map((f, i) => <Fact key={i} f={f} />)}
       {block.skrDoor ? <SkrDoorFacts swapAvailable={swapAvailable} /> : null}
       {(block.stageRows || []).map((row, i) => (
-        <div className="seeker-solana-stagerow" key={i}>
+        <div className="seeker-solana-stagerow" key={i} role="group" aria-label={t(row.axis)}>
           <div className="seeker-solana-stagename">{t(row.name)}</div>
           {row.vals ? (
             <div className="seeker-solana-stagevals">
@@ -104,9 +104,9 @@ function Section({ block, swapAvailable }) {
 function Sources({ block }) {
   return (
     <div className="seeker-solana-card">
-      <div className="seeker-solana-sectitle">{t("Sources")}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t("Sources")}</div>
       {block.links.map((l, i) => (
-        <div className="seeker-solana-cta" key={i}><a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}</a></div>
+        <div className="seeker-solana-cta" key={i}><a href={l.href} target="_blank" rel="noopener noreferrer">{t(l.label)}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></div>
       ))}
     </div>
   );
@@ -138,11 +138,11 @@ export function SeekerWingIndexSection() {
     // SolanaRoomIndex: mark this card's own rows, not the whole card, so the pill only climbs
     // as far as the nearest actual row.
     <div className="seeker-solana-card" data-clkn-seeker-wing="1" data-clkn-avoid-kids="1">
-      <div className="seeker-solana-sectitle">{t(WING_INDEX.title)}</div>
+      <div role="heading" aria-level="2" className="seeker-solana-sectitle">{t(WING_INDEX.title)}</div>
       <div className="seeker-solana-fact" style={{ marginBottom: 10 }}>{t(WING_INDEX.lede)}</div>
       {WING_TOPICS.map((topic) => (
         <div className="seeker-solana-topic" key={topic.id}>
-          <h2>{t(topic.title)}</h2>
+          <h2 aria-level={3}>{t(topic.title)}</h2>
           <p>{t(topic.blurb)}</p>
           <Link className="seeker-solana-topic-link" to={`/solana/seeker/${topic.id}`}>{t("Read it →")}</Link>
         </div>

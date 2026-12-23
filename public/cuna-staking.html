@@ -117,11 +117,20 @@
   .ack input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:var(--hotpink);cursor:pointer;}
   a{color:var(--hotpink);}
 </style></head><body>
-<div class="wrap">
+<main class="wrap" id="main">
 
   <h1>CUNA LOCK TO EARN</h1>
-  <p class="sub">Lock your CUNA and earn a share of the tokens the vesting schedules release every
+  <p class="sub" id="lede">Lock your CUNA and earn a share of the tokens the vesting schedules release every
   day. Non-custodial &mdash; the lock is yours, on Jupiter&rsquo;s program. We never hold anything.</p>
+
+  <div id="ended" class="note" hidden>
+    <b class="disp">LOCK TO EARN HAS STOPPED</b><br/>
+    The CUNA lock-to-earn program is no longer running. Locks don&rsquo;t earn anything now, and a
+    new lock made today won&rsquo;t either. Your locks are still yours on Jupiter Lock &mdash; when
+    one ends, claim it at <a href="https://clucknorris.app/locker-room" target="_blank" rel="noopener">the Locker Room</a>
+    or on <a href="https://lock.jup.ag" target="_blank" rel="noopener">Jupiter</a>. Connect your
+    wallet below to see your locks and what they earned before the program stopped.
+  </div>
 
   <div id="notlive" class="note" hidden>
     <b class="disp">NOT LIVE YET</b><br/>
@@ -139,7 +148,7 @@
   </div>
 
   <div class="card">
-    <div class="k">THE DEAL</div>
+    <div class="k" role="heading" aria-level="2">THE DEAL</div>
     <div class="row"><span>Lock for at least</span><b id="tDur">&mdash;</b></div>
     <div class="row"><span>Smallest lock that counts</span><b id="tMin">&mdash;</b></div>
     <div class="row"><span>Locks that qualify right now</span><b id="tCount">&mdash;</b></div>
@@ -216,7 +225,7 @@
   </details>
 
   <div class="card">
-    <div class="k">YOUR LOCKS</div>
+    <div class="k" role="heading" aria-level="2">YOUR LOCKS</div>
     <div id="walletBox">
       <p class="muted" style="margin:0 0 12px">Connect to see your locks, what they weigh, and what
       you&rsquo;ve earned. Read-only &mdash; connecting signs nothing.</p>
@@ -226,13 +235,13 @@
   </div>
 
   <div class="card feature" id="buildCard">
-    <div class="k">MAKE A QUALIFYING LOCK</div>
+    <div class="k" role="heading" aria-level="2">MAKE A QUALIFYING LOCK</div>
     <p class="muted" style="margin:0 0 6px">The form only builds locks that meet the terms, so you
     can&rsquo;t commit tokens on terms that earn nothing.</p>
-    <label>Amount of CUNA to lock</label>
+    <label for="amt">Amount of CUNA to lock</label>
     <input id="amt" inputmode="decimal" placeholder="e.g. 5000000" autocomplete="off"/>
     <div id="sliderWrap" hidden>
-      <input type="range" id="amtRange" min="0" max="100" step="0.5" value="0"/>
+      <input type="range" id="amtRange" aria-label="Share of your CUNA balance to lock, from the minimum to all of it" min="0" max="100" step="0.5" value="0"/>
       <div class="pctrow"><span id="pctMin">minimum</span><span>&nbsp;</span><span>all of it</span></div>
     </div>
     <div class="balrow" id="balRow" hidden><span id="balPct">&nbsp;</span><b id="balHave">&nbsp;</b></div>
@@ -241,13 +250,13 @@
       <div class="keep"><span class="lab">Stays in your wallet</span><span class="val" id="splitKeep">&mdash;</span></div>
     </div>
     <div class="muted" id="usdNote" hidden style="margin-top:6px"></div>
-    <div class="muted" id="amtNote" style="margin-top:6px">&nbsp;</div>
-    <label>How long to lock for</label>
+    <div class="muted" id="amtNote" role="status" style="margin-top:6px">&nbsp;</div>
+    <label for="dur">How long to lock for</label>
     <select id="dur"></select>
-    <div class="muted" id="planNote" style="margin:12px 0 0">&nbsp;</div>
+    <div class="muted" id="planNote" role="status" style="margin:12px 0 0">&nbsp;</div>
 
     <div style="margin-top:16px">
-      <div class="k" style="margin-bottom:2px">BEFORE YOU LOCK</div>
+      <div class="k" role="heading" aria-level="3" style="margin-bottom:2px">BEFORE YOU LOCK</div>
       <!-- Three acknowledgements, each naming ONE specific thing that has actually cost people
            money. Not legal boilerplate: the first carries the real unlock date so it cannot be
            skimmed, and the button stays dead until all three are ticked. -->
@@ -277,12 +286,13 @@
     <div id="plan" hidden></div>
   </div>
 
-  <p class="muted" style="text-align:center;margin-top:24px">
+  <footer><p class="muted" style="text-align:center;margin-top:24px">
     Built by <a href="https://clucknorris.app" target="_blank" rel="noopener">Cluck Norris</a> for the
     CUNA community. Locks run on Jupiter&rsquo;s Lock program &mdash; we are not a custodian and we
     take no cut.
   </p>
-</div>
+  <p style="text-align:center;margin:28px 0 12px;font-size:12.5px;opacity:.75"><a href="https://clucknorris.app/privacy" style="color:inherit">Privacy</a> · <a href="https://clucknorris.app/terms" style="color:inherit">Terms</a> · <a href="/accessibility" style="color:inherit">Accessibility</a></p></footer>
+</main>
 
 <!-- Solana web3, pinned and SRI-checked, same build the Locker Room uses. Without it
      window.solanaWeb3 is undefined and signing throws on its first line. -->
@@ -299,6 +309,10 @@
   // unlock date) so the post-lock announcement describes exactly that lock, not whatever the form
   // says by the time the signature lands.
   var LAST_PLAN = null;
+  // Set once a lock was SENT and its outcome is unknown (a confirm timeout, or a send whose answer was
+  // lost — a dropped connection, a non-JSON or 5xx reply). A second lock may lock the tokens twice, so
+  // nothing on this page builds or signs another until a reload (send-outcome sweep).
+  var LOCK_UNRESOLVED = null;
 
   function $(id) { return document.getElementById(id); }
   // Raw base units -> a readable token amount. Raw amounts pass what a JS number holds exactly
@@ -317,7 +331,15 @@
     return fetch("/api/cuna-stake/config").then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.ok) throw new Error((d && d.error) || "could not read the program");
       CFG = d; DEC = d.decimals || 9;
-      $("notlive").hidden = !!d.armed;
+      // Stopped (started once, now disarmed) is its own state: no "lock now", no lock builder,
+      // no pool presented as something still being paid. Only "not launched yet" gets #notlive.
+      var ended = !!d.ended;
+      $("notlive").hidden = !!d.armed || ended;
+      $("ended").hidden = !ended;
+      $("buildCard").hidden = ended;
+      if (ended) {
+        $("lede").textContent = "This program has stopped. Nothing is earning and nothing new is being paid out from the pool.";
+      }
       // A scan that has never succeeded reports a pool of "0", and "0 CUNA" reads as a real
       // number rather than a failure to read the chain — say so instead of showing a false zero.
       // A scan that DID succeed at some point but is now stale still has a real (if aging) figure
@@ -326,6 +348,9 @@
       if (poolFailed) {
         $("pool").textContent = "—";
         $("poolsub").innerHTML = '<span class="bad">Couldn’t read the chain</span>';
+      } else if (ended) {
+        $("pool").textContent = "STOPPED";
+        $("poolsub").textContent = "The program has stopped. Nothing is being paid out from the pool.";
       } else {
         $("pool").textContent = toTokens(d.poolTodayRaw) + " CUNA";
         // Deliberately does NOT quote a percentage or the size of the treasury's unlock (owner,
@@ -341,8 +366,8 @@
       $("tDur").textContent = days(d.terms.minDurationDays);
       $("tMin").textContent = d.terms.minLockRaw && d.terms.minLockRaw !== "0"
         ? toTokens(d.terms.minLockRaw) + " CUNA" : "any amount";
-      $("tCount").textContent = d.armed ? String(d.qualifyingLocks) : "not started";
-      $("tLocked").textContent = d.armed ? toTokens(d.totalQualifyingRaw) + " CUNA" : "not started";
+      $("tCount").textContent = d.armed ? String(d.qualifyingLocks) : ended ? "stopped" : "not started";
+      $("tLocked").textContent = d.armed ? toTokens(d.totalQualifyingRaw) + " CUNA" : ended ? "stopped" : "not started";
       buildTermChoices();
     }).catch(function (e) {
       $("poolsub").innerHTML = '<span class="bad">' + esc(e.message) + "</span>";
@@ -599,8 +624,9 @@
 
     var acks = Array.prototype.slice.call(document.querySelectorAll(".ackbox"));
     var allAcked = acks.every(function (b) { return b.checked; });
-    $("build").disabled = !(okAmt && allAcked && WALLET);
-    $("build").textContent = !WALLET ? "CONNECT A WALLET FIRST"
+    $("build").disabled = !!LOCK_UNRESOLVED || !(okAmt && allAcked && WALLET);
+    $("build").textContent = LOCK_UNRESOLVED ? "CHECK SOLSCAN, THEN RELOAD"
+      : !WALLET ? "CONNECT A WALLET FIRST"
       : !numeric || !amt ? "ENTER AN AMOUNT"
       : overBal ? "MORE THAN YOU HOLD"
       : !okAmt ? "BELOW THE MINIMUM"
@@ -641,11 +667,14 @@
             // "earning" (qualifies AND the program is armed) is the only state that gets the
             // green EARNING pill. A qualifying lock while disarmed gets WILL EARN instead — real,
             // but not yet paying — so nobody reads a green pill as money already moving.
-            var head = l.earning
-              ? '<span class="pill" style="background:#12603f">EARNING</span>'
-              : l.qualifies
-                ? '<span class="pill">WILL EARN</span>'
-                : '<span class="pill">NOT EARNING</span>';
+            // Stopped programme: no lock earns, so no lock may read as "will earn".
+            var head = (CFG && CFG.ended)
+              ? '<span class="pill">PROGRAM STOPPED</span>'
+              : l.earning
+                ? '<span class="pill" style="background:#12603f">EARNING</span>'
+                : l.qualifies
+                  ? '<span class="pill">WILL EARN</span>'
+                  : '<span class="pill">NOT EARNING</span>';
             // Jupiter holds the tokens until the recipient claims. Say so on the lock itself,
             // where it is actually actionable, not only in the general note above.
             if (l.fullyVestedAt && now >= l.fullyVestedAt) {
@@ -658,7 +687,8 @@
             // on 12M+ liquid CUNA — they are not locked out at all, they simply have not been
             // told that a second lock works.
             var why = "";
-            if (!l.qualifies) {
+            // The "lock some more today" nudge below is exactly wrong once the programme has stopped.
+            if (!l.qualifies && !(CFG && CFG.ended)) {
               // The weighting rule is per-release now: this is the ONE reason a whole lock can
               // still fail even though part of it might otherwise qualify — nothing in it is
               // locked 90 days or more. Matches the exact string lib/cuna-staking.js emits.
@@ -706,7 +736,7 @@
         // qualifying-but-disarmed lock should read as "will earn", not "none of your locks meet
         // the terms".
         var anyQualifying = d.locks.some(function (l) { return l.qualifies; });
-        if (d.locks.length && !anyQualifying) {
+        if (d.locks.length && !anyQualifying && !(CFG && CFG.ended)) {
           h = '<div class="note" style="margin:0 0 12px"><b class="disp">NOT EARNING YET</b><br/>' +
               "None of your locks meet the terms. That does not mean waiting &mdash; a new lock " +
               "earns on its own, whatever your existing ones look like." +
@@ -749,7 +779,9 @@
             return '<div class="row"><span>' + esc(dateOf(p.at)) + ' <span class="muted">' + tx + "</span></span><b>" + toTokens(p.amountRaw) + " CUNA</b></div>";
           }).join("");
         }
-        if (!d.armed) {
+        if (CFG && CFG.ended) {
+          h += '<p class="muted" style="margin-top:10px">The program has stopped, so nothing more is being earned. The figures above are what this wallet earned before it stopped.</p>';
+        } else if (!d.armed) {
           h += '<p class="muted" style="margin-top:10px">The program hasn’t started, so nothing has been earned yet.</p>';
         }
         $("mine").innerHTML = h;
@@ -774,7 +806,8 @@
     $("walletBox").innerHTML =
       '<div class="row"><span>Connected</span><b>' + esc(r.name || "wallet") + " · " +
       esc(shortAddr(WALLET)) + "</b></div>" +
-      '<button class="alt" id="disconnect" style="margin-top:10px">DISCONNECT</button>';
+      '<button type="button" class="alt" id="disconnect" style="margin-top:10px">DISCONNECT</button>';
+    CluckUtil.focusAfter("#disconnect", { announce: "Wallet connected: " + (r.name || "wallet") + " " + shortAddr(WALLET) });
     $("disconnect").addEventListener("click", function () {
       // Anywhere a wallet can connect it must be able to disconnect: call the provider's own
       // disconnect AND clear local state, or the page lies about who is connected.
@@ -783,6 +816,7 @@
       $("sliderWrap").hidden = true; $("balRow").hidden = true;
       $("walletBox").innerHTML = '<button id="connect2">CONNECT WALLET</button>';
       $("connect2").addEventListener("click", function () { location.reload(); });
+      CluckUtil.focusAfter("#connect2", { announce: "Wallet disconnected" });
       refreshPlan();
     });
     loadMine();
@@ -804,7 +838,7 @@
   function doConnect(id) {
     CluckWallet.connect(id).then(afterConnect).catch(function (e) {
       $("walletBox").insertAdjacentHTML("beforeend",
-        '<p class="bad">' + esc((e && e.message) || "could not connect") + "</p>");
+        '<p class="bad" role="alert">' + esc((e && e.message) || "could not connect") + "</p>");
     });
   }
 
@@ -834,8 +868,8 @@
       // silently grabbing whichever one happens to be first.
       $("walletBox").innerHTML = '<p class="muted" style="margin:0 0 10px">Choose a wallet:</p>' +
         list.map(function (w) {
-          return '<button class="alt" data-wid="' + esc(w.id) + '" style="margin:0 8px 8px 0">' +
-            (w.icon ? esc(w.icon) + " " : "") + esc(w.name) + "</button>";
+          return '<button type="button" class="alt" data-wid="' + esc(w.id) + '" style="margin:0 8px 8px 0">' +
+            CluckWallet.labelHTML(w) + "</button>";
         }).join("");
       Array.prototype.forEach.call($("walletBox").querySelectorAll("[data-wid]"), function (b) {
         b.addEventListener("click", function () { doConnect(b.getAttribute("data-wid")); });
@@ -868,7 +902,7 @@
   // it deserves to. Locks made elsewhere with other shapes are valued honestly by how much is
   // genuinely unvested at each moment — see unvestedRaw in lib/cuna-staking.js.
   $("build").addEventListener("click", function () {
-    if ($("build").disabled) return;
+    if ($("build").disabled || LOCK_UNRESOLVED) return;
     var amt = String($("amt").value || "").replace(/,/g, "").trim();
     var dur = Number($("dur").value);
     // One day of grace on top of the term you picked.
@@ -931,6 +965,7 @@
     // whatever label/disabled state happened to be serialized at that moment (this is exactly how
     // an "APPROVE IN YOUR WALLET…" button was left permanently disabled with no way to retry).
     // insertAdjacentHTML only inserts new sibling nodes and leaves #sign alone.
+    if (LOCK_UNRESOLVED) return;   // an earlier lock may have landed: reload first
     if (!p || !p.signTransaction) {
       $("plan").insertAdjacentHTML("beforeend", '<p class="bad" style="margin:10px 0 0">This wallet can\u2019t sign here — ' +
         'try another, or build the lock on <a href="https://lock.jup.ag" target="_blank" rel="noopener">Jupiter</a>.</p>');
@@ -962,8 +997,19 @@
       var b = ""; for (var i = 0; i < raw.length; i++) b += String.fromCharCode(raw[i]);
       // skipPreflight: preflight defaults to 'finalized' and rejects our fresh 'confirmed'
       // blockhash as missing even though it is valid. The server already simulated this.
+      // The wallet's own signature is the lock's id before any node has answered.
+      var ws = signed.signatures && signed.signatures[0] && signed.signatures[0].signature;
+      var localSig = null;
+      try { if (ws && ws.length === 64) localSig = CluckWallet.b58encode(ws); } catch (_) {}
       return CluckUtil.rpc("sendTransaction",
-        [btoa(b), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
+        [btoa(b), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }])
+        .catch(function (e) {
+          // Only a refusal the node or our proxy ANSWERED (below HTTP 500) proves the lock never went
+          // out. A dropped connection, a non-JSON or 5xx reply may have landed — hold it like a timeout.
+          if (CluckUtil.sendRefused(e)) throw e;
+          var a = new Error("We couldn\u2019t tell whether your lock was sent (" + ((e && e.message) || e) + ") \u2014 it may have landed. Check it on Solscan before trying again.");
+          a.timeout = true; a.sig = localSig; throw a;
+        });
     }).then(function (sig) {
       $("plan").innerHTML = '<div class="note" style="margin:16px 0 0">' +
         "<b class=\"disp\">SENT — CONFIRMING…</b><br/>" +
@@ -991,8 +1037,10 @@
     }).catch(function (e) {
       // On an ambiguous confirm-timeout the lock MAY have landed. Do not re-enable the button —
       // a one-click retry would double-lock. Force a conscious reload instead.
+      if (e && e.timeout) { LOCK_UNRESOLVED = e.sig || true; refreshPlan(); }
       $("plan").insertAdjacentHTML("beforeend", '<p class="bad" style="margin:10px 0 0">' +
-        esc((e && e.message) || "Wallet cancelled or the transaction failed.") + "</p>");
+        esc((e && e.message) || "Wallet cancelled or the transaction failed.") +
+        (e && e.timeout && e.sig ? ' <a href="https://solscan.io/tx/' + encodeURIComponent(e.sig) + '" target="_blank" rel="noopener">View on Solscan</a>' : "") + "</p>");
       // Re-enable/relabel the LIVE node — re-querying rather than trusting the closed-over `btn`
       // guards against any upstream change that replaces #plan's contents wholesale.
       var liveBtn = $("sign");
@@ -1094,5 +1142,4 @@
 })();
 </script>
 
-<p style="text-align:center;margin:28px 0 12px;font-size:12.5px;opacity:.6"><a href="https://clucknorris.app/privacy" style="color:inherit">Privacy</a> · <a href="https://clucknorris.app/terms" style="color:inherit">Terms</a></p>
 </body></html>

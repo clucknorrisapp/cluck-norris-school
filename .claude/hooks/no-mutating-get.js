@@ -26,10 +26,10 @@
 const fs = require("fs");
 
 // Only look at commands that target clucknorris.app/api/ under one of the known admin paths.
-const ADMIN_PATH_RE = /clucknorris\.app\/api\/(whirlpool\/vault|cuna-giveaway\/admin|cuna-stake\/payout|cuna-stake\/admin|tg-test|x-announce|meme-queue|lock-celebration|buybot|rose-buybot|x-delete|diploma-mint|school-airdrop|[a-zA-Z0-9_-]*-engine)/;
+const ADMIN_PATH_RE = /clucknorris\.app\/api\/(whirlpool\/vault|cuna-giveaway\/admin|cuna-stake\/payout|cuna-stake\/admin|tg-test|x-announce|meme-queue|lock-celebration|buybot|rose-buybot|x-delete|diploma-mint|school-airdrop|alpha-test|outreach-test|tool-spotlight-test|chain-spotlight-test|edu-post-test|lock-report-test|recap-test|treasury-recap-test|jup-recap-test|buy-replay|reconcile-test|meteora-keepalive|treasury-heavy|ops-report-test|health-check|tg-webhook-info|airdrop-comp|tool-comp|arb-bots|wall-ratchet|order-watch|grad-alert-test|nq-digest-test|[a-zA-Z0-9_-]*-engine)/;
 
 // Only look at segments carrying a mutating flag.
-const MUTATING_FLAG_RE = /[?&](run=1|arm=1|disarm=1|set=|draw=1|payout=1|export=1|send=|confirm=|sweep=1|post=1|done=|art=|clear=1|reset=1|scan=1|rewind=|board=1|on=1|off=1|dq=|min=|start=|end=)/;
+const MUTATING_FLAG_RE = /[?&](run=1|arm=1|disarm=1|set=|draw=1|payout=1|export=1|send=|confirm=|sweep=1|post=1|done=|art=|clear=1|reset=1|scan=1|rewind=|board=1|on=1|off=1|dq=|min=|start=|end=|xonly=|markposted=|enable=|abort=1|remove=|add=)/;
 
 // ---------------------------------------------------------------------------------------------
 // 1. Quote-aware invocation-boundary scanner.

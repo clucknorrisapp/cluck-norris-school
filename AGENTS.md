@@ -197,7 +197,8 @@ terms are still owner-to-confirm.
 
 **Wallet Watch is PRIVATE** (owner ask, 2026-07-10) — **no public surface: never link or mention
 it on the app or socials.** Its scheduler is hard-killed (`WALLET_WATCH_KILLED`) and the manual
-`/api/wallet-watch?run=1&key=…` lever is left working on purpose for one-off owner use. Public
+`POST /api/wallet-watch?run=1` lever (key in the `x-premium-key` header; acting flags are POST-only since
+2026-12-22, a GET with `run=1` is refused 405) is left working on purpose for one-off owner use. Public
 exposure is currently zero, so nothing will stop you adding some: don't put it in a tools roundup,
 an investor page, or promo copy assembled from the endpoint list. (Restored 2026-08-01 — this
 constraint was dropped by the 07-30 trim; see `docs/CLAUDE_MD_TRIM_2026-07-30.md`.)
@@ -417,8 +418,9 @@ in one click, or sign a message where the gate is *ownership* rather than paymen
   second witness; the payment must sit inside the quote's two-sided window on CHAIN time (the quote is
   authenticated without a clock check); it shares the `"sol:" + sig` consumed-signature namespace with
   the SOL pass. **One payment, one pass, one payer** (reviews of #421): a transaction in which more than
-  one owner's SKR fell is refused for everyone, and the FIRST write of any redemption — SOL pass, SKR
-  pass or `/api/verify-sol-payment` — is an atomic **leg claim** (`sigStore.claimLeg(sig, kind, wallet)`,
+  one owner's SKR fell is refused for everyone, and the FIRST write of any redemption — SOL pass or SKR
+  pass (the public `/api/verify-sol-payment` is retired, 410 since 2026-12-23: it had issued nothing
+  since 2026-09-10) — is an atomic **leg claim** (`sigStore.claimLeg(sig, kind, wallet)`,
   one durable `"leg:"+sig+"|"+kind+"|"+wallet` entry) that every leg reads before anything else: a
   signature belongs to the first kind + wallet to claim it, recovery is only for that kind + wallet, and
   the shared `"sol:"+sig` key is the commit that follows. So a redemption that dies half-way can only be
@@ -613,9 +615,11 @@ grant material. Translations live in `public/i18n/*.json` (+ `*.school.json`, `*
 the count in sync when adding one. ⚠️ A new language is wired into MANY lists, not one — `public/i18n.js`
 (picker + detection), `public/read-aloud.js`, `server.js` (`AI_LANGS`, `I18N_MT_LANGNAMES`,
 `ttsLangCode`), `classroom.html` / `crypto-school.html`, `src/shared.jsx`, `scripts/build-curriculum.cjs`
-and the `LANGS` arrays in the audit/tests. Not yet extended (owner call, follow-ups): the `/learn`
-asset pages (`LEARN_TR_LANGS` + `data/learn-assets.<lang>.json`, 18 assets), and the pinned google/ios
-store bundles, which stay at seven (`excludeLangs` in `store-edition/store-edition.json` makes
+and the `LANGS` arrays in the audit/tests, plus the `/learn` asset pages (`LEARN_TR_LANGS`, the
+chrome dictionaries in `lib/learn-pages.js` and `data/learn-assets.<lang>.json`, all ten since
+2026-10-06). `scripts/lang-lists-test.cjs` (CI) fails when a picker language is missing from any
+server-side list — Italian was missing from the tutor's `AI_LANGS` until 2026-10-06. Not yet
+extended (owner call, follow-up): the pinned google/ios store bundles, which stay at seven (`excludeLangs` in `store-edition/store-edition.json` makes
 `build-store-edition.mjs` drop ko/tr/id from the shipped picker and dictionaries; extend
 `store-render-scan.cjs` and remove it to ship ten).
 

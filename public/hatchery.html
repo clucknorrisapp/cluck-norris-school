@@ -19,11 +19,11 @@
 
   .hero { background: rgba(255,122,24,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
   .hero-tag { font-family: var(--disp); font-size: 11px; color: var(--accent); letter-spacing: 3px; margin-bottom: 7px; }
-  .hero-title { font-family: var(--disp); font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: .5px; margin-bottom: 8px; }
+  .hero-title { font-family: var(--disp); font-size: 18px; font-weight: 400; color: var(--text); letter-spacing: .5px; margin-bottom: 8px; }
   .hero-sub { font-family: var(--body); font-weight: 500; font-size: 13.5px; color: var(--body-text); line-height: 1.7; }
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
-  .card-title { font-family: var(--mono); font-size: 10px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 14px; }
+  .card-title { font-weight: 400; font-family: var(--mono); font-size: 11px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 14px; }
 
   .intro { font-size: 13px; line-height: 1.7; color: #D1D5DB; }
   .intro b { color: var(--accent); }
@@ -34,25 +34,25 @@
   .wallet-btn { flex: 1; min-width: 130px; display: flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 1px; cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
   .wallet-btn:hover { transform: translateY(-1px); opacity: 0.95; }
   .wallet-btn.phantom { background: #9945FF; }
-  .wallet-btn.solflare { background: #FC822B; }
-  .wallet-btn.backpack { background: #E33E3F; }
+  .wallet-btn.solflare { background: #FC822B; color: #1a0f08; }
+  .wallet-btn.backpack { background: #C93334; }
   .wallet-btn.okx { background: #2B2B2B; }
   .wallet-btn.coinbase { background: #1652F0; }
   .wallet-btn.trust { background: #3375BB; }
-  .wallet-btn.glow { background: #00D18C; }
+  .wallet-btn.glow { background: #00D18C; color: #06283D; }
   .wallet-btn.exodus { background: #6E55C9; }
   .wallet-btn.bitget { background: #00F0FF; color: #06283D; }
-  .wallet-btn.brave { background: #FB542B; }
-  .wallet-btn.jupiter { background: #4D8FF7; }
+  .wallet-btn.brave { background: #D63F17; }
+  .wallet-btn.jupiter { background: #2563C9; }
   .wallet-info { font-family: var(--mono); font-size: 12px; color: var(--green); margin-top: 10px; padding: 10px 12px; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.25); border-radius: 8px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .wallet-info.show { display: flex; }
   .wallet-info-addr { word-break: break-all; flex: 1; min-width: 0; }
-  .wallet-disc-btn { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #FCA5A5; font-family: var(--disp); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  .wallet-disc-btn { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #FCA5A5; font-family: var(--disp); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
 
   /* Form */
   .field { margin-bottom: 14px; }
-  .field label { display: block; font-family: var(--mono); font-size: 11px; color: var(--subtext); letter-spacing: 1px; margin-bottom: 6px; }
-  .field label .hint { color: #4B5563; letter-spacing: 0; }
+  .field label, .field .lbl { display: block; font-family: var(--mono); font-size: 11px; color: var(--subtext); letter-spacing: 1px; margin-bottom: 6px; }
+  .field label .hint, .field .lbl .hint { color: var(--sub); letter-spacing: 0; }
   .field input[type=text], .field input[type=number] { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; font-family: var(--mono); font-size: 14px; color: var(--text); }
   .field input:focus { outline: none; border-color: var(--accent); }
   .row2 { display: flex; gap: 10px; }
@@ -60,12 +60,14 @@
 
   .logo-drop { border: 1px dashed rgba(255,255,255,0.18); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: border-color 0.15s; }
   .logo-drop:hover { border-color: var(--accent); }
-  .logo-drop input { display: none; }
+  .logo-drop { position: relative; display: block; }
+  .logo-drop input { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
+  .logo-drop:focus-within { outline: 3px solid var(--focus, #FFD166); outline-offset: 2px; }
   .logo-drop .logo-hint { font-family: var(--mono); font-size: 11px; color: var(--subtext); }
   #logoPreview { display: none; max-width: 88px; max-height: 88px; border-radius: 10px; margin: 0 auto 10px; }
 
-  .toggle-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
-  .toggle-row input[type=checkbox] { margin-top: 2px; cursor: pointer; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+  .toggle-row { cursor: pointer; display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
+  .toggle-row input[type=checkbox] { margin-top: 2px; cursor: pointer; accent-color: var(--accent); width: 24px; height: 24px; flex-shrink: 0; }
   .toggle-row .toggle-text { font-size: 12px; line-height: 1.6; }
   .toggle-row .toggle-text b { color: var(--text); font-family: var(--mono); font-size: 12px; }
   .toggle-row .toggle-text span { color: var(--subtext); }
@@ -83,7 +85,7 @@
   .fee-box .fee-tip { margin-top: 9px; padding: 9px 11px; background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.3); border-radius: 6px; font-size: 12.5px; color: var(--text); line-height: 1.6; }
   .fee-box .fee-tip b { color: #4ade80; }
 
-  .hatch-btn { width: 100%; background: linear-gradient(135deg, var(--orange), var(--red)); border: none; border-radius: 12px; padding: 16px; font-family: var(--disp); font-size: 16px; letter-spacing: 2px; color: #fff; cursor: pointer; box-shadow: 0 6px 18px rgba(232,30,14,.4); transition: transform .12s, box-shadow .12s; }
+  .hatch-btn { width: 100%; background: var(--cta-grad); border: none; border-radius: 12px; padding: 16px; font-family: var(--disp); font-size: 16px; letter-spacing: 2px; color: #fff; cursor: pointer; box-shadow: 0 6px 18px rgba(232,30,14,.4); transition: transform .12s, box-shadow .12s; }
   .hatch-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(232,30,14,.5); }
   .hatch-btn:hover { opacity: 0.9; }
   .hatch-btn:disabled { background: rgba(255,255,255,.05); color: var(--muted); box-shadow: none; transform: none; cursor: not-allowed; }
@@ -96,13 +98,13 @@
 
   .result { display: none; }
   .result.show { display: block; }
-  .result-title { font-family: var(--disp); font-size: 20px; font-weight: 900; letter-spacing: 2px; color: var(--green); margin-bottom: 12px; }
+  .result-title { font-family: var(--disp); font-size: 20px; font-weight: 400; letter-spacing: 2px; color: var(--green); margin-bottom: 12px; }
   .result-row { font-family: var(--mono); font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); word-break: break-all; }
   .result-row .rk { color: var(--subtext); }
-  .result-row a { color: #93C5FD; text-decoration: none; }
+  .result-row a { color: #93C5FD; text-decoration: underline; }
   .handoff { margin-top: 14px; padding: 12px 14px; background: rgba(252,211,77,0.06); border: 1px solid rgba(252,211,77,0.25); border-radius: 8px; font-size: 12px; line-height: 1.7; color: #D1D5DB; }
   .handoff b { color: var(--accent); }
-  .handoff a { color: #93C5FD; text-decoration: none; }
+  .handoff a { color: #93C5FD; text-decoration: underline; }
   .handoff .ho-warn { margin-top: 12px; padding: 10px 12px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); border-radius: 7px; color: #FCA5A5; }
   .handoff .ho-sec { margin-top: 12px; }
   .lp-details { margin-bottom: 16px; }
@@ -113,8 +115,8 @@
   .calc { margin-top: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
   .calc-title { font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px; color: var(--accent); margin-bottom: 10px; }
   .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 10px; color: var(--subtext); }
-  .calc-grid .opt { color: #4B5563; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 11px; color: var(--subtext); }
+  .calc-grid .opt { color: var(--sub); }
   .calc-grid input { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 13px; color: var(--text); }
   .calc-grid input:focus { outline: none; border-color: var(--accent); }
   .calc-out { margin-top: 10px; padding: 10px 12px; background: rgba(252,211,77,0.06); border: 1px solid rgba(252,211,77,0.2); border-radius: 6px; font-family: var(--mono); font-size: 12px; color: var(--text); line-height: 1.7; }
@@ -138,7 +140,7 @@
   .modal { position: fixed; inset: 0; background: rgba(4,2,1,.82); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 50; }
   .modal.show { display: flex; }
   .modal .box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; max-width: 480px; width: 100%; padding: 22px; max-height: 88vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
-  .modal h2 { font-family: var(--disp); font-size: 19px; letter-spacing: 1px; color: var(--gold); margin-bottom: 4px; }
+  .modal h2 { font-weight: 400; font-family: var(--disp); font-size: 19px; letter-spacing: 1px; color: var(--gold); margin-bottom: 4px; }
   .modal .sub { font-size: 12.5px; color: var(--subtext); margin-bottom: 12px; }
   .modal .srow { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
   .modal .srow:last-child { border-bottom: none; }
@@ -166,11 +168,11 @@ body{background:transparent;font-family:var(--body);}
   <meta name="description" content="Create a real SPL token the right way — every decision explained. Stops at the mint on purpose.">
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a href="/" class="back-home" style="display:inline-flex;align-items:center;gap:6px;font-family:var(--disp);font-size:12px;letter-spacing:2px;color:var(--orange);text-decoration:none;margin:0 0 12px;"><img src="/cluck-norris-logo.jpg" alt="" style="height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid #D97706;"/>&larr; CLUCK NORRIS HOME</a>
 
   <div class="header">
-    <div class="header-icon">🥚</div>
+    <div class="header-icon" aria-hidden="true">🥚</div>
     <div>
       <div class="brand-mini">CLUCK NORRIS</div>
       <h1>THE HATCHERY</h1>
@@ -180,7 +182,7 @@ body{background:transparent;font-family:var(--body);}
 
   <div class="hero">
     <div class="hero-tag">GUIDED TOKEN CREATOR</div>
-    <div class="hero-title">Launch a Solana token, step by step.</div>
+    <h2 class="hero-title">Launch a Solana token, step by step.</h2>
     <div class="hero-sub">The Hatchery walks you through minting a real SPL token on Solana — name, symbol, supply, and logo — while explaining each authority choice (mint, freeze, metadata) in plain English as you make it. It <b>stops at the mint on purpose</b>: adding liquidity to make it tradable is a separate step you take yourself, with a full guide on this page to prepare you for it.</div>
   </div>
 
@@ -193,109 +195,109 @@ body{background:transparent;font-family:var(--body);}
       explains each decision as you make it. That is all a token is at the
       start: a contract with a name and a supply. It has <b>no price, no
       market, and no value</b> until liquidity is added.
-      <span class="mint-not-launch">🥚 Creating a token is <b>not</b> launching a
+      <span class="mint-not-launch"><span aria-hidden="true">🥚 </span>Creating a token is <b>not</b> launching a
       project. A token with no liquidity is inert — it can't be bought or sold.
       The Hatchery stops at the mint on purpose; adding liquidity is a separate,
       higher-stakes step you take yourself — and there's a full Launch
       Liquidity Guide on this page you can read before you mint, or after.</span>
     </div>
     <div class="chips">
-      <span class="chip g">✓ Non-custodial</span>
-      <span class="chip g">✓ You sign every step</span>
-      <span class="chip g">✓ Mint only — launching is your call</span>
+      <span class="chip g"><span aria-hidden="true">✓ </span>Non-custodial</span>
+      <span class="chip g"><span aria-hidden="true">✓ </span>You sign every step</span>
+      <span class="chip g"><span aria-hidden="true">✓ </span>Mint only — launching is your call</span>
     </div>
   </div>
 
   <!-- Ask Cluck — contextual help for beginners; any term, any question -->
   <div class="card" style="border-color:rgba(56,189,248,0.3);background:rgba(56,189,248,0.04)">
-    <div class="card-title" style="color:#38BDF8">🐔 NEW TO ANY OF THIS? ASK CLUCK</div>
+    <h2 class="card-title" style="color:#38BDF8"><span aria-hidden="true">🐔 </span>NEW TO ANY OF THIS? ASK CLUCK</h2>
     <div style="font-size:12.5px;color:#9CA3AF;line-height:1.6;margin-bottom:10px">Stuck on a term anywhere on this page — <i>decimals, mint authority, liquidity, concentrated pool</i>? Ask in plain English. Cluck answers free.</div>
     <div style="display:flex;gap:6px">
-      <input id="askInput" type="text" autocomplete="off" placeholder="e.g. what does revoking mint authority do?" style="flex:1;min-width:0;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:#F9FAFB;font-size:13px;outline:none" onkeydown="if(event.key==='Enter')askCluck()"/>
-      <button id="askBtn" onclick="askCluck()" style="flex-shrink:0;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:9px 16px;font-family:var(--disp);font-size:13px;color:var(--gold);letter-spacing:1px;cursor:pointer">ASK</button>
+      <input id="askInput" type="text" aria-label="Ask Cluck a question" autocomplete="off" placeholder="e.g. what does revoking mint authority do?" style="flex:1;min-width:0;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:#F9FAFB;font-size:13px;outline:none" onkeydown="if(event.key==='Enter')askCluck()"/>
+      <button type="button" id="askBtn" onclick="askCluck()" style="flex-shrink:0;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:9px 16px;font-family:var(--disp);font-size:13px;color:var(--gold);letter-spacing:1px;cursor:pointer">ASK</button>
     </div>
-    <div id="askAnswer" style="display:none;margin-top:10px;background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:8px;padding:11px 13px;font-size:13px;color:#D1D5DB;line-height:1.65;white-space:pre-wrap"></div>
-    <div style="margin-top:10px;font-size:12.5px;color:#6B7280">Don't trust Cluck? 📚 <a href="/#library" style="color:#FCD34D;text-decoration:none">Go read the Library yourself →</a></div>
+    <div id="askAnswer" role="region" aria-label="Cluck's answer" style="display:none;margin-top:10px;background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:8px;padding:11px 13px;font-size:13px;color:#D1D5DB;line-height:1.65;white-space:pre-wrap"></div>
+    <div style="margin-top:10px;font-size:12.5px;color:var(--sub)">Don't trust Cluck? <span aria-hidden="true">📚 </span> <a href="/#library" style="color:#FCD34D;text-decoration:none">Go read the Library yourself →</a></div>
   </div>
 
   <!-- Wallet -->
   <div class="card">
-    <div class="card-title">1 · CONNECT WALLET</div>
-    <div class="wallet-picker" id="walletPicker">
-      <button class="wallet-btn phantom" onclick="connectWallet('phantom')">🔮 Phantom</button>
-      <button class="wallet-btn solflare" onclick="connectWallet('solflare')">☀️ Solflare</button>
-      <button class="wallet-btn backpack" onclick="connectWallet('backpack')">🎒 Backpack</button>
-      <button class="wallet-btn okx" onclick="connectWallet('okx')">⭕ OKX</button>
-      <button class="wallet-btn coinbase" onclick="connectWallet('coinbase')">🔵 Coinbase</button>
-      <button class="wallet-btn trust" onclick="connectWallet('trust')">🛡 Trust</button>
-      <button class="wallet-btn glow" onclick="connectWallet('glow')">🌐 Glow</button>
-      <button class="wallet-btn exodus" onclick="connectWallet('exodus')">🪐 Exodus</button>
-      <button class="wallet-btn bitget" onclick="connectWallet('bitget')">🌊 Bitget</button>
-      <button class="wallet-btn brave" onclick="connectWallet('brave')">🦁 Brave</button>
-      <button class="wallet-btn jupiter" onclick="connectWallet('jupiter')">🪐 Jupiter</button>
+    <h2 class="card-title">1 · CONNECT WALLET</h2>
+    <div class="wallet-picker" id="walletPicker" role="group" aria-label="Choose a wallet to connect">
+      <button type="button" class="wallet-btn phantom" onclick="connectWallet('phantom')"><span aria-hidden="true">🔮</span> Phantom</button>
+      <button type="button" class="wallet-btn solflare" onclick="connectWallet('solflare')"><span aria-hidden="true">☀️</span> Solflare</button>
+      <button type="button" class="wallet-btn backpack" onclick="connectWallet('backpack')"><span aria-hidden="true">🎒</span> Backpack</button>
+      <button type="button" class="wallet-btn okx" onclick="connectWallet('okx')"><span aria-hidden="true">⭕</span> OKX</button>
+      <button type="button" class="wallet-btn coinbase" onclick="connectWallet('coinbase')"><span aria-hidden="true">🔵</span> Coinbase</button>
+      <button type="button" class="wallet-btn trust" onclick="connectWallet('trust')"><span aria-hidden="true">🛡</span> Trust</button>
+      <button type="button" class="wallet-btn glow" onclick="connectWallet('glow')"><span aria-hidden="true">🌐</span> Glow</button>
+      <button type="button" class="wallet-btn exodus" onclick="connectWallet('exodus')"><span aria-hidden="true">🪐</span> Exodus</button>
+      <button type="button" class="wallet-btn bitget" onclick="connectWallet('bitget')"><span aria-hidden="true">🌊</span> Bitget</button>
+      <button type="button" class="wallet-btn brave" onclick="connectWallet('brave')"><span aria-hidden="true">🦁</span> Brave</button>
+      <button type="button" class="wallet-btn jupiter" onclick="connectWallet('jupiter')"><span aria-hidden="true">🪐</span> Jupiter</button>
     </div>
     <div id="mobileConnect" style="display:none;margin-top:12px;flex-direction:column;gap:8px"></div>
     <div class="wallet-info" id="walletInfo">
       <span class="wallet-info-addr" id="walletInfoAddr"></span>
-      <button class="wallet-disc-btn" onclick="disconnectWallet()">DISCONNECT</button>
+      <button type="button" class="wallet-disc-btn" onclick="disconnectWallet()" aria-label="Disconnect wallet">DISCONNECT</button>
     </div>
   </div>
 
   <!-- Form -->
   <div class="card">
-    <div class="card-title">2 · TOKEN DETAILS</div>
+    <h2 class="card-title">2 · TOKEN DETAILS</h2>
     <div class="field">
-      <label>TOKEN NAME <span class="hint">— what it's called (max 32)</span></label>
+      <label for="tokenName">TOKEN NAME <span class="hint">— what it's called (max 32)</span></label>
       <input type="text" id="tokenName" maxlength="32" placeholder="Cluck Coin"/>
     </div>
     <div class="row2">
       <div class="field">
-        <label>SYMBOL <span class="hint">(max 10)</span></label>
+        <label for="tokenSymbol">SYMBOL <span class="hint">(max 10)</span></label>
         <input type="text" id="tokenSymbol" maxlength="10" placeholder="CLUCK"/>
       </div>
       <div class="field">
-        <label>DECIMALS <span class="hint">(0–9)</span></label>
+        <label for="tokenDecimals">DECIMALS <span class="hint">(0–9)</span></label>
         <input type="number" id="tokenDecimals" min="0" max="9" value="9"/>
       </div>
     </div>
     <div class="field">
-      <label>TOTAL SUPPLY <span class="hint">— how many tokens exist, total</span></label>
-      <input type="text" id="tokenSupply" inputmode="numeric" placeholder="1000000000"/>
+      <label for="tokenSupply">TOTAL SUPPLY <span class="hint">— how many tokens exist, total</span></label>
+      <input type="text" id="tokenSupply" inputmode="numeric" placeholder="1000000000" autocomplete="off"/>
     </div>
     <div class="field">
-      <label>DESCRIPTION <span class="hint">— optional</span></label>
+      <label for="tokenDesc">DESCRIPTION <span class="hint">— optional</span></label>
       <input type="text" id="tokenDesc" maxlength="200" placeholder="A short line about the token"/>
     </div>
     <div class="field">
-      <label>LOGO <span class="hint">— PNG/JPG, 100 KB or smaller (keeps the upload free)</span></label>
+      <span class="lbl" id="logoLbl">LOGO <span class="hint">— PNG/JPG, 100 KB or smaller (keeps the upload free)</span></span>
       <label class="logo-drop" for="logoInput">
-        <img id="logoPreview" alt="logo preview"/>
+        <img id="logoPreview" alt=""/>
         <div class="logo-hint" id="logoHint">Tap to choose a logo image</div>
-        <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp" onchange="onLogoPick(this)"/>
+        <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp" onchange="onLogoPick(this)" aria-labelledby="logoLbl logoHint"/>
       </label>
     </div>
   </div>
 
   <!-- Authorities -->
   <div class="card">
-    <div class="card-title">3 · AUTHORITIES <span style="color:#4B5563">— recommended: revoke both</span></div>
-    <div class="toggle-row">
-      <input type="checkbox" id="revokeMint" checked/>
-      <div class="toggle-text">
-        <b>Revoke mint authority</b><br>
-        <span>After the full supply is minted, no more can ever be created. Supply
+    <h2 class="card-title">3 · AUTHORITIES <span style="color:var(--sub)">— recommended: revoke both</span></h2>
+    <label class="toggle-row">
+      <input type="checkbox" id="revokeMint" checked aria-labelledby="revMintT" aria-describedby="revMintD"/>
+      <span class="toggle-text">
+        <b id="revMintT">Revoke mint authority</b><br>
+        <span id="revMintD">After the full supply is minted, no more can ever be created. Supply
         is locked forever. Buyers look for this — it's the difference between a
         fixed token and one the dev can inflate.</span>
-      </div>
-    </div>
-    <div class="toggle-row">
-      <input type="checkbox" id="revokeFreeze" checked/>
-      <div class="toggle-text">
-        <b>Revoke freeze authority</b><br>
-        <span>No one can ever freeze a holder's tokens. Leaving freeze authority
+      </span>
+    </label>
+    <label class="toggle-row">
+      <input type="checkbox" id="revokeFreeze" checked aria-labelledby="revFrzT" aria-describedby="revFrzD"/>
+      <span class="toggle-text">
+        <b id="revFrzT">Revoke freeze authority</b><br>
+        <span id="revFrzD">No one can ever freeze a holder's tokens. Leaving freeze authority
         active is a common rug vector — revoking it removes that power entirely.</span>
-      </div>
-    </div>
+      </span>
+    </label>
     <div style="margin-top:10px;background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,0.22);border-radius:8px;padding:11px 13px;font-size:12.5px;line-height:1.6;color:#9CA3AF">
       <b style="color:#93C5FD">A third authority worth knowing — metadata (update authority).</b><br>
       Beyond mint and freeze there's the <b>update authority</b>: it controls whether your token's <b>name, logo, and socials</b> can be changed after launch. This minter leaves your metadata <b>mutable</b> on purpose — so you can fix a broken image or legitimately rebrand later. The tradeoff is real: a <b>mutable</b> token asks buyers to trust you won't bait-and-switch, while an <b>immutable</b> one locks the branding forever. Rug-checkers — including our own <a href="/autopsy" style="color:#FCD34D">Token Autopsy</a> — surface which one it is. If you'd rather lock yours permanently, our free <a href="/token-lock" style="color:#FCD34D">Token Metadata Lock</a> makes it immutable — do that after minting, once your name and art are final. Neither choice is "right" — just know who can change what, because your holders will check.
@@ -304,7 +306,7 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Launch Liquidity Guide — collapsible, readable before or after minting -->
   <details class="lp-details" id="lpGuide">
-    <summary>📖 WHAT HAPPENS AFTER YOU MINT — THE LAUNCH LIQUIDITY GUIDE (read anytime)</summary>
+    <summary><span aria-hidden="true">📖 </span>WHAT HAPPENS AFTER YOU MINT — THE LAUNCH LIQUIDITY GUIDE (read anytime)</summary>
     <div class="handoff">
       A token is <b>inert until liquidity is added</b> — no price, no market,
       nothing to trade. This is what that next step involves. Read it
@@ -312,7 +314,7 @@ body{background:transparent;font-family:var(--body);}
       something to improvise. <b>The Hatchery does not add liquidity for you</b>
       — you do this yourself, on a DEX.
 
-      <div class="ho-warn">⚠️ Don't add a single dollar of liquidity until you
+      <div class="ho-warn"><span aria-hidden="true">⚠️ </span>Don't add a single dollar of liquidity until you
       understand all four sections below. The LP Lab goes deeper still.</div>
 
       <div class="ho-sec"><b>1 · Starting ratio — this sets your opening price.</b>
@@ -323,10 +325,10 @@ body{background:transparent;font-family:var(--body);}
       opening price you intend first, then work the deposit amounts backward
       from it.
       <div class="calc">
-        <div class="calc-title">⚖️ STARTING-PRICE CALCULATOR</div>
-        <div class="calc-pair">Pair with:
-          <button type="button" class="calc-pair-btn active" id="pairSol" onclick="setPair('sol')">SOL</button>
-          <button type="button" class="calc-pair-btn" id="pairUsdc" onclick="setPair('usdc')">USDC</button>
+        <h3 class="calc-title" style="font-weight:400"><span aria-hidden="true">⚖️ </span>STARTING-PRICE CALCULATOR</h3>
+        <div class="calc-pair" role="group" aria-label="Pair with">Pair with:
+          <button type="button" class="calc-pair-btn active" id="pairSol" aria-pressed="true" onclick="setPair('sol')">SOL</button>
+          <button type="button" class="calc-pair-btn" id="pairUsdc" aria-pressed="false" onclick="setPair('usdc')">USDC</button>
         </div>
         <div class="calc-grid">
           <label>Tokens in the pool<input type="text" id="calcTokens" inputmode="decimal" placeholder="100000000" oninput="calcStartPrice()"/></label>
@@ -334,8 +336,8 @@ body{background:transparent;font-family:var(--body);}
           <label id="lblQuotePrice">SOL price now, USD<input type="text" id="calcQuotePrice" inputmode="decimal" placeholder="150" oninput="calcStartPrice()"/></label>
           <label>Total supply <span class="opt">(optional)</span><input type="text" id="calcSupply" inputmode="decimal" placeholder="1000000000" oninput="calcStartPrice()"/></label>
         </div>
-        <div class="calc-out" id="calcOut">Enter the amounts to see your token's opening price.</div>
-        <div class="calc-teach">ⓘ <b>SOL vs. USDC pairing matters.</b> If you pair with SOL, your token's price is set <i>in SOL</i> — so its <b>dollar value rides SOL's</b>: SOL up 20% and your untraded token is worth 20% more in USD; SOL down 20% and so is your token, even though nothing about it changed. Pairing with USDC anchors the price to the dollar instead. Neither is wrong — just know a SOL pair ties your token's USD value to SOL's swings.</div>
+        <div class="calc-out" id="calcOut" role="status" aria-live="polite" aria-atomic="true">Enter the amounts to see your token's opening price.</div>
+        <div class="calc-teach"><span aria-hidden="true">ⓘ </span><b>SOL vs. USDC pairing matters.</b> If you pair with SOL, your token's price is set <i>in SOL</i> — so its <b>dollar value rides SOL's</b>: SOL up 20% and your untraded token is worth 20% more in USD; SOL down 20% and so is your token, even though nothing about it changed. Pairing with USDC anchors the price to the dollar instead. Neither is wrong — just know a SOL pair ties your token's USD value to SOL's swings.</div>
       </div></div>
 
       <div class="ho-sec"><b>2 · Standard pool vs. concentrated liquidity — the
@@ -382,13 +384,13 @@ body{background:transparent;font-family:var(--body);}
 
       <div class="ho-sec"><b>4 · Where to add it.</b> Each DEX has its own pool
       creation flow — note which support concentrated liquidity:<br>
-      • <a href="https://meteora.ag" target="_blank">Meteora ↗</a> — DLMM pools
+      • <a href="https://meteora.ag" target="_blank" rel="noopener">Meteora <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a> — DLMM pools
       are concentrated-liquidity; also has simpler dynamic pools. Popular for
       memecoin launches.<br>
-      • <a href="https://raydium.io" target="_blank">Raydium ↗</a> — standard
+      • <a href="https://raydium.io" target="_blank" rel="noopener">Raydium <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a> — standard
       AMM pools plus concentrated (CLMM). The most widely integrated DEX on
       Solana.<br>
-      • <a href="https://orca.so" target="_blank">Orca ↗</a> — Whirlpools are
+      • <a href="https://orca.so" target="_blank" rel="noopener">Orca <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a> — Whirlpools are
       concentrated-liquidity, with a clean, beginner-friendly interface.</div>
 
       <div class="ho-sec"><b>📚 Learn the full math first — the LP Lab.</b>
@@ -401,50 +403,50 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Hatch -->
   <div class="card">
-    <div id="feeBox" class="fee-box"></div>
-    <div class="toggle-row">
+    <div id="feeBox" class="fee-box" role="group" aria-label="Mint fee"></div>
+    <label class="toggle-row">
       <input type="checkbox" id="ackBox"/>
-      <div class="toggle-text">
+      <span class="toggle-text">
         <span>I understand this creates a <b>real token on Solana mainnet</b>,
         costs a small amount of SOL in network fees, and that authority
         revocations are permanent.</span>
-      </div>
-    </div>
-    <div class="toggle-row">
+      </span>
+    </label>
+    <label class="toggle-row">
       <input type="checkbox" id="ackBox2"/>
-      <div class="toggle-text">
+      <span class="toggle-text">
         <span>I understand the Hatchery <b>only mints the token</b>. It is
         <b>not tradable</b> until <b>I add liquidity myself</b> on a DEX — a
         separate step that Cluck Norris does not perform. Cluck Norris provides
         education for that step (the LP Lab), but the launch is mine to do.</span>
-      </div>
-    </div>
-    <button class="hatch-btn" id="hatchBtn" onclick="reviewHatch()">🥚 HATCH TOKEN</button>
-    <div class="progress" id="progress"></div>
+      </span>
+    </label>
+    <button type="button" class="hatch-btn" id="hatchBtn" onclick="reviewHatch()"><span aria-hidden="true">🥚 </span>HATCH TOKEN</button>
+    <div class="progress" id="progress" role="status" aria-live="polite"></div>
   </div>
 
   <!-- Final review — shown once, right before the wallet is asked to sign -->
   <div class="modal" id="reviewModal">
-    <div class="box">
-      <h2>🥚 Final check before you sign</h2>
-      <div class="sub">This is what will be minted. Read it once more before your wallet opens.</div>
+    <div class="box" id="reviewBox" aria-labelledby="reviewTitle" aria-describedby="reviewSub">
+      <h2 id="reviewTitle" data-ck-dialog-title><span aria-hidden="true">🥚 </span>Final check before you sign</h2>
+      <div class="sub" id="reviewSub">This is what will be minted. Read it once more before your wallet opens.</div>
       <div id="reviewBody"></div>
       <div class="mbtns">
-        <button class="hatch-btn" id="confirmHatchBtn" onclick="doHatch()" style="flex:1">🔏 CONFIRM &amp; SIGN</button>
-        <button class="mbtn-cancel" onclick="closeReviewModal()">BACK</button>
+        <button type="button" class="hatch-btn" id="confirmHatchBtn" onclick="doHatch()" style="flex:1"><span aria-hidden="true">🔏 </span>CONFIRM &amp; SIGN</button>
+        <button type="button" class="mbtn-cancel" id="reviewBack" onclick="closeReviewModal()">BACK</button>
       </div>
     </div>
   </div>
 
   <!-- Result -->
   <div class="card result" id="resultCard">
-    <div class="result-title">🐣 TOKEN HATCHED</div>
+    <h2 class="result-title" id="resultTitle" tabindex="-1"><span aria-hidden="true">🐣 </span>TOKEN HATCHED</h2>
     <div class="result-row"><span class="rk">Name:</span> <span id="rName"></span></div>
     <div class="result-row"><span class="rk">Mint address:</span> <span id="rMint"></span></div>
-    <div class="result-row"><span class="rk">Solscan:</span> <a id="rScan" target="_blank">view token ↗</a></div>
-    <div class="result-row"><span class="rk">Transaction:</span> <a id="rTx" target="_blank">view on Solscan ↗</a></div>
+    <div class="result-row"><span class="rk">Solscan:</span> <a id="rScan" target="_blank" rel="noopener">view token <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a></div>
+    <div class="result-row"><span class="rk">Transaction:</span> <a id="rTx" target="_blank" rel="noopener">view on Solscan <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a></div>
     <div class="handoff">
-      🥚 <b>You've HATCHED a token — you have NOT launched a project.</b>
+      <span aria-hidden="true">🥚 </span><b>You've HATCHED a token — you have NOT launched a project.</b>
       It can't be traded until you add liquidity yourself — that's your next
       step. The full <b>Launch Liquidity Guide</b> — starting ratio,
       concentrated liquidity, where to add it — is on this page and now open
@@ -453,10 +455,10 @@ body{background:transparent;font-family:var(--body);}
   </div>
 
   <div class="footer-tag">
-    🐔 <a href="https://clucknorris.app">clucknorris.app</a> — THE HATCHERY · MINT-ONLY, NOT A LAUNCH
+    <span aria-hidden="true">🐔 </span><a href="https://clucknorris.app">clucknorris.app</a> — THE HATCHERY · MINT-ONLY, NOT A LAUNCH
   </div>
 
-</div>
+</main>
 
 <script src="/vendor/solana-web3.iife.min.js"></script>
 <script src="/cluck-wallet.js?v=2"></script>
@@ -474,12 +476,13 @@ function showError(msg, sticky) {
   const el = document.getElementById('errorBox');
   el.textContent = msg;
   el.classList.add('show');
+  CluckUtil.announce(msg, { assertive: true });   // the box toggles display, so say it through the shared alert region too
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (!sticky) setTimeout(() => el.classList.remove('show'), 9000);
 }
 function setProgress(msg) {
   const el = document.getElementById('progress');
-  if (msg) { el.textContent = msg; el.classList.add('show'); }
+  if (msg) { el.textContent = msg; el.classList.add('show'); CluckUtil.announce(msg); }
   else el.classList.remove('show');
 }
 // JSON-RPC helper lives in /cluck-util.js. Six pages had their own copy and one
@@ -505,6 +508,8 @@ function setPair(p) {
   calcPair = p;
   document.getElementById('pairSol').classList.toggle('active', p === 'sol');
   document.getElementById('pairUsdc').classList.toggle('active', p === 'usdc');
+  document.getElementById('pairSol').setAttribute('aria-pressed', String(p === 'sol'));
+  document.getElementById('pairUsdc').setAttribute('aria-pressed', String(p === 'usdc'));
   // relabel the "quote in pool" field; keep its <input> child intact
   document.getElementById('lblQuote').childNodes[0].nodeValue =
     (p === 'sol' ? 'SOL' : 'USDC') + ' in the pool';
@@ -581,6 +586,8 @@ async function connectWallet(id) {
     walletName = w.name;
     activeWallet = { id, provider };
     syncWalletUi();
+    CluckUtil.announce('Wallet connected: ' + w.name + ' ' + CluckUtil.shortAddr(pk, 5, 5) + '.');
+    CluckUtil.focusAfter('#walletInfo .wallet-disc-btn');   // the picker just hid; focus follows to DISCONNECT
     loadHatcheryConfig();   // re-check the fee with the connected wallet (holder waiver)
   } catch (e) { showError(`${w.name} connection failed: ${e.message || e}`); }
 }
@@ -588,6 +595,8 @@ function disconnectWallet() {
   try { activeWallet?.provider?.disconnect?.(); } catch (e) {}
   walletPubkey = null; walletName = null; activeWallet = null;
   syncWalletUi();
+  CluckUtil.announce('Wallet disconnected.');
+  CluckUtil.focusAfter('#walletPicker button');
   loadHatcheryConfig();
 }
 
@@ -596,7 +605,7 @@ function onLogoPick(input) {
   const file = input.files && input.files[0];
   if (!file) return;
   if (file.size > 100 * 1024) {
-    showError(`Logo is ${(file.size / 1024).toFixed(0)} KB — must be 100 KB or smaller. Compress it and try again.`);
+    CluckUtil.fieldError('#logoInput', `Logo is ${(file.size / 1024).toFixed(0)} KB — must be 100 KB or smaller. Compress it and try again.`, { after: document.querySelector('.logo-drop') });
     input.value = '';
     return;
   }
@@ -607,8 +616,11 @@ function onLogoPick(input) {
     logoData = { base64: dataUrl.slice(comma + 1), mime: file.type };
     const prev = document.getElementById('logoPreview');
     prev.src = dataUrl;
+    prev.alt = 'Preview of the logo you chose';
     prev.style.display = 'block';
+    CluckUtil.clearFieldError('#logoInput');
     document.getElementById('logoHint').textContent = file.name + ' — ' + (file.size / 1024).toFixed(0) + ' KB';
+    CluckUtil.announce('Logo chosen: ' + file.name + ', ' + (file.size / 1024).toFixed(0) + ' KB.');
   };
   reader.readAsDataURL(file);
 }
@@ -647,8 +659,8 @@ let hatcheryCfg = null;
 function setPay(m) {
   payMethod = m;
   const s = document.getElementById('paySol'), c = document.getElementById('payClkn');
-  if (s) s.classList.toggle('active', m === 'sol');
-  if (c) c.classList.toggle('active', m === 'clkn');
+  if (s) { s.classList.toggle('active', m === 'sol'); s.setAttribute('aria-pressed', String(m === 'sol')); }
+  if (c) { c.classList.toggle('active', m === 'clkn'); c.setAttribute('aria-pressed', String(m === 'clkn')); }
 }
 async function loadHatcheryConfig() {
   const box = document.getElementById('feeBox');
@@ -682,11 +694,11 @@ async function loadHatcheryConfig() {
       payMethod = 'sol';
       h = '<div class="fee-title">MINT FEE — CHOOSE PAYMENT</div>'
         + '<div class="fee-pick">Pay with:'
-        + '<button type="button" class="fee-btn active" id="paySol" onclick="setPay(\'sol\')">' + feeSol + ' SOL</button>'
-        + '<button type="button" class="fee-btn fee-btn-clkn" id="payClkn" onclick="setPay(\'clkn\')">≈' + clknAmt + ' CLKN'
+        + '<button type="button" class="fee-btn active" id="paySol" aria-pressed="true" onclick="setPay(\'sol\')">' + feeSol + ' SOL</button>'
+        + '<button type="button" class="fee-btn fee-btn-clkn" id="payClkn" aria-pressed="false" onclick="setPay(\'clkn\')">≈' + clknAmt + ' CLKN'
         + (save > 0 ? ' <span class="fee-save">SAVE ' + save + '%</span>' : '') + '</button></div>';
       if (save > 0) {
-        h += '<div class="fee-tip">💡 <b>Pay in CLKN — save ' + save + '%.</b> The CLKN fee is worth only ≈'
+        h += '<div class="fee-tip"><span aria-hidden="true">💡 </span><b>Pay in CLKN — save ' + save + '%.</b> The CLKN fee is worth only ≈'
           + feeClknSol + ' SOL of value, versus ' + feeSol + ' SOL paid in plain SOL. '
           + 'No CLKN yet? A quick buy of about ' + feeClknSol + ' SOL’s worth covers your whole mint fee — '
           + 'you pay less overall, and if you can launch a token you can certainly buy one.</div>';
@@ -729,12 +741,16 @@ function collectHatchFields() {
   const revokeMint = document.getElementById('revokeMint').checked;
   const revokeFreeze = document.getElementById('revokeFreeze').checked;
 
-  if (!name) { showError('Token name is required.'); return null; }
-  if (!symbol) { showError('Token symbol is required.'); return null; }
-  if (!/^\d+$/.test(supply) || BigInt(supply) <= 0n) { showError('Total supply must be a whole number greater than 0.'); return null; }
-  if (!logoData) { showError('Choose a logo image.'); return null; }
+  // Each message is tied to its own field (aria-invalid + aria-describedby), announced, and focus
+  // goes to the FIRST field that needs fixing.
+  if (!name) { CluckUtil.fieldError('#tokenName', 'Token name is required. Type what the token is called, up to 32 characters.', { focus: true }); return null; }
+  if (!symbol) { CluckUtil.fieldError('#tokenSymbol', 'Token symbol is required. Type a short ticker, up to 10 characters.', { focus: true }); return null; }
+  if (!/^\d+$/.test(supply) || BigInt(supply) <= 0n) { CluckUtil.fieldError('#tokenSupply', 'Total supply must be a whole number greater than 0, digits only.', { focus: true }); return null; }
+  if (!logoData) { CluckUtil.fieldError('#logoInput', 'Choose a logo image: PNG or JPG, 100 KB or smaller.', { after: document.querySelector('.logo-drop') }); document.getElementById('logoInput').focus(); return null; }
   if (!document.getElementById('ackBox').checked || !document.getElementById('ackBox2').checked) {
-    showError('Please check both acknowledgement boxes before hatching.'); return null;
+    showError('Please check both acknowledgement boxes before hatching.');
+    (document.getElementById('ackBox').checked ? document.getElementById('ackBox2') : document.getElementById('ackBox')).focus();
+    return null;
   }
   return { name, symbol, decimals, supply, description, revokeMint, revokeFreeze };
 }
@@ -768,8 +784,19 @@ function openReviewModal(f) {
     reviewRow('Metadata', '<span style="color:#FCD34D">mutable</span> — lock it permanently anytime with <a href="/token-lock" style="color:#93C5FD">Token Metadata Lock</a>') +
     reviewRow('Estimated cost', costSummaryText());
   document.getElementById('reviewModal').classList.add('show');
+  // A real dialog: named, focus moves in (to BACK, since CONFIRM starts a signature), Tab stays
+  // inside, Escape = BACK, the page behind is inert, focus returns to HATCH TOKEN.
+  const box = document.getElementById('reviewBox');
+  if (!CluckUtil.dialog.isOpen(box)) CluckUtil.dialog.open(box, {
+    initialFocus: '#reviewBack',
+    onClose: function () { document.getElementById('reviewModal').classList.remove('show'); }
+  });
 }
-function closeReviewModal() { document.getElementById('reviewModal').classList.remove('show'); }
+function closeReviewModal() {
+  const box = document.getElementById('reviewBox');
+  if (CluckUtil.dialog.isOpen(box)) CluckUtil.dialog.close(box);
+  else document.getElementById('reviewModal').classList.remove('show');
+}
 
 // Visible "HATCH TOKEN" button — validates, then shows the final review. Signing itself
 // only happens from the review modal's CONFIRM button (doHatch), never from here directly.
@@ -852,6 +879,7 @@ async function doHatch() {
     document.getElementById('resultCard').classList.add('show');
     document.getElementById('lpGuide').open = true;
     document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+    CluckUtil.focusAfter('#resultTitle', { announce: 'Token hatched: ' + name + ' (' + symbol + '). It is on Solana but not tradable until you add liquidity yourself.' });
   } catch (e) {
     setProgress('');
     if (e && e.ambiguous && (e.signature || e.mintAddress)) {
@@ -879,7 +907,7 @@ async function askCluck() {
   if (q.length < 3) return;
   const orig = btn.textContent;
   btn.disabled = true; btn.textContent = '…';
-  out.style.display = 'block'; out.textContent = 'Cluck is thinking…';
+  out.style.display = 'block'; out.textContent = 'Cluck is thinking…'; CluckUtil.announce('Cluck is thinking…');
   try {
     const r = await fetch('/api/ask-cluck', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -891,8 +919,10 @@ async function askCluck() {
     const d = await r.json();
     const ans = (d && d.success && d.answer) ? d.answer : (d && d.error) ? d.error : 'Cluck couldn’t answer that one — try the school or Telegram.';
     out.textContent = String(ans).replace(/\*\*/g, '').replace(/^\s*[-*]\s/gm, '• ');
+    CluckUtil.focusAfter(out, { announce: 'Cluck answered. The answer is below.' });
   } catch (e) {
     out.textContent = 'Network hiccup — try again in a moment.';
+    CluckUtil.announce('Network hiccup — try again in a moment.', { assertive: true });
   }
   btn.disabled = false; btn.textContent = orig;
 }

@@ -109,6 +109,60 @@ jobs:
       # hostile instruction shapes, price-band minimums net of transfer fees, scans, dispatch and page copy. Offline.
       - name: LP Rescue Meteora DAMM v2
         run: node scripts/lp-rescue-damm-test.cjs
+      # Security scan 2026-12-22 regressions. Each was shown to FAIL on the code before its fix. Offline: outbound
+      # fetch is stubbed or blocked, no keys, nothing signed or sent. The server-booting ones use their own ports.
+      - name: "Security: vault client-portal token (domain-separated MAC, pid + owner re-check)"
+        run: node scripts/sec-vault-client-token-test.cjs
+      - name: "Security: buy-comp payout levers need the master key in the header; payer pinned"
+        run: node scripts/sec-buycomp-payout-auth-test.cjs
+      - name: "Security: buy-comp payout lock heartbeat + journal refuses a second transfer"
+        run: node scripts/sec-buycomp-double-pay-test.cjs
+      - name: "Security: buy-comp verify seals only a complete Helius scan, after the hold; a sealed comp's stop is the owner's"
+        run: node scripts/sec-buycomp-seal-coverage-test.cjs
+      - name: "Security: CUNA payout desk lock + send journal refuses a second transfer"
+        run: node scripts/sec-cuna-payout-desk-test.cjs
+      - name: "Security: giveaway recordPayout refuses a second signature"
+        run: node scripts/sec-giveaway-record-test.cjs
+      - name: "Security: Hub operator cannot void a managed-payer row"
+        run: node scripts/sec-hub-managed-void-test.cjs
+      - name: "Security: Hub access verification has its own per-signature lock, a chain-read timeout, quote keep, a retryable unseen tx and the paid quote matched"
+        run: node scripts/sec-hub-access-lock-test.cjs
+      - name: "Security: Meteora keepalive ceiling + cooldown; treasury-heavy skips cap writes while killed"
+        run: node scripts/sec-meteora-keepalive-test.cjs
+      - name: "Security: rate limits key on an unforgeable client address on the direct hosts"
+        run: node scripts/sec-client-ip-test.cjs
+      - name: "Security: global weighted budget on the public Helius proxy"
+        run: node scripts/sec-helius-proxy-budget-test.cjs
+      - name: "Security: Helius proxy answers an unknown send outcome as ambiguous and never fails a stranger's call over outside the spill budget"
+        run: node scripts/sec-helius-proxy-upstream-test.cjs
+      - name: "Security: pages wait out a busy proxy and only call a transaction dropped with proof"
+        run: node scripts/sec-helius-client-patience-test.cjs
+      - name: "Security: Token Lock says dropped only with an expiry proof"
+        run: node scripts/sec-token-lock-dropped-test.cjs
+      - name: "Security: Token Lock holds a send with no clear answer, never re-offers SIGN"
+        run: node scripts/sec-token-lock-send-test.cjs
+      - name: "Security: Token Lock page — no send jams the page, none is offered twice, no stale result lands"
+        run: node scripts/sec-token-lock-page-test.cjs
+      - name: "Security: Hub pay page — nothing turns PAY back on while a payment may still land"
+        run: node scripts/sec-hub-pay-page-test.cjs
+      - name: "Security: a 5xx or lost answer on a send is ambiguous — pages hold it, never call it failed"
+        run: node scripts/sec-send-outcome-test.cjs
+      - name: "Security: an unreadable burn balance is unknown, never 0"
+        run: node scripts/sec-burn-balance-unknown-test.cjs
+      - name: "Security: classroom daily caps + global AI ceiling"
+        run: node scripts/sec-ai-daily-budget-test.cjs
+      - name: "Security: LP Rescue DLMM reads one position's lock, caps and gates scans"
+        run: node scripts/sec-lp-rescue-dlmm-test.cjs
+      - name: "Security: burn receipts need a real burn instruction"
+        run: node scripts/sec-burn-receipt-test.cjs
+      - name: "Security: airdrop receipt amounts canonical and size-capped"
+        run: node scripts/sec-airdrop-receipt-size-test.cjs
+      - name: "Security: airdrop hand-off store out of the kv blob, capped"
+        run: node scripts/sec-airdrop-handoff-test.cjs
+      - name: "Security: token-icon serves only magic-byte-checked rasters; untrusted fetches byte-capped"
+        run: node scripts/sec-untrusted-fetch-routes-test.cjs
+      - name: "Security: Arweave byte uploads capped at the free tier unless owner-only allowPaid"
+        run: node scripts/sec-untrusted-media-test.cjs
       - name: CUNA staking split + qualification
         run: node scripts/cuna-staking-test.cjs
       # The firstSeenAt ledger the qualification horizon is measured against. Every case is a way
@@ -640,6 +694,11 @@ jobs:
       # positional data.content[0].text read, fails here instead of on production.
       - name: app Claude call shapes (Sonnet 5.5)
         run: node scripts/claude-models-test.cjs
+      # Every picker language must reach every server-side list that serves a learner in it
+      # (tutor reply language, machine translation, read-aloud, /learn pages and their files).
+      # Italian sat in the picker for months with no tutor entry; nothing noticed.
+      - name: language lists cover the picker
+        run: node scripts/lang-lists-test.cjs
       # Replays thousands of ticks against the REAL engine gate logic (lib/engine-decisions.js,
       # zero deps). Every scenario is a live incident from 2026-08-27/28 — the decay loop, the
       # buyback stall, sleeve starvation — plus a fuzz pinning the caps/floors/pacing invariants.
@@ -809,7 +868,7 @@ jobs:
           # here too.
           CHANGED=$(git diff --name-only "$BASE"...HEAD)
           echo "$CHANGED"
-          if echo "$CHANGED" | grep -qE '^(src/|public/|hub-verify-src/|index\.html$|package(-lock)?\.json$|vite\.(hubverify\.)?config|seeker\.html$|store-edition/|scripts/smoke-test\.js$|scripts/(cuna-share|wallet-standard|hub-a11y|hub-verify-page|hub-og|hub-status|hub-wallet|hub-bundle|hub-compare|hub-print)-test\.cjs$|scripts/(seeker-app-boot|store-shell-boot)-test\.cjs$|pirates/|normie-quest/|\.github/workflows/)'; then
+          if echo "$CHANGED" | grep -qE '^(src/|public/|hub-verify-src/|index\.html$|package(-lock)?\.json$|vite\.(hubverify\.)?config|seeker\.html$|store-edition/|scripts/smoke-test\.js$|scripts/a11y-gate-test\.cjs$|scripts/(cuna-share|wallet-standard|hub-a11y|hub-verify-page|hub-og|hub-status|hub-wallet|hub-bundle|hub-compare|hub-print)-test\.cjs$|scripts/(seeker-app-boot|store-shell-boot)-test\.cjs$|pirates/|normie-quest/|\.github/workflows/)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "gate: render-relevant change — full run"
           elif echo "$CHANGED" | grep -qE '^server\.js$' && git diff "$BASE"...HEAD -- server.js | grep -qiE 'sendFile|res\.render|index\.html|dist/|catch-all'; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "gate: server.js diff touches page serving — full run"
@@ -1233,6 +1292,17 @@ jobs:
       - name: render every screen and lesson
         if: steps.gate.outputs.run == 'true'
         run: node scripts/smoke-test.js
+      # Accessibility gate (WCAG 2.2 AA work, 2026-12-22): the structural things a screen-reader or
+      # keyboard user hits first — one h1, a main landmark, html lang, every control/button/link named,
+      # img alt, zoomable viewport, a skip link that works and is the FIRST Tab stop — on the routes in
+      # the ROUTES array at 390x844 and 1280x800. Built on Playwright's own accessibility tree (no
+      # axe-core dependency) and blocks all outbound network. ~20 s. Diff-gated like the render step:
+      # it only matters when a page, the shell or the server's page serving changed.
+      - name: accessibility gate (headings, landmarks, names, skip link)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          test -f dist/index.html || npm run build
+          node scripts/a11y-gate-test.cjs
       # LP Lab progress used to be keyed by ARRAY INDEX, so inserting or reordering a lesson
       # silently moved every learner's ticks onto different lessons. Nothing errors when that
       # happens, which is exactly why it needs a test that looks at the rendered tiles.

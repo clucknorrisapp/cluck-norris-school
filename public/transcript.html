@@ -22,11 +22,11 @@
   .head { text-align: center; margin-bottom: 22px; }
   .head img { width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--orange); object-fit: cover; }
   .head h1 { font-size: 22px; font-weight: 900; letter-spacing: 2px; color: var(--orange); margin-top: 12px; }
-  .head .sub { font-size: 10px; letter-spacing: 3px; color: #6B7280; margin-top: 2px; }
+  .head .sub { font-size: 12px; letter-spacing: 3px; color: var(--sub); margin-top: 2px; }
   .wallet { text-align: center; font-family: var(--mono); font-size: 12px;
             color: #9CA3AF; word-break: break-all; margin-bottom: 20px; }
   .badge { border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; border: 1px solid; }
-  .badge .label { font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+  .badge .label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
   .badge .detail { font-size: 12.5px; color: #D1D5DB; margin-top: 6px; line-height: 1.6; }
   .verified { color: #10B981; }
   .self { color: #9CA3AF; }
@@ -44,9 +44,9 @@
   .cw-fill { display:block; height:100%; background:#60A5FA; border-radius:4px; }
   .cw-count { flex: 0 0 auto; font-family:var(--mono); font-size:12.5px; color:#9CA3AF; }
   .ownline { text-align:center; font-size:12.5px; letter-spacing:1px; margin: -10px 0 18px; }
-  .ownline a { color:var(--gold); text-decoration:underline; cursor:pointer; }
+  .ownline .ck-linkbtn { color:var(--gold); text-decoration:underline; cursor:pointer; font-size:inherit; letter-spacing:inherit; }
   .own-panel { background: rgba(255,122,24,0.06); border:1px solid rgba(255,122,24,0.3); border-radius:14px; padding:16px; margin-bottom:14px; }
-  .own-panel .lbl { font-family:var(--disp); font-size:11px; letter-spacing:2px; color:var(--gold); margin-bottom:6px; }
+  .own-panel .lbl { margin: 0 0 6px; font-weight: 400; font-family:var(--disp); font-size:11px; letter-spacing:2px; color:var(--gold); margin-bottom:6px; }
   .own-panel .why { font-size:13px; color:var(--body-text); line-height:1.6; margin-bottom:10px; }
   .own-panel .wallets { display:flex; flex-wrap:wrap; gap:6px; }
   .own-panel .wbtn { flex:1 1 30%; min-width:92px; background:rgba(255,122,24,0.12); border:1px solid var(--border); border-radius:8px; padding:10px; color:var(--text); font-family:var(--body); font-weight:600; font-size:13px; cursor:pointer; transition:background .15s; }
@@ -67,18 +67,22 @@
     border-radius: 10px; padding: 12px; border: 1px solid rgba(255,255,255,0.12);
     background: rgba(255,255,255,0.05); color: #D1D5DB;
   }
-  .actions .primary { background: var(--orange); color: #fff; border: none; }
-  .meta { text-align: center; font-size: 10px; color: #4B5563; letter-spacing: 1px; margin-top: 16px; }
-  .loading, .error { text-align: center; color: #6B7280; padding: 40px 0; font-size: 14px; letter-spacing: 1px; }
+  .actions .primary { background: var(--cta-grad); color: var(--on-cta); border: none; }
+  .actions a, .actions button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .meta { text-align: center; font-size: 12px; color: var(--sub); letter-spacing: 1px; margin-top: 16px; }
+  .loading, .error { text-align: center; color: var(--sub); padding: 40px 0; font-size: 14px; letter-spacing: 1px; }
 
 html{background:var(--bg-grad);background-attachment:fixed;}
 body{background:transparent;font-family:var(--body);}
 </style>
 </head>
 <body>
+<main id="main" tabindex="-1">
   <div class="card" id="card">
-    <div class="loading">Loading transcript…</div>
+    <h1 class="ck-sr-only">Official transcript</h1>
+    <div class="loading" role="status">Loading transcript…</div>
   </div>
+</main>
 <script src="/cluck-wallet.js?v=2"></script>
 <script src="/cluck-util.js"></script>
 <script>
@@ -89,10 +93,10 @@ body{background:transparent;font-family:var(--body);}
     try { return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); }
     catch (e) { return ""; }
   }
-  async function load() {
+  async function load(opts) {
     const card = document.getElementById("card");
     const slug = decodeURIComponent((location.pathname.split("/transcript/")[1] || "").replace(/\/+$/, ""));
-    if (!slug) { card.innerHTML = '<div class="error">No transcript specified.</div>'; return; }
+    if (!slug) { card.innerHTML = '<h1 class="ck-sr-only">Official transcript</h1><div class="error" role="alert">No transcript specified.</div>'; return; }
     let t;
     try {
       const r = await fetch("/api/credential/" + encodeURIComponent(slug));
@@ -100,22 +104,22 @@ body{background:transparent;font-family:var(--body);}
       if (!j.success) throw new Error(j.error || "not found");
       t = j.transcript;
     } catch (e) {
-      card.innerHTML = '<div class="error">No transcript found for this link.</div>';
+      card.innerHTML = '<h1 class="ck-sr-only">Official transcript</h1><div class="error" role="alert">No transcript found for this link.</div>';
       return;
     }
 
     const parts = [];
     parts.push(
       '<div class="head">' +
-        '<img src="/cluck-norris-logo.jpg" alt="Cluck Norris"/>' +
+        '<img src="/cluck-norris-logo.jpg" alt=""/>' +
         '<h1>OFFICIAL TRANSCRIPT</h1>' +
         '<div class="sub">SCHOOL OF CRYPTO HARD KNOCKS</div>' +
       '</div>' +
       '<div class="wallet">' + esc(t.wallet) + '</div>' +
       '<div class="ownline" id="ownLine">' +
         (t.ownership && t.ownership.verified
-          ? '<span class="verified">✅ ownership verified on-chain</span>'
-          : '<span class="self">ownership unverified (pasted address)</span> · <a id="ownStart">verify you own this wallet</a>') +
+          ? '<span class="verified"><span aria-hidden="true">✅</span> ownership verified on-chain</span>'
+          : '<span class="self">ownership unverified (pasted address)</span> · <button type="button" class="ck-linkbtn" id="ownStart">verify you own this wallet</button>') +
       '</div>' +
       '<div id="ownPanel"></div>'
     );
@@ -124,11 +128,11 @@ body{background:transparent;font-family:var(--body);}
       const v = t.diploma.verified === "server-scored";
       parts.push(
         '<div class="badge diploma">' +
-          '<div class="label">🎓 DIPLOMA — FINAL EXAM (retired 2026; earned diplomas stay on record)</div>' +
+          '<h2 class="label"><span aria-hidden="true">🎓</span> DIPLOMA — FINAL EXAM (retired 2026; earned diplomas stay on record)</h2>' +
           '<div class="detail">Passed at <b>' + esc(t.diploma.pct) + '%</b> (' +
             esc(t.diploma.score) + '/' + esc(t.diploma.total) + ') · ' +
             '<span class="' + (v ? 'verified' : 'self') + '">' +
-              (v ? '✅ verified on-chain' : 'self-reported') + '</span>' +
+              (v ? '<span aria-hidden="true">✅</span> verified on-chain' : 'self-reported') + '</span>' +
             (t.diploma.at ? ' · ' + esc(fmtDate(t.diploma.at)) : '') +
           '</div>' +
         '</div>'
@@ -138,9 +142,9 @@ body{background:transparent;font-family:var(--body);}
     if (t.nft && t.nft.sig) {
       parts.push(
         '<div class="badge grad">' +
-          '<div class="label">🎓 ON-CHAIN GRADUATION NFT</div>' +
-          '<div class="detail"><span class="verified">✅ minted on Solana</span> · ' +
-            '<a href="https://solscan.io/tx/' + encodeURIComponent(t.nft.sig) + '" target="_blank" rel="noopener noreferrer">view the mint on Solscan ↗</a>' +
+          '<h2 class="label"><span aria-hidden="true">🎓</span> ON-CHAIN GRADUATION NFT</h2>' +
+          '<div class="detail"><span class="verified"><span aria-hidden="true">✅</span> minted on Solana</span> · ' +
+            '<a href="https://solscan.io/tx/' + encodeURIComponent(t.nft.sig) + '" target="_blank" rel="noopener noreferrer">view the mint on Solscan <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a>' +
             (t.nft.at ? ' · ' + esc(fmtDate(t.nft.at)) : '') +
           '</div>' +
         '</div>'
@@ -150,7 +154,7 @@ body{background:transparent;font-family:var(--body);}
     if (t.graduation && t.graduation.completed) {
       parts.push(
         '<div class="badge grad">' +
-          '<div class="label">🥋 GRADUATE — FULL CURRICULUM</div>' +
+          '<h2 class="label"><span aria-hidden="true">🥋</span> GRADUATE — FULL CURRICULUM</h2>' +
           '<div class="detail">Completed all 12 belt lessons · <span class="self">coursework (self-reported)</span>' +
             (t.graduation.at ? ' · ' + esc(fmtDate(t.graduation.at)) : '') +
           '</div>' +
@@ -161,7 +165,7 @@ body{background:transparent;font-family:var(--body);}
     if (t.holder && t.holder.isHolder) {
       parts.push(
         '<div class="badge holder">' +
-          '<div class="label">🐔 CLKN HOLDER</div>' +
+          '<h2 class="label"><span aria-hidden="true">🐔</span> CLKN HOLDER</h2>' +
           '<div class="detail">Verified CLKN holder at claim time</div>' +
         '</div>'
       );
@@ -177,33 +181,35 @@ body{background:transparent;font-family:var(--body);}
         const c = tr[1], pct = c.total ? Math.round((c.count / c.total) * 100) : 0;
         return '<div class="cw-row">' +
           '<span class="cw-label">' + esc(tr[0]) + '</span>' +
-          '<span class="cw-bar"><span class="cw-fill" style="width:' + pct + '%"></span></span>' +
-          '<span class="cw-count">' + esc(c.count) + '/' + esc(c.total) + '</span>' +
+          '<span class="cw-bar" aria-hidden="true"><span class="cw-fill" style="width:' + pct + '%"></span></span>' +
+          '<span class="cw-count">' + esc(c.count) + '<span aria-hidden="true">/</span><span class="ck-sr-only"> of </span>' + esc(c.total) + '</span>' +
         '</div>';
       }).join("");
-      parts.push('<div class="badge cw"><div class="label">COURSEWORK (self-reported)</div>' + rows + '</div>');
+      parts.push('<div class="badge cw"><h2 class="label">COURSEWORK (self-reported)</h2>' + rows + '</div>');
     }
 
     if (!(t.diploma && t.diploma.passed) && !(t.graduation && t.graduation.completed) && !cwTracks.length) {
-      parts.push('<div class="error">This transcript has no recorded achievements yet.</div>');
+      parts.push('<div class="error" role="status">This transcript has no recorded achievements yet.</div>');
     }
 
     const shareUrl = location.origin + "/transcript/" + encodeURIComponent(t.slug);
     parts.push(
       '<div class="actions">' +
-        '<button class="primary" id="share">📋 COPY SHARE LINK</button>' +
-        '<a href="/">🏫 THE SCHOOL</a>' +
+        '<button type="button" class="primary" id="share"><span aria-hidden="true">📋</span> COPY SHARE LINK</button>' +
+        '<a href="/"><span aria-hidden="true">🏫</span> THE SCHOOL</a>' +
       '</div>' +
       '<div class="meta">clucknorris.app · permanent transcript</div>'
     );
 
     card.innerHTML = parts.join("");
+    if (opts && opts.refocus) CluckUtil.focusAfter("#card h1", { announce: "Wallet ownership verified. The transcript now shows it." });
     const btn = document.getElementById("share");
     if (btn) btn.onclick = () => {
       // CluckUtil.copyText carries the execCommand fallback and resolves false when the copy fails.
       CluckUtil.copyText(shareUrl).then(ok => {
         btn.textContent = ok ? "✓ COPIED!" : "COPY FAILED — long-press the URL";
-        setTimeout(() => { btn.textContent = "📋 COPY SHARE LINK"; }, 1800);
+        CluckUtil.announce(ok ? "Share link copied" : "Copy failed — long-press the URL to copy it", { assertive: !ok });
+        setTimeout(() => { btn.innerHTML = '<span aria-hidden="true">📋</span> COPY SHARE LINK'; }, 1800);
       });
     };
 
@@ -227,12 +233,12 @@ body{background:transparent;font-family:var(--body);}
       const avail = CluckWallet.available();
       document.getElementById("ownPanel").innerHTML =
         '<div class="own-panel">' +
-          '<div class="lbl">PROVE THIS WALLET IS YOURS</div>' +
+          '<h2 class="lbl" id="ownHead" tabindex="-1">PROVE THIS WALLET IS YOURS</h2>' +
           '<div class="why">Connect the wallet on this transcript and approve a <strong>signature</strong> on a one-line message. This is <strong>not</strong> a transaction — it moves no tokens, grants no spending approval, and leaves nothing behind. It only proves you hold the key.</div>' +
           '<div class="wallets" id="ownWallets"' + (avail.length === 1 ? ' style="display:none"' : '') + '>' +
-            avail.map(w => '<button class="wbtn" data-w="' + esc(w.id) + '">' + esc((w.icon ? w.icon + ' ' : '') + w.name) + '</button>').join('') +
+            avail.map(w => '<button type="button" class="wbtn" data-w="' + esc(w.id) + '">' + CluckWallet.labelHTML(w) + '</button>').join('') +
           '</div>' +
-          '<div class="wchip" id="ownChip" style="display:none"><span class="dot"></span><span class="addr" id="ownAddr">—</span><button class="dc" type="button" id="ownDisconnect">Disconnect</button></div>' +
+          '<div class="wchip" id="ownChip" style="display:none"><span class="dot" aria-hidden="true"></span><span class="addr" id="ownAddr">—</span><button class="dc" type="button" id="ownDisconnect">Disconnect</button></div>' +
           '<div class="st" id="ownStatus">Pick the wallet you used to claim this transcript.</div>' +
         '</div>';
       document.querySelectorAll('#ownPanel .wbtn').forEach(b => {
@@ -242,6 +248,7 @@ body{background:transparent;font-family:var(--body);}
         };
       });
       document.getElementById('ownDisconnect').onclick = ownDisconnect;
+      CluckUtil.focusAfter("#ownHead");
       if (!avail.length) {
         ownMsg("No Solana wallet detected in this browser. Install one (Phantom, Solflare, Backpack…) or open this page in your wallet's in-app browser.", true);
       } else if (avail.length === 1) {
@@ -253,6 +260,7 @@ body{background:transparent;font-family:var(--body);}
     function ownMsg(html, bad) {
       const st = document.getElementById("ownStatus");
       if (st) st.innerHTML = bad ? '<span class="self">' + html + '</span>' : html;
+      if (st) CluckUtil.announce(st.textContent, { assertive: !!bad });
     }
 
     let ownProvider = null;
@@ -272,6 +280,7 @@ body{background:transparent;font-family:var(--body);}
       const ws = document.getElementById('ownWallets');
       if (ws) ws.style.display = 'flex';
       ownMsg('Disconnected. Pick a wallet to verify.');
+      CluckUtil.focusAfter('#ownPanel .wbtn');
     }
 
     async function connectAndSign(w) {
@@ -307,13 +316,13 @@ body{background:transparent;font-family:var(--body);}
 
     async function bindOwn(proof) {
       const st = document.getElementById("ownStatus");
-      if (st) st.textContent = "Signature verified — recording ownership…";
+      if (st) { st.textContent = "Signature verified — recording ownership…"; CluckUtil.announce(st.textContent); }
       try {
         const r = await fetch("/api/credential/verify-ownership", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: slug, proof }) });
         const d = await r.json();
-        if (d.success) return load(); // re-render with the verified badge
-        if (st) st.innerHTML = '<span class="self">' + esc(d.error || "Could not verify ownership.") + '</span>';
-      } catch (e) { if (st) st.innerHTML = '<span class="self">Network error — try again.</span>'; }
+        if (d.success) return load({ refocus: true }); // re-render with the verified badge
+        if (st) { st.innerHTML = '<span class="self">' + esc(d.error || "Could not verify ownership.") + '</span>'; CluckUtil.announce(st.textContent, { assertive: true }); }
+      } catch (e) { if (st) { st.innerHTML = '<span class="self">Network error — try again.</span>'; CluckUtil.announce("Network error — try again.", { assertive: true }); } }
     }
   }
   load();
