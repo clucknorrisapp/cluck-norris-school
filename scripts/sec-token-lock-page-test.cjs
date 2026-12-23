@@ -113,22 +113,27 @@ function makePage(opts = {}) {
 }
 
 const off = (b) => !!b && (b.disabled === true || b.getAttribute("aria-disabled") === "true");
-const tok = (mint, { mutable = true, md = true, mintAuth = "AUTH", freezeAuth = "AUTH" } = {}) => ({
-  ok: true, mint,
-  metadata: md ? { name: "N-" + mint, symbol: "S", isMutable: mutable, updateAuthority: "AUTH", creators: null, uri: "https://x/" + mint } : null,
+const tok = (mint, { mutable = true, md = true, mintAuth = "AUTH", freezeAuth = "AUTH", uri, slot = 1000 } = {}) => ({
+  ok: true, mint, contextSlot: slot,
+  metadata: md ? { name: "N-" + mint, symbol: "S", isMutable: mutable, updateAuthority: "AUTH", creators: null, uri: uri || "https://x/" + mint } : null,
   authorities: { mintAuthority: mintAuth, freezeAuthority: freezeAuth, defaultAccountStateFrozen: false },
 });
-const PLAN = (irreversible, mint) => ({
-  ok: true, irreversible, unsignedBase64: "AAAA", blockhash: "BH", lastValidBlockHeight: 1000,
-  changes: { uri: irreversible ? { changed: false, from: "u", to: "u" } : { changed: true, from: "https://x/" + mint, to: "https://new" } },
-  preserved: { name: "N-" + mint, symbol: "S", sellerFeeBasisPoints: 0, updateAuthority: "AUTH", creators: null },
-});
+// `current` is what the prepare route read from the chain; by default the token as tok() shows it.
+const PLAN = (irreversible, mint, current) => {
+  const cur = current || tok(mint).metadata;
+  return {
+    ok: true, irreversible, current: cur, unsignedBase64: "AAAA", blockhash: "BH", lastValidBlockHeight: 1000,
+    // As the server builds it: a LOCK keeps the URI it read (to === from); an UPDATE changes it.
+    changes: { uri: irreversible ? { changed: false, from: cur.uri, to: cur.uri } : { changed: true, from: cur.uri, to: "https://new" } },
+    preserved: { name: cur.name, symbol: cur.symbol, sellerFeeBasisPoints: 0, updateAuthority: "AUTH", creators: null },
+  };
+};
 const REVOKE_PLAN = { ok: true, unsignedBase64: "AAAA", label: "Mint authority", consequence: "No more can be minted.", blockhash: "BH", lastValidBlockHeight: 1000 };
 const CONFIRMED = () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: [{ confirmationStatus: "confirmed", err: null }] } });
 function routes(state, extra) {
   return Object.assign({
     "/api/token-metadata/read": () => state.token,
-    "/api/token-metadata/prepare": (b) => PLAN(!!(b && b.makeImmutable), b && b.mint),
+    "/api/token-metadata/prepare": (b) => PLAN(!!(b && b.makeImmutable), b && b.mint, state.token && state.token.metadata),
     "/api/token-authority/prepare": () => REVOKE_PLAN,
     "rpc:sendTransaction": () => ({ jsonrpc: "2.0", id: 1, result: "NODESIG" }),
     "rpc:getSignatureStatuses": CONFIRMED,
@@ -300,7 +305,7 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
       "/api/token-metadata/read": (b) => (readFails ? { ok: false, error: "rpc busy" } : state.token),
       "rpc:sendTransaction": () => { sends++; throw new TypeError("Failed to fetch"); },   // no clear answer
       "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: [null] } }),
-      "rpc:getBlockHeight": () => ({ jsonrpc: "2.0", id: 1, result: height }),
+      "rpc:getEpochInfo": () => ({ jsonrpc: "2.0", id: 1, result: { blockHeight: height, absoluteSlot: 50 } }),
     }) });
     let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
     await loadAndConnect(P, "MINT");
@@ -327,7 +332,8 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
     ok("…even once that transaction can no longer land, a read of another token is not evidence", /LOCALSIG111/.test(P.$("out").innerHTML) && off(P.$("rv0")));
     state.token = tok("MINT", { mintAuth: null }); P.$("mint").value = "MINT";
     P.click("load"); await P.flush();
-    ok("…a LOAD of the held token once the chain is past its last valid height releases the hold and shows the fresh read", P.$("out").innerHTML === "" && /N-MINT/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 60) });
+    ok("…a LOAD of the held token once the chain is past its last valid height releases the hold, says why, and shows the fresh read",
+      !/IT MAY HAVE LANDED/.test(P.$("out").innerHTML) && /can no longer land/.test(P.$("out").innerHTML) && /N-MINT/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 80) });
   }
   {
     const state = { token: tok("MINT") };
@@ -335,14 +341,15 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
     const P = makePage({ routes: routes(state, {
       "rpc:sendTransaction": () => { throw new TypeError("Failed to fetch"); },
       "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: [status] } }),
-      "rpc:getBlockHeight": () => ({ jsonrpc: "2.0", id: 1, result: 10 }),
+      "rpc:getEpochInfo": () => ({ jsonrpc: "2.0", id: 1, result: { blockHeight: 10, absoluteSlot: 40 } }),
     }) });
     let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
     await loadAndConnect(P, "MINT");
     P.tick(box(P, 0)); P.click("rv0"); await P.flush(600);
     status = { confirmationStatus: "confirmed", err: null }; state.token = tok("MINT", { mintAuth: null });
     P.click("load"); await P.flush();
-    ok("a hold whose transaction the chain now shows as confirmed is released by LOAD, and the read shows it landed", P.$("out").innerHTML === "" && /revoked/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 80) });
+    ok("a hold whose transaction the chain now shows as confirmed is released by LOAD, and the read shows it landed",
+      !/IT MAY HAVE LANDED/.test(P.$("out").innerHTML) && /landed/.test(P.$("out").innerHTML) && /revoked/.test(P.$("state").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 80) });
   }
 
   console.log("\nToken Lock page — a revoke that confirms after a re-render marks the button on screen\n");
@@ -437,6 +444,113 @@ async function loadAndConnect(P, mint) { P.$("mint").value = mint; P.click("load
     await loadAndConnect(P, "MINT");
     P.tick(box(P, 0)); P.click("rv0"); await P.flush();
     ok("while sendTransaction has not answered, #out already shows the wallet's signature (a send that never answers left nothing on screen)", P.pending.length === 1 && /LOCALSIG111/.test(P.$("out").innerHTML), { out: text(P.$("out").innerHTML).slice(0, 80) });
+  }
+
+  console.log("\nToken Lock page — a hold is lifted only by evidence the read reflects\n");
+  for (const [name, status, expectHeld] of [
+    ["an error seen only at 'processed' (a fork that can still be replaced)", { confirmationStatus: "processed", err: { InstructionError: [0, "x"] } }, true],
+    ["'processed' with no error", { confirmationStatus: "processed", err: null }, true],
+    ["'confirmed' with an error (landed and failed)", { confirmationStatus: "confirmed", err: { InstructionError: [0, "x"] } }, false],
+  ]) {
+    const state = { token: tok("MINT") };
+    let st = null;
+    const P = makePage({ routes: routes(state, {
+      "rpc:sendTransaction": () => { throw new TypeError("Failed to fetch"); },
+      "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 300 }, value: [st] } }),
+      "rpc:getEpochInfo": () => ({ jsonrpc: "2.0", id: 1, result: { blockHeight: 10, absoluteSlot: 40 } }),
+    }) });
+    let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
+    await loadAndConnect(P, "MINT");
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush(600);
+    st = status;
+    P.click("load"); await P.flush();
+    ok(`${name}: hold ${expectHeld ? "KEPT" : "lifted"}`, /IT MAY HAVE LANDED/.test(P.$("out").innerHTML) === expectHeld, { out: text(P.$("out").innerHTML).slice(0, 80) });
+  }
+  {
+    const state = { token: tok("MINT") };
+    let st = null;
+    const P = makePage({ routes: routes(state, {
+      "/api/token-metadata/read": () => state.token,
+      "rpc:sendTransaction": () => { throw new TypeError("Failed to fetch"); },
+      "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 5000 }, value: [st] } }),
+      "rpc:getEpochInfo": () => ({ jsonrpc: "2.0", id: 1, result: { blockHeight: 10, absoluteSlot: 40 } }),
+    }) });
+    let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
+    await loadAndConnect(P, "MINT");
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush(600);
+    st = { confirmationStatus: "confirmed", err: null };
+    state.token = tok("MINT", { slot: 4000 });   // a lagging read: from before the slot the status was seen at
+    const n = P.fetchLog.length;
+    P.click("load"); await P.flush();
+    const readReq = P.fetchLog.slice(n).find((f) => f.p === "/api/token-metadata/read");
+    ok("the read after the evidence asks for a slot at or after it (minSlot)", !!readReq, P.fetchLog.slice(n).map((f) => f.p));
+    ok("…a read from an older slot does not lift the hold (a lagging read re-offered REVOKE, and a second one went out)", /IT MAY HAVE LANDED/.test(P.$("out").innerHTML) && off(P.$("rv0")), { out: text(P.$("out").innerHTML).slice(0, 80) });
+    state.token = tok("MINT", { slot: 5001, mintAuth: null });
+    P.click("load"); await P.flush();
+    ok("…a read from after it does", !/IT MAY HAVE LANDED/.test(P.$("out").innerHTML) && /landed/.test(P.$("out").innerHTML));
+  }
+
+  {
+    const state = { token: tok("MINT") };
+    let st = null, refusals = 0;
+    const P = makePage({ routes: routes(state, {
+      "/api/token-metadata/read": () => (st && refusals < 2 ? (refusals++, { ok: false, error: "Minimum context slot has not been reached" }) : tok("MINT", { slot: 5000, mintAuth: st ? null : "AUTH" })),
+      "rpc:sendTransaction": () => { throw new TypeError("Failed to fetch"); },
+      "rpc:getSignatureStatuses": () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 5000 }, value: [st] } }),
+    }) });
+    let clock = 1e12; P.ctx.Date = { now: () => clock }; P.ctx.setTimeout = (fn) => { clock += 3000; setImmediate(fn); return 0; };
+    await loadAndConnect(P, "MINT");
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush(600);
+    st = { confirmationStatus: "confirmed", err: null };
+    P.click("load"); await P.flush(200);
+    ok("a pinned read refused by a node still behind the evidence is asked again, then lifts the hold", refusals === 2 && !/IT MAY HAVE LANDED/.test(P.$("out").innerHTML) && /landed/.test(P.$("out").innerHTML), { refusals, out: text(P.$("out").innerHTML).slice(0, 80) });
+  }
+
+  console.log("\nToken Lock page — a plan is signed only by the wallet it was built for, against what LOAD showed\n");
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state), walletManual: true });
+    await loadAndConnect(P, "MINT");
+    P.loose.filter((e) => /\bcx\b/.test(e.className)).forEach((b) => P.tick(b));
+    P.click("doLock"); await P.flush();
+    ok("the LOCK card names the URI it freezes (it said only 'unchanged — frozen as-is')", /https:\/\/x\/MINT/.test(text(P.$("plan").innerHTML)), { plan: text(P.$("plan").innerHTML).slice(0, 200) });
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush();   // a REVOKE is in the wallet
+    P.click("disconnect"); await P.flush(); P.click("connect"); await P.flush();   // wallet change mid-flow
+    P.walletAsks.shift().rej(Object.assign(new Error("User rejected the request."), { code: 4001 })); await P.flush(200);
+    const n = P.walletAsks.length;
+    ok("a wallet change while a REVOKE ran leaves the LOCK's SIGN off once the REVOKE ends (it came back live with the Step 2 boxes cleared)", !P.$("sign") || off(P.$("sign")), { sign: !!P.$("sign") && off(P.$("sign")) });
+    ok("…and says why", !P.$("sign") || (P.$("planStale") && P.$("planStale").hidden === false));
+    if (P.$("sign")) { P.$("sign").dispatch("click"); await P.flush(100); }
+    ok("…and a SIGN forced through asks the wallet for nothing", P.walletAsks.length === n);
+  }
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state) });
+    await loadAndConnect(P, "MINT");
+    P.$("newUri").value = "https://new";
+    P.click("doUpdate"); await P.flush();
+    ok("an UPDATE plan's SIGN is live for the update authority", !off(P.$("sign")));
+    P.ctx.CluckWallet.connect = async () => ({ provider: { signTransaction: async () => { throw new Error("should not be asked"); } }, pubkey: "OTHER", name: "Other" });
+    P.click("disconnect"); await P.flush(); P.click("connect"); await P.flush();
+    ok("connecting a wallet that is not the update authority leaves no live SIGN", !P.$("sign") || off(P.$("sign")));
+  }
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state) });
+    await loadAndConnect(P, "MINT");
+    P.loose.filter((e) => /\bcx\b/.test(e.className)).forEach((b) => P.tick(b));
+    state.token = tok("MINT", { uri: "https://x/CHANGED-IN-ANOTHER-TAB" });   // the chain moved after LOAD
+    P.click("doLock"); await P.flush();
+    ok("a BUILD LOCK whose server read differs from what LOAD showed draws no plan and says so (it froze a URI the screen never showed)", !P.$("sign") && /changed on-chain since you loaded it/.test(text(P.$("plan").innerHTML)), { plan: text(P.$("plan").innerHTML).slice(0, 120) });
+  }
+  {
+    const state = { token: tok("MINT") };
+    const P = makePage({ routes: routes(state, { "/api/token-metadata/prepare": "manual" }) });
+    await loadAndConnect(P, "MINT");
+    P.$("newUri").value = "https://new";
+    P.click("doUpdate"); await P.flush();
+    P.tick(box(P, 0)); P.click("rv0"); await P.flush();
+    ok("a REVOKE pressed while a BUILD runs leaves no 'Building…' card behind", !/Building/.test(P.$("plan").innerHTML), { plan: P.$("plan").innerHTML.slice(0, 60) });
   }
 
   console.log(`\n${fail ? fail + " FAILED" : "all passed"} (${pass} passed)`);

@@ -18,14 +18,18 @@ const vm = require("vm");
 const ROOT = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(ROOT, "public", "hub-pay.html"), "utf8");
 const util = fs.readFileSync(path.join(ROOT, "public", "cluck-util.js"), "utf8");
-const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes("async function pay("));
+const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes("async function payNow("));
 if (!inline) { console.error("could not find hub-pay.html's inline script"); process.exit(1); }
 
 let pass = 0, fail = 0;
 const ok = (name, cond, info) => { if (cond) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (info !== undefined ? "\n      " + JSON.stringify(info).slice(0, 500) : "")); } };
 const tick = () => new Promise((r) => setImmediate(r));
 const settle = async (n = 80) => { for (let i = 0; i < n; i++) await tick(); };
-const SIG = (c) => c.repeat(88);   // signature-shaped: 88 base58 characters
+// A real signature's shape: base58 of 64 bytes (here all equal to the character's code), so the page's
+// own format check accepts it.
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const b58 = (buf) => { let n = BigInt("0x" + Buffer.from(buf).toString("hex")), o = ""; while (n > 0n) { o = B58[Number(n % 58n)] + o; n /= 58n; } for (const x of buf) { if (x) break; o = "1" + o; } return o; };
+const SIG = (c) => b58(Buffer.alloc(64, c.charCodeAt(0)));
 
 // A button is OFF when disabled or aria-disabled (the accessible page keeps busy buttons focusable).
 const off = (b) => !!b && (b.disabled === true || b.getAttribute("aria-disabled") === "true");
@@ -60,6 +64,7 @@ function world(opts = {}) {
     console, Promise, JSON, Date: FakeDate, Math, String, Error, TypeError, BigInt, Uint8Array, Number, Object, Array, RegExp, encodeURIComponent, isFinite,
     setTimeout: (f, ms) => { if ((ms || 0) >= 10000) timers.push(f); else setImmediate(f); return 0; }, clearTimeout() {},
     btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
     location: { pathname: "/hub/proj/pay", search: "" },
     localStorage: storage,
     document: { getElementById: (id) => reg[id] || null, createElement: () => mk(null), head: { appendChild() {} }, body: mk("body"), readyState: "complete", addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
@@ -75,12 +80,13 @@ function world(opts = {}) {
       if (v) {
         const sig = decodeURIComponent(v[1]); log.verifies.push(sig);
         const ans = await (opts.verify ? opts.verify(sig) : { ok: false, retry: true, error: "not_final_yet" });
-        return { status: ans.__status || (ans.ok ? 200 : 202), json: async () => ans };
+        return { status: ans.__status || (ans.ok ? 200 : 202), json: async () => { if (ans.__text !== undefined) throw new SyntaxError("Unexpected token"); return ans; } };
       }
       if (url === "/api/helius-rpc") {
         const body = JSON.parse(init.body);
         if (body.method === "getLatestBlockhash") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { value: { blockhash: "BH", lastValidBlockHeight: 9 } } }) };
         if (body.method === "getBlockHeight") { log.heights++; return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: typeof opts.height === "function" ? opts.height() : (opts.height || 0) }) }; }
+        if (body.method === "getEpochInfo") { log.heights++; return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { blockHeight: typeof opts.height === "function" ? opts.height() : (opts.height || 0), absoluteSlot: opts.epochSlot === undefined ? 100 : opts.epochSlot } }) }; }
         if (body.method === "isBlockhashValid") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 100 }, value: opts.valid === undefined ? true : opts.valid } }) };
         if (body.method === "getSignatureStatuses") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: opts.statusSlot || 100 }, value: [opts.status === undefined ? null : opts.status] } }) };
         if (body.method === "sendTransaction") {
@@ -94,13 +100,15 @@ function world(opts = {}) {
     },
   };
   ctx.window = ctx; ctx.globalThis = ctx;
+  ctx.addEventListener = (t, f) => { if (t === "storage") (ctx.__storageListeners = ctx.__storageListeners || []).push(f); };
+  ctx.navigator = opts.locks ? { locks: opts.locks } : {};   // a browser always has one; locks only where a scenario gives them
   vm.createContext(ctx);
   vm.runInContext(util, ctx);
   // The accessible page also calls the shared screen-reader helpers; their DOM work is not under test.
   for (const k of ["announce", "focusAfter", "watchStatus", "liveRegion", "fieldError", "clearFieldError"]) if (ctx.CluckUtil && typeof ctx.CluckUtil[k] === "function") ctx.CluckUtil[k] = () => {};
   ctx.solanaWeb3 = { PublicKey: function (s) { this.s = s; }, Transaction: function () { this.add = () => {}; } };
   ctx.splToken = { createSolTransferInstruction: () => ({}), getAssociatedTokenAddressSync: () => ({}), createAssociatedTokenAccountIdempotentInstruction: () => ({}), createTransferCheckedInstruction: () => ({}) };
-  let n = 0;
+  let n = opts.k0 || 0;   // a second tab gets its own signatures
   const signed = (k) => ({ recentBlockhash: opts.walletBlockhash || "BH", signatures: [{ signature: new Uint8Array(64).fill(k) }], serialize: () => new Uint8Array([1]) });
   const provider = opts.provider || {
     signTransaction: () => { log.wallet++; const k = ++n; return opts.gated ? new Promise((res) => gates.push(() => res(signed(k)))) : Promise.resolve(signed(k)); },
@@ -202,10 +210,10 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
 
   console.log("\nHub pay page — a final refusal that may have moved money keeps PAY off until the person clears it\n");
   const REFUSALS = {
-    outside: { ok: false, retry: false, error: "payment landed outside the window of every quote this project still holds — nothing consumed. Do not pay again: keep this signature and send it to the platform owner, who can apply the month by hand.", detail: { reason: "outside_quote_window" } },
-    used: { ok: false, error: "this payment signature was already used for something else" },
-    payer: { ok: false, error: "the payment must come from one of this project's operator wallets — it was sent by X; nothing consumed, the SOL stays where it landed" },
-    quoteGone: { ok: false, error: "unknown or expired quote — nothing consumed. If you have not paid yet, request a new quote with GET and pay against it; if you already paid, do not pay again — keep this signature for the platform owner." },
+    outside: { __status: 400, verdict: true, ok: false, retry: false, error: "payment landed outside the window of every quote this project still holds — nothing consumed. Do not pay again: keep this signature and send it to the platform owner, who can apply the month by hand.", detail: { reason: "outside_quote_window" } },
+    used: { __status: 409, verdict: true, ok: false, error: "this payment signature was already used for something else" },
+    payer: { __status: 403, verdict: true, ok: false, error: "the payment must come from one of this project's operator wallets — it was sent by X; nothing consumed, the SOL stays where it landed" },
+    quoteGone: { __status: 400, verdict: true, ok: false, error: "unknown or expired quote — nothing consumed. If you have not paid yet, request a new quote with GET and pay against it; if you already paid, do not pay again — keep this signature for the platform owner." },
   };
   for (const [name, ans] of Object.entries(REFUSALS)) {
     const storage = mapStorage();
@@ -223,7 +231,7 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
   }
   {
     const storage = mapStorage();
-    const w = world({ storage, verify: () => ({ ok: false, error: "the payment failed on chain — no funds moved and nothing was consumed", detail: { reason: "failed_on_chain" } }) });
+    const w = world({ storage, verify: () => ({ __status: 400, verdict: true, ok: false, error: "the payment failed on chain — no funds moved and nothing was consumed", detail: { reason: "failed_on_chain" } }) });
     await settle(); await w.connect();
     w.$("paySol").click(); await settle(300);
     ok("a payment that FAILED on chain (nothing moved) is dropped and PAY comes back", bothOn(w) && !storage.m.has("hubpay:proj"), { sol: off(w.$("paySol")), kept: storage.m.has("hubpay:proj") });
@@ -310,7 +318,7 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     const w = world({ storage, height: 5, verify: () => NV });
     await settle(); await w.connect();
     w.$("paySol").click(); await settle(400);
-    for (const [name, o] of Object.entries({ "the node still calls the blockhash valid": { valid: true }, "a status exists": { valid: false, status: { confirmationStatus: "processed", err: null } }, "the status read is from an older slot": { valid: false, statusSlot: 99 } })) {
+    for (const [name, o] of Object.entries({ "the expiry answer has no slot": { epochSlot: 0 }, "the chain is only AT the last valid height": { height: 9 }, "a status exists": { valid: false, status: { confirmationStatus: "processed", err: null } }, "the status read is from an older slot": { valid: false, statusSlot: 99 } })) {
       const r = world({ storage, height: 50, verify: () => NV, ...o });
       await settle(400); await r.connect();
       ok(`…no proof, no drop: ${name}`, !!storage.m.get("hubpay:proj") && bothOff(r), { rec: !!storage.m.get("hubpay:proj") });
@@ -335,6 +343,10 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     "500": { __status: 500, ok: false, error: "internal error" },
     "503 not configured": { __status: 503, ok: false, error: "platform payments are not configured on this server" },
     "409 not approved now": { __status: 409, ok: false, error: "this project is no longer approved — nothing consumed" },
+    "404 no such project (the project not approved right now)": { __status: 404, ok: false, error: "no such project" },
+    "403 from the edge (not our JSON)": { __status: 403, __text: "Forbidden" },
+    "200 captive-portal page": { __status: 200, __text: "<html><body>Sign in to Wi-Fi</body></html>" },
+    "400 bad payment signature (about the string, not the payment)": { __status: 400, ok: false, error: "bad payment signature" },
   })) {
     const storage = mapStorage();
     const w = world({ storage, height: 5, verify: () => ans });
@@ -343,9 +355,9 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     ok(`${name}: the payment stays kept, PAY stays off, and no clear is offered (one was: the payment could still verify)`, !!storage.m.get("hubpay:proj") && bothOff(w) && !w.$("clearRec"), { rec: !!storage.m.get("hubpay:proj"), clear: !!w.$("clearRec"), out: outText(w).slice(0, 100) });
   }
   for (const [name, ans] of Object.entries({
-    "403 wrong payer": { __status: 403, ok: false, error: "the payment must come from one of this project's operator wallets" },
-    "409 replay": { __status: 409, ok: false, error: "this payment signature was already used for something else" },
-    "400 short": { __status: 400, ok: false, error: "payment does not cover the quoted amount", detail: { reason: "short" } },
+    "403 wrong payer": { __status: 403, verdict: true, ok: false, error: "the payment must come from one of this project's operator wallets" },
+    "409 replay": { __status: 409, verdict: true, ok: false, error: "this payment signature was already used for something else" },
+    "400 short": { __status: 400, verdict: true, ok: false, error: "payment does not cover the quoted amount", detail: { reason: "short" } },
   })) {
     const storage = mapStorage();
     const w = world({ storage, height: 5, verify: () => ans });
@@ -356,7 +368,7 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
 
   console.log("\nHub pay page — the smaller fixes\n");
   {
-    const w = world({ provider: { signAndSendTransaction: async () => { throw new Error("W cannot sign a transaction here."); } } });
+    const w = world({ provider: { signAndSendTransaction: async () => { throw Object.assign(new Error("W cannot sign a transaction here."), { code: "WALLET_NO_SIGN_FEATURE" }); } } });
     await settle(); await w.connect();
     w.$("paySol").click(); await settle(200);
     ok("a wallet bridge that cannot sign transactions refuses before anything is asked: no hold, PAY back", bothOn(w) && !/may have sent/i.test(outText(w)) && w.storage.m.get("hubpay:proj") === undefined, { out: outText(w).slice(0, 100) });
@@ -379,10 +391,95 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     ok("a pasted payment that verified while a hold was set: the hold's clear says 'that was the held payment', not 'it did not go through'", !!w.$("clearRec") && /THAT WAS THE HELD PAYMENT/.test(w.$("clearRec").textContent || outText(w)), { out: outText(w).slice(0, 160) });
   }
   {
-    const w = world({ height: 5, verify: () => ({ __status: 403, ok: false, error: "wrong payer" }) });
+    const w = world({ height: 5, verify: () => ({ __status: 403, verdict: true, ok: false, error: "wrong payer" }) });
     await settle(); await w.connect();
     w.$("paySol").click(); await settle(300);
     ok("every signature on screen is marked translate=\"no\" (the one string the person must keep went to machine translation)", /<span class="mono" translate="no">/.test(outText(w)) && !/<span class="mono">/.test(outText(w)));
+  }
+
+
+  console.log("\nHub pay page — round 7: a record is dropped or cleared only on evidence about it\n");
+  {
+    // The server never judged it (every answer a 503): even a full chain proof drops nothing.
+    const storage = mapStorage();
+    const w = world({ storage, height: 5, verify: () => ({ __status: 503, ok: false, error: "platform payments are not configured on this server" }) });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    const r = world({ storage, height: 50, valid: false, verify: () => ({ __status: 503, ok: false, error: "platform payments are not configured on this server" }) });
+    await settle(600); await r.connect();
+    ok("a record the server never judged (all 503) is not dropped on the chain proof alone (it was: one status read decided it)", !!storage.m.get("hubpay:proj") && bothOff(r), { rec: !!storage.m.get("hubpay:proj"), out: outText(r).slice(0, 100) });
+  }
+  {
+    // Two tabs, no Web Locks: tab B's approval lands after tab A already recorded and sent its payment.
+    const storage = mapStorage();
+    const NV = { ok: false, retry: true, error: "payment not visible on chain yet", detail: { reason: "not_visible_yet" } };
+    const A = world({ storage, height: 5, verify: () => NV, gated: true });
+    const B = world({ storage, height: 5, verify: () => NV, gated: true, k0: 10 });
+    await settle(); await A.connect(); await B.connect();
+    A.$("paySol").click(); B.$("paySol").click(); await settle();
+    A.gates.shift()(); await settle(300);
+    const recA = storage.m.get("hubpay:proj");
+    B.gates.shift()(); await settle(300);
+    ok("two tabs: the second approval does not replace the first tab's record (a reload would only ever check one)", !!recA && storage.m.get("hubpay:proj") === recA && JSON.parse(recA).sig === b58(Buffer.alloc(64, 1)), { a: recA, now: storage.m.get("hubpay:proj") });
+    ok("…and the second tab sends nothing", B.log.sends.length === 0 && /Another tab/.test(outText(B)), { sends: B.log.sends.length, out: outText(B).slice(0, 100) });
+  }
+  {
+    // Two tabs WITH Web Locks: the second PAY asks the wallet for nothing while the first is in it.
+    const held = new Set();
+    const locks = { request: async (name, o, cb) => { if (held.has(name)) return cb(null); held.add(name); try { return await cb({ name }); } finally { held.delete(name); } } };
+    const storage = mapStorage();
+    const A = world({ storage, height: 5, gated: true, locks });
+    const B = world({ storage, height: 5, gated: true, locks });
+    await settle(); await A.connect(); await B.connect();
+    A.$("paySol").click(); await settle();
+    B.$("paySol").click(); await settle();
+    ok("with Web Locks, a second tab's PAY asks the wallet for nothing while the first is in it", A.log.wallet === 1 && B.log.wallet === 0 && /another tab/i.test(outText(B)), { a: A.log.wallet, b: B.log.wallet, out: outText(B).slice(0, 80) });
+  }
+  {
+    // A hold whose pasted payment verified, cleared; then a NEW hold — its clear must not claim a pasted payment.
+    const storage = mapStorage();
+    let h = 5, n = 0;
+    const w = world({ storage, provider: { signAndSendTransaction: async () => { n++; throw new Error("WalletSendTransactionError: bridge closed"); } }, verify: () => ({ ok: true, access: { state: "active", paidThroughUnix: 2e9 } }), height: () => h });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    w.$("sigIn").value = SIG("Y"); w.$("sigGo").click(); await settle(200);
+    h = 50; await w.runTimers();
+    if (w.$("clearRec")) w.$("clearRec").click(); await settle();
+    h = 5;
+    w.$("paySol").click(); await settle(200);
+    h = 50; await w.runTimers();
+    ok("a second hold's clear does not inherit the first one's 'that was the held payment' (the warning to check first was lost)", n === 2 && !!w.$("clearRec") && /DID NOT GO THROUGH/.test(w.$("clearRec").textContent || outText(w)), { n, out: outText(w).slice(0, 120) });
+  }
+  {
+    // A wallet's own error that happens to contain the bridge's phrase is NOT the bridge's refusal.
+    const w = world({ provider: { signAndSendTransaction: async () => { throw new Error("Transaction sent, but the wallet cannot sign a transaction confirmation right now"); } } });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    ok("a wallet error after a send that happens to contain 'cannot sign a transaction' keeps the hold (it dropped it)", bothOff(w) && /may have sent/i.test(outText(w)), { out: outText(w).slice(0, 100) });
+  }
+  {
+    // A sign-and-send wallet that answers in base64: converted, kept and verified as base58.
+    const storage = mapStorage();
+    const raw = Buffer.alloc(64, 77);
+    const w = world({ storage, height: 5, provider: { signAndSendTransaction: async () => ({ signature: raw.toString("base64") }) } });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(300);
+    const rec = JSON.parse(storage.m.get("hubpay:proj") || "null");
+    ok("a base64 signature from the wallet is kept and checked as base58 (the server refused the string and a clear was offered)", rec && rec.sig === b58(raw) && w.log.verifies[0] === b58(raw), { rec, v: w.log.verifies[0] });
+  }
+  {
+    // An answer this page cannot read at all: the hold stays.
+    const w = world({ provider: { signAndSendTransaction: async () => ({ signature: "not-a-signature" }) } });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    ok("an unreadable signature from a wallet that may have sent keeps every pay button off", bothOff(w) && /may have sent/i.test(outText(w)) && !!JSON.parse(w.storage.m.get("hubpay:proj") || "{}").hold, { out: outText(w).slice(0, 100) });
+  }
+  {
+    // A pasted typo is caught on the page, before eight rounds of checking.
+    const w = world({});
+    await settle(); await w.connect();
+    w.$("sigIn").value = "5xYz-not-a-sig"; w.$("sigGo").click(); await settle();
+    ok("a pasted string that is not a signature is refused on the page (it was checked eight times as a payment)", w.log.verifies.length === 0 && /not a transaction signature/.test(outText(w, "out2")), { v: w.log.verifies.length });
   }
 
   console.log(`\n${fail ? fail + " FAILED" : "all passed"} (${pass} passed)`);

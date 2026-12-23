@@ -679,7 +679,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
   console.log("\nHub pay — verify a payment whose send answer was lost; hold a wallet error\n");
   await guard(async () => {
     const html = read("public/hub-pay.html");
-    const fn = lift(html, "async function pay(");
+    const fn = lift(html, "async function payNow(");
     const buttons = lift(html, "function payButtons(");
     // The accessible page says results through showStatus/showErr and greys buttons with busy().
     const helpers = ["function showStatus(", "function showErr(", "function busy(", "function refreshPay("].map((h) => lift(html, h)).filter(Boolean).join("\n");
@@ -697,7 +697,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
       const PK = function (s) { this.s = s; };
       const ctx = {
         $: el, esc: String, WALLET: "OWNER", PROJECT: { operatorWallets: ["OWNER"] }, PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 }, PROVIDER: provider,
-        pending: () => null, ensureLibs: async () => {}, remember: (x) => { st.remembered = x; }, forget: () => { st.forgot++; }, forgetIf: () => { st.forgot++; }, STORED: true,
+        pending: () => null, otherRecord: () => false, asSig: (v) => (typeof v === "string" && v ? v : null), ensureLibs: async () => {}, remember: (x) => { st.remembered = x; }, forget: () => { st.forgot++; }, forgetIf: () => { st.forgot++; }, STORED: true,
         inFlight: () => false, quoteStale: () => false, forgetHold: () => { st.forgotHold = (st.forgotHold || 0) + 1; }, watchHold: () => {}, setTimeout: () => 0,
         submit: async (sig) => { st.submitted = sig; }, b58enc: b58stub, bytesToB64: () => "AAAA",
         __seen: [],
@@ -705,7 +705,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
         CluckUtil: CU, CluckWallet: { asTransaction: (s) => s }, String, Promise, Error, BigInt,
       };
       vm.createContext(ctx);
-      vm.runInContext("var payHeld = false, paying = false;\n" + helpers + "\n" + (buttons || "") + "\n" + fn + "\nthis.__pay = pay;", ctx);
+      vm.runInContext("var payHeld = false, paying = false;\n" + helpers + "\n" + (buttons || "") + "\n" + fn + "\nthis.__pay = payNow;", ctx);
       // While the wallet is being asked, is the OTHER pay button off? (it was live: two payments at once)
       if (provider.signAndSendTransaction) { const orig = provider.signAndSendTransaction; provider.signAndSendTransaction = async (t) => { st.clknOffMidPay = isOff(el("payClkn")); return orig(t); }; }
       if (provider.signTransaction) { const orig = provider.signTransaction; provider.signTransaction = async (t) => { st.clknOffMidPay = isOff(el("payClkn")); return orig(t); }; }
@@ -762,7 +762,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
           CluckUtil: CU, CluckWallet: { asTransaction: (x) => x }, String, Promise, Error, BigInt, JSON, Date, encodeURIComponent,
         };
         vm.createContext(ctx);
-        vm.runInContext("var payHeld = false, paying = false, MEM = null, STORED = true, KEY = 'hubpay:proj', QUOTE_AT = Date.now(), lastUnjudged = false, pastedPaid = false;\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
+        vm.runInContext("var payHeld = false, paying = false, MEM = null, STORED = true, KEY = 'hubpay:proj', QUOTE_AT = Date.now(), lastUnjudged = false, lastAbsent = false, pastedPaid = false;\n" + store.join("\n") + "\nfunction otherRecord(){ return inFlight(); }\nfunction asSig(v){ return typeof v === 'string' && v ? v : null; }" + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = payNow;", ctx);
         await ctx.__pay("sol");
         const first = { sol: isOff(el("paySol")), clkn: isOff(el("payClkn")), out: el("out").innerHTML, sigIn: el("sigIn").value };
         await ctx.__pay("clkn");

@@ -10084,10 +10084,19 @@ app.get("/api/token-metadata/read", async (req, res) => {
     const tm = require("./lib/token-metadata");
     const { Connection, PublicKey } = require("@solana/web3.js");
     const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
-    const [metaInfo, mintInfo] = await Promise.all([
-      conn.getAccountInfo(tm.metadataPda(mint)),
-      conn.getParsedAccountInfo(new PublicKey(mint)),
+    // minSlot: Token Lock lifts a hold only once a read reflects the chain at or after the slot its
+    // evidence was seen at (the held transaction landed, failed, or can no longer land). A node that
+    // has not reached it refuses the read instead of answering from before it; contextSlot says
+    // which slot the answer is from.
+    const minSlot = Number(req.query && req.query.minSlot);
+    const cfg = { commitment: "confirmed" };
+    if (Number.isSafeInteger(minSlot) && minSlot > 0) cfg.minContextSlot = minSlot;
+    const [metaRes, mintInfo] = await Promise.all([
+      conn.getAccountInfoAndContext(tm.metadataPda(mint), cfg),
+      conn.getParsedAccountInfo(new PublicKey(mint), cfg),
     ]);
+    const metaInfo = metaRes && metaRes.value;
+    const contextSlot = Math.min(Number(metaRes && metaRes.context && metaRes.context.slot) || 0, Number(mintInfo && mintInfo.context && mintInfo.context.slot) || 0);
     // No Metaplex metadata account is NOT a failure. Token-2022 mints commonly carry the native
     // metadata extension instead, and plenty of older tokens have none at all — those owners still
     // have a live mint or freeze authority to revoke, and arguably need that more than a metadata
@@ -10100,7 +10109,7 @@ app.get("/api/token-metadata/read", async (req, res) => {
     // Report the OTHER authorities too. "Mutable metadata" is the last flag on a token that has
     // already revoked mint and freeze; showing all three is what makes the banner's claims
     // checkable instead of taken on faith.
-    res.json({ ok: true, mint, metadataPda: tm.metadataPda(mint).toBase58(), metadata: meta,
+    res.json({ ok: true, mint, metadataPda: tm.metadataPda(mint).toBase58(), metadata: meta, contextSlot,
       hasMetadataAccount: !!metaInfo,
       authorities: { mintAuthority: mi.mintAuthority || null, freezeAuthority: mi.freezeAuthority || null,
                      decimals: mi.decimals, tokenProgram: (mintInfo.value && mintInfo.value.owner) || null,

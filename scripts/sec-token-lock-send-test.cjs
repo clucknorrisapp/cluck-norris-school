@@ -19,7 +19,7 @@ const vm = require("vm");
 const ROOT = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(ROOT, "public", "token-lock.html"), "utf8");
 const util = fs.readFileSync(path.join(ROOT, "public", "cluck-util.js"), "utf8");
-const a = html.indexOf("  function awaitConfirmation(");
+const a = html.indexOf("  function pastLastValid(");   // the one-answer expiry check, then awaitConfirmation
 const b = html.indexOf("  function signAndSend(");
 if (a < 0 || b < a) { console.error("could not find awaitConfirmation … signAndSend in token-lock.html"); process.exit(1); }
 const src = html.slice(a, b);
@@ -67,8 +67,8 @@ function load(send, reads, extra) {
   let polls = 0;
   const rpc = (method) => {
     calls.push(method);
-    if (method === "getBlockHeight") return Promise.resolve({ jsonrpc: "2.0", result: 1001 });
-    if (method === "isBlockhashValid") return Promise.resolve(reads.valid);
+    // The expiry from one node: past the last valid height only where the scenario's blockhash is dead.
+    if (method === "getEpochInfo") return Promise.resolve({ jsonrpc: "2.0", result: { blockHeight: reads.valid && reads.valid.result && reads.valid.result.value === false ? 1001 : 990, absoluteSlot: 505 } });
     if (method === "getSignatureStatuses") {
       polls++;
       return Promise.resolve(reads.final !== undefined && polls > reads.pollsBeforeProof ? reads.final : reads.status(polls));
@@ -88,7 +88,7 @@ function load(send, reads, extra) {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(util, ctx);
-  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, sendPhase = null, flowSeq = 0, rebuilding = false, rebuildSeq = 0, loadSeq = 0, revokedNow = {}, metaDone = false, lockRefreshers = [], loaded = null, buildSeq = 0, building = false; function mintMismatch(){ return false; }\n" + src + "\n" + (extra || "") +
+  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, sendPhase = null, flowSeq = 0, rebuilding = false, rebuildSeq = 0, loadSeq = 0, revokedNow = {}, metaDone = false, lockRefreshers = [], loaded = null, buildSeq = 0, building = false, shownPlan = null; function mintMismatch(){ return false; } function planSignable(){ return true; }\n" + src + "\n" + (extra || "") +
     "\nthis.__f = { sendAndConfirm: typeof sendAndConfirm === 'function' ? sendAndConfirm : null, settle: typeof settle === 'function' ? settle : null };", ctx);
   return { ctx, els, calls, tick: async () => { const t = timers.shift(); if (t) { now = t.at; t.fn(); } return !!t; } };
 }
@@ -166,14 +166,14 @@ const released = (r) => !r.held && r.btn.disabled === false && r.btn.textContent
   const rv = html.slice(html.indexOf("  function revoke(type, btn, title){"), html.indexOf("  function revoke(type, btn, title){") + 300);
   ok("signAndSend() refuses to start while a transaction may still land", /\n\s*if \(held\) \{/.test(sa), sa.slice(0, 200));
   ok("revoke() refuses to start while a transaction may still land", /\n\s*if \(held\) \{/.test(rv), rv.slice(0, 200));
-  ok("re-loading the token clears the hold only on evidence about the held transaction (holdSettled), checked before the read", /\$\('load'\)\.addEventListener\('click'[\s\S]{0,3000}holdSettled\(h\)[\s\S]{0,200}held = null;[\s\S]{0,200}token-metadata\/read/.test(html));
+  ok("re-loading the token clears the hold only on evidence about the held transaction (holdSettled), checked before a read pinned to it (minSlot / contextSlot)", /\$\('load'\)\.addEventListener\('click'[\s\S]{0,3000}holdSettled\(h\)[\s\S]{0,600}token-metadata\/read[\s\S]{0,1600}Number\(d\.contextSlot\) >= ev\.slot\) \{\s*held = null;/.test(html));
   ok("LOAD refuses once a send is handed to the network (re-loading wiped the card with the signature link, and a confirmed send then read as an error)", /\$\('load'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,300}if \(sending && sendPhase === 'sent'\) return;/.test(html));
   ok("SHOW RAW TX writes into the plan card, never over #out (it erased a held send's signature link)", /\$\('showraw'\)\.addEventListener\('click', function\(\)\{\s*\$\('rawtx'\)\.innerHTML/.test(html));
   const rawSends = (html.match(/[^.]rpc\('sendTransaction'/g) || []).length;
   ok("no send goes through the page's raw rpc() (which ignores the HTTP status) — only CluckUtil.rpc", rawSends === 0 && /CluckUtil\.rpc\('sendTransaction'/.test(html), { rawSends });
 
   // ── the page's own wiring and flows, run for real ──────────────────────────────────────────────────
-  const FLOW_SRC = ["  function wireRevoke(", "  function revoke(type, btn, title){", "  function signAndSend(", "  function prepare(makeImmutable){", "  function lifetimeFor(", "  function planFingerprint("]
+  const FLOW_SRC = ["  function wireRevoke(", "  function revoke(type, btn, title){", "  function signAndSend(", "  function prepare(makeImmutable){", "  function lifetimeFor(", "  function metaKey(", "  function planFingerprint("]
     .map(lift).join("\n");
   const REVOKE = [{ key: "mintAuthority", type: 0, title: "MINT AUTHORITY" }, { key: "freezeAuthority", type: 1, title: "FREEZE AUTHORITY" }];
   const AUTH = { mintAuthority: "AUTH", freezeAuthority: "AUTH", defaultAccountStateFrozen: false };
