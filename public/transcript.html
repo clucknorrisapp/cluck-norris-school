@@ -151,11 +151,18 @@ body{background:transparent;font-family:var(--body);}
       );
     }
 
+    // The course has grown since the first graduates, so the line uses this record's own (server-
+    // capped) count and never a typed total.
+    function gradLessonsLine(b) {
+      if (!b || !(b.count > 0)) return 'Completed the belt course';
+      if (b.total && b.count >= b.total) return 'Completed all ' + esc(b.total) + ' belt lessons';
+      return 'Completed ' + esc(b.count) + (b.total ? ' of ' + esc(b.total) : '') + ' belt lessons';
+    }
     if (t.graduation && t.graduation.completed) {
       parts.push(
         '<div class="badge grad">' +
           '<h2 class="label"><span aria-hidden="true">🥋</span> GRADUATE — FULL CURRICULUM</h2>' +
-          '<div class="detail">Completed all 12 belt lessons · <span class="self">coursework (self-reported)</span>' +
+          '<div class="detail">' + gradLessonsLine(t.coursework && t.coursework.belts) + ' · <span class="self">coursework (self-reported)</span>' +
             (t.graduation.at ? ' · ' + esc(fmtDate(t.graduation.at)) : '') +
           '</div>' +
         '</div>'

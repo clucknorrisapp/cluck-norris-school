@@ -254,7 +254,8 @@ refuse(
       !/\((?=[^)]*(?:X-Ray|Holders))[^)]*(?:airdrop|Buy Special)[^)]*\)|(?:airdropper|Buy Special)[^.\n]{0,40}(?:unlocks?|are all) free|^- The airdropper|<b>Airdrop<\/b>[^\n]*(?:CLKN|SOL)/im.test(text),
       "the Airdropper is free for everyone since 2026-09-22; Buy Special is not a promoted tool");
     check(`${who}: no airdrop-eligibility or exclusive-rewards promise`, !/airdrop eligib|eligible for airdrops|exclusive rewards/i.test(text), "the holder airdrop was retired 2026-08-27");
-    check(`${who}: no retired belt name`, !/emeritus/i.test(text), "name the belts from the LESSONS array");
+    // Emeritus is still a belt (12 of 21); what went stale is the course RANGE that ended there.
+    check(`${who}: no stale belt range ending at Emeritus`, !/Freshman\s*(?:→|->|to)\s*Emeritus/i.test(text), "name the first and last belt from the LESSONS array");
   }
   for (const who of ["tutor", "concierge prompt", "toolkit post"]) check(`${who}: quotes the live hold figure`, surfaces[who].includes("$37"), "render TOOLGATE.usd");
   check("guide about card: quotes the live hold figure", about.includes("$37"), "render TOOLGATE.usd");

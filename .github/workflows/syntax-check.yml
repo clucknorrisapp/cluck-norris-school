@@ -1013,6 +1013,11 @@ jobs:
       # own token or treasury, and the strip stays empty and hidden instead of showing "0".
       - name: Proof strip — no chain read per request, empty when there is nothing
         run: node scripts/proof-strip-test.cjs
+      # A credential's coursework is self-reported at claim time. The diploma metadata, the public
+      # transcript feed and the diploma image cap it at the real course and never stamp today's
+      # total on an older graduate (a hand-made claim could otherwise read "500-lesson").
+      - name: Diploma and transcript counts are capped at the real course
+        run: DIPLOMA_TEST_PORT=3249 node scripts/diploma-count-cap-test.cjs
       # Colosseum roadmap E4: the settlement library's public contract. Every schema in
       # lib/hub/schema/ validates a real fixture built the same way lib/hub/project.js,
       # lib/hub/ledger.js and lib/hub/public.js build one (including the exact wire subset
