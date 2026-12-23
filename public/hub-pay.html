@@ -61,6 +61,9 @@
   var PID = m && m[1];
   var app = $("app");
   var WALLET = null, PROVIDER = null, QUOTE = null, PAYTO = null, PROJECT = null;
+  // A wallet that errored after you approved may have sent the payment without handing back its
+  // signature. Then NO pay button may start another one until a reload: paying again could pay twice.
+  var payHeld = false;
   var KEY = "hubpay:" + PID;
 
   if (!PID) { app.innerHTML = '<div class="card"><div class="err">No project in the address. Use /hub/&lt;project&gt;/pay.</div></div>'; return; }
@@ -134,10 +137,17 @@
     out.innerHTML = '<div class="err">Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.</div>';
   }
 
+  // Every pay button moves together: while one payment is in flight no other may start (the CLKN
+  // button was live while the SOL payment waited on the wallet), and a hold covers both.
+  function payButtons(on) {
+    ["paySol", "payClkn"].forEach(function (id) { var b = $(id); if (b) b.disabled = !on; });
+  }
+
   async function pay(kind) {
-    var out = $("out"); var btn = kind === "sol" ? $("paySol") : $("payClkn");
+    var out = $("out");
+    if (payHeld) { out.innerHTML = '<div class="err">A payment from this page may already have been sent. Check your wallet’s activity, and reload this page before paying again.</div>'; return; }
     if (pending() && pending().sig) { out.innerHTML = '<div class="err">A payment from this browser is still being verified — it is retried first. Reload if it has settled.</div>'; return; }
-    btn.disabled = true;
+    payButtons(false);
     try {
       out.innerHTML = '<div class="status">LOADING…</div>';
       await ensureLibs();
@@ -186,13 +196,14 @@
       var declined = (e && (e.code === 4001 || e.code === "4001")) || m.indexOf("user rejected") >= 0 || m.indexOf("declined") >= 0 || /\b(user|wallet)\s+cancel+ed\b|cancel+ed by (the )?user/.test(m);
       if (walletSending && !sig && !declined && !CluckUtil.sendRefused(e)) {
         // The wallet errored after you approved: it may have sent the payment without handing back the
-        // signature. Paying again could pay twice, so the button stays off until a reload.
+        // signature. Paying again could pay twice, so EVERY pay button stays off until a reload.
+        payHeld = true;
         out.innerHTML = '<div class="err">Your wallet reported an error after you approved (' + esc((e && e.message) || String(e)) + ') — it may have sent the payment. Check your wallet’s activity: if it went through, paste its signature below and SUBMIT. Reload this page before paying again.</div>';
         return;
       }
       out.innerHTML = '<div class="err">' + esc((e && e.message) || String(e)) + '</div>';
     }
-    btn.disabled = false;
+    payButtons(true);
   }
 
   function afterConnect(r) {
