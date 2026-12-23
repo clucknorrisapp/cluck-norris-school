@@ -5609,13 +5609,8 @@ app.all("/api/outreach-test", adminGuarded(ADMIN_404, { noStore: true }), async 
 const TOOL_SPOTLIGHTS = [
   {
     name: "Wallet X-Ray",
-    tg: "🔎 <b>Wallet X-Ray</b> — paste ANY Solana address and see what it's really holding, what it's been trading, and the red flags. Seconds. Preview free; running it needs the tools pass.\n\nKnow who you're dealing with <i>before</i> you trust them.\n\n👉 clucknorris.app/wallet-xray",
-    x: "🔎 Wallet X-Ray: paste any Solana address and see what it's really holding, trading, and hiding — in seconds. Preview free; running it needs the tools pass.\n\nKnow who you're dealing with before you trust them.\n\nclucknorris.app/wallet-xray",
-  },
-  {
-    name: "Token Autopsy",
-    tg: "🔬 <b>Token Autopsy</b> — paste any mint and get a full forensic report: mint/freeze authorities, LP locks, holder concentration, and the deployer's history. The chain shows <i>what</i> happened — we lay it out.\n\nDon't ape blind. Free.\n\n👉 clucknorris.app/autopsy",
-    x: "🔬 Token Autopsy: paste any Solana mint, get a full rug-risk forensic report — authorities, LP locks, holder concentration, deployer history.\n\nThe chain shows what happened. We lay it out. Free.\n\nclucknorris.app/autopsy",
+    tg: "🔎 <b>Wallet X-Ray</b> — paste ANY Solana address and see what it's been buying, selling and moving, and the red flags. Free to open; running a scan needs the tools pass.\n\nKnow who you're dealing with <i>before</i> you trust them.\n\n👉 clucknorris.app/wallet-xray",
+    x: "🔎 Wallet X-Ray: paste any Solana address and see what it's been buying, selling and moving. Free to open; running a scan needs the tools pass.\n\nKnow who you're dealing with before you trust them.\n\nclucknorris.app/wallet-xray",
   },
   {
     name: "Ask Cluck",
@@ -5624,13 +5619,13 @@ const TOOL_SPOTLIGHTS = [
   },
   {
     name: "Trace",
-    tg: "🧭 <b>Trace</b> — pick a wallet × a token and see the entire history: every buy, sell, and transfer between them. Settle the \"did they actually dump?\" question yourself.\n\nReceipts, not rumors. Preview free; running it needs the tools pass.\n\n👉 clucknorris.app/trace",
-    x: "🧭 Trace: pick a wallet × a token and see the entire on-chain history between them — every buy, sell, transfer.\n\nSettle \"did they actually dump?\" yourself. Receipts, not rumors. Preview free; running it needs the tools pass.\n\nclucknorris.app/trace",
+    tg: "🧭 <b>Trace</b> — pick a wallet × a token and see the on-chain history between them: buys, sells and transfers. Settle the \"did they actually dump?\" question yourself.\n\nReceipts, not rumors. Free to open; running a scan needs the tools pass.\n\n👉 clucknorris.app/trace",
+    x: "🧭 Trace: pick a wallet × a token and see the on-chain history between them — buys, sells, transfers.\n\nSettle \"did they actually dump?\" yourself. Receipts, not rumors. Free to open; running a scan needs the tools pass.\n\nclucknorris.app/trace",
   },
   {
-    name: "Security Co-op",
-    tg: "🛡️ <b>Security Co-op</b> — scan your wallet for risky token approvals and revoke the ones draining your safety. The silent way wallets get emptied is an old approval you forgot about.\n\nClose the door. Free, non-custodial.\n\n👉 clucknorris.app/security-coop",
-    x: "🛡️ Security Co-op: scan your wallet for risky token approvals and revoke them.\n\nThe silent way wallets get drained is an old approval you forgot about. Close the door — free, non-custodial.\n\nclucknorris.app/security-coop",
+    name: "Revoke Approvals",
+    tg: "🛡️ <b>Revoke approvals in Wallet Checkup</b> — scan your wallet for risky token approvals and revoke the ones draining your safety. The silent way wallets get emptied is an old approval you forgot about.\n\nClose the door. Free and non-custodial: you sign, and pay only the network fee.\n\n👉 clucknorris.app/wallet-checkup",
+    x: "🛡️ Wallet Checkup: scan your wallet for risky token approvals and revoke them.\n\nThe silent way wallets get drained is an old approval you forgot about. Close the door — free and non-custodial.\n\nclucknorris.app/wallet-checkup",
   },
   {
     name: "Wallet Checkup",
@@ -20242,8 +20237,8 @@ const SITEMAP_PAGES = [
   // pool-monitor, admin) are deliberately absent; their meta handles them.
   // /autopsy + /order-book left the sitemap 2026-07-29 when they went operator-only,
   // and /grant + /token-vitals were removed outright.
-  "/", "/school", "/curriculum", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
-  "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/hatchery", "/lp-rescue", "/hub", "/ask-cluck",
+  "/", "/school", "/curriculum", "/education", "/tools", "/for-projects", "/wallet-xray",
+  "/holders", "/owners-snapshot", "/airdrop", "/hatchery", "/lp-rescue", "/hub", "/ask-cluck",
   "/solana", "/solana/rent", "/solana/wallet", "/solana/mint", "/solana/buying", "/solana/transfers",
   "/solana/fees", "/solana/uses", "/solana/markets", "/solana/events", "/solana/links", "/solana/phone",
   "/wallet-checkup", "/locker-room", "/clkn", "/alpha", "/lp-lab",

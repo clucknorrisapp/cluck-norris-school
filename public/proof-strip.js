@@ -33,11 +33,11 @@
   function html(d) {
     var locks = num(d.locks), wallets = num(d.lockWallets), receipts = num(d.receipts), parts = [];
     if (locks) {
-      parts.push(span(!wallets ? tf(locks === 1 ? "1 lock" : "{n} locks", { n: locks })
-        : wallets === 1 ? tf(locks === 1 ? "1 lock by 1 wallet" : "{n} locks by 1 wallet", { n: locks })
-        : tf("{n} locks by {w} wallets", { n: locks, w: wallets })));
+      parts.push(span(!wallets ? tf(locks === 1 ? "Made with the Locker Room: 1 lock" : "Made with the Locker Room: {n} locks", { n: locks })
+        : wallets === 1 ? tf(locks === 1 ? "Made with the Locker Room: 1 lock by 1 wallet" : "Made with the Locker Room: {n} locks by 1 wallet", { n: locks })
+        : tf("Made with the Locker Room: {n} locks by {w} wallets", { n: locks, w: wallets })));
     }
-    if (receipts) parts.push(span(tf(receipts === 1 ? "1 public payout receipt" : "{n} public payout receipts", { n: receipts })));
+    if (receipts) parts.push(span(tf(receipts === 1 ? "Project Hub: 1 public payout receipt" : "Project Hub: {n} public payout receipts", { n: receipts })));
     if (!parts.length) return "";
     var items = (Array.isArray(d.latest) ? d.latest : []).slice(0, 3).map(function (x) {
       // same-site paths only

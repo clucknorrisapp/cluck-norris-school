@@ -138,7 +138,7 @@ async function strip(answer) {
       Array.isArray(d.latest) && d.latest.length === 3 && d.latest.every((x) => /^(lock|receipt)$/.test(x.kind) && x.label && /^\/(lock|hub)\//.test(x.url) && typeof x.at === "number") && !d.latest.some((x) => x.label === "CLKN"), JSON.stringify(d.latest));
     ok("seeded: no outbound request", S.calls() === before);
     const el = await strip(d);
-    ok("strip: one line with both counts and the links", /3 locks by 2 wallets/.test(el.innerHTML) && /2 public payout receipts/.test(el.innerHTML) && (el.innerHTML.match(/<a /g) || []).length === 3 && !("aria-hidden" in el.attrs), el.innerHTML);
+    ok("strip: one line with both counts and the links", /Made with the Locker Room: 3 locks by 2 wallets/.test(el.innerHTML) && /Project Hub: 2 public payout receipts/.test(el.innerHTML) && (el.innerHTML.match(/<a /g) || []).length === 3 && !("aria-hidden" in el.attrs), el.innerHTML);
   } finally { await S.stop(); }
 
   // More locks than the 400-entry feed ring holds: each recorded one must stay counted.
