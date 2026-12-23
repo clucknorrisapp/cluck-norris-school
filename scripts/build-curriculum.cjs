@@ -215,6 +215,13 @@ const html = `<!DOCTYPE html>
 <meta property="og:title" content="Curriculum — School of Crypto Hard Knocks"/>
 <meta property="og:description" content="${TOTAL} free lessons on wallets, rugs, DEXs and liquidity — the syllabus, no signup, no quiz spoilers."/>
 <meta property="og:type" content="website"/>
+<meta property="og:url" content="https://clucknorris.app/curriculum"/>
+<meta property="og:image" content="https://clucknorris.app/og/school-card.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://clucknorris.app/og/school-card.png"/>
+<link rel="canonical" href="https://clucknorris.app/curriculum"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>

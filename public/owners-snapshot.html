@@ -5,7 +5,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>🧾 Owners Snapshot &amp; History — who is in, who is out, who is draining you</title>
-<meta name="description" content="For token owners: every holder over $5, their full history with your token, dumping patterns, handed-out bags, and wallets linked by a shared funder or cash-out address. Free, runs as a background crawl, keeps a snapshot history."/>
+<meta name="description" content="For token owners: every holder over $5, their full history with your token, dumping patterns, handed-out bags, and wallets linked by a shared funder or cash-out address. Reading a saved result is free; running one needs CLKN held. Runs as a background crawl and keeps a snapshot history."/>
 <style>
   /* palette comes from theme.css — never redefine a token in a page-local :root */
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -95,7 +95,7 @@
     <div>
       <div class="brand-mini">CLUCK NORRIS · FOR TOKEN OWNERS</div>
       <h1>OWNERS SNAPSHOT &amp; HISTORY</h1>
-      <p>Who is in. Who is out. Who is draining you. Every holder over $5, read wallet by wallet — free.</p>
+      <p>Who is in. Who is out. Who is draining you. Every holder over $5, read wallet by wallet. Reading a saved result is free; running one needs you to hold enough CLKN.</p>
     </div>
   </div>
 
@@ -283,7 +283,7 @@ function poll(mint) {
         $("#pfill").style.width = Math.round(100 * (stageBase + stageSpan * frac)) + "%"; $("#pbar").setAttribute("aria-valuenow", String(Math.round(100 * (stageBase + stageSpan * frac))));
         $("#pstage").textContent = j.stage.toUpperCase() + (pr.total ? ` · ${pr.done}/${pr.total}` : "");
         note(j.stage);
-        $("#pnote").textContent = `Running since ${dt(j.startedAt)}. Paced on purpose — a few requests a second so it stays free. Big holder bases take hours; the result is saved, come back any time with this link.`;
+        $("#pnote").textContent = `Running since ${dt(j.startedAt)}. Paced on purpose — a few requests a second so it stays cheap. Big holder bases take hours; the result is saved, come back any time with this link.`;
       } else if (j.state === "done") {
         clearInterval(pollTimer); $("#pfill").style.width = "100%"; $("#pbar").setAttribute("aria-valuenow", "100"); $("#pstage").textContent = "DONE";
         $("#pnote").textContent = "Loading the report…"; $("#runBtn").disabled = false;

@@ -10,7 +10,7 @@
 
 **Cluck Norris ([clucknorris.app](https://clucknorris.app)) is a live Solana platform. What we're working toward: educate, build, earn.**
 
-- **Educate** — a free crypto school, the *School of Crypto Hard Knocks*: courses, a hands-on LP Lab, a reference library, live token data and an AI tutor, in multiple languages, no signup.
+- **Educate** — a free crypto school, the *School of Crypto Hard Knocks*: courses, a hands-on LP Lab, a reference library, live token data and an AI tutor, in ten languages, no signup.
 - **Build** — forensics, holder analysis, non-custodial locking and campaign tools that projects use to strengthen their communities.
 - **Earn** — reward programs whose terms and payouts any holder can verify without trusting us.
 
@@ -24,7 +24,7 @@ Live at **[clucknorris.app](https://clucknorris.app)**.
 
 ## 🆓 The school
 
-Three tracks, all free, in **multiple languages** — today English · Español · हिन्दी · Italiano · Português · Tiếng Việt · 中文, with more being added — and read-aloud audio on every lesson.
+Three tracks, all free, in ten languages — English · Español · हिन्दी · Italiano · Português · Tiếng Việt · 中文 · 한국어 · Türkçe · Bahasa Indonesia — and read-aloud audio on every lesson.
 
 | Track | Size | For |
 |---|---|---|
@@ -55,7 +55,7 @@ First-timers are the target user. The guardrails are the point, not decoration.
 
 ## 🔨 The tools
 
-No wallet connect, no account.
+No account. Running X-Ray, Holders or Trace needs the tools pass, which is opened by signing a message with your wallet; Wallet Checkup needs only a pasted address.
 
 - **🩻 [Wallet X-Ray](https://clucknorris.app/wallet-xray)** — paste any Solana address and get its whole story: the **funding origin as far as observed transfers show** — traced back to its first transaction (dust filtered, exchange hot-wallets identified); it shows transfers, not ultimate ownership or intent, every buy/sell/transfer across **every** token, and a behavior read — bot cadence, fast-flip dumping, CEX cash-out, LP, or diamond hands. Searchable timeline, charts, a deep-scan mode for heavy wallets, and a built-in AI you can ask about any single transaction.
 - **👥 [Holders](https://clucknorris.app/holders)** — who *really* holds a token. Separates wallet addresses from LP pools, lock escrows and program accounts (address classification, not personhood — one person can hold many wallets); measures supply concentration **on classified wallets only** (a raw top-10 counts pool vaults as whales — they aren't); and exports any slice as an airdrop-ready CSV. Filter to any group and hand it straight to the airdropper.
@@ -167,7 +167,7 @@ The product reaches into Telegram and X, not just the website.
 - **Ask Cluck, in-chat** — reply to any lesson and the bot answers in thread. Strictly educational: it declines price and buy/sell questions and ends every reply with a not-financial-advice line
 - **Buy / sell alerts** — a 30-second poller posts every real CLKN trade with USD value, price, market cap and route, plus a ~12-minute reconciliation sweep that recovers anything a transient hiccup dropped, durably de-duped so it can never double-post
 - **Lock celebrations** — a new lock is detected on-chain, composed, illustrated and posted to X and Telegram, with a progress tracker toward the next supply-locked milestone
-- **Slash commands** — `/guide`, `/walletxray`, `/trace`, `/holders`, `/securitycoop`, `/buyspecial`, `/hatchery`, `/liquidity`, `/tools`, via a secret-validated webhook
+- **Slash commands** — `/guide`, `/walletxray`, `/trace`, `/holders`, `/securitycoop`, `/hatchery`, `/liquidity`, `/tools`, via a secret-validated webhook
 - **📱 Solana Seeker dApp Store** — the Seeker app (next section): the school bundled on the device and a toolkit that signs through Mobile Wallet Adapter. The listing's first version (May 2026) was a shell that loaded the live site; the Seeker edition replaces it.
 
 ---
@@ -184,7 +184,7 @@ linked from the hackathon submission.
 **Bottom bar: School · Toolkit · Daily · Swap · Ask** — places you go every day. The school is
 first.
 
-- **No wallet needed:** the school (64 lessons, four courses, ten languages, works in airplane
+- **No wallet needed:** the school (four courses, ten languages, works in airplane
   mode), the Library, the Solana Room, Ask Cluck, the Daily, Listing Checkup, Wallet Checkup on a
   pasted address.
 - **Connect a wallet (Mobile Wallet Adapter, signed on the phone, non-custodial):** Swap (SOL,
@@ -247,7 +247,7 @@ didn't traverse the WAF. Both are live since 2026-08-04.
 
 - **Mint:** `DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS`
 - **Trade:** [Jupiter](https://jup.ag/tokens/DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS)
-- **Project fee:** ~1% of every CLKN trade — real SOL revenue, 100% reinvested into buying CLKN on the chart
+- **Pool fee:** CLKN itself has no transfer fee. Only trades through the Bags launch pool (Meteora DAMM v2, below) pay its 2% pool fee; Meteora keeps 20% of that and the rest is split, so about 0.8% of each such trade reaches the project's claim wallet. Trades on other pools pay the project nothing
 - **Liquidity:** Meteora DAMM V2 (`64WXkHM4zyWUkYy32TfUeBV5wDAfdcUGDxe5ntM4xaTd`, the canonical chart), plus project-run Orca pools across a multi-quote layout (CLKN/USDC · CLKN/SOL · CLKN/JUP), paused since 2026-09-05
 - **Mint and freeze authority are renounced.** A meaningful share of supply is locked across Jupiter Lock and other locks — verifiable by anyone, and every new lock is announced with the on-chain numbers
 
