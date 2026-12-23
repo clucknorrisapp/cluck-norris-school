@@ -4584,5 +4584,18 @@
   "A single large LP means the token must be a scam, so you should avoid every pool it appears in": "只有一个大 LP 就说明这个代币一定是骗局，所以你应该避开它出现的所有资金池",
   "Nothing to check here, since the makeup of a pool matters far less than the token's price chart": "没什么可查的，因为资金池的构成远没有代币的价格走势图重要",
   "Headline liquidity and volume can each be one wallet's decision. If the big LP withdraws, your position takes every trade against a thin book. If the one trader stops, the fees you were counting on stop too. Look at who the LPs are and where the volume comes from, not just the totals.": "表面上的流动性和交易量，各自都可能只是一个钱包的决定。如果大 LP 撤出，你的头寸要在一个稀薄的订单簿上承接每一笔交易。如果唯一的交易者停下，你指望的手续费也就停了。要看 LP 是谁、交易量从哪来，而不只是看总数。",
-  "A pool is only as good as the token in it and the wallets holding it up. Six checks, ten minutes: is it temporary, what does a transfer cost, do the numbers agree, who holds the keys, who else is in the pool, and is this even the real mint. Wallet Checkup will read the transfer-fee, permanent-delegate, transfer-hook and frozen-by-default flags, plus live freeze and mint authorities, on tokens your wallet already holds. It does not read the issuer's terms, display multipliers or who is in the pool. That part is still you, with the mint page and the pool page open.": "资金池的好坏，取决于里面的代币和撑着它的那些钱包。六项检查，十分钟：它是临时的吗，转账要花多少，数字对得上吗，谁握着密钥，池子里还有谁，还有，这到底是不是真正的 mint。Wallet Checkup 会读取你钱包里已有代币的转账手续费、永久委托、transfer hook 和默认冻结这几项标记，以及仍然有效的冻结权限和增发权限。它不会读发行方的条款、显示乘数，也看不到池子里都有谁。那部分仍然要靠你自己，打开 mint 页面和资金池页面去看。"
+  "A pool is only as good as the token in it and the wallets holding it up. Six checks, ten minutes: is it temporary, what does a transfer cost, do the numbers agree, who holds the keys, who else is in the pool, and is this even the real mint. Wallet Checkup will read the transfer-fee, permanent-delegate, transfer-hook and frozen-by-default flags, plus live freeze and mint authorities, on tokens your wallet already holds. It does not read the issuer's terms, display multipliers or who is in the pool. That part is still you, with the mint page and the pool page open.": "资金池的好坏，取决于里面的代币和撑着它的那些钱包。六项检查，十分钟：它是临时的吗，转账要花多少，数字对得上吗，谁握着密钥，池子里还有谁，还有，这到底是不是真正的 mint。Wallet Checkup 会读取你钱包里已有代币的转账手续费、永久委托、transfer hook 和默认冻结这几项标记，以及仍然有效的冻结权限和增发权限。它不会读发行方的条款、显示乘数，也看不到池子里都有谁。那部分仍然要靠你自己，打开 mint 页面和资金池页面去看。",
+  "New to crypto? Start here: 7 short lessons": "刚接触加密货币？从这里开始：7 节短课",
+  "Already have a wallet? Take the 21-class course": "已经有钱包了？来上 21 节课的课程",
+  "Continue:": "继续：",
+  "See all 21 classes": "查看全部 21 节课",
+  "Incubator lessons done": "已完成的孵化器课程",
+  "Incubator progress": "孵化器进度",
+  "Continue the Incubator": "继续孵化器课程",
+  "classes passed": "节课已通过",
+  "The swap window could not load.": "无法加载兑换窗口。",
+  "Open it on Jupiter instead": "改到 Jupiter 上打开",
+  "The 21-class course": "21 节课的课程",
+  "21-class course": "21 节课课程",
+  "Finish the 21-class course and earn a permanent, shareable transcript. Want depth on liquidity? The LP Lab has 15 advanced lessons.": "完成 21 节课的课程，获得一份永久且可分享的成绩单。想深入了解流动性？LP Lab 有 15 节进阶课。"
 }
