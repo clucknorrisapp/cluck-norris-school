@@ -88,7 +88,7 @@ function load(send, reads, extra) {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(util, ctx);
-  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, rebuilding = false, lockRefreshers = [];\n" + src + "\n" + (extra || "") +
+  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, sendPhase = null, flowSeq = 0, rebuilding = false, rebuildSeq = 0, loadSeq = 0, revokedNow = {}, metaDone = false, lockRefreshers = [];\n" + src + "\n" + (extra || "") +
     "\nthis.__f = { sendAndConfirm: typeof sendAndConfirm === 'function' ? sendAndConfirm : null, settle: typeof settle === 'function' ? settle : null };", ctx);
   return { ctx, els, calls, tick: async () => { const t = timers.shift(); if (t) { now = t.at; t.fn(); } return !!t; } };
 }
@@ -166,8 +166,8 @@ const released = (r) => !r.held && r.btn.disabled === false && r.btn.textContent
   const rv = html.slice(html.indexOf("  function revoke(type, btn, title){"), html.indexOf("  function revoke(type, btn, title){") + 300);
   ok("signAndSend() refuses to start while a transaction may still land", /\n\s*if \(held\) \{/.test(sa), sa.slice(0, 200));
   ok("revoke() refuses to start while a transaction may still land", /\n\s*if \(held\) \{/.test(rv), rv.slice(0, 200));
-  ok("re-loading the token (re-reading the chain) is what clears the hold", /\$\('load'\)\.addEventListener\('click'[\s\S]{0,400}held = null;/.test(html));
-  ok("LOAD refuses while a send runs (re-loading wiped the card with the signature link, and a confirmed send then read as an error)", /\$\('load'\)\.addEventListener\('click', function\(\)\{\s*if \(sending\) return;/.test(html));
+  ok("re-loading the token (re-reading the chain) is what clears the hold", /\$\('load'\)\.addEventListener\('click'[\s\S]{0,1500}held = null;/.test(html));
+  ok("LOAD refuses once a send is handed to the network (re-loading wiped the card with the signature link, and a confirmed send then read as an error)", /\$\('load'\)\.addEventListener\('click', function\(\)\{[\s\S]{0,300}if \(sending && sendPhase === 'sent'\) return;/.test(html));
   ok("SHOW RAW TX writes into the plan card, never over #out (it erased a held send's signature link)", /\$\('showraw'\)\.addEventListener\('click', function\(\)\{\s*\$\('rawtx'\)\.innerHTML/.test(html));
   const rawSends = (html.match(/[^.]rpc\('sendTransaction'/g) || []).length;
   ok("no send goes through the page's raw rpc() (which ignores the HTTP status) — only CluckUtil.rpc", rawSends === 0 && /CluckUtil\.rpc\('sendTransaction'/.test(html), { rawSends });
@@ -219,7 +219,7 @@ const released = (r) => !r.held && r.btn.disabled === false && r.btn.textContent
     const p = page("network", "never");
     p.run("wireRevoke(" + JSON.stringify(AUTH) + ")");
     p.run("revoke(0, $('rv0'), 'MINT AUTHORITY')");
-    ok("the moment a revoke starts: the OTHER revoke, SIGN and LOAD are all off", p.h.ctx.sending === true && p.el("rv1").disabled === true && p.el("sign").disabled === true && p.el("load").disabled === true,
+    ok("the moment a revoke starts: the OTHER revoke and SIGN are off; LOAD still abandons it (nothing is signed yet)", p.h.ctx.sending === true && p.el("rv1").disabled === true && p.el("sign").disabled === true && p.el("load").disabled === false,
       { sending: p.h.ctx.sending, rv1: p.el("rv1").disabled, sign: p.el("sign").disabled, load: p.el("load").disabled });
     p.run("revoke(1, $('rv1'), 'FREEZE AUTHORITY'); prepare(true); signAndSend()");
     ok("…pressing them anyway builds nothing: no second revoke, no new plan, no metadata send", p.apiCalls.length === 1 && p.h.ctx.prepared === PLAN, p.apiCalls);
@@ -232,9 +232,10 @@ const released = (r) => !r.held && r.btn.disabled === false && r.btn.textContent
   {
     const p = page("ok", "confirmLater");
     p.run("signAndSend()");
-    ok("a metadata send in flight: LOAD and the revokes are off", p.el("load").disabled === true && p.h.ctx.sending === true);
-    let nulled = false;
-    await p.settleAll(() => { if (!nulled && p.el("sign").textContent === "CONFIRMING…") { p.run("prepared = null"); nulled = true; } return p.h.ctx.sending === false; });
+    ok("a metadata send being rebuilt: the flow runs and LOAD still abandons it (nothing is signed yet)", p.el("load").disabled === false && p.h.ctx.sending === true);
+    let nulled = false, loadWhileConfirming = null;
+    await p.settleAll(() => { if (!nulled && p.el("sign").textContent === "CONFIRMING…") { loadWhileConfirming = p.el("load").disabled; p.run("prepared = null"); nulled = true; } return p.h.ctx.sending === false; });
+    ok("…once it is handed to the network, LOAD is off until it settles", loadWhileConfirming === true, { loadWhileConfirming });
     const out = p.el("out").innerHTML;
     ok("a LOCK that confirms is reported as the lock it was, even if the page's plan changed meanwhile (it threw on null and read as 'not sent')",
       nulled && /CONFIRMED ON-CHAIN/.test(out) && /already immutable/.test(out) && out.includes("solscan.io/tx/NODESIG") && !p.h.ctx.held, { nulled, out: out.slice(0, 200), held: p.h.ctx.held });

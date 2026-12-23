@@ -704,7 +704,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
         CluckUtil: CU, CluckWallet: { asTransaction: (s) => s }, String, Promise, Error, BigInt,
       };
       vm.createContext(ctx);
-      vm.runInContext("var payHeld = false;\n" + helpers + "\n" + (buttons || "") + "\n" + fn + "\nthis.__pay = pay;", ctx);
+      vm.runInContext("var payHeld = false, paying = false;\n" + helpers + "\n" + (buttons || "") + "\n" + fn + "\nthis.__pay = pay;", ctx);
       // While the wallet is being asked, is the OTHER pay button off? (it was live: two payments at once)
       if (provider.signAndSendTransaction) { const orig = provider.signAndSendTransaction; provider.signAndSendTransaction = async (t) => { st.clknOffMidPay = isOff(el("payClkn")); return orig(t); }; }
       if (provider.signTransaction) { const orig = provider.signTransaction; provider.signTransaction = async (t) => { st.clknOffMidPay = isOff(el("payClkn")); return orig(t); }; }
@@ -737,7 +737,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
     // The payment being verified holds the page: the buttons are off (pressing them was refused while they
     // looked live), and that holds even in a browser that cannot save it (the guard read only localStorage,
     // so after "still not final" PAY came back and a second month could be paid).
-    const store = ["function remember(", "function pending(", "function forget(", "function refreshPay("].map((h) => lift(html, h));
+    const store = ["function remember(", "function pending(", "function forget(", "function forgetIf(", "function refreshPay("].map((h) => lift(html, h));
     const submitSrc = lift(html, "async function submit(");
     ok("remember / pending / forget / refreshPay / submit are found", store.every(Boolean) && !!submitSrc);
     if (store.every(Boolean) && submitSrc && fn) {
@@ -761,7 +761,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
           CluckUtil: CU, CluckWallet: { asTransaction: (x) => x }, String, Promise, Error, BigInt, JSON, Date, encodeURIComponent,
         };
         vm.createContext(ctx);
-        vm.runInContext("var payHeld = false, MEM = null, STORED = true, KEY = 'hubpay:proj';\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
+        vm.runInContext("var payHeld = false, paying = false, MEM = null, STORED = true, KEY = 'hubpay:proj';\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
         await ctx.__pay("sol");
         const first = { sol: isOff(el("paySol")), clkn: isOff(el("payClkn")), out: el("out").innerHTML, sigIn: el("sigIn").value };
         await ctx.__pay("clkn");

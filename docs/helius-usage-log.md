@@ -307,11 +307,18 @@ After round 5 (a review of the merge with the accessibility branch):
   back. Now no clear answer keeps the wallet's own signature on screen, keeps checking the chain with it,
   and holds every signing button on the page until the token is re-loaded
   (`scripts/sec-token-lock-send-test.cjs`). While a send runs, nothing else on the page can start one
-  (the other revoke, BUILD UPDATE / LOCK, a fresh SIGN), and LOAD waits for it to settle.
+  (the other revoke, BUILD UPDATE / LOCK, a fresh SIGN). LOAD waits for it to settle once the signed
+  transaction is handed to the network; before that LOAD abandons it, so a wallet that never answers
+  cannot lock the page, and anything it signs later is never sent. A change confirmed since the last
+  LOAD is not offered again until the next one, and a rebuild or plan built for a token that LOAD
+  replaced is dropped (`scripts/sec-token-lock-page-test.cjs` drives the whole page).
 - **Hub pay** moves both pay buttons together. While one payment waits on the wallet the other is off,
   and a wallet error after approval holds both until a reload. Before, PAY IN CLKN stayed live after a
   SOL payment's wallet error and could pay a second month (`scripts/sec-send-outcome-test.cjs`). Both
-  also stay off while a payment is still being verified, including in a browser that cannot save it.
+  also stay off while a payment is still being verified, including in a browser that cannot save it,
+  and while a payment is in the wallet — a SUBMIT-box check finishing meanwhile turned them back on.
+  Checking a pasted signature only ever clears the record of that same payment
+  (`scripts/sec-hub-pay-page-test.cjs` drives the whole page).
 
 **Sizing** (from the pages' call patterns, read from the code — estimates, not measurements):
 

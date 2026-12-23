@@ -64,6 +64,10 @@
   // A wallet that errored after you approved may have sent the payment without handing back its
   // signature. Then NO pay button may start another one until a reload: paying again could pay twice.
   var payHeld = false;
+  // A pay() is running (building, in the wallet, sending, verifying). Nothing else may turn the pay
+  // buttons back on meanwhile: a SUBMIT-box check finishing mid-payment did, and a second payment
+  // could start while the first waited in the wallet.
+  var paying = false;
   var KEY = "hubpay:" + PID;
 
   if (!PID) { app.innerHTML = '<div class="card"><div class="err">No project in the address. Use /hub/&lt;project&gt;/pay.</div></div>'; return; }
@@ -76,6 +80,8 @@
   function remember(o) { MEM = o; try { localStorage.setItem(KEY, JSON.stringify(o)); STORED = true; } catch (e) { STORED = false; } }
   function pending() { var v = null; try { v = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {} return v || MEM; }
   function forget() { MEM = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+  // Only the payment that was checked: a pasted, unrelated signature must not clear one that may still land.
+  function forgetIf(sig) { var p = pending(); if (p && p.sig === sig) forget(); }
   function b58enc(bytes) {
     var A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", d = [0], i, j, c;
     for (i = 0; i < bytes.length; i++) { c = bytes[i]; for (j = 0; j < d.length; j++) { c += d[j] << 8; d[j] = c % 58; c = (c / 58) | 0; } while (c) { d.push(c % 58); c = (c / 58) | 0; } }
@@ -128,19 +134,25 @@
     for (var k = 0; k < 8; k++) {
       var r; try { r = await fetch("/api/hub/" + encodeURIComponent(PID) + "/access?sig=" + encodeURIComponent(sig) + "&quote=" + encodeURIComponent(quoteId), { method: "POST" }).then(function (x) { return x.json(); }); } catch (e) { r = { ok: false, retry: true, error: "network" }; }
       if (r.ok) {
-        forget();
+        forgetIf(sig);
         out.innerHTML = '<div class="ok-box"><b>' + (r.recovered ? "Already applied." : "Paid.") + '</b> ' + esc(PROJECT.symbol) + ' is ' + esc(r.access.state) + ' through ' + esc(new Date(r.access.paidThroughUnix * 1000).toISOString().slice(0, 10)) + '.<br/><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener">View the payment on Solscan</a></div>';
         return;
       }
       // A refusal that can never turn into a month. outside_quote_window: every quote this project
       // holds was tried, so a fresh quote cannot help and paying again would pay twice — show the
       // signature to hand to the owner instead (review round 3, R3-MONEY-2).
-      if (!r.retry) { out.innerHTML = '<div class="err">' + esc(r.error || "refused") + (r.detail && r.detail.reason === "outside_quote_window" ? '<br/>Signature: <span class="mono">' + esc(sig) + '</span>' : "") + '</div>'; if (/already used|does not cover|outside|failed on chain/.test(r.error || "")) forget(); return; }
+      if (!r.retry) { out.innerHTML = '<div class="err">' + esc(r.error || "refused") + (r.detail && r.detail.reason === "outside_quote_window" ? '<br/>Signature: <span class="mono">' + esc(sig) + '</span>' : "") + '</div>'; if (/already used|does not cover|outside|failed on chain/.test(r.error || "")) forgetIf(sig); return; }
       await new Promise(function (res) { setTimeout(res, 3000); });
+    }
+    var mine = pending() && pending().sig === sig;
+    if (!mine) {
+      // A pasted signature is not kept by the page, so a reload would not pick it up.
+      out.innerHTML = '<div class="err">Still not final — nothing was charged twice. A pasted signature is not kept by this page: press SUBMIT again in a minute, and do not pay again until it settles. Signature: <span class="mono">' + esc(sig) + '</span></div>';
+      return;
     }
     if (!STORED) {
       // This browser could not save it, so a reload would forget it: keep it on the page instead.
-      var si = $("sigIn"); if (si && !si.value) si.value = sig;
+      var si = $("sigIn"); if (si) si.value = sig;   // this payment's, even if the box held another
       out.innerHTML = '<div class="err">Still not final — nothing was charged twice. This browser could not save the payment, so a reload would forget it: keep this page open, and press SUBMIT below in a minute (its signature is already in the box). Signature: <span class="mono">' + esc(sig) + '</span></div>';
       return;
     }
@@ -154,13 +166,14 @@
   }
   // Back on only when nothing from this page may still land: no hold, and no payment still being verified
   // (pressing PAY then is refused anyway, so the buttons must not look live).
-  function refreshPay() { payButtons(!payHeld && !(pending() && pending().sig)); }
+  function refreshPay() { payButtons(!paying && !payHeld && !(pending() && pending().sig)); }
 
   async function pay(kind) {
     var out = $("out");
     if (payHeld) { out.innerHTML = '<div class="err">A payment from this page may already have been sent. Check your wallet’s activity, and reload this page before paying again.</div>'; return; }
+    if (paying) return;
     if (pending() && pending().sig) { out.innerHTML = '<div class="err">A payment from this browser is still being verified — it is retried first. Reload if it has settled.</div>'; return; }
-    payButtons(false);
+    payButtons(false); paying = true;
     try {
       out.innerHTML = '<div class="status">LOADING…</div>';
       await ensureLibs();
@@ -210,12 +223,13 @@
       if (walletSending && !sig && !declined && !CluckUtil.sendRefused(e)) {
         // The wallet errored after you approved: it may have sent the payment without handing back the
         // signature. Paying again could pay twice, so EVERY pay button stays off until a reload.
-        payHeld = true;
+        payHeld = true; paying = false;
         out.innerHTML = '<div class="err">Your wallet reported an error after you approved (' + esc((e && e.message) || String(e)) + ') — it may have sent the payment. Check your wallet’s activity: if it went through, paste its signature below and SUBMIT. Reload this page before paying again.</div>';
         return;
       }
       out.innerHTML = '<div class="err">' + esc((e && e.message) || String(e)) + '</div>';
     }
+    paying = false;
     refreshPay();
   }
 
