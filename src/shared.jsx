@@ -239,11 +239,36 @@ export function MintAddress({ compact }) {
   );
 }
 
+// The Jupiter Plugin is about 1 MB, so it is fetched only when someone presses a buy button, not on
+// every school visit. Used by JupiterSwapButton alone, so the store edition tree-shakes it away.
+let jupiterLoading = null;
+function loadJupiter() {
+  if (window.Jupiter) return Promise.resolve();
+  if (!jupiterLoading) {
+    jupiterLoading = new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = "https://plugin.jup.ag/plugin-v1.js";
+      el.onload = () => (window.Jupiter ? resolve() : reject(new Error("no plugin")));
+      el.onerror = () => reject(new Error("load failed"));
+      document.head.appendChild(el);
+    }).catch((e) => { jupiterLoading = null; throw e; });
+  }
+  return jupiterLoading;
+}
+
 export function JupiterSwapButton({ label, style }) {
   const inited = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  function openSwap() {
-    if (!window.Jupiter) return;            // plugin script not loaded yet
+  async function openSwap() {
+    if (busy) return;
+    if (!window.Jupiter) {
+      setBusy(true); setFailed(false); say("Loading");
+      try { await loadJupiter(); }
+      catch (_) { setBusy(false); setFailed(true); say("The swap window could not load.", { assertive: true }); return; }
+      setBusy(false);
+    }
     if (!inited.current) {
       // Jupiter Plugin (plugin-v1.js): init ONCE — re-initing on every open broke it.
       // referralAccount/referralFee live INSIDE formProps (not top-level). Output locked
@@ -266,9 +291,17 @@ export function JupiterSwapButton({ label, style }) {
   }
 
   return (
-    <button type="button" onClick={openSwap} style={style}>
-      {label}
-    </button>
+    <>
+      <button type="button" onClick={openSwap} aria-busy={busy ? "true" : undefined} style={style}>
+        {label}
+      </button>
+      {failed && (
+        <p style={{ margin: "0 0 10px", textAlign: "center", fontFamily: "var(--body)", fontSize: 13.5, color: "#D1D5DB" }}>
+          <span>The swap window could not load.</span>{" "}
+          <a href={JUPITER_TRADE_LINK} target="_blank" rel="noopener noreferrer" style={{ color: "#FFB627", textDecoration: "underline" }}>Open it on Jupiter instead<Sr> (opens in a new tab)</Sr></a>
+        </p>
+      )}
+    </>
   );
 }
 
