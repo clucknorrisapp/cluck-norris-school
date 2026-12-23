@@ -9,6 +9,101 @@
    A floating "Listen" button (bottom-left) reads the page's main content in the
    current language (en/zh/es/it/pt/vi/hi/ko/tr/id), with pause/resume/stop. Loaded globally via
    the nav script. Skips nav/buttons/code and our own injected UI. */
+/* Phone behaviour for the two floating pills (this Listen bar and the 🌐 language button, which
+   i18n.js draws). On a narrow screen they used to sit on top of what people were reading, and
+   clkn-dock-float.js lifted them up into the homepage hero. Here, on phones only:
+     - they rest in the bottom corners and are never lifted over page content (only over other
+       pinned controls, such as a chat bar or a floating button);
+     - scrolling down hides them, scrolling up, the top and the very end of the page bring them back;
+     - they stay reachable: they are only made invisible (never removed), focusing one shows it,
+       and they stay while the page is being read aloud or the language list is open.
+   A page or shell that gives a pill its own slot (data-clkn-read-host / data-clkn-lang-host) is
+   left alone. Kept here, outside the speech check below, so the language button gets it too. */
+(function () {
+  if (!window.matchMedia) return;
+  var mq = window.matchMedia("(max-width: 640px) and (min-height: 501px)");
+  var IDS = ["clkn-read-bar", "clkn-lang-toggle"];
+  var REST = "calc(14px + env(safe-area-inset-bottom,0px))";
+  var away = false, lastY = typeof WeakMap === "function" ? new WeakMap() : null;
+  if (!lastY) return;
+  function pills() {
+    if (document.querySelector(".seeker-nav")) return [];   // the phone app places its own
+    return IDS.map(function (id) { return document.getElementById(id); }).filter(function (el) {
+      return el && (el.__clknPhone || !el.__clknHeaderDocked);
+    });
+  }
+  function busy(el) {
+    if (el.contains(document.activeElement)) return true;
+    if (el.querySelector('[aria-expanded="true"]')) return true;
+    return el.id === "clkn-read-bar" && !!window.CLKN_READ && window.CLKN_READ.state !== "idle";
+  }
+  // Climb only over controls that are themselves pinned to the screen.
+  function pinnedLift(el) {
+    var b = el.getBoundingClientRect(), lift = 0;
+    var list = document.querySelectorAll("button,a[href],input,textarea,select");
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (c.closest("#clkn-read-bar,#clkn-lang-toggle,#cluck-nav-bar")) continue;
+      var r = c.getBoundingClientRect();
+      if (!r.width || !r.height || Math.min(b.right, r.right) <= Math.max(b.left, r.left) || Math.min(b.bottom, r.bottom) <= Math.max(b.top, r.top)) continue;
+      for (var p = c; p && p !== document.body; p = p.parentElement) {
+        var pos = getComputedStyle(p).position;
+        if (pos === "fixed" || pos === "sticky") { lift = Math.max(lift, window.innerHeight - r.top + 10); break; }
+      }
+    }
+    return lift;
+  }
+  function show() {
+    pills().forEach(function (el) {
+      var on = !away || busy(el);
+      el.style.opacity = on ? "" : "0";
+      el.style.pointerEvents = on ? "" : "none";
+    });
+  }
+  function place() {
+    pills().forEach(function (el) {
+      if (mq.matches) {
+        el.__clknPhone = 1;
+        el.__clknHeaderDocked = 1;            // tells clkn-dock-float.js to leave this one alone
+        el.style.setProperty("bottom", REST, "important");
+        var lift = pinnedLift(el);
+        if (lift) el.style.setProperty("bottom", lift + "px", "important");
+      } else if (el.__clknPhone) {             // widened (rotated): hand back to the shared docking
+        el.__clknPhone = 0; el.__clknHeaderDocked = 0; el.__clknDocked = 0; away = false;
+        if (window.__clknDockFloat) window.__clknDockFloat(el);
+      }
+    });
+    if (window.__clknDockClearance) window.__clknDockClearance();
+    show();
+  }
+  window.addEventListener("scroll", function (e) {
+    if (!mq.matches) return;
+    var root = document.scrollingElement || document.documentElement;
+    var t = e.target === document ? root : e.target;
+    if (!t || t.scrollTop === undefined) return;
+    if (t !== root && t.clientHeight < window.innerHeight * 0.6) return;   // small inner boxes don't count
+    var y = t.scrollTop, prev = lastY.get(t) || 0, was = away;
+    if (y < 80 || y + t.clientHeight >= t.scrollHeight - 48) away = false;
+    else if (y - prev > 4) away = true;
+    else if (prev - y > 4) away = false;
+    else return;
+    lastY.set(t, y);
+    if (away !== was) { if (away) show(); else place(); }
+  }, { capture: true, passive: true });
+  function later() { setTimeout(show, 0); }
+  document.addEventListener("focusin", later);
+  document.addEventListener("focusout", later);
+  document.addEventListener("click", later);
+  window.addEventListener("resize", place);
+  window.addEventListener("hashchange", function () { away = false; place(); });
+  function watch() {
+    place();
+    if (window.MutationObserver) new MutationObserver(place).observe(document.body, { childList: true });
+    setTimeout(place, 900); setTimeout(place, 1400); setTimeout(place, 2700);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
+})();
+
 (function () {
   if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance === "undefined") return;
   var synth = window.speechSynthesis;
@@ -285,6 +380,15 @@
     statusEl.setAttribute("role", "status");
     statusEl.style.cssText = "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0";
     bar.appendChild(btn); bar.appendChild(stopBtn); bar.appendChild(statusEl);
+    // A page with a slot for it (the Ask page's header) holds the bar there instead of floating it.
+    var host = document.querySelector("[data-clkn-read-host]");
+    if (host) {
+      bar.__clknHeaderDocked = 1;
+      bar.style.position = "static";
+      host.appendChild(bar);
+      render();
+      return;
+    }
     document.body.appendChild(bar);
     render();
     // lift above any bottom-anchored composer (helper lives in the nav script, which loaded us)

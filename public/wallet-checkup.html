@@ -27,6 +27,9 @@
   .addr-input:focus { border-color:var(--accent); }
   .run-btn { flex-shrink:0; background:var(--cta-solid); border:none; border-radius:8px; padding:11px 18px; font-size:13px; font-weight:700; letter-spacing:2px; color:var(--on-cta); cursor:pointer; }
   .run-btn:disabled { background:rgba(255,255,255,.05); color:var(--muted); cursor:not-allowed; }
+  .nowallet { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:12px; }
+  .linkbtn { font:inherit; font-size:13px; font-weight:700; color:var(--gold); background:none; border:0; padding:0; min-height:28px; display:inline-flex; align-items:center; text-decoration:underline; text-underline-offset:3px; cursor:pointer; text-align:left; }
+  .example-note { border:2px dashed var(--gold); border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:14px; font-weight:700; color:var(--gold); line-height:1.5; }
   .err { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:#FCA5A5; margin-top:12px; display:none; }
   .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:18px 0; }
   .summary { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
@@ -112,6 +115,10 @@ body{background:transparent;font-family:var(--body);}
       <button class="run-btn" id="runBtn" type="button" onclick="run()">SCAN</button>
     </div>
     <div class="err" id="err"></div>
+    <div class="nowallet">
+      <button type="button" class="linkbtn" onclick="showExample()">No wallet yet? See an example result</button>
+      <a class="linkbtn" href="/school#incubator">What is a wallet address?</a>
+    </div>
   </div>
 
   <div id="results" aria-busy="false"></div>
@@ -187,10 +194,27 @@ async function run(){
 }
 
 function fmtUsd(n){n=Number(n)||0;return n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(2);}
-function render(d){
+// A made-up result in the page's own shape, so someone without a wallet can see what a scan looks
+// like. Rendered here in the browser: no request is sent, and nothing in it can be signed or opened.
+const EXAMPLE_RESULT={
+  wallet:'EXAMPLEwa11et1111111111111111111111111111111',
+  portfolioUsd:128.4, tokensHeld:3, scanned:3, capped:false, unverified:0, atRiskUsd:8.4,
+  holdings:[{symbol:'SOL-EXAMPLE',mint:'',amount:0.6,valueUsd:90},{symbol:'USD-EXAMPLE',mint:'',amount:30,valueUsd:30},{symbol:'FREE-GIFT',mint:'',amount:50000,valueUsd:8.4}],
+  approvals:[{delegate:'EXAMPLEstranger111111111111111111111111111',mint:'EXAMPLEtoken11111111111111111111111111111',delegatedAmount:'30',balance:'30'}],
+  riskyHoldings:[{mint:'EXAMPLEgift111111111111111111111111111111',symbol:'FREE-GIFT',amount:50000,valueUsd:8.4,severity:1,issues:['Freeze authority still active — these tokens can be frozen']}]
+};
+function showExample(){
+  const err=document.getElementById('err'); err.style.display='none'; document.getElementById('addr').removeAttribute('aria-invalid');
+  const card=document.getElementById('revokeCard'); if(card) card.style.display='none';
+  render(EXAMPLE_RESULT,true);
+}
+
+function render(d,example){
   const approvals=d.approvals||[], risky=d.riskyHoldings||[], holdings=(d.holdings||[]).filter(h=>h.valueUsd>0);
-  /* STORE:OUT */ try { syncRevokeUi(approvals, d.wallet || lastScanAddr); } catch(e) {} /* /STORE:OUT */
-  let html='<h2 class="sec-title" id="resHead" tabindex="-1">SCAN RESULTS — '+esc(shortAddr(d.wallet||lastScanAddr))+'</h2>';
+  /* STORE:OUT */ if(!example) try { syncRevokeUi(approvals, d.wallet || lastScanAddr); } catch(e) {} /* /STORE:OUT */
+  let html=example
+    ? '<p class="example-note">Example — not a real person\'s wallet</p><h2 class="sec-title" id="resHead" tabindex="-1">EXAMPLE SCAN RESULTS</h2>'
+    : '<h2 class="sec-title" id="resHead" tabindex="-1">SCAN RESULTS — '+esc(shortAddr(d.wallet||lastScanAddr))+'</h2>';
   // Summary — now leads with live portfolio value. The state word is spoken, so colour is never the only cue.
   html+='<div class="summary" role="group" aria-label="Scan summary">'
     +'<div class="stat"><div class="v" style="color:#6EE7B7">'+fmtUsd(d.portfolioUsd||0)+'</div><div class="l">PORTFOLIO VALUE</div></div>'
@@ -247,14 +271,14 @@ function render(d){
     approvals.forEach(a=>{
       html+='<div class="row sev3">'
         +'<div class="sevtag s3">HIGH RISK</div>'
-        +'<div class="mono"><b style="color:#FCA5A5">Delegate:</b> '+esc(shortAddr(a.delegate))+' '+copyBtn(a.delegate,'delegate address')+'</div>'
+        +'<div class="mono"><b style="color:#FCA5A5">Delegate:</b> '+esc(shortAddr(a.delegate))+' '+(example?'':copyBtn(a.delegate,'delegate address'))+'</div>'
         +'<div class="mono" style="margin-top:3px"><b style="color:#9CA3AF">Token:</b> '+esc(shortAddr(a.mint))+' · approved up to <b>'+esc(a.delegatedAmount)+'</b> (you hold '+esc(a.balance)+')</div>'
         +'</div>';
     });
     // The hand-off button that used to live here is gone — revoking happens on this
     // page now (full site). The revoke card below appears whenever approvals exist.
-    /* STORE:OUT */ html+='<div style="font-family:var(--mono);font-size:13px;color:#FCD34D;margin-top:10px;line-height:1.6">↓ Revoke these below — connect the wallet and sign it yourself.</div>'; /* /STORE:OUT */
-    /* STORE:IN html+='<div style="font-family:var(--mono);font-size:13px;color:#FCD34D;margin-top:10px;line-height:1.6">To revoke these, open clucknorris.app/wallet-checkup in your wallet browser — this edition scans only, it never signs.</div>'; /STORE:IN */
+    /* STORE:OUT */ if(!example) html+='<div style="font-family:var(--mono);font-size:13px;color:#FCD34D;margin-top:10px;line-height:1.6">↓ Revoke these below — connect the wallet and sign it yourself.</div>'; /* /STORE:OUT */
+    /* STORE:IN if(!example) html+='<div style="font-family:var(--mono);font-size:13px;color:#FCD34D;margin-top:10px;line-height:1.6">To revoke these, open clucknorris.app/wallet-checkup in your wallet browser — this edition scans only, it never signs.</div>'; /STORE:IN */
     html+='</div>';
   }
 
@@ -266,14 +290,14 @@ function render(d){
       const sevN=Math.min(3,Math.max(1,Number(t.severity)||1)), sev='sev'+sevN, sevWord=['LOW RISK','MEDIUM RISK','HIGH RISK'][sevN-1];
       html+='<div class="row '+sev+'">'
         +'<div class="sevtag s'+sevN+'">'+sevWord+'</div>'
-        +'<div class="mono"><b>'+esc(t.symbol||shortAddr(t.mint))+'</b>'+(t.valueUsd>0?' <span style="color:#F59E0B">'+fmtUsd(t.valueUsd)+'</span>':'')+' '+copyBtn(t.mint,'mint address')+' · holding '+fmtNum(t.amount)+'</div>'
+        +'<div class="mono"><b>'+esc(t.symbol||shortAddr(t.mint))+'</b>'+(t.valueUsd>0?' <span style="color:#F59E0B">'+fmtUsd(t.valueUsd)+'</span>':'')+' '+(example?'':copyBtn(t.mint,'mint address'))+' · holding '+fmtNum(t.amount)+'</div>'
         +t.issues.map(i=>'<div class="issue'+(t.severity<2?' lo':'')+'">• '+esc(i)+'</div>').join('')
-        +'<div class="links">'
+        +(example?'':'<div class="links">'
           /* STORE:OUT — links to live-site tools the store edition does not carry */
           +'<a class="lk-autopsy" href="/autopsy?mint='+esc(t.mint)+'" target="_blank" rel="noreferrer"><span aria-hidden="true">🔬</span> AUTOPSY'+sr(' of '+(t.symbol||shortAddr(t.mint))+' (opens in a new tab)')+'</a>'
           +'<a class="lk-trace" href="/trace?wallet='+esc(d.wallet)+'&mint='+esc(t.mint)+'" target="_blank" rel="noreferrer"><span aria-hidden="true">🔍</span> TRACE'+sr(' of '+(t.symbol||shortAddr(t.mint))+' (opens in a new tab)')+'</a>'
           /* /STORE:OUT */
-        +'</div>'
+        +'</div>')
         +'</div>';
     });
     if(d.capped||d.unverified>0) html+='<div style="font-size:12.5px;color:var(--sub);margin-top:4px">'+(d.capped?'Scanned the first '+d.scanned+' of '+d.tokensHeld+' tokens.':'')+(d.unverified>0?(' '+d.unverified+' token'+(d.unverified>1?'s':'')+' couldn’t be verified.'):'')+'</div>';
@@ -281,7 +305,7 @@ function render(d){
   }
 
   document.getElementById('results').innerHTML=html;
-  CluckUtil.focusAfter('#resHead',{announce:'Scan finished: '+approvals.length+' open approval'+(approvals.length===1?'':'s')+', '+risky.length+' risky holding'+(risky.length===1?'':'s')});
+  CluckUtil.focusAfter('#resHead',{announce:example?'Example result shown. It is not a real wallet.':'Scan finished: '+approvals.length+' open approval'+(approvals.length===1?'':'s')+', '+risky.length+' risky holding'+(risky.length===1?'':'s')});
 }
 
 // Allow ?wallet= deep-linking
