@@ -1207,7 +1207,7 @@
   "UNPAID": "NÃO PAGO",
   "Pay from one of the project's": "Pague a partir de uma das",
   "operator wallets": "carteiras de operador do projeto",
-  ". The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.": ". O pagamento é vinculado à carteira que o enviou — um pagamento de qualquer outra carteira é recusado e permanece com essa carteira.",
+  ". The payment is matched to the wallet that sent it — a payment from any other wallet cannot be applied here: it lands in the platform wallet, and only the platform owner can sort it out by hand.": ". O pagamento é vinculado à carteira que o enviou — um pagamento de qualquer outra carteira não pode ser aplicado aqui: ele cai na carteira da plataforma, e só o dono da plataforma pode resolvê-lo manualmente.",
   "CLKN pricing is unavailable right now, so only SOL is offered for this quote.": "O preço do CLKN não está disponível agora, então apenas SOL é oferecido para esta cotação.",
   "Paste the transaction signature.": "Cole a assinatura da transação.",
   "Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.": "Ainda não é final — nada foi cobrado duas vezes. Recarregue esta página em um minuto; ela pega o mesmo pagamento novamente.",

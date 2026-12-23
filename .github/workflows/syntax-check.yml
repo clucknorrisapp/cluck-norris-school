@@ -141,6 +141,10 @@ jobs:
         run: node scripts/sec-token-lock-dropped-test.cjs
       - name: "Security: Token Lock holds a send with no clear answer, never re-offers SIGN"
         run: node scripts/sec-token-lock-send-test.cjs
+      - name: "Security: Token Lock page — no send jams the page, none is offered twice, no stale result lands"
+        run: node scripts/sec-token-lock-page-test.cjs
+      - name: "Security: Hub pay page — nothing turns PAY back on while a payment may still land"
+        run: node scripts/sec-hub-pay-page-test.cjs
       - name: "Security: a 5xx or lost answer on a send is ambiguous — pages hold it, never call it failed"
         run: node scripts/sec-send-outcome-test.cjs
       - name: "Security: an unreadable burn balance is unknown, never 0"

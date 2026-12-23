@@ -233,7 +233,7 @@
     if (!/[A-Za-z]/.test(key)) return false;                       // needs a latin letter (English source)
     if (TICKER[key] || TICKER[key.replace(/^\$/, "")]) return false;
     if (/^https?:\/\//i.test(key) || /^www\./i.test(key)) return false;
-    if (/^[1-9A-HJ-NP-Za-km-z]{25,60}$/.test(key)) return false;   // base58 address
+    if (/^[1-9A-HJ-NP-Za-km-z]{25,90}$/.test(key)) return false;   // base58 address or transaction signature (87-88)
     if (/^[\d.,%\s$+\-x/:#×•·()]+$/.test(key)) return false;        // pure number/symbols
     return true;
   }

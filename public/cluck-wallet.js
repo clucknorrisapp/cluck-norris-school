@@ -127,6 +127,10 @@
     return !!(w.features["solana:signTransaction"] || w.features["solana:signAndSendTransaction"] || w.features["solana:signMessage"]);
   }
 
+  // The bridge's own refusal, raised before the wallet is asked: tagged, so a page can tell it from a
+  // wallet's error after a send (whose text it must never match on).
+  function noSign(w) { return Object.assign(new Error(w.name + " cannot sign a transaction here."), { code: "WALLET_NO_SIGN_FEATURE" }); }
+
   // Minimal base58 for the signature bytes signAndSendTransaction returns — pages pass that
   // string to Solscan and getSignatureStatuses, so it has to be the real encoding.
   var B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -200,7 +204,7 @@
       },
       signTransaction: function (tx) {
         var f = w.features["solana:signTransaction"];
-        if (!f) return Promise.reject(new Error(w.name + " cannot sign a transaction here."));
+        if (!f) return Promise.reject(noSign(w));
         return Promise.resolve(f.signTransaction({ transaction: toBytes(tx), account: need(), chain: "solana:mainnet" })).then(function (out) {
           var o = out && out[0];
           if (!o || !o.signedTransaction) throw new Error("Wallet returned no signed transaction.");
@@ -209,7 +213,7 @@
       },
       signAllTransactions: function (txs) {
         var f = w.features["solana:signTransaction"];
-        if (!f) return Promise.reject(new Error(w.name + " cannot sign a transaction here."));
+        if (!f) return Promise.reject(noSign(w));
         var acct = need();
         var inputs = (txs || []).map(function (tx) { return { transaction: toBytes(tx), account: acct, chain: "solana:mainnet" }; });
         return Promise.resolve(f.signTransaction.apply(f, inputs)).then(function (out) {
@@ -223,7 +227,7 @@
           // for the sign-first flows. Keeps the "wallet signs FIRST" rule intact.
           return p.signTransaction(tx).then(function (signed) {
             var raw = signed instanceof Uint8Array ? signed : signed.serialize();
-            if (!global.CluckUtil || !global.CluckUtil.rpc) throw new Error(w.name + " cannot send from here.");
+            if (!global.CluckUtil || !global.CluckUtil.rpc) throw Object.assign(new Error(w.name + " cannot send from here."), { code: "WALLET_NO_SEND_ROUTE" });
             var b = ""; for (var i = 0; i < raw.length; i++) b += String.fromCharCode(raw[i]);
             return global.CluckUtil.rpc("sendTransaction", [btoa(b), { encoding: "base64", skipPreflight: !!(options && options.skipPreflight), maxRetries: 3 }])
               .then(function (sig) { return { signature: sig, publicKey: pk }; });

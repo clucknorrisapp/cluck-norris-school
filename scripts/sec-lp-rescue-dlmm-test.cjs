@@ -359,6 +359,8 @@ globalThis.fetch = (url, init) => { const u = String(url && url.url ? url.url : 
       const reqs = [], delays = []; let inflight = 0, peak = 0;
       const ctx = {
         $: (id) => els[id] || (els[id] = fakeEl()), goLabel: () => "WITHDRAW", console,
+        // The accessible page opens the window as a dialog (focus trap, Escape); record open/closed only.
+        CluckUtil: (() => { const open = new Set(); return { announce() {}, focusAfter() {}, dialog: { isOpen: (el) => open.has(el), open: (el) => { open.add(el); }, close: (el) => { open.delete(el); } } }; })(),
         setTimeout: (fn, ms) => { delays.push(ms); return setTimeout(fn, 0); }, clearTimeout,
         // like the server: one build per connection — a request that arrives while another is in flight is refused CLIENT_BUSY
         fetch: (url, init) => {

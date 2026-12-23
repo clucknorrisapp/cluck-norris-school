@@ -1207,7 +1207,7 @@
   "UNPAID": "ÖDENMEDİ",
   "Pay from one of the project's": "Projenin şu cüzdanlarından birinden öde:",
   "operator wallets": "operatör cüzdanları",
-  ". The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.": ". Ödeme, onu gönderen cüzdanla eşleştirilir — başka herhangi bir cüzdandan gelen ödeme reddedilir ve o cüzdanda kalır.",
+  ". The payment is matched to the wallet that sent it — a payment from any other wallet cannot be applied here: it lands in the platform wallet, and only the platform owner can sort it out by hand.": ". Ödeme, onu gönderen cüzdanla eşleştirilir — başka herhangi bir cüzdandan gelen ödeme burada uygulanamaz: platform cüzdanına düşer ve bunu yalnızca platform sahibi elle çözebilir.",
   "CLKN pricing is unavailable right now, so only SOL is offered for this quote.": "CLKN fiyatlandırması şu an kullanılamıyor, bu yüzden bu teklif için yalnızca SOL sunuluyor.",
   "Paste the transaction signature.": "İşlem imzasını yapıştır.",
   "Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.": "Hâlâ kesinleşmedi — hiçbir şey iki kez ücretlendirilmedi. Bu sayfayı bir dakika sonra yeniden yükle; aynı ödemeyi yeniden alır.",

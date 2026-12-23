@@ -1207,7 +1207,7 @@
   "UNPAID": "BELUM DIBAYAR",
   "Pay from one of the project's": "Bayar dari salah satu",
   "operator wallets": "dompet operator",
-  ". The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.": "proyek. Pembayaran dicocokkan dengan dompet yang mengirimnya — pembayaran dari dompet lain ditolak dan tetap di dompet itu.",
+  ". The payment is matched to the wallet that sent it — a payment from any other wallet cannot be applied here: it lands in the platform wallet, and only the platform owner can sort it out by hand.": "proyek. Pembayaran dicocokkan dengan dompet yang mengirimnya — pembayaran dari dompet lain tidak bisa diterapkan di sini: pembayaran itu masuk ke dompet platform, dan hanya pemilik platform yang bisa menyelesaikannya secara manual.",
   "CLKN pricing is unavailable right now, so only SOL is offered for this quote.": "Harga CLKN tidak tersedia saat ini, jadi hanya SOL yang ditawarkan untuk penawaran ini.",
   "Paste the transaction signature.": "Tempel tanda tangan transaksi.",
   "Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.": "Belum final — tidak ada yang ditagih dua kali. Muat ulang halaman ini semenit lagi; ia akan mengambil pembayaran yang sama lagi.",

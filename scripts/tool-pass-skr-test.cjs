@@ -390,16 +390,18 @@ console.log("\nA4. RPC trouble is `unavailable` — never a grant, never a denia
     }
     // A store with no leg support is refused, never silently treated as unclaimed.
     ok("a sig store without claimLeg → 503 (fail closed), nothing consumed", (() => { const s = { add: () => true, has: () => false }; const r = skrRedeem(s); return !r.ok && r.status === 503; })());
-    // The public GET /api/verify-sol-payment shares the claim.
+    // claimSolLeg, the shared claim for a "sol:" redeemer outside redeemPaidPass.
     {
       const s = fakeSigStore();
-      ok("verify-sol-payment's claim: first caller owns it as {sol, payer}", claimSolLeg(s, SIG, X).ok === true && s.getLeg(SIG).kind === "sol");
+      ok("claimSolLeg: first caller owns it as {sol, payer}", claimSolLeg(s, SIG, X).ok === true && s.getLeg(SIG).kind === "sol");
       ok("…the same payer again is fine", claimSolLeg(s, SIG, X).ok === true);
       ok("…a signature already claimed for the SKR leg is refused there", (() => { const s2 = fakeSigStore(); s2.claimLeg(SIG, "skr", Y); return claimSolLeg(s2, SIG, X).ok === false; })());
       ok("…and no payer (unattributable) is refused", claimSolLeg(fakeSigStore(), SIG, null).ok === false);
       const src = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
-      const route = src.slice(src.indexOf('app.get("/api/verify-sol-payment"'), src.indexOf('app.get("/api/verify-sol-payment"') + 3500);
-      ok("server.js: the endpoint claims the leg BEFORE it consumes the signature", route.includes("claimSolLeg(") && route.indexOf("claimSolLeg(") < route.indexOf('sigStore.add("sol:" + sig)'));
+      const at = src.indexOf('app.all("/api/verify-sol-payment"');
+      const route = at < 0 ? "" : src.slice(at, src.indexOf("\n});", at));
+      // It had issued nothing since 2026-09-10. Retired: 410, no chain read, nothing written.
+      ok("server.js: the retired /api/verify-sol-payment answers 410 and reads or writes nothing", !!route && /status\(410\)/.test(route) && !/sigStore|claimSolLeg|verifySolPaymentTx|getTx|rpc/.test(route) && !src.includes('app.get("/api/verify-sol-payment"'), route.slice(0, 200));
     }
   }
   console.log("\nB4. the REAL lib/sigstore.js leg claim — atomic, durable, survives a restart\n");

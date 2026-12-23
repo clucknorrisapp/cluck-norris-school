@@ -164,6 +164,7 @@ t("3. the same signature verified twice at once: one waits (409 retry), one gran
   const r2 = await within(post("pa", SIG(3), q), 3000, "second POST");
   assert.strictEqual(r2.statusCode, 409, JSON.stringify(r2.body));
   assert.strictEqual(r2.body.retry, true, "the second one is told to retry");
+  assert.strictEqual(r2.body.verdict, undefined, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(r2.body));
   d.resolve(solTx({ lamports: q.lamports }));
   const r1 = await within(p1, 3000, "first POST");
   assert.strictEqual(r1.statusCode, 200, JSON.stringify(r1.body));
@@ -199,6 +200,7 @@ t("5. a chain read that never answers gives up within the timeout — nothing co
   const t0 = Date.now();
   const r = await within(post("pa", SIG(5), q), 3000, "access POST with a hung chain read");
   assert.strictEqual(r.statusCode, 503, JSON.stringify(r.body));
+  assert.strictEqual(r.body.verdict, undefined, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(r.body));
   assert.strictEqual(r.body.retry, true);
   assert.ok(Date.now() - t0 < 2000, "answered near the timeout");
   assert.strictEqual(payments("pa").length, 0, "nothing granted");
@@ -254,6 +256,7 @@ t("7. a payment already recorded is reported back even after its quote was prune
   clockOff = 0;
   assert.strictEqual(r3.statusCode, 400, JSON.stringify(r3.body));
   assert.ok(/unknown or expired quote/.test(String(r3.body.error)), JSON.stringify(r3.body));
+  assert.strictEqual(r3.body.verdict, true, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(r3.body));
   assert.ok(/do not pay again/.test(String(r3.body.error)), "…and never just 'pay against a new one': " + JSON.stringify(r3.body));
 });
 
@@ -271,6 +274,7 @@ t("8. a signature another process recorded while this request waited on the chai
   d.resolve(solTx({ lamports: q.lamports }));
   const r = await within(p, 3000, "access POST");
   assert.strictEqual(r.statusCode, 409, "refused, not granted twice: " + JSON.stringify(r.body));
+  assert.strictEqual(r.body.verdict, true, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(r.body));
   assert.strictEqual(payments("pa").length, 0, "project pa got nothing");
   assert.strictEqual(payments("pb").length, 1, "pb keeps its one");
 });
@@ -296,6 +300,7 @@ t("10. a payment the node does not return yet is a retryable 202 'not visible ye
   ctl.getTx = async () => null;   // just sent: a `finalized` read answers null for ~13 s
   const r1 = await within(post("pa", SIG(10), q), 3000, "first check");
   assert.strictEqual(r1.statusCode, 202, "retryable, not a refusal: " + JSON.stringify(r1.body));
+  assert.strictEqual(r1.body.verdict, false, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(r1.body));
   assert.strictEqual(r1.body.retry, true, JSON.stringify(r1.body));
   assert.ok(/not visible on chain yet/.test(String(r1.body.error)) && /nothing consumed/.test(String(r1.body.error)), JSON.stringify(r1.body));
   assert.strictEqual(payments("pa").length, 0);
@@ -308,12 +313,14 @@ t("10. a payment the node does not return yet is a retryable 202 'not visible ye
   ctl.getTx = async () => failed;
   const r3 = await within(post("pa", SIG(11), q), 3000, "failed tx");
   assert.strictEqual(r3.statusCode, 400, JSON.stringify(r3.body));
+  assert.strictEqual(r3.body.verdict, true, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(r3.body));
   assert.strictEqual(r3.body.retry, false);
   assert.ok(/failed on chain/.test(String(r3.body.error)), JSON.stringify(r3.body));
   // a chain read that THROWS (what getTx now does on a JSON-RPC error body) is the retryable 503
   ctl.getTx = async () => { throw new Error("the chain read failed: 429 rate limited"); };
   const r4 = await within(post("pa", SIG(12), q), 3000, "rpc error");
   assert.strictEqual(r4.statusCode, 503, JSON.stringify(r4.body));
+  assert.strictEqual(r4.body.verdict, undefined, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(r4.body));
   assert.strictEqual(r4.body.retry, true);
 });
 
@@ -365,6 +372,7 @@ t("12. a hand payment submitted after a reload is checked against the quote it w
   const rc = await within(post("pa", SIG(122), qa), 3000, "another project's quote");
   clockOff = 0;
   assert.strictEqual(rc.statusCode, 400, "pb's quote is never used for pa: " + JSON.stringify(rc.body));
+  assert.strictEqual(rc.body.verdict, true, "verdict flag (the pay page offers a clear only on a verdict): " + JSON.stringify(rc.body));
   assert.strictEqual(rc.body.detail && rc.body.detail.reason, "outside_quote_window", JSON.stringify(rc.body));
   assert.ok(!/request a new quote/.test(String(rc.body.error)) && /do not pay again/i.test(String(rc.body.error)), "not 'request a new quote': " + JSON.stringify(rc.body.error));
   assert.strictEqual(payments("pa").length, 2);

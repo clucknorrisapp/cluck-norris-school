@@ -1207,7 +1207,7 @@
   "UNPAID": "अवैतनिक",
   "Pay from one of the project's": "प्रोजेक्ट के किसी एक से भुगतान करें",
   "operator wallets": "ऑपरेटर वॉलेट में से भुगतान करें",
-  ". The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.": "। भुगतान उस वॉलेट से मिलान किया जाता है जिसने इसे भेजा — किसी अन्य वॉलेट से किया गया भुगतान अस्वीकृत कर दिया जाता है और उसी वॉलेट में रहता है।",
+  ". The payment is matched to the wallet that sent it — a payment from any other wallet cannot be applied here: it lands in the platform wallet, and only the platform owner can sort it out by hand.": "। भुगतान उस वॉलेट से मिलान किया जाता है जिसने इसे भेजा — किसी अन्य वॉलेट से किया गया भुगतान यहाँ लागू नहीं किया जा सकता: वह प्लेटफ़ॉर्म वॉलेट में पहुँच जाता है, और केवल प्लेटफ़ॉर्म का मालिक ही उसे हाथ से सुलझा सकता है।",
   "CLKN pricing is unavailable right now, so only SOL is offered for this quote.": "CLKN की कीमत अभी उपलब्ध नहीं है, इसलिए इस उद्धरण के लिए केवल SOL की पेशकश की जाती है।",
   "Paste the transaction signature.": "लेनदेन हस्ताक्षर पेस्ट करें।",
   "Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.": "अभी तक अंतिम नहीं है — कुछ भी दो बार शुल्क नहीं लिया गया। एक मिनट में इस पृष्ठ को फिर से लोड करें; यह उसी भुगतान को फिर से उठा लेगा।",

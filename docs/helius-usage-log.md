@@ -306,10 +306,48 @@ After round 5 (a review of the merge with the accessibility branch):
   the HTTP status, so a 5xx, a non-JSON body or a dropped connection read as "send failed" and SIGN came
   back. Now no clear answer keeps the wallet's own signature on screen, keeps checking the chain with it,
   and holds every signing button on the page until the token is re-loaded
-  (`scripts/sec-token-lock-send-test.cjs`).
+  (`scripts/sec-token-lock-send-test.cjs`). While a send runs, nothing else on the page can start one
+  (the other revoke, BUILD UPDATE / LOCK, a fresh SIGN). LOAD waits for it to settle once the signed
+  transaction is handed to the network; before that LOAD abandons it, so a wallet that never answers
+  cannot lock the page, and anything it signs later is never sent. A change confirmed since the last
+  LOAD is not offered again until the next one, and a rebuild or plan built for a token that LOAD
+  replaced is dropped. LOAD shows no controls while it reads, only its own read may land (an older,
+  slower one is dropped). A hold is lifted only on evidence about the held transaction — a status at
+  `confirmed` or `finalized` (landed, or landed and failed; `processed` is not enough), or one
+  `getEpochInfo` answer whose confirmed height is past its last valid height — and only by a read taken
+  at or after the slot that evidence was seen at (`/api/token-metadata/read?minSlot=`, forwarded as
+  `minContextSlot`; the answer carries `contextSlot`, and the page asks again a few times while the node
+  catches up). A read alone, a failed read, an older read, or a read of another token changes nothing.
+  Only the newest BUILD may land, none during a send, a rebuild, a LOAD or a wallet change, and each SIGN
+  signs the plan it was drawn with — only for the wallet it was built for, while that wallet is the
+  update authority. A BUILD whose server read differs from what LOAD showed draws nothing, and the LOCK
+  card prints the URI it freezes. Signing is off while the mint box shows a token other than the one
+  loaded, and the mint is printed on the state and plan cards. The wallet's signature is on screen from
+  the moment the send is handed over (`scripts/sec-token-lock-page-test.cjs` drives the whole page).
+  "Dropped — nothing changed" reads the expiry the same way: height and slot from one `getEpochInfo`
+  answer (a lagging node reports a lower height), then `getSignatureStatuses` at or after that slot.
 - **Hub pay** moves both pay buttons together. While one payment waits on the wallet the other is off,
   and a wallet error after approval holds both until a reload. Before, PAY IN CLKN stayed live after a
-  SOL payment's wallet error and could pay a second month (`scripts/sec-send-outcome-test.cjs`).
+  SOL payment's wallet error and could pay a second month (`scripts/sec-send-outcome-test.cjs`). Both
+  also stay off while a payment is still being verified, including in a browser that cannot save it,
+  and while a payment is in the wallet — a SUBMIT-box check finishing meanwhile turned them back on.
+  Checking a pasted signature only ever clears the record of that same payment
+  A refusal that may have moved money (outside every quote's window, short, from a non-operator wallet,
+  already used, quote gone) keeps the record and its signature on screen until the person clears it;
+  only a payment that failed on chain is dropped on its own. A wallet error after approval is kept as a
+  record too, and offered for clearing only once its blockhash can no longer land. PAY refuses a quote
+  within five minutes of expiry and a wallet that is not an operator wallet before asking the wallet.
+  Only an answer the server marks `verdict: true` offers that clear — a 429, a 5xx, payments switched off,
+  the project not approved right now, an edge or proxy page, or a refusal of the signature string keep
+  it and retry. A signed payment records its blockhash and last valid height; it is not sent once that
+  height has passed (one `getBlockHeight` before the send), and a record that never landed is dropped
+  only when the server's own last answer was "not visible on chain" AND on proof — one `getEpochInfo`
+  answer past that height, then `getSignatureStatuses` at or after its slot with no status — instead of
+  holding PAY off until its quote ages out. One payment at a time across tabs (Web Locks where the
+  browser has them; a record another tab wrote is never replaced). A wallet's signature in base64 or
+  bytes is converted; one the page cannot read keeps the hold (`scripts/sec-hub-pay-page-test.cjs`).
+- The public `GET /api/verify-sol-payment` is retired (410): it read the chain on every call and had
+  issued nothing since 2026-09-10. No client called it.
 
 **Sizing** (from the pages' call patterns, read from the code — estimates, not measurements):
 

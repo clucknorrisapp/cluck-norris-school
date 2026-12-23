@@ -620,7 +620,7 @@
       var sig = null, signed = null;
       if (typeof state.provider.signTransaction === 'function') {
         try { signed = await state.provider.signTransaction(tx); }
-        catch (e) { if (!/cannot sign a transaction/i.test((e && e.message) || '')) throw e; signed = null; }   // the shim's answer for a send-only wallet
+        catch (e) { if (!(e && e.code === 'WALLET_NO_SIGN_FEATURE') && !/cannot sign a transaction/i.test((e && e.message) || '')) throw e; signed = null; }   // the shim's answer for a send-only wallet (signTransaction never sends)
       }
       if (signed) {
         if (global.CluckWallet && CluckWallet.asTransaction) signed = CluckWallet.asTransaction(signed, tx);

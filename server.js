@@ -9616,10 +9616,8 @@ app.get("/api/admin-check", adminGuarded(ADMIN_404_FALSE, { noStore: true }), (r
   return res.status(200).json({ ok: true });
 });
 
-// GET /api/verify-sol-payment?sig=&min= — confirm a wallet-signed SOL payment to the unlock
-// wallet. The tool builds + wallet-signs a SystemProgram.transfer to UNLOCK_WALLET; we verify the
-// tx landed and the wallet's SOL balance rose by >= min lamports (post-pre delta). Alternative to
-// the CLKN micropayment for users who don't want to send CLKN. Read-only.
+// The SOL tools pass is paid to this wallet and redeemed by POST /api/tool-gate/session, bound to the
+// payer (verifySolPaymentTx below). The old public GET /api/verify-sol-payment is retired (410).
 const SOL_UNLOCK_WALLET = "7LHBcRYosycMBwBqxBHeRiDQohYzpppDALKYVT4TNY5H";
 // Server-side floor so a tampered client can't ask us to bless a dust payment.
 // 0.05 SOL — the Buy Special unlock price (owner's call 2026-07-24).
@@ -9739,7 +9737,7 @@ if (!/^(1|true|yes)$/i.test(process.env.TOOLGATE_OFF || "") && !/^(1|true|yes)$/
 //   3. every gated run sends `x-clkn-pass: t:<token>`; holder tokens are re-checked against the
 //      live balance every 5 minutes, comped tokens against the comp list every call.
 // A payment signature is evidence of payment, never the credential; it is consumed once
-// (sigStore "sol:" namespace, shared with /api/verify-sol-payment) and bound to the payer.
+// (sigStore "sol:" namespace) and bound to the payer.
 // Fail-open rule, unchanged in spirit: no usable CLKN price, or an RPC read that FAILS (as
 // opposed to a verified zero balance), never punishes a user for our outage — and an outage
 // is never cached as a denial. TOOLGATE_OFF=1 disables it everywhere, as before.
@@ -10088,10 +10086,19 @@ app.get("/api/token-metadata/read", async (req, res) => {
     const tm = require("./lib/token-metadata");
     const { Connection, PublicKey } = require("@solana/web3.js");
     const conn = new Connection(tokenMetaRpcUrl(), { commitment: "confirmed", fetch: heliusUsage.fetchAs("token-meta") });
-    const [metaInfo, mintInfo] = await Promise.all([
-      conn.getAccountInfo(tm.metadataPda(mint)),
-      conn.getParsedAccountInfo(new PublicKey(mint)),
+    // minSlot: Token Lock lifts a hold only once a read reflects the chain at or after the slot its
+    // evidence was seen at (the held transaction landed, failed, or can no longer land). A node that
+    // has not reached it refuses the read instead of answering from before it; contextSlot says
+    // which slot the answer is from.
+    const minSlot = Number(req.query && req.query.minSlot);
+    const cfg = { commitment: "confirmed" };
+    if (Number.isSafeInteger(minSlot) && minSlot > 0) cfg.minContextSlot = minSlot;
+    const [metaRes, mintInfo] = await Promise.all([
+      conn.getAccountInfoAndContext(tm.metadataPda(mint), cfg),
+      conn.getParsedAccountInfo(new PublicKey(mint), cfg),
     ]);
+    const metaInfo = metaRes && metaRes.value;
+    const contextSlot = Math.min(Number(metaRes && metaRes.context && metaRes.context.slot) || 0, Number(mintInfo && mintInfo.context && mintInfo.context.slot) || 0);
     // No Metaplex metadata account is NOT a failure. Token-2022 mints commonly carry the native
     // metadata extension instead, and plenty of older tokens have none at all — those owners still
     // have a live mint or freeze authority to revoke, and arguably need that more than a metadata
@@ -10104,7 +10111,7 @@ app.get("/api/token-metadata/read", async (req, res) => {
     // Report the OTHER authorities too. "Mutable metadata" is the last flag on a token that has
     // already revoked mint and freeze; showing all three is what makes the banner's claims
     // checkable instead of taken on faith.
-    res.json({ ok: true, mint, metadataPda: tm.metadataPda(mint).toBase58(), metadata: meta,
+    res.json({ ok: true, mint, metadataPda: tm.metadataPda(mint).toBase58(), metadata: meta, contextSlot,
       hasMetadataAccount: !!metaInfo,
       authorities: { mintAuthority: mi.mintAuthority || null, freezeAuthority: mi.freezeAuthority || null,
                      decimals: mi.decimals, tokenProgram: (mintInfo.value && mintInfo.value.owner) || null,
@@ -10501,43 +10508,14 @@ document.getElementById('go').onclick=async()=>{
 </script></body></html>`);
 });
 
-app.get("/api/verify-sol-payment", async (req, res) => {
+// RETIRED 2026-12-23: answers 410, reads nothing, writes nothing. It has issued nothing since
+// 2026-09-10 — the tools pass is issued by POST /api/tool-gate/session to the proven payer — and a
+// public route that reads the chain and writes signature state for no grant is surface with no use.
+// No client calls it: the website, the Seeker app and the store editions all use the session route
+// (STORE_DENY_RE still lists it).
+app.all("/api/verify-sol-payment", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  const sig = (req.query.sig || "").trim();
-  const askedMin = parseInt(req.query.min, 10) || 0;
-  if (!sig || sig.length < 80 || sig.length > 100 || !askedMin) return res.status(400).json({ success: false, error: "need sig + min (lamports)" });
-  const min = Math.max(askedMin, SOL_UNLOCK_MIN_LAMPORTS);
-  try {
-    const v = await verifySolPaymentTx(sig, min);
-    if (!v.ok) return res.status(200).json({ success: false, error: v.error, lamports: v.lamports });
-    const delta = v.lamports;
-    // 🔒 REPLAY GUARD — this endpoint had NONE (found in the 2026-07-27 wallet sweep).
-    // The retired CLKN send path consumed each signature via sigStore the same way;
-    // the SOL path verified the transfer and returned success WITHOUT marking it spent. Because
-    // SOL_UNLOCK_WALLET is a public address hardcoded in a public repo, ANYONE could look up any
-    // historical >=0.05 SOL transfer to it on an explorer and replay that one signature forever,
-    // for themselves and anyone they shared it with — without paying, and without ever controlling
-    // the paying wallet. One real payment was a master key to the whole paid tool.
-    // add() is the same atomic test-and-set the CLKN path uses, so a concurrent double-submit
-    // loses too. Namespaced 'sol:' so a signature can never be spent once here and once there.
-    // A payment already claimed as a Lock-to-Earn platform month lands in this same wallet
-    // (deep dive P1-051, the sibling of the tools-pass check in lib/tool-pass-redeem.js).
-    if (sigStore.has("hub-access:" + sig) || require("./lib/hub/access").sigUsedInRegistry(hubStore.readRegistry(kv) || {}, sig)) return res.status(200).json({ success: false, error: "This payment was already used for a platform-access month." });
-    // The leg claim comes first (lib/tool-pass-redeem.js claimSolLeg): this route shares the "sol:"
-    // key with the SOL and SKR pass legs, so it must not consume a signature one of them owns.
-    const legClaim = require("./lib/tool-pass-redeem").claimSolLeg(sigStore, sig, v.payer);
-    if (!legClaim.ok) return res.status(200).json({ success: false, error: legClaim.error });
-    if (!sigStore.add("sol:" + sig)) {
-      return res.status(200).json({ success: false, error: "This payment was already redeemed — each transfer unlocks once." });
-    }
-    // NOTE (2026-09-10): this endpoint verifies and consumes a payment; it does NOT issue a tools
-    // pass. A transaction signature is public and therefore never a credential — the tools pass
-    // is issued by POST /api/tool-gate/session to the proven payer wallet.
-    return res.status(200).json({ success: true, lamports: delta });
-  } catch (err) {
-    console.error("[verify-sol-payment] error:", err.message);
-    return res.status(200).json({ success: false, error: err.message });
-  }
+  return res.status(410).json({ success: false, error: "retired — a SOL payment unlocks the tools through the tools-pass sign-in (POST /api/tool-gate/session), which binds it to the wallet that paid" });
 });
 
 // GET /api/buyspecial-trace?mint=&wallet=&from=&to= — one-hop payout trace. When a buyer
@@ -15841,7 +15819,7 @@ app.get("/api/claims", async (req, res) => {
 // then DELETED once the owner confirmed no contest or activity was pending and the
 // chain showed no transfer to that wallet for 5.5 days — so nothing could be
 // stranded. Every gate now resolves through the connected wallet; see
-// /api/premium-verify-sig and /api/verify-sol-payment. Git has the implementation.
+// /api/premium-verify-sig and POST /api/tool-gate/session. Git has the implementation.
 const CLKN_MINT_ADDR = CLKN_MINT; // alias of the single top-level constant (kept so the ~45 call sites below stay put)
 
 // Project deployer wallet — buys from here are the team reinvesting earned

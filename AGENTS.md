@@ -418,8 +418,9 @@ in one click, or sign a message where the gate is *ownership* rather than paymen
   second witness; the payment must sit inside the quote's two-sided window on CHAIN time (the quote is
   authenticated without a clock check); it shares the `"sol:" + sig` consumed-signature namespace with
   the SOL pass. **One payment, one pass, one payer** (reviews of #421): a transaction in which more than
-  one owner's SKR fell is refused for everyone, and the FIRST write of any redemption — SOL pass, SKR
-  pass or `/api/verify-sol-payment` — is an atomic **leg claim** (`sigStore.claimLeg(sig, kind, wallet)`,
+  one owner's SKR fell is refused for everyone, and the FIRST write of any redemption — SOL pass or SKR
+  pass (the public `/api/verify-sol-payment` is retired, 410 since 2026-12-23: it had issued nothing
+  since 2026-09-10) — is an atomic **leg claim** (`sigStore.claimLeg(sig, kind, wallet)`,
   one durable `"leg:"+sig+"|"+kind+"|"+wallet` entry) that every leg reads before anything else: a
   signature belongs to the first kind + wallet to claim it, recovery is only for that kind + wallet, and
   the shared `"sol:"+sig` key is the commit that follows. So a redemption that dies half-way can only be

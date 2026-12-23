@@ -2,9 +2,9 @@
 "use strict";
 // Token Lock (public/token-lock.html) may only tell someone their transaction was "dropped —
 // nothing changed" with PROOF, the same rule as sign.js checkPendingSwap and Project Burn: the chain
-// is past the transaction's lastValidBlockHeight (getBlockHeight — round 5, R3-PX-05: a lagging node
-// answers isBlockhashValid=false for a blockhash it never saw), the node reports the blockhash
-// expired at a slot, and a status read at or after that slot still finds no such signature. Anything
+// is past the transaction's lastValidBlockHeight (round 5, R3-PX-05: a lagging node answers
+// isBlockhashValid=false for a blockhash it never saw) — the height and the slot from ONE answer
+// (getEpochInfo) — and a status read at or after that slot still finds no such signature. Anything
 // less ("the polls came back empty for 90 s", a proxy refusal, an expiry answer with no slot, a
 // lagging status read, a blockhash still valid, a height not yet past, or no lastValidBlockHeight at
 // all) says "couldn't confirm — check Solscan before building it again", because rebuilding a lock
@@ -61,8 +61,8 @@ if (process.env.SEC_TOKEN_LOCK_PRELOAD === "1") {
 }
 
 const html = fs.readFileSync(path.join(__dirname, "..", "public", "token-lock.html"), "utf8");
-const a = html.indexOf("  function awaitConfirmation(");
-const b = html.indexOf("  function signAndSend(){");
+const a = html.indexOf("  function pastLastValid(");   // the one-answer expiry check, then awaitConfirmation
+const b = html.indexOf("  function signAndSend(");
 if (a < 0 || b < a) { console.error("could not find awaitConfirmation in token-lock.html"); process.exit(1); }
 const src = html.slice(a, b);
 
@@ -80,8 +80,25 @@ function run(script, blockhash = "BH1111", lvbh = 1000) {
   let polls = 0;
   const rpc = (method, params) => {
     calls.push(method);
-    if (method === "getBlockHeight") { const h = script.height === undefined ? { jsonrpc: "2.0", result: 1001 } : script.height; return h instanceof Error ? Promise.reject(h) : Promise.resolve(h); }
-    if (method === "isBlockhashValid") return script.valid instanceof Error ? Promise.reject(script.valid) : Promise.resolve(script.valid);
+    // getEpochInfo: the height and the slot from one node. script.height is the height body (or an
+    // Error); script.epochSlot the slot it reports (default 505; the proof status read must be at or after it).
+    if (method === "getEpochInfo") {
+      // The scenarios written against isBlockhashValid map onto the one-answer check: "still valid" is a
+      // height not yet past it, "expired at slot S" is a height past it at slot S, a refusal or a throw
+      // stays one, and an answer with no slot has no slot.
+      const v = script.valid;
+      if (script.height === undefined && v !== undefined) {
+        if (v instanceof Error) return Promise.reject(v);
+        const vr = v && v.result;
+        if (!vr) return Promise.resolve(v);
+        return Promise.resolve({ jsonrpc: "2.0", result: { blockHeight: vr.value === false ? 1001 : 990, absoluteSlot: vr.context && vr.context.slot } });
+      }
+      const h = script.height === undefined ? { jsonrpc: "2.0", result: 1001 } : script.height;
+      if (h instanceof Error) return Promise.reject(h);
+      const vs = v && v.result && v.result.context && v.result.context.slot;
+      return Promise.resolve(h.result === undefined ? h : { jsonrpc: "2.0", result: { blockHeight: h.result,
+        absoluteSlot: script.epochSlot !== undefined ? script.epochSlot : (vs !== undefined ? vs : 505) } });
+    }
     if (method === "getSignatureStatuses") {
       polls++;
       const body = polls > script.pollsBeforeProof && script.final !== undefined ? script.final : script.status(polls);
@@ -172,7 +189,13 @@ const N = 31;   // 3 s polls → the 90 s mark is reached on poll 31
   r = await run({ ...lagging, height: { jsonrpc: "2.0", result: 1000 } });
   ok("height exactly 1000 (= lastValidBlockHeight: the last block it can land in) → NOT 'dropped'", r.outcome && !/dropped/.test(r.outcome.err || ""), r.outcome);
   r = await run({ ...lagging, height: { jsonrpc: "2.0", result: 1001 } });
-  ok("height 1001 > 1000, blockhash dead at 500, empty status at 510 → 'dropped' (the proof still works)", r.outcome && /dropped — nothing changed/.test(r.outcome.err || "") && r.calls.includes("getBlockHeight"), r.outcome);
+  ok("height 1001 > 1000, blockhash dead at 500, empty status at 510 → 'dropped' (the proof still works)", r.outcome && /dropped — nothing changed/.test(r.outcome.err || "") && r.calls.includes("getEpochInfo"), r.outcome);
+  r = await run({ ...lagging, height: { jsonrpc: "2.0", result: 1001 }, epochSlot: 600 });
+  ok("a status read from BEFORE the slot the expiry was seen at (510 < 600) is not proof → NOT 'dropped'", r.outcome && !/dropped/.test(r.outcome.err || ""), r.outcome);
+  r = await run({ ...lagging, height: { jsonrpc: "2.0", result: 1001 }, epochSlot: 0 });
+  ok("an expiry answer with no usable slot → NOT 'dropped'", r.outcome && !/dropped/.test(r.outcome.err || ""), r.outcome);
+  ok("the expiry is read in ONE answer (getEpochInfo: height and slot together), never getBlockHeight + isBlockhashValid from two nodes",
+    !r.calls.includes("getBlockHeight") && !r.calls.includes("isBlockhashValid"), r.calls);
   r = await run(lagging, "BH1111", null);
   ok("no lastValidBlockHeight known → never 'dropped', whatever isBlockhashValid says (it was 'dropped')", r.outcome && !/dropped/.test(r.outcome.err || ""), r.outcome);
   r = await run({ ...lagging, height: { jsonrpc: "2.0", error: { code: 429, message: "busy" } } });
@@ -191,7 +214,7 @@ const N = 31;   // 3 s polls → the 90 s mark is reached on poll 31
     ok("lifetimeFor: an older server with no blockhash / no height → null", L({ lastValidBlockHeight: 4242 }, { recentBlockhash: "BHA" }) === null && L({ blockhash: "BHA" }, { recentBlockhash: "BHA" }) === null);
   } else fail += 3;
   ok("both send paths pass lastValidBlockHeight through lifetimeFor (revoke and metadata)",
-    handsPair && /sendAndConfirm\(x\.signed, x\.signed\.recentBlockhash, lifetimeFor\(x\.d, x\.signed\), btn\)/.test(html) && /sentLastValid = lifetimeFor\(prepared, signed\)/.test(html) && /sendAndConfirm\(signed, sentBlockhash, sentLastValid, btn\)/.test(html));
+    handsPair && /sendAndConfirm\(x\.signed, x\.signed\.recentBlockhash, lifetimeFor\(x\.d, x\.signed\), btn\)/.test(html) && /sentLastValid = lifetimeFor\(signing, signed\)/.test(html) && /sendAndConfirm\(signed, sentBlockhash, sentLastValid, btn\)/.test(html));
 
   // ── part 2: the prepare routes return the pair ────────────────────────────────────────────────
   console.log("\nround 5 — /api/token-authority/prepare and /api/token-metadata/prepare return blockhash + lastValidBlockHeight\n");

@@ -1207,7 +1207,7 @@
   "UNPAID": "CHƯA THANH TOÁN",
   "Pay from one of the project's": "Thanh toán từ một trong các",
   "operator wallets": "ví của đơn vị vận hành dự án để thanh toán",
-  ". The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.": ". Khoản thanh toán được đối chiếu với ví đã gửi nó — một khoản thanh toán từ bất kỳ ví nào khác sẽ bị từ chối và vẫn giữ nguyên ở ví đó.",
+  ". The payment is matched to the wallet that sent it — a payment from any other wallet cannot be applied here: it lands in the platform wallet, and only the platform owner can sort it out by hand.": ". Khoản thanh toán được đối chiếu với ví đã gửi nó — một khoản thanh toán từ bất kỳ ví nào khác không thể áp dụng ở đây: nó sẽ vào ví của nền tảng, và chỉ chủ nền tảng mới có thể xử lý thủ công.",
   "CLKN pricing is unavailable right now, so only SOL is offered for this quote.": "Hiện chưa có giá CLKN, vì vậy báo giá này chỉ hỗ trợ thanh toán bằng SOL.",
   "Paste the transaction signature.": "Dán chữ ký giao dịch.",
   "Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.": "Vẫn chưa hoàn tất — không có khoản nào bị tính phí hai lần. Hãy tải lại trang này sau một phút; nó sẽ tiếp tục xử lý cùng khoản thanh toán đó.",
