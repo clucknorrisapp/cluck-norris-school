@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "Contoh — bukan dompet orang sungguhan",
   "EXAMPLE SCAN RESULTS": "CONTOH HASIL PEMINDAIAN",
   "Example result shown. It is not a real wallet.": "Contoh hasil ditampilkan. Ini bukan dompet asli.",
-  "• Freeze authority still active — these tokens can be frozen": "• Otoritas pembekuan masih aktif — token ini bisa dibekukan"
+  "• Freeze authority still active — these tokens can be frozen": "• Otoritas pembekuan masih aktif — token ini bisa dibekukan",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Program ini sudah dihentikan. Hadiah tidak lagi terkumpul. Pembayaran yang sudah dilakukan tercantum di bawah, masing-masing adalah transaksi yang bisa kamu buka.",
+  "Accrued from": "Terkumpul sejak"
 }

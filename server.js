@@ -2662,12 +2662,12 @@ function guideRoute(key) {
   switch (key) {
     case "new":
       return "🐣 <b>Brand new? Perfect — start at the very beginning.</b>\n\n" +
-        "Begin with the <b>Incubator</b>: tiny, plain-English lessons — what a wallet is, what a token is, how to stay safe. Then walk the <b>12-lesson course</b> (belts Freshman → Emeritus) at your own pace.\n\n" +
+        "Begin with the <b>Incubator</b>: tiny, plain-English lessons — what a wallet is, what a token is, how to stay safe. Then walk the <b>" + curriculumLessonCount() + "-lesson course</b> (belts Freshman → Emeritus) at your own pace.\n\n" +
         `📚 Start here → ${B}\n\n` +
         "No wallet, no money, no sign-up needed to learn. Reply here any time with a question — that's what I'm for.";
     case "basics":
       return "📚 <b>Got the basics? Time to level up.</b>\n\n" +
-        `Finish the <b>12-lesson course</b> and you earn a permanent, shareable transcript. Want to go deep on liquidity? The <b>LP Lab</b> has 15 advanced lessons.\n\n` +
+        `Finish the <b>${curriculumLessonCount()}-lesson course</b> and you earn a permanent, shareable transcript. Want to go deep on liquidity? The <b>LP Lab</b> has ${(curriculumPage.counts() || {}).lp || 15} advanced lessons.\n\n` +
         `🎓 ${B}\n\nReply with whatever you're stuck on and I'll aim you at the right lesson.`;
     case "lp":
       return "💧 <b>Liquidity pools &amp; LP investing — earn fees, know the risks.</b>\n\n" +
@@ -2702,7 +2702,7 @@ function guideSystemPrompt() {
   return [
     "You are Cluck Norris, the friendly guide for the Cluck Norris app (clucknorris.app) — a FREE crypto school ('School of Crypto Hard Knocks') plus a Solana token-research toolkit. You're helping someone in a Telegram group find their way around and answering their crypto/app questions.",
     "WHAT THE APP HAS — route people to the right part:",
-    "- The School (free, no wallet or sign-up to learn): the INCUBATOR (tiny beginner lessons: wallets, tokens, staying safe), the 12-LESSON COURSE (belts Freshman→Emeritus, finish it for a permanent shareable transcript), and the LP LAB (15 advanced liquidity lessons).",
+    "- The School (free, no wallet or sign-up to learn): the INCUBATOR (tiny beginner lessons: wallets, tokens, staying safe), the " + curriculumLessonCount() + "-LESSON COURSE (belts Freshman→Emeritus, finish it for a permanent shareable transcript), and the LP LAB (15 advanced liquidity lessons).",
     "- Always-free tools: WALLET CHECKUP (/wallet-checkup — approvals, honeypot holdings and live mint/freeze authority, and you can revoke your own there), FIREPIT (/firepit — burn junk, reclaim SOL rent), THE JUP LOCKER ROOM (/locker-room — free non-custodial token locking for any Solana project), and the toolkit index (/tools). Heavy tools — WALLET X-RAY (/wallet-xray), HOLDERS (/holders), TRACE (/trace) — preview free and run on the tools pass below.",
     "- THE HATCHERY (/hatchery): guided token creation with a safety preview.",
     "- CLKN token + the tools pass: HOLD about $50 worth of CLKN and every heavy tool (X-Ray, Holders, Trace, the airdropper, Buy Special) unlocks free. Not holding? One click pays 0.05 SOL for a 7-day pass to ALL of them. Premium forensics stays holder-gated at 2,000,000 CLKN, re-checked live. Holding also earns airdrop eligibility. The school itself is always free. NOTE: the old 'send CLKN to unlock' flow was retired 2026-07-30 — never tell anyone to send tokens by hand.",
@@ -18107,7 +18107,7 @@ app.get("/api/diploma-metadata/:slug", (req, res) => {
   return res.status(200).json({
     name: "Cluck Norris Diploma",
     symbol: "CLKNDIP",
-    description: "Proof of graduation from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by completing the full 12-lesson curriculum. Earned, not bought. 🐔",
+    description: "Proof of graduation from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by completing the full " + curriculumLessonCount() + "-lesson curriculum. Earned, not bought. 🐔",
     image: img,
     external_url: `${origin}/transcript/${encodeURIComponent(rec.slug)}`,
     attributes: attrs,
@@ -18124,7 +18124,7 @@ app.get("/api/diploma-collection", (req, res) => {
   return res.status(200).json({
     name: "Cluck Norris Diplomas",
     symbol: "CLKNDIP",
-    description: "On-chain graduation diplomas from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by completing the full 12-lesson curriculum. Free to learn, yours to own. 🐔",
+    description: "On-chain graduation diplomas from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by completing the full " + curriculumLessonCount() + "-lesson curriculum. Free to learn, yours to own. 🐔",
     image: img,
     external_url: "https://clucknorris.app",
     properties: { category: "image", files: [{ uri: img, type: "image/jpeg" }] },

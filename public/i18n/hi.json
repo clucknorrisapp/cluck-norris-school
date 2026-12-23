@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "उदाहरण — यह किसी असली व्यक्ति का वॉलेट नहीं है",
   "EXAMPLE SCAN RESULTS": "उदाहरण स्कैन के नतीजे",
   "Example result shown. It is not a real wallet.": "उदाहरण नतीजा दिखाया गया है। यह असली वॉलेट नहीं है।",
-  "• Freeze authority still active — these tokens can be frozen": "• फ़्रीज़ अथॉरिटी अभी भी चालू है — ये टोकन फ़्रीज़ किए जा सकते हैं"
+  "• Freeze authority still active — these tokens can be frozen": "• फ़्रीज़ अथॉरिटी अभी भी चालू है — ये टोकन फ़्रीज़ किए जा सकते हैं",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "यह प्रोग्राम बंद हो गया है। अब रिवॉर्ड जमा नहीं होते। इसके किए गए भुगतान नीचे दिए गए हैं, हर एक एक ट्रांज़ैक्शन है जिसे आप खोल सकते हैं।",
+  "Accrued from": "जमा होना शुरू"
 }

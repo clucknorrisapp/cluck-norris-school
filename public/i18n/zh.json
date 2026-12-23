@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "示例 — 并非真人的钱包",
   "EXAMPLE SCAN RESULTS": "示例扫描结果",
   "Example result shown. It is not a real wallet.": "已显示示例结果。这不是真实钱包。",
-  "• Freeze authority still active — these tokens can be frozen": "• 冻结权限仍然有效 — 这些代币可能被冻结"
+  "• Freeze authority still active — these tokens can be frozen": "• 冻结权限仍然有效 — 这些代币可能被冻结",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "该计划已停止。奖励不再累积。它已完成的付款列在下方，每一笔都是可以打开查看的交易。",
+  "Accrued from": "累积起始日"
 }

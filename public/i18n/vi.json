@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "Ví dụ — không phải ví của người thật",
   "EXAMPLE SCAN RESULTS": "KẾT QUẢ QUÉT VÍ DỤ",
   "Example result shown. It is not a real wallet.": "Đang hiển thị kết quả ví dụ. Đây không phải ví thật.",
-  "• Freeze authority still active — these tokens can be frozen": "• Quyền đóng băng vẫn còn hoạt động — các token này có thể bị đóng băng"
+  "• Freeze authority still active — these tokens can be frozen": "• Quyền đóng băng vẫn còn hoạt động — các token này có thể bị đóng băng",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Chương trình này đã dừng. Phần thưởng không còn được cộng dồn. Các khoản đã trả được liệt kê bên dưới, mỗi khoản là một giao dịch bạn có thể mở.",
+  "Accrued from": "Cộng dồn từ"
 }

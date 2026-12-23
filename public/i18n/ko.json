@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "예시 — 실제 사람의 지갑이 아닙니다",
   "EXAMPLE SCAN RESULTS": "예시 검사 결과",
   "Example result shown. It is not a real wallet.": "예시 결과를 표시했습니다. 실제 지갑이 아닙니다.",
-  "• Freeze authority still active — these tokens can be frozen": "• 동결 권한이 아직 활성 상태입니다 — 이 토큰은 동결될 수 있습니다"
+  "• Freeze authority still active — these tokens can be frozen": "• 동결 권한이 아직 활성 상태입니다 — 이 토큰은 동결될 수 있습니다",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "이 프로그램은 중단되었습니다. 보상은 더 이상 쌓이지 않습니다. 지급된 내역은 아래에 있으며, 각각 열어 볼 수 있는 거래입니다.",
+  "Accrued from": "적립 시작일"
 }

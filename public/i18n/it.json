@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "Esempio: non è il wallet di una persona reale",
   "EXAMPLE SCAN RESULTS": "RISULTATI DELLA SCANSIONE DI ESEMPIO",
   "Example result shown. It is not a real wallet.": "Risultato di esempio mostrato. Non è un wallet reale.",
-  "• Freeze authority still active — these tokens can be frozen": "• Autorità di blocco (freeze) ancora attiva: questi token possono essere congelati"
+  "• Freeze authority still active — these tokens can be frozen": "• Autorità di blocco (freeze) ancora attiva: questi token possono essere congelati",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Questo programma è stato interrotto. Le ricompense non maturano più. I pagamenti effettuati sono elencati qui sotto, ognuno è una transazione che puoi aprire.",
+  "Accrued from": "Maturato dal"
 }

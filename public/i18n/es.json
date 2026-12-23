@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "Ejemplo: no es la billetera de una persona real",
   "EXAMPLE SCAN RESULTS": "RESULTADOS DEL ESCANEO DE EJEMPLO",
   "Example result shown. It is not a real wallet.": "Se muestra un resultado de ejemplo. No es una billetera real.",
-  "• Freeze authority still active — these tokens can be frozen": "• La autoridad de congelación sigue activa: estos tokens se pueden congelar"
+  "• Freeze authority still active — these tokens can be frozen": "• La autoridad de congelación sigue activa: estos tokens se pueden congelar",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Este programa se ha detenido. Las recompensas ya no se acumulan. Los pagos que hizo aparecen abajo, cada uno es una transacción que puedes abrir.",
+  "Accrued from": "Acumulado desde"
 }

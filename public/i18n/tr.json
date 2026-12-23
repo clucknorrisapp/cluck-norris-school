@@ -3498,5 +3498,7 @@
   "Example — not a real person's wallet": "Örnek — gerçek bir kişinin cüzdanı değil",
   "EXAMPLE SCAN RESULTS": "ÖRNEK TARAMA SONUÇLARI",
   "Example result shown. It is not a real wallet.": "Örnek sonuç gösteriliyor. Gerçek bir cüzdan değil.",
-  "• Freeze authority still active — these tokens can be frozen": "• Dondurma yetkisi hâlâ etkin — bu tokenlar dondurulabilir"
+  "• Freeze authority still active — these tokens can be frozen": "• Dondurma yetkisi hâlâ etkin — bu tokenlar dondurulabilir",
+  "This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.": "Bu program durduruldu. Ödüller artık birikmiyor. Yaptığı ödemeler aşağıda listelenmiştir; her biri açıp inceleyebileceğin bir işlemdir.",
+  "Accrued from": "Birikim başlangıcı"
 }
