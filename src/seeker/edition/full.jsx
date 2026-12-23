@@ -112,7 +112,8 @@ export function HeaderExtra({ wallet }) {
   return (
     <>
       <div className="seeker-walletzone">
-        <span className="seeker-walletstatus">
+        {/* Not connected is for screen readers only — see the wallet zone in full.css. */}
+        <span className={wallet.connected ? "seeker-walletstatus" : "seeker-walletstatus ck-sr-only"}>
           {wallet.connected ? shortAddr(wallet.address) : t("Not connected")}
         </span>
         <button
