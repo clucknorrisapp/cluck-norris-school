@@ -51,7 +51,7 @@
   .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--orange);text-transform:uppercase;margin:0 0 9px;}
   .fact{font-family:var(--disp);font-size:21px;color:var(--gold);line-height:1.18;text-transform:uppercase;letter-spacing:.5px;text-shadow:0 2px 10px rgba(255,90,10,.35);}
   .answer{font-size:14.5px;color:var(--body-text);line-height:1.6;white-space:pre-wrap;margin-top:2px;}
-  .lecture{margin:15px 0 0;padding:0;list-style:none;}
+  .lecture{margin:0 0 4px;padding:0;list-style:none;}
   .lecture li{display:flex;gap:10px;margin-bottom:10px;font-size:14.5px;line-height:1.55;color:var(--body-text);}
   .lecture li .mk{color:var(--orange);font-weight:700;flex:none;}
   .drill{margin-top:14px;display:flex;gap:8px;align-items:flex-start;background:rgba(232,30,14,.2);border-left:3px solid #E81E0E;padding:10px 14px;border-radius:4px;font-weight:700;font-size:13px;letter-spacing:.4px;color:#FFD9A0;text-transform:uppercase;line-height:1.4;}
@@ -61,6 +61,16 @@
   .chiplabel{flex:none;align-self:center;font-family:var(--body);font-size:12.5px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;white-space:nowrap;margin-right:4px;}
   .chip{flex:none;font-family:inherit;font-weight:600;font-size:13px;color:#FFD9A0;background:rgba(255,122,24,.08);border:1px solid rgba(255,122,24,.3);border-radius:999px;padding:8px 14px;white-space:nowrap;cursor:pointer;transition:all .15s;}
   .chip:hover{background:rgba(255,122,24,.2);border-color:var(--orange);color:#fff;}
+  /* Read-aloud and language live in the header here, so nothing floats over the chat or the composer. */
+  .head-tools{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+  .pill + .head-tools{margin-left:0;}
+  .head-tools:empty,.head-tools > div:empty{display:none;}
+  .head-tools button{min-height:36px;}
+  .starters{position:relative;z-index:3;flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:8px 18px 2px;background:rgba(13,12,16,.96);}
+  .starters .chip{white-space:normal;text-align:left;min-height:36px;padding:7px 13px;}
+  .starters[hidden]{display:none;}
+  /* Wide screens: one row of suggestions at a time (the Popular row returns after the first question). */
+  @media(min-width:481px){ .app.has-starters .chips{display:none;} }
   .tweaks{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:8px 14px;padding:6px 18px;background:rgba(13,12,16,.4);font-size:12px;color:var(--muted);letter-spacing:.5px;flex-wrap:wrap;}
   .tweaks .grp{display:flex;align-items:center;gap:6px;}
   .tweaks .lbl{text-transform:uppercase;font-weight:700;letter-spacing:1px;}
@@ -81,7 +91,10 @@
      shrinks, so the conversation gets the screen. Desktop layout is untouched. */
   .mobtoggle{display:none;}
   @media(max-width:480px){
-    .header{padding:8px 12px;gap:10px;}
+    .header{padding:8px 12px;gap:8px;flex-wrap:wrap;}
+    .starters{padding:8px 14px 2px;gap:6px;}
+    .pill{display:none;}
+    .app.has-starters .feed{min-height:0;}
     .avatar{width:36px;height:36px;}
     .wordmark{font-size:20px;}
     .subtitle{display:none;}
@@ -105,7 +118,7 @@
 </style>
 </head>
 <body>
-<main class="app" id="main">
+<main class="app has-starters" id="main">
   <div class="embers" id="embers" aria-hidden="true"></div>
 
   <div class="header">
@@ -116,6 +129,7 @@
       <div class="subtitle">LIVE AI · ASK ANYTHING</div>
     </div>
     <div class="pill"><span class="dot" aria-hidden="true"></span>IN SESSION</div>
+    <div class="head-tools"><div data-clkn-read-host></div><div data-clkn-lang-host></div></div>
   </div>
 
   <!-- A chat log (4.1.3): a new reply is read as it arrives. Focusable and named so a keyboard user
@@ -154,6 +168,13 @@
   </div>
 
   <div class="chips" id="chips" role="group" aria-labelledby="chipLbl" data-ck-clip-focus="1"></div>
+
+  <div class="starters" id="starters" role="group" aria-label="Starter questions">
+    <button type="button" class="chip">Is this token a scam?</button>
+    <button type="button" class="chip">What is a wallet?</button>
+    <button type="button" class="chip">How do I avoid getting rekt?</button>
+    <button type="button" class="chip">What is a seed phrase?</button>
+  </div>
 
   <form class="inputbar" id="form" autocomplete="off">
     <label class="ib-label" for="input">Your question for Cluck</label>
@@ -273,7 +294,7 @@
   wireSeg('fireSeg', function (v) { embers.classList.toggle('off', v === 'calm'); });
   if (calmNow()) setFire('calm');
   window.addEventListener('ck:motion', function (e) { setFire(e && e.detail && e.detail.calm ? 'calm' : 'inferno'); });
-  wireSeg('modeSeg', function (v) { MODE = v; input.placeholder = v === 'lecture' ? 'Or type any lecture topic...' : 'Ask Cluck anything...'; renderChips(); });
+  wireSeg('modeSeg', function (v) { MODE = v; if (v === 'lecture') dropStarters(); input.placeholder = v === 'lecture' ? 'Or type any lecture topic...' : 'Ask Cluck anything...'; renderChips(); });
   wireSeg('autoreadSeg', function (v) {
     AUTOREAD = v === 'on';
     try { localStorage.setItem('clkn_autoread', AUTOREAD ? '1' : '0'); } catch (e) {}
@@ -308,17 +329,16 @@
       return '<li><span class="mk" aria-hidden="true">▸</span><span>' + esc(p) + '</span></li>';
     }).join('');
     var drill = data.drill ? '<div class="drill"><span aria-hidden="true">🪖</span><span>' + esc(data.drill) + '</span></div>' : '';
+    var fact = data.fact ? '<h2 class="eyebrow"><span aria-hidden="true">🔥 </span>Cluck Norris Fact</h2><div class="fact">' + esc(data.fact) + '</div>' : '';
     var grounded = data.grounded ? '<div class="grounded"><span aria-hidden="true">📚 </span>From the curriculum<span aria-hidden="true"> · </span><b>' + esc(data.grounded.lesson) + '</b></div>' : '';
     wrap.innerHTML = '<img class="mini" src="/cluck-norris-mascot.jpg" alt="">' +
       '<div class="card">' +
-        '<h2 class="eyebrow"><span aria-hidden="true">🔥 </span>Cluck Norris Fact</h2>' +
-        '<div class="fact">' + esc(data.fact) + '</div>' +
         '<ul class="lecture">' + lec + '</ul>' +
-        drill + grounded +
+        fact + drill + grounded +
       '</div>';
     scrollDown();
     if (AUTOREAD && window.CLKN_READ) {
-      var rt = [data.fact].concat(data.lecture || []); if (data.drill) rt.push(data.drill);
+      var rt = (data.lecture || []).concat(data.fact ? [data.fact] : []); if (data.drill) rt.push(data.drill);
       window.CLKN_READ.speak(rt.filter(Boolean).join('. '));
     }
   }
@@ -335,7 +355,6 @@
 
   function renderError(wrap, msg) {
     renderLecture(wrap, {
-      fact: "Cluck Norris doesn't get errors — errors get Cluck Norris.",
       lecture: [msg || 'The lecture hall hiccuped. Rephrase it and run it back, recruit.'],
       drill: 'Try again. Quitters get rekt.'
     });
@@ -349,6 +368,7 @@
     // Prime the speech engine inside this user gesture so the reply can auto-read
     // even on strict mobile browsers (iOS/WebView require a gesture to unlock TTS).
     if (AUTOREAD && window.speechSynthesis) { try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) {} }
+    dropStarters();
     addUser(question);
     var wrap = addCluckLoading();
     var lecture = (MODE === 'lecture');
@@ -380,6 +400,15 @@
     // An empty question says so (3.3.1) instead of doing nothing.
     if (!q) { if (window.CluckUtil && CluckUtil.fieldError) CluckUtil.fieldError(input, 'Type a question first, then press Ask.', { focus: true, errorEl: document.getElementById('input-error') }); else input.focus(); return; }
     input.value = ''; send(q);
+  });
+
+  function dropStarters() {
+    document.getElementById('starters').hidden = true;
+    document.getElementById('main').classList.remove('has-starters');
+  }
+  // Starter questions: the button's own words are the question (already translated by i18n.js).
+  document.getElementById('starters').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b && !busy) send(b.textContent);
   });
 
   // --- Welcome seed card ---
