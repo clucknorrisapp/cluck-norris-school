@@ -523,10 +523,18 @@
       if (r.sent) { pill = '<span class="pill sent">PAID' + (r.pending ? " (confirming)" : "") + '</span>'; tx = r.sig ? txLink(r.sig) : "manual"; }
       else if (live && live.status === "sent" && live.sig) { pill = '<span class="pill unc">SENT — NOT RECORDED</span>'; tx = txLink(live.sig) + recordBtn(live.sig); }
       else if (live && live.status === "failed") { pill = '<span class="pill fail">FAILED</span> <span class="small">' + esc(live.error || "") + "</span>"; }
-      else if (live && live.status === "unconfirmed") { pill = '<span class="pill unc">UNCONFIRMED</span>'; tx = txLink(live.sig) + recordBtn(live.sig); }
+      else if (live && live.status === "unconfirmed") {
+        // May have landed: held out of every SEND and of Close until a re-check settles it.
+        pill = '<span class="pill unc">UNCONFIRMED — held</span>';
+        tx = (live.sig ? txLink(live.sig) + recordBtn(live.sig) : '<span class="small">no signature — check the sending wallet’s activity</span>') +
+          ' <button class="ghost" data-recheck="' + esc(r.wallet) + '" style="padding:3px 8px;font-size:11px">re-check</button>';
+      }
       else pill = '<span class="pill owed">TO SEND</span>';
       return '<tr><td class="mono">' + esc(r.wallet) + '</td><td class="num">' + esc(amt(r.raw)) + '</td><td>' + pill + '</td><td>' + tx + '</td></tr>';
     }).join("");
+    Array.prototype.forEach.call(tb.querySelectorAll("button[data-recheck]"), function (b) {
+      b.addEventListener("click", function () { if (!b.disabled) recheckRow(b.getAttribute("data-recheck"), b); });
+    });
     Array.prototype.forEach.call(tb.querySelectorAll("button[data-mark]"), function (b) {
       b.addEventListener("click", function () {
         recordRows([{ wallet: b.getAttribute("data-mark"), sig: b.getAttribute("data-sig") }]).then(function (rep) {
@@ -581,12 +589,41 @@
     return r.sent;
   }
   function unrecordedSent() { return (BATCH ? BATCH.rows : []).filter(function (r) { var l = ROW_STATUS[r.wallet]; return !r.sent && l && l.status === "sent" && l.sig; }); }
+  // Rows the engine reported UNCONFIRMED: their batch may have landed. The next SEND used to delete
+  // their status and pay them again (send-outcome sweep). They are now held OUT of every send and block
+  // Close until a re-check settles them on chain (CluckAirdrop.judgeUnconfirmed) — or, where the chain
+  // cannot settle it from here, until the operator releases one after checking the wallet's history.
+  function heldRows() { return (BATCH ? BATCH.rows : []).filter(function (r) { var l = ROW_STATUS[r.wallet]; return !r.sent && l && l.status === "unconfirmed"; }); }
+  async function recheckRow(wallet, btn) {
+    var live = ROW_STATUS[wallet];
+    if (!live || live.status !== "unconfirmed") return;
+    if (btn) btn.disabled = true;
+    var v = await CluckAirdrop.judgeUnconfirmed(rpc, live);
+    if (ROW_STATUS[wallet] !== live) { renderRows(); return; }   // settled meanwhile (a record landed)
+    if (v.kind === "sent") {
+      ROW_STATUS[wallet] = { status: "sent", sig: live.sig };
+      $("progressText").innerHTML = '<span class="warn">' + esc(wallet.slice(0, 8)) + "… landed — record it on the server (its row button) before sending anything else.</span>";
+    } else if (v.kind === "failed" || v.kind === "dropped") {
+      ROW_STATUS[wallet] = { status: "failed", error: v.kind === "failed" ? "landed and FAILED on chain — nobody was paid" : "dropped — never landed, and can no longer land" };
+    } else if (v.kind === "expired-unknown" || v.kind === "unprovable") {
+      var yes = await askConfirm("The chain cannot settle this row from here (" + (live.sig ? "its batch's lifetime was not recorded" : "the wallet never handed back a signature") +
+        "). Release it ONLY if the sending wallet's history on Solscan shows no transfer to " + wallet.slice(0, 8) + "… for this batch — a released row is paid by the next SEND.", btn);
+      if (yes && ROW_STATUS[wallet] === live) ROW_STATUS[wallet] = { status: "failed", error: "released by the operator after checking the wallet's history" };
+    } else {
+      $("progressText").innerHTML = '<span class="warn">' + esc(wallet.slice(0, 8)) + "… is still unresolved — it may still land. Re-check in a minute.</span>";
+    }
+    saveStatus(); renderRows(); refreshSendButton();
+  }
   async function send() {
     if ($("send").disabled) return;
     if (unrecordedSent().length) { $("progressText").innerHTML = '<span class="bad">Record the SENT — NOT RECORDED rows first (buttons in the table). Sending again would pay them twice.</span>'; return; }
+    var held = {}; heldRows().forEach(function (r) { held[r.wallet] = true; });
+    var recipients = String(BATCH.remainingLines || "").split("\n").filter(Boolean).map(function (l) { var p = l.split(","); return { addr: p[0].trim(), amount: p[1].trim() }; })
+      .filter(function (x) { return !held[x.addr]; });   // an UNCONFIRMED row may have landed: never in a send
+    if (!recipients.length) { $("progressText").innerHTML = '<span class="bad">Every row left is UNCONFIRMED — re-check them (row buttons) before sending anything.</span>'; return; }
     SENDING = true; ABORT = false; refreshSendButton();
-    BATCH.rows.forEach(function (r) { if (!r.sent && !(ROW_STATUS[r.wallet] && ROW_STATUS[r.wallet].status === "sent")) delete ROW_STATUS[r.wallet]; }); saveStatus();
-    var recipients = String(BATCH.remainingLines || "").split("\n").filter(Boolean).map(function (l) { var p = l.split(","); return { addr: p[0].trim(), amount: p[1].trim() }; });
+    // only rows we are about to send are reset — SENT — NOT RECORDED and UNCONFIRMED (held) rows keep theirs
+    BATCH.rows.forEach(function (r) { var l = ROW_STATUS[r.wallet]; if (!r.sent && !(l && (l.status === "sent" || l.status === "unconfirmed"))) delete ROW_STATUS[r.wallet]; }); saveStatus();
     var queue = [], flushing = null;
     var flush = function () {
       if (flushing || !queue.length) return flushing || Promise.resolve();
@@ -605,7 +642,7 @@
         rpc: rpc, mint: MINT, recipients: recipients, walletPubkey: WALLET, provider: PROVIDER, memo: SYM + " lock-to-earn rewards " + BATCH.id,
         onProgress: function (msg, pct) { $("progressText").textContent = msg; var w = Math.max(0, Math.min(100, pct)); $("bar").style.width = w + "%"; $("progressBar").setAttribute("aria-valuenow", String(Math.round(w))); $("progressBar").setAttribute("aria-valuetext", msg); },
         shouldContinue: function () { return !ABORT; },
-        onResult: function (r) { ROW_STATUS[r.addr] = { status: r.status, sig: r.sig, error: r.error }; saveStatus(); if (r.status === "sent") { queue.push({ wallet: r.addr, sig: r.sig }); flush(); } renderRows(); },
+        onResult: function (r) { ROW_STATUS[r.addr] = { status: r.status, sig: r.sig, error: r.error, blockhash: r.blockhash, lastValidBlockHeight: r.lastValidBlockHeight, at: Date.now() }; saveStatus(); if (r.status === "sent") { queue.push({ wallet: r.addr, sig: r.sig }); flush(); } renderRows(); },
       });
       await flush();
     } catch (e) { fail(e); }
@@ -624,10 +661,11 @@
     });
   });
   $("reload").addEventListener("click", function () { load().then(function () { return readWalletBal().then(refreshSendButton); }).catch(fail); });
-  $("send").addEventListener("click", function () { askConfirm("Send " + BATCH.remainingCount + " rows, " + amt(BATCH.remainingRaw) + ", from " + CluckUtil.shortAddr(WALLET) + "?", $("send")).then(function (yes) { if (yes) send(); }); });
+  $("send").addEventListener("click", function () { var nHeld = heldRows().length; askConfirm("Send " + BATCH.remainingCount + " rows, " + amt(BATCH.remainingRaw) + ", from " + CluckUtil.shortAddr(WALLET) + "?" + (nHeld ? " " + nHeld + " UNCONFIRMED row" + (nHeld === 1 ? " is" : "s are") + " held out until re-checked." : ""), $("send")).then(function (yes) { if (yes) send(); }); });
   $("close").addEventListener("click", function () {
     if (!BATCH) return;
     if (unrecordedSent().length) { $("progressText").innerHTML = '<span class="bad">Record the SENT — NOT RECORDED rows first. Closing now would return them to owed and pay them twice.</span>'; return; }
+    if (heldRows().length) { $("progressText").innerHTML = '<span class="bad">Re-check the UNCONFIRMED rows first (row buttons). They may have landed — closing now would return them to owed and pay them twice.</span>'; return; }
     askConfirm("Close batch " + BATCH.id + "? Rows already sent stay paid. Unsent rows go back to owed.", $("close")).then(function (yes) {
       if (!yes) return; payout({ cancel: BATCH.id }, "POST").then(function () { BATCH = null; return load(); }).catch(fail);
     });

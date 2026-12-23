@@ -51,6 +51,35 @@ await t("v4-MAPPED loopback ::ffff:127.0.0.1", () => assert.strictEqual(sf.isPri
 await t("v4-mapped metadata ::ffff:169.254.169.254", () => assert.strictEqual(sf.isPrivateAddress("::ffff:169.254.169.254"), true));
 await t("a public v6 passes", () => assert.strictEqual(sf.isPrivateAddress("2606:4700::1111"), false));
 
+console.log("\nIPv6 that EMBEDS an IPv4 address — classified by the address inside (2026-12-22 review)");
+// The URL parser rewrites [::ffff:127.0.0.1] to [::ffff:7f00:1]: a dotted-quad regex never saw it.
+const embedsPrivate = {
+  "v4-mapped loopback, hex form ::ffff:7f00:1": "::ffff:7f00:1",
+  "v4-mapped metadata, hex form ::ffff:a9fe:a9fe": "::ffff:a9fe:a9fe",
+  "v4-mapped RFC1918, hex form ::ffff:a00:1": "::ffff:a00:1",
+  "v4-compatible loopback ::7f00:1": "::7f00:1",
+  "v4-compatible loopback, dotted ::127.0.0.1": "::127.0.0.1",
+  "v4-compatible PUBLIC is refused too (deprecated form, nothing public lives in ::/96)": "::8.8.8.8",
+  "NAT64 loopback 64:ff9b::7f00:1": "64:ff9b::7f00:1",
+  "NAT64 metadata 64:ff9b::169.254.169.254": "64:ff9b::169.254.169.254",
+  "NAT64 RFC1918 64:ff9b::a00:1": "64:ff9b::a00:1",
+  "local-use NAT64 64:ff9b:1::a00:1 (operator's own v4 space)": "64:ff9b:1::a00:1",
+  "6to4 loopback 2002:7f00:1::1": "2002:7f00:1::1",
+  "6to4 metadata 2002:a9fe:a9fe::": "2002:a9fe:a9fe::",
+  "6to4 RFC1918 2002:c0a8:101::1": "2002:c0a8:101::1",
+  "Teredo 2001:0::/32 (obfuscated v4 inside)": "2001:0:4136:e378:8000:63bf:3fff:fdd2",
+  "IPv4-translated ::ffff:0:7f00:1": "::ffff:0:7f00:1",
+  "link-local beyond fe80: fe90::1": "fe90::1",
+  "link-local upper edge febf::1": "febf::1",
+  "a zone id (only scoped addresses carry one) fe80::1%eth0": "fe80::1%eth0",
+  "uppercase and leading zeros 0:0:0:0:0:FFFF:7F00:0001": "0:0:0:0:0:FFFF:7F00:0001",
+};
+for (const [name, ip] of Object.entries(embedsPrivate)) await t(name, () => assert.strictEqual(sf.isPrivateAddress(ip), true));
+await t("v4-mapped PUBLIC ::ffff:8.8.8.8 still passes", () => assert.strictEqual(sf.isPrivateAddress("::ffff:8.8.8.8"), false));
+await t("NAT64 of a PUBLIC address 64:ff9b::808:808 passes", () => assert.strictEqual(sf.isPrivateAddress("64:ff9b::808:808"), false));
+await t("6to4 of a PUBLIC address 2002:808:808::1 passes", () => assert.strictEqual(sf.isPrivateAddress("2002:808:808::1"), false));
+await t("an ordinary public v6 (Google) passes", () => assert.strictEqual(sf.isPrivateAddress("2a00:1450:4001:80b::200e"), false));
+
 console.log("\nhostnames that are never public");
 await t("localhost", () => assert.strictEqual(sf.isBlockedHostname("localhost"), true));
 await t("sub.localhost", () => assert.strictEqual(sf.isBlockedHostname("api.localhost"), true));
@@ -68,6 +97,11 @@ await t("nonsense refused", () => rejects(() => sf.assertPublicHttpsUrl("://///"
 await t("https://127.0.0.1 refused", () => rejects(() => sf.assertPublicHttpsUrl("https://127.0.0.1/x"), /private address/, "IP literal"));
 await t("https://169.254.169.254 refused", () => rejects(() => sf.assertPublicHttpsUrl("https://169.254.169.254/latest/meta-data/"), /private address/, "metadata"));
 await t("bracketed v6 loopback refused", () => rejects(() => sf.assertPublicHttpsUrl("https://[::1]/x"), /private address/, "[::1]"));
+await t("https://[::ffff:127.0.0.1] refused (the URL parser hands back ::ffff:7f00:1)", () => rejects(() => sf.assertPublicHttpsUrl("https://[::ffff:127.0.0.1]/x"), /private address/, "mapped loopback"));
+await t("https://[::ffff:169.254.169.254] refused", () => rejects(() => sf.assertPublicHttpsUrl("https://[::ffff:169.254.169.254]/latest/meta-data/"), /private address/, "mapped metadata"));
+await t("https://[64:ff9b::169.254.169.254] (NAT64) refused", () => rejects(() => sf.assertPublicHttpsUrl("https://[64:ff9b::169.254.169.254]/x"), /private address/, "NAT64 metadata"));
+await t("https://[2002:a9fe:a9fe::1] (6to4) refused", () => rejects(() => sf.assertPublicHttpsUrl("https://[2002:a9fe:a9fe::1]/x"), /private address/, "6to4 metadata"));
+await t("https://[::7f00:1] (v4-compatible) refused", () => rejects(() => sf.assertPublicHttpsUrl("https://[::7f00:1]/x"), /private address/, "compatible loopback"));
 await t("https://localhost refused", () => rejects(() => sf.assertPublicHttpsUrl("https://localhost/x"), /non-public hostname/, "localhost"));
 await t("a name that RESOLVES to loopback is refused", () =>
   // localhost resolves without any network, which is what makes this testable offline. The point

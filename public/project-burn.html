@@ -212,9 +212,12 @@ var LAMPORTS = 1e9;
 
 var wProvider = null, wPubkey = null, wName = "";
 var tok = null;   // { mint, symbol, name, decimals, program, supply, priceUsd, walletBalance, walletBalanceRaw }
-// Set when a burn was SENT but its confirmation poll timed out — the tx may still land later.
+// Set when a burn was SENT but its confirmation poll timed out — the tx may still land later —
+// and when the SEND itself failed in a way that does not prove nothing went out (a dropped
+// connection, a non-JSON or 5xx answer, a wallet that errored inside signAndSendTransaction).
 // While this is non-null the burn button (outer AND modal) stays off; only a status check that
-// comes back absent/failed clears it. { sig, amt }
+// comes back failed, or proves the burn can no longer land, clears it.
+// { sig (null when the wallet never handed one back), amt, sentAt, blockhash, lastValidBlockHeight }
 var pendingBurn = null;
 
 function setStatus(el, msg, cls){ el.className = "status show" + (cls ? " " + cls : ""); el.textContent = msg; CluckUtil.announce(msg, { assertive: cls === "err" }); }   // the boxes toggle display, so the text is SPOKEN through the shared live regions
@@ -377,8 +380,10 @@ function closeConfirm(){ if (CluckUtil.dialog.isOpen($("m-box"))) CluckUtil.dial
 // Puts the modal into the "unresolved — check before retrying" state and keeps BOTH the modal's
 // Burn button and the page's own burn-btn off until checkPendingStatus() clears pendingBurn.
 function showUnresolvedState(lead){
-  setStatus($("m-status"), lead + " Signature: " + pendingBurn.sig + ". Check its status before trying " +
-    "again — retrying while this is unresolved risks burning twice.", "err");
+  setStatus($("m-status"), lead + (pendingBurn.sig
+    ? " Signature: " + pendingBurn.sig + ". Check its status before trying again"
+    : " Your wallet did not hand back a signature, so check your wallet’s activity — and its balance — before trying again") +
+    " — retrying while this is unresolved risks burning twice.", "err");
   $("m-go").classList.add("hidden");
   $("m-typebox").classList.add("hidden");   // nothing to "type BURN" against while there's no Burn button to arm
   $("m-check").classList.remove("hidden");
@@ -395,12 +400,16 @@ function clearUnresolved(){
 }
 
 async function doBurn(){
+  // Belt and braces: the Burn button is hidden and off while a burn is unresolved, but a click that
+  // still reaches here must never build a second burn (R3-PX-02).
+  if (pendingBurn){ showUnresolvedState("A previous burn hasn't been confirmed yet."); return; }
   var amt = parseFloat($("amt").value) || 0;
   if (amt <= 0 || !tok) return;
   if (typeof solanaWeb3 === "undefined"){ setStatus($("m-status"), "Wallet library still loading — try again in a second.", "err"); return; }
   var Transaction = solanaWeb3.Transaction, PublicKey = solanaWeb3.PublicKey;
   var owner = new PublicKey(wPubkey), mint = new PublicKey(tok.mint);
   $("m-go").disabled = true; $("m-cancel").disabled = true;
+  var sendStage = null, sentLocalSig = null, signed = null, bh = null;   // see the send step below
   try {
     // Compute the raw amount. For a full burn use the exact on-chain raw balance (no float
     // path) so nothing rounds and leaves dust; otherwise scale by decimals with BigInt.
@@ -419,7 +428,7 @@ async function doBurn(){
                                : splToken.getAssociatedTokenAddressSync(mint, owner, tok.program);
 
     setStatus($("m-status"), "Preparing the burn transaction…");
-    var bh = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
+    bh = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
     var tx = new Transaction();
     // ONLY a burnChecked instruction — decimals-checked by the program, so a wrong-decimals
     // build fails safe rather than burning the wrong amount. No close (account stays open).
@@ -431,14 +440,23 @@ async function doBurn(){
     // submit the raw bytes through our RPC. Never signAndSendTransaction (throws Phantom's
     // malicious-dApp interstitial); skipPreflight because the send's preflight rejects a
     // fresh 'confirmed' blockhash.
+    // ⚠️ From the moment the signed bytes leave for our RPC (or the wallet is asked to sign AND send),
+    // a throw is NOT proof that nothing was burned (security review R3-PX-02): the send can land and
+    // its answer be lost. Only a refusal the node or our proxy answered below HTTP 500
+    // (CluckUtil.sendRefused) proves the burn never went out; anything else holds the button below.
     var sig;
     if (wProvider.signTransaction){
-      var signed = await wProvider.signTransaction(tx);
-      sig = await rpc("sendTransaction", [bytesToB64(signed.serialize()), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
+      signed = await wProvider.signTransaction(tx);
+      var raw64 = bytesToB64(signed.serialize());
+      sendStage = "send"; sentLocalSig = localSigOf(signed);
+      sig = await rpc("sendTransaction", [raw64, { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
     } else {
+      if (typeof wProvider.signAndSendTransaction !== "function") throw new Error("This wallet can’t sign transactions here — try Phantom, Solflare or Backpack.");
+      sendStage = "wallet-send";
       var res = await wProvider.signAndSendTransaction(tx);
       sig = res.signature || res;
     }
+    sendStage = "sent";
 
     setStatus($("m-status"), "Confirming on-chain…");
     var confirmed = false;
@@ -455,18 +473,63 @@ async function doBurn(){
       // Sent is not landed. Hold the burn button off (modal AND page) until a status check
       // actually clears this signature — the old code re-enabled Burn here, which let a second
       // click fire a second burn while the first might still land.
-      pendingBurn = { sig: sig, amt: amt };
+      // The blockhash the SIGNED transaction carries (a wallet may refresh it); unknown when the wallet
+      // signed-and-sent itself — then only time can prove the burn can no longer land (judgePendingBurn).
+      pendingBurn = { sig: sig, amt: amt, sentAt: Date.now(),
+        blockhash: wProvider.signTransaction ? ((signed && signed.recentBlockhash) || bh.value.blockhash) : null,
+        lastValidBlockHeight: wProvider.signTransaction ? lifetimeOf(signed, bh) : null };
       showUnresolvedState("Sent, but it didn’t confirm within the wait window.");
       return;
     }
 
     await finalizeConfirmedBurn(sig, amt);
   } catch(e){
+    if (sendMayHaveLanded(sendStage, e)){
+      // The send may have gone out: hold it exactly like a timed-out confirmation (R3-PX-02).
+      var viaUs = sendStage === "send";
+      pendingBurn = { sig: viaUs ? sentLocalSig : null, amt: amt, sentAt: Date.now(),
+        blockhash: viaUs ? ((signed && signed.recentBlockhash) || (bh && bh.value && bh.value.blockhash) || null) : null,
+        lastValidBlockHeight: viaUs ? lifetimeOf(signed, bh) : null };
+      showUnresolvedState("We couldn’t tell whether the burn was sent (" + (e && e.message || e) + ") — it may have landed.");
+      return;
+    }
     setStatus($("m-status"), "Burn failed: " + (e.message || e), "err");
     $("m-go").disabled = false; $("m-cancel").disabled = false;
   } finally {
     $("m-cancel").disabled = false;
   }
+}
+
+// The send-outcome rule (R3-PX-02). `stage` is where doBurn was when it threw:
+//   "send"        — our sendTransaction was attempted: only an ANSWERED refusal (below HTTP 500) proves
+//                   nothing went out; a 5xx, a non-JSON body or a dropped connection may have landed.
+//   "wallet-send" — the wallet was asked to sign AND send: anything but an explicit decline may have
+//                   broadcast (the wallet can send and then fail to hand back the signature).
+//   anything else — before the wallet was asked, or after the chain answered: the error is the answer.
+function sendMayHaveLanded(stage, e){
+  if (stage === "send") return !CluckUtil.sendRefused(e);
+  if (stage === "wallet-send") {
+    var m = String((e && e.message) || e || "").toLowerCase();
+    var declined = (e && (e.code === 4001 || e.code === "4001")) || m.indexOf("user rejected") >= 0 || m.indexOf("declined") >= 0 || /\b(user|wallet)\s+cancel+ed\b|cancel+ed by (the )?user/.test(m);
+    return !declined;
+  }
+  return false;
+}
+// The wallet's signature on the signed transaction — the burn's id before any node has answered.
+function localSigOf(signed){
+  try {
+    var s = signed && signed.signatures && signed.signatures[0] && signed.signatures[0].signature;
+    if (!s || s.length !== 64) return null;
+    for (var i = 0; i < 64; i++) if (s[i] !== 0) return CluckWallet.b58encode(s) || null;
+    return null;
+  } catch (_) { return null; }
+}
+// The last block height the signed burn can land at — known only when it still carries the blockhash
+// this page fetched (a wallet may swap it for its own).
+function lifetimeOf(signed, bh){
+  var v = bh && bh.value, h = v && v.lastValidBlockHeight;
+  if (!signed || !v || signed.recentBlockhash !== v.blockhash) return null;
+  return (typeof h === "number" && isFinite(h) && h > 0) ? h : null;
 }
 
 // Shared tail for "the burn is confirmed on-chain" — reached either straight from doBurn's own
@@ -486,18 +549,105 @@ async function finalizeConfirmedBurn(sig, amt){
   try { var r2 = await fetch("/api/burn-token-info?mint=" + encodeURIComponent(tok.mint) + "&wallet=" + encodeURIComponent(wPubkey)); var d2 = await r2.json(); if (d2.success){ tok = d2; renderToken(); } } catch(_){}
 }
 
+// "Dropped, safe to retry" needs PROOF that the burn can no longer land, not just a missing status
+// (Helius proxy round 3, R2-LEGIT-03 — and this page used to say "dropped" on the first null, while
+// the blockhash could still be live and the burn still landing). The proof is the node saying the
+// burn's own blockhash is dead (isBlockhashValid value === false, with the slot it read that at),
+// AND a status read (searchTransactionHistory) from a view at least as new as that slot showing no
+// transaction — a status from a node that lags the one proving the blockhash dead can make a burn
+// that landed in the blockhash's last blocks look missing. Returns
+// { kind: "failed" | "confirmed" | "pending" | "processing" | "dropped" | "unproven" | "expired-unknown", st }.
+//
+// R3-PX-05 — where the page knows the burn's lastValidBlockHeight (it still carries the blockhash this
+// page fetched), "dropped" ALSO needs getBlockHeight past it: isBlockhashValid answers false for any
+// hash its node has never seen, so a lagging failover node could "prove" a live burn dead.
+//
+// A hold with NO signature (the wallet errored inside signAndSendTransaction, R3-PX-02) has nothing to
+// look up. Only the burn's lifetime ending can release it — "expired-unknown": nothing NEW can land,
+// but whether it already did is for the balance to say (checkPendingStatus re-reads it).
+var DROP_AFTER_MS = 5 * 60 * 1000;   // a blockhash lives ~150 blocks (about a minute); five is far past any
+async function judgePendingBurn(rpc, p){
+  var slotOf = function(r){ var s = r && r.context && r.context.slot; return (typeof s === "number" && isFinite(s) && s >= 0) ? s : null; };
+  var lvbh = (typeof p.lastValidBlockHeight === "number" && isFinite(p.lastValidBlockHeight)) ? p.lastValidBlockHeight : null;
+  var heightPassed = async function(){
+    if (lvbh == null) return true;                                     // not known: the blockhash proof below stands alone, as before
+    var h = await rpc("getBlockHeight", [{ commitment: "confirmed" }]);
+    return typeof h === "number" && isFinite(h) && h > lvbh;
+  };
+  if (!p.sig) {
+    if ((Date.now() - (p.sentAt || Date.now())) <= DROP_AFTER_MS) return { kind: "unproven" };
+    return { kind: "expired-unknown" };
+  }
+  var first = await rpc("getSignatureStatuses", [[p.sig], { searchTransactionHistory: true }]);
+  var s = first && Array.isArray(first.value) ? first.value[0] : undefined;
+  if (s && s.err) return { kind: "failed", st: s };
+  if (s && (s.confirmationStatus === "confirmed" || s.confirmationStatus === "finalized")) return { kind: "confirmed", st: s };
+  if (s) return { kind: "processing", st: s };
+  if (s !== null) return { kind: "unproven" };                       // not a well-formed "no status" answer
+  if (!p.blockhash) {
+    // No blockhash to ask about (the wallet signed and sent it itself): any blockhash it could have
+    // used was fetched before it returned the signature, and none lives anywhere near DROP_AFTER_MS.
+    return (Date.now() - (p.sentAt || Date.now())) > DROP_AFTER_MS ? { kind: "dropped" } : { kind: "unproven" };
+  }
+  if (!(await heightPassed())) return { kind: "pending" };             // the chain has not yet passed the burn's last valid height
+  var valid = await rpc("isBlockhashValid", [p.blockhash, { commitment: "confirmed" }]);
+  if (!valid || valid.value !== false) return { kind: "pending" };     // the blockhash is live (or no clear answer): it can still land
+  var proof = slotOf(valid);
+  if (proof == null) return { kind: "unproven" };
+  var at = slotOf(first), again = first;
+  if (at == null || at < proof) {
+    again = await rpc("getSignatureStatuses", [[p.sig], { searchTransactionHistory: true }]);
+    var s2 = again && Array.isArray(again.value) ? again.value[0] : undefined;
+    if (s2 && s2.err) return { kind: "failed", st: s2 };
+    if (s2 && (s2.confirmationStatus === "confirmed" || s2.confirmationStatus === "finalized")) return { kind: "confirmed", st: s2 };
+    if (s2) return { kind: "processing", st: s2 };
+    if (s2 !== null) return { kind: "unproven" };
+    at = slotOf(again);
+    if (at == null || at < proof) return { kind: "unproven" };        // the status view still lags the proof
+  }
+  return { kind: "dropped" };
+}
+
 // Manual re-check for a burn whose confirmation poll timed out (pendingBurn set). This is the
-// PRIMARY recovery action in that state: re-queries the exact signature already held, and only an
-// absent/failed result clears the hold on the burn button — a "still pending" result changes
-// nothing so a stray click can't be read as permission to retry.
+// PRIMARY recovery action in that state: re-queries the exact signature already held, and only a
+// failed result or a PROVEN drop (judgePendingBurn) clears the hold on the burn button — anything
+// else changes nothing so a stray click can't be read as permission to retry.
 async function checkPendingStatus(){
   if (!pendingBurn) return;
   var sig = pendingBurn.sig, amt = pendingBurn.amt;
   $("m-check").disabled = true; $("m-check").textContent = "Checking…";
-  setStatus($("m-status"), "Re-checking " + sig + " on-chain…");
+  setStatus($("m-status"), sig ? "Re-checking " + sig + " on-chain…" : "Checking whether that burn can still land…");
   try {
-    var st = await rpc("getSignatureStatuses", [[sig], { searchTransactionHistory: true }]);
-    var s = st && st.value && st.value[0];
+    var v = await judgePendingBurn(rpc, pendingBurn);
+    if (v.kind === "expired-unknown"){
+      // No signature to look up, but the burn can no longer land. Whether it already did is what the
+      // balance says: re-read it, say it, and only then hand control back.
+      // ⚠️ A balance that came back null is NOT a read (security review round 5): /api/burn-token-info
+      // answers success:true with walletBalance:null when its own balance read failed, and fmtNum(null)
+      // printed "0" — so the hold was released on "your balance now reads 0". Keep the hold instead.
+      var before = tok && tok.walletBalance;
+      var fresh = null;
+      try { var rb = await fetch("/api/burn-token-info?mint=" + encodeURIComponent(tok.mint) + "&wallet=" + encodeURIComponent(wPubkey)); var db = await rb.json(); if (db && db.success && db.walletBalance != null && db.walletBalance !== "" && isFinite(Number(db.walletBalance))) fresh = db; } catch(_){}
+      if (!fresh){
+        setStatus($("m-status"), "That burn can no longer land, but we could not re-read your balance to see whether it did. Check again in a moment — do not burn again until your balance is known.", "err");
+        $("m-check").disabled = false; $("m-check").textContent = "🔍 Check transaction status";
+        return;
+      }
+      tok = fresh; renderToken();
+      setStatus($("m-status"), "That burn can no longer land. We never got its signature, so we can’t look it up — your balance now reads " +
+        fmtNum(fresh.walletBalance) + " " + (fresh.symbol || "") + (before != null ? " (it read " + fmtNum(before) + " before)" : "") +
+        ". If it dropped by " + fmtNum(amt) + ", the burn went through — do not burn it again.", "err");
+      clearUnresolved();
+      return;
+    }
+    if (v.kind === "pending" || v.kind === "unproven"){
+      setStatus($("m-status"), (v.kind === "pending"
+        ? "Not on-chain yet, but its blockhash is still live — it can still land. Wait a minute and check again."
+        : "Not on-chain yet, and the chain could not yet prove it can no longer land. Wait a minute and check again.") + " Do not burn again until this resolves.", "err");
+      $("m-check").disabled = false; $("m-check").textContent = "🔍 Check transaction status";
+      return;
+    }
+    var s = v.kind === "dropped" ? null : v.st;
     if (s && s.err){
       setStatus($("m-status"), "That transaction landed but FAILED on-chain — nothing was burned. Safe to retry.", "err");
       clearUnresolved();
@@ -509,7 +659,7 @@ async function checkPendingStatus(){
       return;
     }
     if (!s){
-      setStatus($("m-status"), "Not found on-chain — it was dropped and never landed. Nothing was burned. Safe to retry.", "err");
+      setStatus($("m-status"), "Not found on-chain, and its blockhash has expired — it was dropped and can no longer land. Nothing was burned. Safe to retry.", "err");
       clearUnresolved();
       return;
     }

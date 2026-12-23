@@ -197,7 +197,8 @@ terms are still owner-to-confirm.
 
 **Wallet Watch is PRIVATE** (owner ask, 2026-07-10) — **no public surface: never link or mention
 it on the app or socials.** Its scheduler is hard-killed (`WALLET_WATCH_KILLED`) and the manual
-`/api/wallet-watch?run=1&key=…` lever is left working on purpose for one-off owner use. Public
+`POST /api/wallet-watch?run=1` lever (key in the `x-premium-key` header; acting flags are POST-only since
+2026-12-22, a GET with `run=1` is refused 405) is left working on purpose for one-off owner use. Public
 exposure is currently zero, so nothing will stop you adding some: don't put it in a tools roundup,
 an investor page, or promo copy assembled from the endpoint list. (Restored 2026-08-01 — this
 constraint was dropped by the 07-30 trim; see `docs/CLAUDE_MD_TRIM_2026-07-30.md`.)

@@ -300,7 +300,7 @@ var CluckAirdrop = {
     for (var j = 0; j < entries.length; j += BATCH) {
       var slice = entries.slice(j, j + BATCH);
       try {
-        var res = await rpc("getMultipleAccounts", [slice.map(function (e) { return e.ataAddress; }), { encoding: "base64" }]);
+        var res = await CluckAirdrop.rpcPatient(rpc, "getMultipleAccounts", [slice.map(function (e) { return e.ataAddress; }), { encoding: "base64" }], 20000);
         var accounts = (res && res.value) || [];
         slice.forEach(function (e, idx) { e.needsAta = !accounts[idx]; });
       } catch (e) {
@@ -344,7 +344,102 @@ var CluckAirdrop = {
     return tx;
   },
 
+  // How long to wait before asking again after `e`, or null when `e` is neither our RPC proxy's own
+  // "busy, NOT forwarded" refusal (CluckUtil.rpc tags it: e.notForwarded, e.retryAfterSec) nor the RPC
+  // node's own rate limit relayed by our route (HTTP 429 + e.notAccepted, round 5 — the request was not
+  // accepted). Neither reached the chain, so it is not an answer and must not spend a confirm poll or
+  // fail a batch's blockhash read (Helius proxy round 3, R2-LEGIT-04).
+  notForwardedWaitMs: function (e) {
+    if (!e || (e.notForwarded !== true && !(e.notAccepted === true && Number(e.httpStatus) === 429))) return null;
+    var s = Number(e.retryAfterSec);
+    return Math.min(15000, Math.max(250, (isFinite(s) && s > 0 ? s : 2) * 1000));
+  },
+
+  // After the wallet was asked to SIGN AND SEND a batch, did the throw `e` leave the batch possibly
+  // sent? Yes, unless it is an explicit decline (nothing was signed) or a refusal the node or our proxy
+  // ANSWERED below HTTP 500 (the Wallet Standard shim submits through CluckUtil.rpc). A wallet can
+  // broadcast and then fail to hand the signature back — a dropped bridge, a crashed wallet process,
+  // a lost connection — and reporting that batch "failed" invites a resend that pays it twice
+  // (security review, send-outcome sweep).
+  walletMayHaveSent: function (e) {
+    var m = String((e && e.message) || e || "").toLowerCase();
+    if ((e && (e.code === 4001 || e.code === "4001")) || m.indexOf("user rejected") >= 0 || m.indexOf("declined") >= 0 ||
+        /\b(user|wallet)\s+cancel+ed\b|cancel+ed by (the )?user/.test(m)) return false;
+    if (e && e.rpcError === true && !(Number(e.httpStatus) >= 500)) return false;
+    return true;
+  },
+
+  // Re-check a row the engine reported "unconfirmed" ({ sig, blockhash, lastValidBlockHeight }) before
+  // anything may send to that wallet again. Returns { kind }:
+  //   "sent"            landed and succeeded — record it, never send it again
+  //   "failed"          landed and FAILED on chain — nobody was paid, a resend is safe
+  //   "dropped"         PROVEN never landed and never can: the chain is past the batch's last valid
+  //                     block height, its blockhash is dead (isBlockhashValid false, at a slot), and a
+  //                     status read at or after that slot finds no such signature — a resend is safe
+  //   "expired-unknown" no signature to look up (the wallet errored after approval) but the batch can
+  //                     no longer land; whether it DID is for the sending wallet's history to say
+  //   "unprovable"      no status, and the row carries no lifetime to prove an expiry with (a row from
+  //                     before the engine recorded one) — only the wallet's history can settle it
+  //   "pending"         anything else: it may still land, or the chain did not answer clearly
+  // An RPC error is never an answer: it is "pending".
+  judgeUnconfirmed: async function (rpc, row) {
+    var slotOf = function (r) { var x = r && r.context && r.context.slot; return (typeof x === "number" && isFinite(x) && x >= 0) ? x : null; };
+    var lvbh = row && typeof row.lastValidBlockHeight === "number" && isFinite(row.lastValidBlockHeight) ? row.lastValidBlockHeight : null;
+    var canExpire = !!(row && row.blockhash && lvbh != null);
+    // -> the slot of the answer that proved the blockhash dead, or null when it is not (provably) dead
+    var expiryProof = async function () {
+      var h = await rpc("getBlockHeight", [{ commitment: "confirmed" }]);
+      if (!(typeof h === "number" && isFinite(h) && h > lvbh)) return null;
+      var v = await rpc("isBlockhashValid", [row.blockhash, { commitment: "confirmed" }]);
+      if (!v || v.value !== false) return null;
+      return slotOf(v);
+    };
+    var read = function (st) {
+      var s = st && Array.isArray(st.value) ? st.value[0] : undefined;
+      if (s && s.err) return "failed";
+      if (s && (s.confirmationStatus === "confirmed" || s.confirmationStatus === "finalized")) return "sent";
+      if (s === null) return null;                 // a well-formed "no such signature (yet)"
+      return "pending";                            // processing, or a malformed answer
+    };
+    try {
+      if (!row || !row.sig) {
+        if (!canExpire) return { kind: "unprovable" };
+        return { kind: (await expiryProof()) == null ? "pending" : "expired-unknown" };
+      }
+      var first = await rpc("getSignatureStatuses", [[row.sig], { searchTransactionHistory: true }]);
+      var k = read(first);
+      if (k) return { kind: k };
+      if (!canExpire) return { kind: "unprovable" };
+      var proof = await expiryProof();
+      if (proof == null) return { kind: "pending" };
+      var at = slotOf(first);
+      if (at == null || at < proof) {
+        var again = await rpc("getSignatureStatuses", [[row.sig], { searchTransactionHistory: true }]);
+        var k2 = read(again);
+        if (k2) return { kind: k2 };
+        at = slotOf(again);
+        if (at == null || at < proof) return { kind: "pending" };   // the status view still lags the proof
+      }
+      return { kind: "dropped" };
+    } catch (_) { return { kind: "pending" }; }
+  },
+
+  // A read the proxy refused as busy is waited out and asked again (same call), up to `budgetMs`.
+  rpcPatient: async function (rpc, method, params, budgetMs) {
+    var left = budgetMs == null ? 60000 : budgetMs;
+    for (;;) {
+      try { return await rpc(method, params); }
+      catch (e) {
+        var w = CluckAirdrop.notForwardedWaitMs(e);
+        if (w == null || w > left) throw e;
+        left -= w;
+        await new Promise(function (r) { setTimeout(r, w); });
+      }
+    }
+  },
+
   confirmTransaction: async function (signature, rpc) {
+    var extra = 60000;   // total Retry-After waiting a busy proxy may add; a refused poll is not one of the 30
     for (var i = 0; i < 30; i++) {
       await new Promise(function (r) { setTimeout(r, 1000); });
       try {
@@ -359,7 +454,11 @@ var CluckAirdrop = {
         // which had copied this function; the bug was live here.
         if (st && st.err) throw new Error("Transaction failed on-chain: " + JSON.stringify(st.err));
         if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return true;
-      } catch (e) { if (/failed on-chain/.test(e.message)) throw e; }
+      } catch (e) {
+        if (/failed on-chain/.test(e.message)) throw e;
+        var w = CluckAirdrop.notForwardedWaitMs(e);
+        if (w != null && w <= extra) { extra -= w; i--; await new Promise(function (r) { setTimeout(r, Math.max(0, w - 1000)); }); }
+      }
     }
     return false;
   },
@@ -414,9 +513,11 @@ var CluckAirdrop = {
       }
       progress("Transaction " + (bi + 1) + " of " + batches.length + " — " + batch.length + " wallets…",
         (done / active.length) * 100);
+      var walletAsked = false, blockhash = null, lastValid = null;
       try {
-        var bh = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
-        var blockhash = bh && bh.value && bh.value.blockhash;
+        var bh = await this.rpcPatient(rpc, "getLatestBlockhash", [{ commitment: "confirmed" }]);
+        blockhash = bh && bh.value && bh.value.blockhash;
+        lastValid = bh && bh.value && typeof bh.value.lastValidBlockHeight === "number" ? bh.value.lastValidBlockHeight : null;
         if (!blockhash) throw new Error("Could not fetch a recent blockhash");
         var instructions = [];
         for (var ri = 0; ri < batch.length; ri++) {
@@ -433,6 +534,7 @@ var CluckAirdrop = {
         if (typeof opts.provider.signAndSendTransaction !== "function") {
           throw new Error("This wallet can't sign-and-send from the browser — try Phantom, Solflare or Backpack");
         }
+        walletAsked = true;   // from here a throw may follow a broadcast
         var res = await opts.provider.signAndSendTransaction(tx);
         // Some providers return {signature}, some return the bare string — accept both, and
         // never confirm(undefined): that burns the 30s poll and reports a batch that WAS
@@ -452,11 +554,18 @@ var CluckAirdrop = {
         batch.forEach(function (r) {
           if (confirmed) { sent++; report({ addr: r.addr, amount: r.amount, status: "sent", sig: sig }); }
           else if (confirmFailed) { failed++; report({ addr: r.addr, amount: r.amount, status: "failed", error: "transaction failed on-chain — retry this batch", sig: sig }); }
-          else { unconfirmed++; report({ addr: r.addr, amount: r.amount, status: "unconfirmed", sig: sig, error: "submitted but unconfirmed after 30s — verify on Solscan before resending" }); }
+          else { unconfirmed++; report({ addr: r.addr, amount: r.amount, status: "unconfirmed", sig: sig, error: "submitted but unconfirmed after 30s — verify on Solscan before resending", blockhash: blockhash, lastValidBlockHeight: lastValid }); }
         });
       } catch (err) {
         var msg = (err && err.message) || String(err);
-        batch.forEach(function (r) { failed++; report({ addr: r.addr, amount: r.amount, status: "failed", error: msg }); });
+        if (walletAsked && CluckAirdrop.walletMayHaveSent(err)) {
+          // No signature to show, and the batch may be on chain: never "failed" (a resend double-pays).
+          batch.forEach(function (r) { unconfirmed++; report({ addr: r.addr, amount: r.amount, status: "unconfirmed", sig: null,
+            error: "your wallet reported an error after you approved (" + msg + ") — it may have sent this batch. Check your wallet's recent activity before resending.",
+            blockhash: blockhash, lastValidBlockHeight: lastValid }); });
+        } else {
+          batch.forEach(function (r) { failed++; report({ addr: r.addr, amount: r.amount, status: "failed", error: msg }); });
+        }
       }
       done += batch.length;
     }

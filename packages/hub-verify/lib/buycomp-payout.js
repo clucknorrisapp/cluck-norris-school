@@ -69,15 +69,36 @@ function owedNow(c) {
 
 // Journal a submitted transfer on the comp. A row with a SIGNATURE counts, confirmed or not.
 // Mutates c; the caller MUST persist it and read it back before trusting it.
+// A record under a DIFFERENT signature THROWS (security review 2026-12-22, same rule as the CUNA
+// giveaway's recordPayout): it means another run already paid, or is paying, this wallet. Keeping
+// the old record silently let runPayoutLoop carry on and broadcast the second transfer; the throw
+// stops the loop before submit(). The same-signature pending -> confirmed update is unchanged.
 function recordPayout(c, rows) {
   c.payouts = (c.payouts && typeof c.payouts === "object") ? c.payouts : {};
   for (const r of rows || []) {
     if (!r || !r.wallet || !r.sig) continue;
     const cur = c.payouts[r.wallet];
+    if (cur && cur.sig && cur.sig !== r.sig) {
+      throw new Error(`payout for ${r.wallet} already recorded with ${cur.sig} — refusing a second transfer`);
+    }
     if (!cur) c.payouts[r.wallet] = { amountUi: r.amountUi, sig: r.sig, at: nowMs(), pending: !!r.pending };
     else if (cur.pending && !r.pending) { cur.pending = false; cur.confirmedAt = nowMs(); }
   }
   return c;
+}
+
+// The canonical form of what run=1 would pay (security review 2026-12-22): the sealed rows in
+// order (wallet, amount, unit), the prize mint and the payer, for one comp. server.js hashes it
+// (sha256) into the `sealHash` the dry run shows, and run=1 must carry that hash back as
+// `expect=` — so a list re-sealed, a mint changed or a payer swapped after the owner read the dry
+// run is refused instead of paid. Pure string, no crypto here: this file is bundled for the
+// browser. Any change to this format changes every hash, so bump the version tag if it moves.
+function sealCanonical(c, { mint = "", payer = "" } = {}) {
+  const rows = (Array.isArray(c && c.verified) ? c.verified : []).map((v) => {
+    const n = Number(v && v.amount);
+    return [String((v && v.wallet) || ""), Number.isFinite(n) ? String(n) : "invalid", v && v.amountUnit === "sol" ? "sol" : "token"];
+  });
+  return JSON.stringify(["clkn-buycomp-seal/v1", String((c && c.id) || ""), String(mint || ""), String(payer || ""), rows]);
 }
 
 function pendingRows(c) {
@@ -184,6 +205,21 @@ function lockRelease(store, token) {
   if (L && (!token || L.token === token)) { store.set(LOCK_KEY, null); return true; }
   return false;
 }
+// The heartbeat (security review 2026-12-22). The TTL above counts from the lock's `at`, and a
+// server-signed run can outlive 10 minutes (slow confirms; Cloudflare cuts the HTTP response at
+// 100 s while Node keeps sending), so a fixed-from-acquisition lock went "stale" mid-run and let a
+// retry in beside it. The buy-comp run calls this on every journal write, so its lock is never
+// older than one row. Answers false when the token is no longer ours (released, or taken by a
+// retry after a real stall) — the caller must then stop before its next broadcast. It never takes
+// a lock it does not hold.
+function lockRefresh(store, token, now = nowMs()) {
+  if (!token) return false;
+  const L = store.get(LOCK_KEY, null);
+  if (!L || L.token !== token) return false;
+  store.set(LOCK_KEY, { ...L, at: now });
+  const after = store.get(LOCK_KEY, null);
+  return !!(after && after.token === token);
+}
 function lockState(store) { return store.get(LOCK_KEY, null); }
 
 // ── the split: how much a placed wallet's prize actually is (Colosseum roadmap §7 — the public
@@ -227,7 +263,7 @@ function verifiedRow(c, r, i) {
 }
 
 module.exports = {
-  owedNow, payableRows, recordPayout, pendingRows, sweepPending, unpay, parseRecipientLines, setVerified,
-  lockAcquire, lockRelease, lockState, LOCK_KEY, LOCK_TTL_MS, SOL_ADDR_RE,
+  owedNow, payableRows, recordPayout, sealCanonical, pendingRows, sweepPending, unpay, parseRecipientLines, setVerified,
+  lockAcquire, lockRelease, lockRefresh, lockState, LOCK_KEY, LOCK_TTL_MS, SOL_ADDR_RE,
   splitAmount, verifiedRow,
 };

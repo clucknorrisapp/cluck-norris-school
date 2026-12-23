@@ -34,7 +34,8 @@ function fakeRpc(script) {
   fn.calls = calls;
   return fn;
 }
-function statusResult(list) { return { value: list }; }
+// A status answer read at `slot` (default 1, the same slot the fixtures' isBlockhashValid proofs carry).
+function statusResult(list, slot = 1) { return slot == null ? { value: list } : { context: { slot }, value: list }; }
 function heightResult(h) { return h; }
 
 (async () => {
@@ -268,6 +269,69 @@ function heightResult(h) { return h; }
       ]);
       const r = await checkPendingSwap(rpc, { signature: SIG, lastValidBlockHeight: LVB });
       ok("well-formed confirmed on the final check -> sent", r.status === "sent", r);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════════════════════
+  // Round 3 (R2-LEGIT-03): "expired, safe to retry" needs the null status to have been read at or
+  // after the slot that proved the blockhash dead. A status view that lags the proof (another node, or
+  // a read taken a slot earlier) can say null for a transaction that landed in between.
+  console.log("\n(8) R2-LEGIT-03 — a null status read BEFORE the dead-blockhash proof's slot is not proof of a drop\n");
+  {
+    const proof = (slot) => ({ result: { context: { slot }, value: false } });
+    {
+      const rpc = fakeRpc([
+        { result: statusResult([null], 500) }, { result: heightResult(LVB + 50) },
+        { result: statusResult([null], 500) },       // final check, slot 500
+        proof(510),                                   // blockhash proved dead at slot 510
+        { result: statusResult([null], 505) },       // the one re-read still lags the proof
+      ]);
+      const r = await checkPendingSwap(rpc, { signature: SIG, lastValidBlockHeight: LVB, recentBlockhash: BLOCKHASH });
+      ok("null at slot 500, proof at 510, re-read still at 505 -> pending, never expired", r.status === "pending", r);
+      ok("…the re-read was a searchTransactionHistory status call made AFTER the proof", rpc.calls.length === 5 && rpc.calls[4].method === "getSignatureStatuses" && rpc.calls[4].params[1].searchTransactionHistory === true, rpc.calls.map((c) => c.method));
+    }
+    {
+      const rpc = fakeRpc([
+        { result: statusResult([null], 500) }, { result: heightResult(LVB + 50) },
+        { result: statusResult([null], 500) }, proof(510),
+        { result: statusResult([{ err: null, confirmationStatus: "confirmed" }], 511) },   // it landed in between
+      ]);
+      const r = await checkPendingSwap(rpc, { signature: SIG, lastValidBlockHeight: LVB, recentBlockhash: BLOCKHASH });
+      ok("null at slot 500, proof at 510, re-read finds it confirmed -> sent (the exact case 'expired' would have been a double-send)", r.status === "sent", r);
+    }
+    {
+      const rpc = fakeRpc([
+        { result: statusResult([null], 500) }, { result: heightResult(LVB + 50) },
+        { result: statusResult([null], 500) }, proof(510),
+        { result: statusResult([null], 512) },
+      ]);
+      const r = await checkPendingSwap(rpc, { signature: SIG, lastValidBlockHeight: LVB, recentBlockhash: BLOCKHASH });
+      ok("null at slot 500, proof at 510, re-read null at 512 -> expired", r.status === "expired", r);
+    }
+    {
+      const rpc = fakeRpc([
+        { result: statusResult([null], 520) }, { result: heightResult(LVB + 50) },
+        { result: statusResult([null], 520) }, proof(510),
+      ]);
+      const r = await checkPendingSwap(rpc, { signature: SIG, lastValidBlockHeight: LVB, recentBlockhash: BLOCKHASH });
+      ok("null at slot 520, proof at 510 -> expired with no re-read", r.status === "expired" && rpc.calls.length === 4, r);
+    }
+    {
+      const rpc = fakeRpc([
+        { result: statusResult([null], null) }, { result: heightResult(LVB + 50) },
+        { result: statusResult([null], null) }, proof(510),
+        { result: statusResult([null], null) },
+      ]);
+      const r = await checkPendingSwap(rpc, { signature: SIG, lastValidBlockHeight: LVB, recentBlockhash: BLOCKHASH });
+      ok("a null status with no context.slot (can't be compared) -> pending", r.status === "pending", r);
+    }
+    {
+      const rpc = fakeRpc([
+        { result: statusResult([null], 500) }, { result: heightResult(LVB + 50) },
+        { result: statusResult([null], 500) }, { result: { value: false } },
+      ]);
+      const r = await checkPendingSwap(rpc, { signature: SIG, lastValidBlockHeight: LVB, recentBlockhash: BLOCKHASH });
+      ok("a dead-blockhash answer with no context.slot -> pending", r.status === "pending", r);
     }
   }
 

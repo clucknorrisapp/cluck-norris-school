@@ -18,7 +18,11 @@
 ## What's already protecting the origin (so it isn't naked during setup)
 
 - **Rate limiting** — `/api/` capped at 150/min, `/api/ask-cluck` at 15/min, keyed on the real
-  client IP (last hop, not a spoofable XFF entry). Returns `429` past the cap. (`server.js:2285+`)
+  client IP. Returns `429` past the cap. The key is `lib/client-ip.js`: `CF-Connecting-IP` only on a
+  request that carried the edge secret (Cloudflare overwrites it); on a direct request — which the
+  lockdown lets through only on the game and CUNA staking hosts — the last `X-Forwarded-For` hop,
+  the one Railway's edge appends. Never a header the client wrote, never the socket address
+  (Railway's proxy, shared by every visitor). (2026-12-22, SECURITY_SCAN G09.)
 - **Security headers** — HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
   Permissions-Policy on every response; `X-Powered-By` suppressed.
 - **Webhook auth** — the Telegram webhook is validated by a `secret_token` (sha256 of the bot
@@ -188,7 +192,7 @@ curl -s -X POST -H "x-premium-key: $PREMIUM_ACCESS_KEY" "https://clucknorris.app
 
 If step 2 shows a `last_error` about the webhook being unreachable or challenged, the §1 Skip rule
 is missing or Bot Fight Mode is on — fix that first, then re-register the webhook via
-`/api/tg-webhook-info?reset=1` (add `&drop=1` to also clear any queued backlog), key in the
+`curl -X POST /api/tg-webhook-info?reset=1` (add `&drop=1` to also clear any queued backlog; a GET with `reset`/`drop` is refused with 405 since 2026-12-22), key in the
 `x-premium-key` header as above.
 
 ---

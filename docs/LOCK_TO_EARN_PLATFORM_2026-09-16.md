@@ -73,7 +73,11 @@ chain, computes and pays, and every holder can verify every payout.**
    Hatchery collects; `HUB_PAY_SOL_WALLET` / `HUB_PAY_CLKN_WALLET` override). `POST ?sig=&quote=`
    reads the transaction on-chain, takes the platform wallet's lamport gain or the treasury's CLKN
    gain, and checks it against **that quote** — amount (2% slack) and block time inside the
-   quote's window (2 min early, 10 min late grace) — never against today's price. A covering
+   quote's window (2 min early, 10 min late grace) — never against today's price. When the posted
+   quote's window does not hold the payment (the page reloaded after a hand payment and holds a
+   newer quote), the payment is checked against whichever quote in the SAME project's book does;
+   the book keeps a day of quotes (review round 3, 2026-12-22). Not visible on chain yet = a
+   retryable 202, nothing consumed; only a transaction that failed on chain is refused. A covering
    payment extends the paid period by 30 days; the registry row is the source of truth and the
    signature also goes into the sig store so it can never double as a tools-pass payment. Same
    signature again = the period it already bought (`recovered`). No block time yet = retry, nothing

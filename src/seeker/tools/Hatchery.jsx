@@ -726,6 +726,10 @@ export default function HatcheryPane({ wallet }) {
       // that may already be broadcasting; see the recovery effect above and the file header.
       writePending({ ...baseRec, signature: null, stage: "signed" });
       const signedTxBase64 = bytesToBase64(signedTx.serialize({ requireAllSignatures: false, verifySignatures: false }));
+      // toolFetch says "offline" both when the device was offline BEFORE the request (it never left)
+      // and when fetch itself threw — a dropped connection, possibly after the server had the signed
+      // mint and broadcast it. Only the first is a clean "nothing was sent" (send-outcome sweep).
+      const offlineBefore = typeof navigator !== "undefined" && navigator.onLine === false;
       const subRes = await toolFetch("/api/hatchery/submit", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -737,7 +741,7 @@ export default function HatcheryPane({ wallet }) {
       });
       if (subRes.kind === "aborted") return; // never actually reached — see the note above
       if (!subRes.ok) {
-        if (subRes.kind === "offline") { setIfLive(() => { setErrKind("offline"); setPhase("unavailable"); }); return; }
+        if (subRes.kind === "offline" && offlineBefore) { setIfLive(() => { setErrKind("offline"); setPhase("unavailable"); }); return; }
         if (subRes.kind === "refused" && subRes.status === 400) {
           // A plain 400 — hatchery.js's own contract: a form-level refusal (tampered/invalid/
           // missing signature). NOTHING was submitted, so this is the one case actually safe to
@@ -752,6 +756,7 @@ export default function HatcheryPane({ wallet }) {
         // Neither is "failed, retry"; only a Solscan check tells the truth. The persisted record
         // is already "signed" with no signature (written above) — exactly the shape the recovery
         // effect treats as "unknown, check Solscan", so nothing more to write here.
+        // A lost connection mid-submit lands here too: it may have been broadcast.
         setIfLive(() => {
           setResult({ mintAddress: plan.mintAddress, name: name.trim(), symbol: symbol.trim() });
           setOutcomeMsg((subRes.body && subRes.body.error) || t("Could not confirm whether this was submitted."));

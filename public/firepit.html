@@ -917,7 +917,7 @@ async function doBurn(){
   // Track only chunks we WATCHED land. A signature being sent is not proof it confirmed — a dropped
   // or blockhash-expired tx (skipPreflight accepts a stale blockhash) looks identical to a pending
   // one, and counting "sent" as "burned" reported reclaimed SOL that never moved. (security review)
-  var confirmedAccounts = [], unconfirmedCount = 0;
+  var confirmedAccounts = [], unconfirmedCount = 0, sendStage = null;
   try {
     for (var c=0;c<chunks.length;c++){
       assertSameWallet();   // finding 10 — refuse before building against a stale connected address
@@ -945,13 +945,17 @@ async function doBurn(){
       var sig;
       if (wProvider.signTransaction){
         var signed = await wProvider.signTransaction(tx);
-        sig = await rpc("sendTransaction", [bytesToB64(signed.serialize()),
+        var raw64 = bytesToB64(signed.serialize());
+        sendStage = "send";
+        sig = await rpc("sendTransaction", [raw64,
           { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
       } else {
         // last-resort fallback for wallets with no signTransaction at all
+        sendStage = "wallet-send";
         var res = await wProvider.signAndSendTransaction(tx);
         sig = res.signature || res;
       }
+      sendStage = null;
       // Confirm THIS chunk. Only count it landed on an explicit confirmed/finalized status; a poll
       // window that elapses with no status = dropped/expired = NOT burned (don't claim it).
       setStatus($("m-status"), "Confirming on-chain… (" + (c+1) + "/" + chunks.length + ")");
@@ -975,7 +979,9 @@ async function doBurn(){
     // retry re-target rows we already watched land (finding 7).
     var failedAtChunk = typeof c !== "undefined" ? c : (chunks.length - 1);
     var notAttempted = chunks.slice(failedAtChunk + 1).reduce(function(n, ch){ return n + ch.length; }, 0);
-    var msg = (runKind === "burn" ? "Burn failed: " : "Reclaim failed: ") + (e.message || e);
+    var msg = sendMayHaveLanded(sendStage, e)
+      ? unclearSendMsg(failedAtChunk, chunks.length, e)
+      : (runKind === "burn" ? "Burn failed: " : "Reclaim failed: ") + (e.message || e);
     if (confirmedAccounts.length) msg += " (" + confirmedAccounts.length + " account" + (confirmedAccounts.length===1?"":"s") + " already closed)";
     if (notAttempted > 0) msg += " " + notAttempted + " account" + (notAttempted===1?"":"s") + " never attempted, unchanged.";
     setStatus($("m-status"), msg, "err");
@@ -993,6 +999,24 @@ async function doBurn(){
     if (confirmKind === runKind) $("m-cancel").disabled = false;
     jobRunning = false;
   }
+}
+// A send whose answer was lost (a dropped connection, a non-JSON or 5xx reply — only an answered
+// refusal below HTTP 500 proves it never left), or a wallet that errored after you approved, may have
+// landed: never call it "failed". Retrying stays allowed here because these transactions cannot pay
+// twice — a burn-and-close, or a withdraw of the surplus to you, fails on chain once it has landed —
+// but a rescan is the honest next step (send-outcome sweep).
+function sendMayHaveLanded(stage, e){
+  if (stage === "send") return !CluckUtil.sendRefused(e);
+  if (stage !== "wallet-send") return false;
+  var m = String((e && e.message) || e || "").toLowerCase();
+  if (e && (e.code === 4001 || e.code === "4001")) return false;
+  if (m.indexOf("user rejected") >= 0 || m.indexOf("declined") >= 0) return false;
+  if (/\b(user|wallet)\s+cancel+ed\b|cancel+ed by (the )?user/.test(m)) return false;
+  return !CluckUtil.sendRefused(e);
+}
+function unclearSendMsg(c, n, e){
+  return "We couldn\u2019t tell whether transaction " + (c+1) + " of " + n + " was sent (" + ((e && e.message) || e) +
+    ") \u2014 it may have landed. Rescan before trying again: anything it closed or reclaimed drops off the list.";
 }
 // Drop the accounts we confirmed closed, then re-poll until the RPC view agrees. Only ever called
 // with accounts whose tx we saw confirmed — never with merely-sent ones.
@@ -1053,7 +1077,7 @@ async function doSurplusReclaim(){
 
   var chunks = [];
   for (var i=0;i<sel.length;i+=CHUNK_SURPLUS) chunks.push(sel.slice(i, i+CHUNK_SURPLUS));
-  var confirmedAccounts = [], unconfirmedCount = 0;
+  var confirmedAccounts = [], unconfirmedCount = 0, sendStage = null;
   try {
     for (var c=0;c<chunks.length;c++){
       assertSameWallet();   // finding 10 — refuse before building against a stale connected address
@@ -1073,12 +1097,16 @@ async function doSurplusReclaim(){
       var sig;
       if (wProvider.signTransaction){
         var signed = await wProvider.signTransaction(tx);
-        sig = await rpc("sendTransaction", [bytesToB64(signed.serialize()),
+        var raw64 = bytesToB64(signed.serialize());
+        sendStage = "send";
+        sig = await rpc("sendTransaction", [raw64,
           { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
       } else {
+        sendStage = "wallet-send";
         var res = await wProvider.signAndSendTransaction(tx);
         sig = res.signature || res;
       }
+      sendStage = null;
       setStatus($("m-status"), "Confirming on-chain… (" + (c+1) + "/" + chunks.length + ")");
       var confirmed = false;
       for (var t=0;t<24;t++){
@@ -1098,7 +1126,7 @@ async function doSurplusReclaim(){
   } catch(e){
     var failedAtChunk = typeof c !== "undefined" ? c : (chunks.length - 1);
     var notAttempted = chunks.slice(failedAtChunk + 1).reduce(function(n, ch){ return n + ch.length; }, 0);
-    var msg = "Reclaim failed: " + (e.message || e);
+    var msg = sendMayHaveLanded(sendStage, e) ? unclearSendMsg(failedAtChunk, chunks.length, e) : "Reclaim failed: " + (e.message || e);
     if (confirmedAccounts.length) msg += " (" + confirmedAccounts.length + " account" + (confirmedAccounts.length===1?"":"s") + " already reclaimed)";
     if (notAttempted > 0) msg += " " + notAttempted + " account" + (notAttempted===1?"":"s") + " never attempted, unchanged.";
     setStatus($("m-status"), msg, "err");

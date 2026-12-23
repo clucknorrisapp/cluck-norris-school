@@ -309,6 +309,10 @@
   // unlock date) so the post-lock announcement describes exactly that lock, not whatever the form
   // says by the time the signature lands.
   var LAST_PLAN = null;
+  // Set once a lock was SENT and its outcome is unknown (a confirm timeout, or a send whose answer was
+  // lost — a dropped connection, a non-JSON or 5xx reply). A second lock may lock the tokens twice, so
+  // nothing on this page builds or signs another until a reload (send-outcome sweep).
+  var LOCK_UNRESOLVED = null;
 
   function $(id) { return document.getElementById(id); }
   // Raw base units -> a readable token amount. Raw amounts pass what a JS number holds exactly
@@ -620,8 +624,9 @@
 
     var acks = Array.prototype.slice.call(document.querySelectorAll(".ackbox"));
     var allAcked = acks.every(function (b) { return b.checked; });
-    $("build").disabled = !(okAmt && allAcked && WALLET);
-    $("build").textContent = !WALLET ? "CONNECT A WALLET FIRST"
+    $("build").disabled = !!LOCK_UNRESOLVED || !(okAmt && allAcked && WALLET);
+    $("build").textContent = LOCK_UNRESOLVED ? "CHECK SOLSCAN, THEN RELOAD"
+      : !WALLET ? "CONNECT A WALLET FIRST"
       : !numeric || !amt ? "ENTER AN AMOUNT"
       : overBal ? "MORE THAN YOU HOLD"
       : !okAmt ? "BELOW THE MINIMUM"
@@ -897,7 +902,7 @@
   // it deserves to. Locks made elsewhere with other shapes are valued honestly by how much is
   // genuinely unvested at each moment — see unvestedRaw in lib/cuna-staking.js.
   $("build").addEventListener("click", function () {
-    if ($("build").disabled) return;
+    if ($("build").disabled || LOCK_UNRESOLVED) return;
     var amt = String($("amt").value || "").replace(/,/g, "").trim();
     var dur = Number($("dur").value);
     // One day of grace on top of the term you picked.
@@ -960,6 +965,7 @@
     // whatever label/disabled state happened to be serialized at that moment (this is exactly how
     // an "APPROVE IN YOUR WALLET…" button was left permanently disabled with no way to retry).
     // insertAdjacentHTML only inserts new sibling nodes and leaves #sign alone.
+    if (LOCK_UNRESOLVED) return;   // an earlier lock may have landed: reload first
     if (!p || !p.signTransaction) {
       $("plan").insertAdjacentHTML("beforeend", '<p class="bad" style="margin:10px 0 0">This wallet can\u2019t sign here — ' +
         'try another, or build the lock on <a href="https://lock.jup.ag" target="_blank" rel="noopener">Jupiter</a>.</p>');
@@ -991,8 +997,19 @@
       var b = ""; for (var i = 0; i < raw.length; i++) b += String.fromCharCode(raw[i]);
       // skipPreflight: preflight defaults to 'finalized' and rejects our fresh 'confirmed'
       // blockhash as missing even though it is valid. The server already simulated this.
+      // The wallet's own signature is the lock's id before any node has answered.
+      var ws = signed.signatures && signed.signatures[0] && signed.signatures[0].signature;
+      var localSig = null;
+      try { if (ws && ws.length === 64) localSig = CluckWallet.b58encode(ws); } catch (_) {}
       return CluckUtil.rpc("sendTransaction",
-        [btoa(b), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
+        [btoa(b), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }])
+        .catch(function (e) {
+          // Only a refusal the node or our proxy ANSWERED (below HTTP 500) proves the lock never went
+          // out. A dropped connection, a non-JSON or 5xx reply may have landed — hold it like a timeout.
+          if (CluckUtil.sendRefused(e)) throw e;
+          var a = new Error("We couldn\u2019t tell whether your lock was sent (" + ((e && e.message) || e) + ") \u2014 it may have landed. Check it on Solscan before trying again.");
+          a.timeout = true; a.sig = localSig; throw a;
+        });
     }).then(function (sig) {
       $("plan").innerHTML = '<div class="note" style="margin:16px 0 0">' +
         "<b class=\"disp\">SENT — CONFIRMING…</b><br/>" +
@@ -1020,8 +1037,10 @@
     }).catch(function (e) {
       // On an ambiguous confirm-timeout the lock MAY have landed. Do not re-enable the button —
       // a one-click retry would double-lock. Force a conscious reload instead.
+      if (e && e.timeout) { LOCK_UNRESOLVED = e.sig || true; refreshPlan(); }
       $("plan").insertAdjacentHTML("beforeend", '<p class="bad" style="margin:10px 0 0">' +
-        esc((e && e.message) || "Wallet cancelled or the transaction failed.") + "</p>");
+        esc((e && e.message) || "Wallet cancelled or the transaction failed.") +
+        (e && e.timeout && e.sig ? ' <a href="https://solscan.io/tx/' + encodeURIComponent(e.sig) + '" target="_blank" rel="noopener">View on Solscan</a>' : "") + "</p>");
       // Re-enable/relabel the LIVE node — re-querying rather than trusting the closed-over `btn`
       // guards against any upstream change that replaces #plan's contents wholesale.
       var liveBtn = $("sign");

@@ -47,20 +47,89 @@
   // by path here: this module ships in the education-only store bundles, which assert that no
   // reference to the wallet app's tree survives in them. Additive: every existing caller sees
   // the same Error with the same message.
+  //
+  // ⚠️ THE TAG MEANS "REFUSED" ONLY BELOW HTTP 500 (security review R3-PX-01). Solana's own
+  // JSON-RPC refusals come back 200, and our proxy's refusals of a send are 4xx. A 5xx carrying a
+  // JSON error body is NOT a refusal: our route answers 500 when its upstream fetch threw after the
+  // send may have left, and passes an upstream 503 on as 502 — the transaction may have landed.
+  // The old rule tagged any JSON `error` whatever the status, so those reached the signing code as
+  // "the node said no, nothing landed, retrying is safe", and a retry paid / swapped / burned twice.
+  // So a 5xx is a TRANSPORT failure here: no `rpcError`, and on a send no `notForwarded` either,
+  // whatever its body says (`ambiguous: true` instead). A READ refused with a 5xx keeps its
+  // not-forwarded wait hint — a read has nothing to send twice. A JSON body with no `error` on a
+  // non-2xx status is thrown as a transport failure too, never returned as an empty result.
+  //
+  // ⚠️ A 429 CARRYING `error.data.notAccepted` IS NEITHER (security review round 5). It is the RPC
+  // node's own rate limit (Helius's 1 sendTransaction a second), relayed by our route: the request was
+  // NOT accepted, so on a send the SAME signed bytes may simply be sent again after `retryAfterSec` —
+  // one signature executes once, so there is nothing to pay twice, and there is no reason to ask the
+  // person for a new signature. Tagged `notAccepted` (with `retryAfterSec`), believed ONLY at HTTP 429.
+  // sendOutcome() below names the three outcomes (no page resends on it yet — the Seeker app and the
+  // Airdropper have their own same-bytes resend; a web page that sends once says "not sent").
   async function rpc(method, params, url) {
     var r = await fetch(url || "/api/helius-rpc", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }),
     });
+    var status = typeof r.status === "number" ? r.status : 200;
+    var answered = status < 500;   // below 500 the node or our proxy ANSWERED; at 500 and above, nobody can say
     var d = await r.json();
     if (d && d.error) {
       var err = new Error(d.error.message || "RPC error");
-      err.rpcError = true;          // the node answered, and said no
+      if (answered) err.rpcError = true;   // the node (or our proxy) answered, and said no
+      else err.ambiguous = true;           // the outcome is unknown: a send may have landed
       err.rpcCode = d.error.code;
+      err.httpStatus = status;
+      // Our proxy's own refusal: the request never left this server (so a refused send was NOT
+      // sent, and the SAME signed bytes may be resent), and it says when to come back. Never
+      // believed for a send at 5xx (see above).
+      var data = d.error.data;
+      if (data && data.notForwarded === true && (answered || method !== "sendTransaction")) {
+        err.notForwarded = true;
+        var ra = Number(data.retryAfterSec != null ? data.retryAfterSec : d.retryAfterSec);
+        if (isFinite(ra) && ra > 0) err.retryAfterSec = ra;
+      }
+      // The node's own rate limit, relayed by our route (429 only): NOT accepted — resend the same bytes.
+      if (status === 429 && data && data.notAccepted === true) {
+        err.notAccepted = true;
+        var na = Number(data.retryAfterSec != null ? data.retryAfterSec : d.retryAfterSec);
+        err.retryAfterSec = isFinite(na) && na > 0 ? na : 1;
+      }
       throw err;
     }
+    if (status < 200 || status >= 300) {
+      var te = new Error("RPC answered HTTP " + status);
+      te.ambiguous = true; te.httpStatus = status;
+      throw te;
+    }
     return d.result;
+  }
+
+  // Did a SEND that threw `e` provably NOT happen? True only for a refusal the node or our proxy
+  // ANSWERED below HTTP 500 (the tag set above). Everything else — a 5xx, a non-JSON body, a dropped
+  // connection, a wallet error — may have landed. Pages that move money ask this, never `e.rpcError`
+  // alone (an older copy of this file tagged 5xx too).
+  function sendRefused(e) {
+    return !!(e && e.rpcError === true && !(Number(e.httpStatus) >= 500));
+  }
+
+  // The THREE outcomes of a send that threw `e`. Keep them apart — each asks for a different thing:
+  //   "notAccepted"  the RPC node rate-limited it (HTTP 429 + error.data.notAccepted from our route): it
+  //                  was NOT taken. Send the SAME signed bytes again after e.retryAfterSec. Never build
+  //                  or sign a new transaction for it — that would be a second payment if the first
+  //                  later went out some other way, and it costs the person another approval.
+  //   "refused"      answered no below HTTP 500: the node refused the transaction (a 200 JSON-RPC
+  //                  error — preflight, bad blockhash) or our proxy refused it before forwarding
+  //                  (e.notForwarded; a busy refusal carries e.retryAfterSec, and the same bytes may go
+  //                  again after it). It did not land.
+  //   "ambiguous"    everything else — a 5xx, a non-JSON body, a dropped connection, a wallet error: it
+  //                  MAY have landed. Hold, keep the signature, let the chain decide; never resend blind.
+  // sendRefused(e) is true for both of the first two: neither landed.
+  function sendOutcome(e) {
+    if (!sendRefused(e)) return "ambiguous";
+    if (e.notAccepted === true && Number(e.httpStatus) === 429) return "notAccepted";
+    return "refused";
   }
 
   function shortAddr(a, head, tail) {
@@ -164,7 +233,7 @@
     return /^https?:\/\//i.test(t) ? esc(t) : "#";
   }
 
-  var U = global.CluckUtil = { esc: esc, safeUrl: safeUrl, rpc: rpc, shortAddr: shortAddr, fmt: fmt, fmtUsd: fmtUsd, rawAmount: rawAmount, copyText: copyText };
+  var U = global.CluckUtil = { esc: esc, safeUrl: safeUrl, rpc: rpc, sendRefused: sendRefused, sendOutcome: sendOutcome, shortAddr: shortAddr, fmt: fmt, fmtUsd: fmtUsd, rawAmount: rawAmount, copyText: copyText };
 
   // ══════════════════════════════════════════════════════════════════════════════════════════
   // ACCESSIBILITY HELPERS (WCAG 2.2 AA, 2026-12-22). The page authors' contract — what to call,

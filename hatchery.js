@@ -28,6 +28,10 @@ const MAX_LOGO_BYTES = 100 * 1024;
 // ArDrive Turbo bundler endpoint — accepts a signed ANS-104 data item and
 // settles it to Arweave proper (retrievable at arweave.net, many gateways).
 const ARWEAVE_UPLOAD_URL = "https://upload.ardrive.io/tx";
+// Turbo's free-tier ceiling per item (upload.ardrive.io/v1/info: freeUploadLimitBytes 107520).
+// uploadBytesToArweave refuses anything bigger unless the caller passes { allowPaid: true }, and
+// only the owner-keyed /api/host-image does — a public route must never reach a paid upload.
+const ARWEAVE_FREE_MAX_BYTES = 107520;
 // Flat-fee treasury — the project's CLKN-receive wallet (the same address the
 // token-gated tools collect CLKN at). Any mint fee is sent here.
 const HATCHERY_TREASURY = new PublicKey("7LHBcRYosycMBwBqxBHeRiDQohYzpppDALKYVT4TNY5H");
@@ -197,12 +201,21 @@ async function uploadMetadata({ imageBuffer, imageMime, name, symbol, descriptio
 // a metadata JSON is ~1 KB, far under the 100 KiB free ceiling.
 // Mirror arbitrary bytes (an image) to Arweave. Separate from uploadJsonToArweave because the
 // size story differs: a metadata JSON is ~1 KB and always free, whereas a real logo can exceed
-// Turbo's 100 KiB free ceiling and then needs a funded account. The caller is expected to CATCH
-// the failure and fall back rather than treat it as fatal — see /api/token-metadata/rebuild-json.
-async function uploadBytesToArweave(bytes, contentType) {
+// Turbo's free ceiling and then needs Turbo credits on the signer. The caller is expected to
+// CATCH the failure and fall back rather than treat it as fatal — see
+// /api/token-metadata/rebuild-json.
+//
+// This is the choke point for byte uploads, so the free-tier cap lives HERE, not in each caller
+// (security scan 2026-12-22, P1-029: the public rebuild-json mirror handed it a stranger's
+// unbounded download). Over ARWEAVE_FREE_MAX_BYTES it throws before signing anything unless
+// opts.allowPaid === true — an owner-only opt-in that /api/host-image passes after its key check.
+async function uploadBytesToArweave(bytes, contentType, opts = {}) {
   const key = process.env.HATCHERY_TURBO_KEY;
   if (!key) throw new Error("Arweave uploads are not configured (HATCHERY_TURBO_KEY missing)");
   if (!Buffer.isBuffer(bytes) || !bytes.length) throw new Error("no bytes to upload");
+  if (bytes.length > ARWEAVE_FREE_MAX_BYTES && !(opts && opts.allowPaid === true)) {
+    throw new Error(`${bytes.length} bytes is over the ${ARWEAVE_FREE_MAX_BYTES}-byte free upload limit`);
+  }
   return arweaveUpload(new SolanaSigner(key), bytes, String(contentType || "application/octet-stream"));
 }
 
@@ -734,15 +747,13 @@ router.post("/minted", async (req, res) => {
   }
 });
 
-// Generic permanent-image upload on the same funded signer — used by the owner's
-// /host-image tool in server.js. Returns { url, txid }. Same free-under-100KiB /
-// credits-above economics as the metadata path.
-async function uploadPublicFile(buffer, contentType) {
-  const key = process.env.HATCHERY_TURBO_KEY;
-  if (!key) throw new Error("Uploads are not configured (HATCHERY_TURBO_KEY missing)");
-  const signer = new SolanaSigner(key);
-  const url = await arweaveUpload(signer, buffer, contentType);
+// Generic permanent-image upload on the same Turbo signer — used by the owner's /host-image
+// tool in server.js. Returns { url, txid }. Free up to ARWEAVE_FREE_MAX_BYTES; a bigger file
+// needs Turbo credits on the signer, and goes through only with { allowPaid: true }, which the
+// owner-keyed /api/host-image passes for its "upload the original full-size bytes" option.
+async function uploadPublicFile(buffer, contentType, opts = {}) {
+  const url = await uploadBytesToArweave(buffer, contentType, opts);
   return { url, txid: url.split("/").pop() };
 }
 
-module.exports = { uploadBytesToArweave, uploadJsonToArweave, router, uploadMetadata, buildMintTransaction, uploadPublicFile, clknPriceInSol };
+module.exports = { uploadBytesToArweave, uploadJsonToArweave, router, uploadMetadata, buildMintTransaction, uploadPublicFile, clknPriceInSol, ARWEAVE_FREE_MAX_BYTES };

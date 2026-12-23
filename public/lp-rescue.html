@@ -212,7 +212,9 @@ async function doScan(){
     var d = await r.json();
     if (!d.success){
       // An RPC failure is NOT "no liquidity" — say so plainly.
-      if (d.code === "RPC_SCAN_FAILED"){
+      if (d.code === "CLIENT_BUSY"){
+        setStatus($("scan-status"), "A scan from this connection is still running — wait for it to finish, then try again.", "err");
+      } else if (d.code === "RPC_SCAN_FAILED"){
         setStatus($("scan-status"), "We could not complete the blockchain scan. This does NOT mean your liquidity is gone — the network read failed. Try again in a moment.", "err");
       } else {
         setStatus($("scan-status"), String(d.error || "scan failed"), "err");
@@ -257,7 +259,7 @@ function renderResults(d, requestedOwner){
     var rows = Object.keys(d.byProtocol).map(function(k){
       var v = d.byProtocol[k];
       return '<div class="kv"><div class="k">' + esc(PROTO_NAMES[k] || k) + '</div><div class="v">'
-        + (v.success ? (v.count + ' position' + (v.count === 1 ? '' : 's')) : '⚠ scan failed — this protocol could not be checked (does NOT mean no positions)')
+        + (v.success ? (v.count + ' position' + (v.count === 1 ? '' : 's')) : (v.code === 'TOO_MANY_POSITIONS' ? '⚠ ' + esc(String(v.error || 'too many positions to scan at once')) : '⚠ scan failed — this protocol could not be checked (does NOT mean no positions)'))
         + '</div></div>';
     }).join("");
     out.push('<div class="card"><h2 class="card-title">PROTOCOL SWEEP</h2>' + rows + '</div>');
@@ -542,6 +544,13 @@ function simFailText(err, proto){
 
 // ── STEP 4-5: build, preview, simulate, sign ──
 var lastOpenPosition = null, slipTouched = false, autoSlipTried = false, autoSlipNote = "", signingLock = false, buildSeq = 0, anyConfirmedTx = false;   // anyConfirmedTx: a transaction of THIS position's window confirmed
+// One withdrawal-build REQUEST at a time (review R2-LEGIT-06). The server allows one build per connection, so a
+// second request sent while the first is still building (e.g. the price-move selector changed mid-build) was
+// refused CLIENT_BUSY, and the page then dropped the good first build and showed "Could not build the
+// withdrawal". Now a change made while a build is in flight is remembered (the latest one wins) and applied the
+// moment that build returns: the first result is used unless a newer choice is waiting, in which case it is
+// rebuilt with that choice right away — a preview built for 1% is never shown under a selector that says 2%.
+var buildInFlight = false, pendingBuild = null;
 // While a withdrawal is being signed nothing may rebuild it: a rebuild re-enables WITHDRAW with different transactions.
 function setSigningLock(on){
   signingLock = on;
@@ -559,7 +568,12 @@ function openWithdrawFresh(p){
   var sel = $("m-slip"); if (sel){ sel.disabled = false; sel.value = "100"; }
   openWithdraw(p);
 }
-async function openWithdraw(p){
+async function openWithdraw(p, opt){
+  if (buildInFlight && !signingLock){   // one build request at a time: this one runs when the one in flight returns
+    pendingBuild = p; lastOpenPosition = p;
+    setStatus($("m-status"), "Your new setting will be applied as soon as the build in progress finishes…");
+    return;
+  }
   if (signingLock) return;
   var mySeq = ++buildSeq;
   activeWithdraw = null; lastOpenPosition = p;
@@ -582,12 +596,38 @@ async function openWithdraw(p){
     }
   });
   try {
-    var r = await fetch("/api/lp-rescue/build-withdraw", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(isOrcaOpen || isDammOpen ? { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey, slippageBps: slippageChoice() } : { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey })
-    });
-    var d = await r.json();
+    var r, d;
+    buildInFlight = true;
+    // A stalled connection (a mobile network drop that never errors) must not hold buildInFlight forever and
+    // freeze the selector / Refresh: abort after 70 s, which clears the flag and lets a waiting choice run.
+    var buildCtl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var buildTimer = buildCtl ? setTimeout(function(){ try { buildCtl.abort(); } catch(_){} }, 70000) : null;
+    try {
+      r = await fetch("/api/lp-rescue/build-withdraw", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        signal: buildCtl ? buildCtl.signal : undefined,
+        body: JSON.stringify(isOrcaOpen || isDammOpen ? { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey, slippageBps: slippageChoice() } : { pool: p.poolAddress, position: p.positionAddress, owner: wPubkey })
+      });
+      d = await r.json();
+    } catch (fe){
+      if (fe && fe.name === "AbortError") throw new Error("the connection stalled and the request was stopped after 70 seconds. Nothing was sent to your wallet — check your connection and press Refresh to try again");
+      throw fe;
+    } finally { if (buildTimer) clearTimeout(buildTimer); buildInFlight = false; }
+    if (pendingBuild){   // a newer choice arrived while this one built: build THAT now (this result is stale)
+      var nextP = pendingBuild; pendingBuild = null;
+      if (!signingLock) return openWithdraw(nextP);
+    }
     if (mySeq !== buildSeq) return;   // a newer build superseded this one
+    // The build lane still holds an earlier build from this connection (one that ran past its deadline is held
+    // until it really ends): wait the server's Retry-After once and try again, instead of failing the window.
+    var busyTries = (opt && opt.busyTries) || 0;
+    if (!d.success && d.code === "CLIENT_BUSY" && busyTries < 6){   // up to ~a minute of patience, not one wait
+      var waitS = Math.min(15, Math.max(2, parseInt(r.headers.get("retry-after"), 10) || 10));
+      setStatus($("m-status"), "A withdrawal build from this connection is still finishing — trying again in " + waitS + " seconds (attempt " + (busyTries + 1) + " of 6)…");
+      await new Promise(function(res){ setTimeout(res, waitS * 1000); });
+      if (mySeq !== buildSeq || signingLock || !$("modal-bg").classList.contains("show")) return;   // superseded, signing, or the window was closed
+      return openWithdraw(p, { busyTries: busyTries + 1 });
+    }
     if (!d.success) throw new Error(d.error || d.code || "build failed");
 
     // Independent client-side guardrail: deserialize and re-check every program.
@@ -675,6 +715,10 @@ async function openWithdraw(p){
     activeWithdraw = { position: p, txs: txs, meta: d };
     $("m-go").disabled = false;
   } catch(e){
+    if (pendingBuild && !buildInFlight){   // the request failed (network) while a newer choice was waiting: build that
+      var waitingP = pendingBuild; pendingBuild = null;
+      if (!signingLock) return openWithdraw(waitingP);
+    }
     if (mySeq !== buildSeq) return;
     $("m-preview").innerHTML = "";
     setStatus($("m-status"), "Could not build the withdrawal: " + String(e.message || e), "err");
@@ -838,6 +882,9 @@ async function runWithdrawInner(){
     var pr = await fetch("/api/lp-rescue/scan?pool=" + encodeURIComponent(activeWithdraw.position.poolAddress) + "&owner=" + encodeURIComponent(wPubkey));
     var pd = await pr.json();
     var pv = activeWithdraw.meta.preview;
+    // A re-read that did not complete (busy, timed out, network) proves nothing either way: say so, never
+    // "complete" on an empty answer.
+    if (!pd || !pd.success) throw new Error("verify-unavailable");
     var still = (pd.positions || []).some(function(q){ return q.positionAddress === activeWithdraw.position.positionAddress && (pv.closeOnly || q.tokenX.rawAmount !== "0" || q.tokenY.rawAmount !== "0"); });
     if (pv.protocol === "meteora-damm-v2" && pv.positionRemains){
       // A claim: the position is MEANT to stay (locked or vesting liquidity, a pool not active yet, dust, or a reward its
@@ -854,7 +901,10 @@ async function runWithdrawInner(){
     } else {
       setStatus($("m-status"), "Transactions confirmed, but the position still shows a balance — rescan to see the live state before doing anything else.", "err");
     }
-  } catch(_){ /* verification best-effort; sigs are linked above */ }
+  } catch(_){
+    // Verification is best-effort; the signatures are linked above.
+    setStatus($("m-status"), "✓ Transactions confirmed on-chain (signatures above). We could not re-read the position just now to double-check it — rescan Step 1 in a moment to see the live state.", "ok");
+  }
   $("m-cancel").disabled = false; $("m-cancel").textContent = "DONE";
   return true;
 }

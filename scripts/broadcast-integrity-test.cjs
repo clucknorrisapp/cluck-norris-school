@@ -153,7 +153,7 @@ ok('and the tick itself still refuses to run when the flag is off',
 ok('the /lock command still answers on demand',
    /command: "lock", description: "Current locked supply/.test(server));
 ok('the operator can still fire one by hand',
-   /app\.get\("\/api\/lock-report-test"/.test(server) &&
+   /app\.all\("\/api\/lock-report-test"/.test(server) &&
    /notifyLockReport\(\{ dryRun: req\.query\.post !== "1", note \}\)/.test(server),
    'the manual lock-report lever was removed rather than left as the on-demand path');
 

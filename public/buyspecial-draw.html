@@ -64,7 +64,7 @@ body{background:transparent;font-family:var(--body);}
   <div class="card" id="adminCard">
     <h2>🔑 Operator</h2>
     <input id="key" type="password" aria-label="Operator key" placeholder="BUYCOMP_KEY (or master admin key)"/>
-    <div class="note">Stored locally in this browser only.</div>
+    <div class="note">Stored locally in this browser only, and sent in a request header, never in the link. This password runs the draw; it does not send prizes. You pay the winners from your own wallet in the airdropper, and a server-signed payout needs the master admin key.</div>
 
     <h2 style="margin-top:18px">Window &amp; prize</h2>
     <div class="row">
@@ -149,8 +149,9 @@ $('runBtn').addEventListener('click', async ()=>{
   if(!key){ $('msg').className='msg err'; $('msg').textContent='Enter the operator password.'; return; }
   $('runBtn').disabled = true;
   $('msg').className='msg'; $('msg').textContent='Pulling buyers + checking holds… this can take a moment.';
+  // The key travels in the x-premium-key header: the server refuses a key in the body or the URL
+  // for anything that changes state (security scan 2026-12-22).
   const body = {
-    key,
     from: $('from').value.trim(),
     to: $('to').value.trim(),
     winners: $('winners').value.trim(),
@@ -161,7 +162,7 @@ $('runBtn').addEventListener('click', async ()=>{
     seed: $('seed').value.trim(),
   };
   try {
-    const r = await fetch('/api/buyspecial/draw', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const r = await fetch('/api/buyspecial/draw', { method:'POST', headers:{'Content-Type':'application/json','x-premium-key':key}, body: JSON.stringify(body) });
     const j = await r.json();
     if(!r.ok || !j.ok){
       $('msg').className='msg err';
