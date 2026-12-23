@@ -158,7 +158,10 @@ const N = 31;   // 3 s polls → the 90 s mark is reached on poll 31
   r = await run({ status: (n) => n === 2 ? { result: { context: { slot: 200 }, value: [{ err: { Custom: 1 }, confirmationStatus: "confirmed" }] } } : empty(), pollsBeforeProof: 999 });
   ok("a poll that sees an on-chain failure rejects with it at once", r.outcome && /landed but FAILED/.test(r.outcome.err || "") && r.calls.filter((c) => c === "getSignatureStatuses").length === 2, r.outcome);
 
-  ok("both send paths pass the signed transaction's blockhash", /blockhash: x\.signed\.recentBlockhash/.test(html) && /sentBlockhash = signed\.recentBlockhash/.test(html) && /}, sentBlockhash[,)]/.test(html) && /}, x\.blockhash[,)]/.test(html));
+  // Both send paths go through sendAndConfirm(signed, blockhash, lastValid, btn), which hands that
+  // pair to awaitConfirmation (sec-token-lock-send-test.cjs covers what it does with the send's answer).
+  const handsPair = /function sendAndConfirm\(signed, blockhash, lastValid, btn\)/.test(html) && /awaitConfirmation\(x\.sig, [^\n]*, blockhash, lastValid\)/.test(html);
+  ok("both send paths pass the signed transaction's blockhash", handsPair && /sendAndConfirm\(x\.signed, x\.signed\.recentBlockhash, /.test(html) && /sentBlockhash = signed\.recentBlockhash/.test(html) && /sendAndConfirm\(signed, sentBlockhash, /.test(html));
 
   console.log("\nround 5 (R3-PX-05) — 'dropped' also needs the chain past the transaction's lastValidBlockHeight\n");
   const lagging = { status: () => empty(), pollsBeforeProof: N, valid: { result: { context: { slot: 500 }, value: false } }, final: empty(510) };
@@ -188,7 +191,7 @@ const N = 31;   // 3 s polls → the 90 s mark is reached on poll 31
     ok("lifetimeFor: an older server with no blockhash / no height → null", L({ lastValidBlockHeight: 4242 }, { recentBlockhash: "BHA" }) === null && L({ blockhash: "BHA" }, { recentBlockhash: "BHA" }) === null);
   } else fail += 3;
   ok("both send paths pass lastValidBlockHeight through lifetimeFor (revoke and metadata)",
-    /lastValidBlockHeight: lifetimeFor\(x\.d, x\.signed\)/.test(html) && /x\.blockhash, x\.lastValidBlockHeight\)/.test(html) && /sentLastValid = lifetimeFor\(prepared, signed\)/.test(html) && /}, sentBlockhash, sentLastValid\)/.test(html));
+    handsPair && /sendAndConfirm\(x\.signed, x\.signed\.recentBlockhash, lifetimeFor\(x\.d, x\.signed\), btn\)/.test(html) && /sentLastValid = lifetimeFor\(prepared, signed\)/.test(html) && /sendAndConfirm\(signed, sentBlockhash, sentLastValid, btn\)/.test(html));
 
   // ── part 2: the prepare routes return the pair ────────────────────────────────────────────────
   console.log("\nround 5 — /api/token-authority/prepare and /api/token-metadata/prepare return blockhash + lastValidBlockHeight\n");

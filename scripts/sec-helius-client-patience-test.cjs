@@ -111,7 +111,9 @@ const refusal = (sec) => { const e = new Error("Too many chain reads from this c
     async function run(rows, rpcFn) {
       const ctx = {
         window: { _airdropResults: rows }, reconcileDone: false, errors: [], recorded: [],
-        document: { getElementById: () => ({ disabled: false, textContent: "" }) },
+        // The accessible page marks the button aria-busy, announces progress and may move focus.
+        document: { getElementById: () => { const a = {}; return { disabled: false, textContent: "", innerHTML: "", offsetParent: {}, setAttribute(k, v) { a[k] = String(v); }, getAttribute(k) { return k in a ? a[k] : null; }, removeAttribute(k) { delete a[k]; } }; } },
+        CluckUtil: { announce() {}, focusAfter() {} },
         renderResultGroups: () => {}, showError: (m) => ctx.errors.push(m), recordDropRows: async (r) => { ctx.recorded.push(...r); },
         rpc: rpcFn, setTimeout: (f, ms) => setTimeout(f, 0), console, JSON, Math, isFinite, Number, Array, Set, Object, String, Error, Promise, Date, Uint8Array,
       };

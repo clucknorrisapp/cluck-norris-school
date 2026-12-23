@@ -83,6 +83,9 @@
   var KEYQ = new URLSearchParams(location.search).get('key') || '';
   var provider = null, wallet = null, loaded = null, prepared = null;
   var preparedBody = null;   // the exact request that produced `prepared`, so it can be rebuilt
+  // A transaction from this page that MAY have landed (no answer from the send, or no confirmation in
+  // the wait). While set, nothing on the page signs again; re-loading the token clears it. See settle().
+  var held = null;
 
   function api(path, opts){
     var sep = path.indexOf('?') === -1 ? '?' : '&';
@@ -133,7 +136,7 @@
   $('load').addEventListener('click', function(){
     var m = $('mint').value.trim();
     $('state').innerHTML = '<div class="card"><span class="muted">Reading…</span></div>';
-    $('plan').innerHTML = ''; $('out').innerHTML = ''; prepared = null;
+    $('plan').innerHTML = ''; $('out').innerHTML = ''; prepared = null; held = null;
     api('/api/token-metadata/read?mint=' + encodeURIComponent(m)).then(function(d){
       if (!d.ok) { $('state').innerHTML = '<div class="card"><span class="bad">' + esc2(d.error) + '</span></div>'; return; }
       loaded = d; render();
@@ -219,7 +222,7 @@
       var btn = $('rv' + r.type), box = document.querySelector('.rvx[data-t="' + r.type + '"]');
       if (!btn || !box) return;
       var match = wallet && wallet === held;
-      var refresh = function(){ btn.disabled = !(match && box.checked); };
+      var refresh = function(){ btn.disabled = !(match && box.checked) || !!held; };
       box.addEventListener('change', refresh); refresh();
       btn.addEventListener('click', function(){ revoke(r.type, btn, r.title); });
     });
@@ -227,6 +230,7 @@
 
   function revoke(type, btn, title){
     if (!provider) return;
+    if (held) { showHeldNote(); return; }
     btn.disabled = true; setBtn(btn, 'BUILDING…');
     api('/api/token-authority/prepare', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -237,20 +241,10 @@
       var tx = solanaWeb3.Transaction.from(Uint8Array.from(atob(d.unsignedBase64), function(c){ return c.charCodeAt(0); }));
       return provider.signTransaction(tx).then(function(signed){ return { d: d, signed: CluckWallet.asTransaction(signed, tx) }; });
     }).then(function(x){
-      setBtn(btn, 'SENDING…');
-      return rpc('sendTransaction', [btoa(String.fromCharCode.apply(null, x.signed.serialize())),
-        { encoding: 'base64', preflightCommitment: 'confirmed' }]).then(function(j){ return { d: x.d, j: j, blockhash: x.signed.recentBlockhash, lastValidBlockHeight: lifetimeFor(x.d, x.signed) }; });
-    }).then(function(x){
-      if (x.j.error) throw new Error(x.j.error.message || 'send failed');
-      var sig = x.j.result;
-      $('out').innerHTML = '<div class="card"><h2 class="k">SENT — WAITING FOR CONFIRMATION</h2>' +
-        '<p><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener noreferrer">' + esc(sig) + '</a></p>' +
-        '<p class="muted" id="confTick">Accepted by the RPC. That is not the same as landing — waiting for the cluster…</p></div>';
-      setBtn(btn, 'CONFIRMING…');
       // Same rule as the metadata flow: a signature back from sendTransaction is an acknowledgement,
-      // not a landing. Never say done until the cluster agrees.
-      return awaitConfirmation(sig, function(w){ var t = $('confTick'); if (t) t.textContent = 'Waiting for the cluster to confirm… ' + w + 's'; }, x.blockhash, x.lastValidBlockHeight)
-        .then(function(){ return { sig: sig, d: x.d }; });
+      // not a landing, and no answer at all is not a failure. See sendAndConfirm().
+      return sendAndConfirm(x.signed, x.signed.recentBlockhash, lifetimeFor(x.d, x.signed), btn)
+        .then(function(sig){ return { sig: sig, d: x.d }; });
     }).then(function(x){
       $('out').innerHTML = '<div class="card"><h2 class="k">CONFIRMED ON-CHAIN</h2>' +
         '<p><a href="https://solscan.io/tx/' + encodeURIComponent(x.sig) + '" target="_blank" rel="noopener noreferrer">' + esc(x.sig) + '</a></p>' +
@@ -258,10 +252,7 @@
         'Scanners cache, so their badge updates on their next scan, not instantly.</p></div>';
       btn.textContent = 'REVOKED';
       CluckUtil.focusAfter('#out h2');
-    }).catch(function(e){
-      $('out').innerHTML = '<div class="card"><span class="bad">' + esc(e.message || 'failed') + '</span></div>';
-      btn.disabled = false; btn.textContent = 'REVOKE ' + title;
-    });
+    }).catch(function(e){ settle(e, btn, 'REVOKE ' + title); });
   }
 
   function render(){
@@ -585,8 +576,83 @@
     });
   }
 
+  // ── send, confirm, and where a failure leaves the page ─────────────────────────────────────────
+  // The send-outcome rule every money page follows (CluckUtil.sendOutcome): only an ANSWERED refusal
+  // proves the transaction never went out. A 5xx, a non-JSON body or a dropped connection may have
+  // landed, so the page keeps the wallet's own signature, keeps checking the chain with it, and holds.
+  function sendAndConfirm(signed, blockhash, lastValid, btn){
+    var localSig = localSigOf(signed);
+    setBtn(btn, 'SENDING…');
+    return CluckUtil.rpc('sendTransaction', [btoa(String.fromCharCode.apply(null, signed.serialize())),
+        { encoding: 'base64', preflightCommitment: 'confirmed' }])
+      .then(function(sig){
+        return { sig: (typeof sig === 'string' && sig) || localSig, title: 'SENT — WAITING FOR CONFIRMATION',
+                 note: 'Accepted by the RPC. That is not the same as landing — waiting for the cluster to confirm' };
+      }, function(e){
+        var outcome = CluckUtil.sendOutcome(e);
+        if (outcome === 'notAccepted') {
+          var busy = new Error('the network was busy and did not take it — nothing was sent. Try again in a few seconds.');
+          busy.notSent = true; throw busy;
+        }
+        if (outcome === 'refused') { e.notSent = true; throw e; }
+        if (!localSig) { e.mayHaveLanded = true; throw e; }   // no signature to check it with: hold blind
+        return { sig: localSig, title: 'SENT? — CHECKING THE CHAIN',
+                 note: 'No clear answer from the network (' + (e.message || 'no reply') + '), so it may have landed. Checking the chain with your signature' };
+      })
+      .then(function(x){
+        if (!x.sig) { var none = new Error('the network accepted it but returned no signature — re-load the token to see what changed.'); none.mayHaveLanded = true; throw none; }
+        showSent(x.sig, x.title, x.note + '…');
+        setBtn(btn, 'CONFIRMING…');
+        return awaitConfirmation(x.sig, function(w){ var t = $('confTick'); if (t) t.textContent = x.note + '… ' + w + 's'; }, blockhash, lastValid)
+          .then(function(){ return x.sig; }, function(e){ e.sentSig = x.sig; throw e; });
+      });
+  }
+
+  // Try again only on proof: it was never sent (refused, never signed), the chain says it landed and
+  // FAILED, or a proven drop. Anything else may have landed — keep the signature on screen and hold
+  // every signing button until the token is re-loaded, so the same change cannot go out twice.
+  function settle(e, btn, idleLabel){
+    var msg = (e && e.message) || 'failed';
+    var proven = !!(e && (e.notSent || e.onChain)) || /^the network never confirmed/.test(msg);
+    var mayHaveLanded = !!(e && (e.sentSig || e.mayHaveLanded));
+    if (!mayHaveLanded || proven) {
+      $('out').innerHTML = '<div class="card">' + (e && e.sentSig ? sigLine(e.sentSig) : '') + '<span class="bad">' + esc(msg) + '</span></div>';
+      btn.disabled = false; btn.textContent = idleLabel;
+      return;
+    }
+    held = { sig: e.sentSig || null };
+    $('out').innerHTML = '<div class="card"><h2 class="k">NOT CONFIRMED — IT MAY HAVE LANDED</h2>' +
+      (e.sentSig ? sigLine(e.sentSig) : '') +
+      '<p><span class="bad">' + esc(msg) + '</span></p>' +
+      '<p class="muted" id="heldNote">' + (e.sentSig ? 'Open the signature on Solscan, then re-load' : 'Re-load') +
+      ' the token above to see what changed. Signing stays off on this page until you do, so the same change cannot be sent twice.</p></div>';
+    btn.disabled = true; btn.textContent = 'ON HOLD — CHECK FIRST';
+    CluckUtil.focusAfter('#out h2');   // the button stays off, so focus goes to what to do next
+  }
+  function showHeldNote(){
+    var n = $('heldNote');
+    if (n) n.innerHTML = '<b>Re-load the token above first.</b> ' + esc(n.textContent);
+  }
+  function showSent(sig, title, note){
+    $('out').innerHTML = '<div class="card"><h2 class="k">' + esc(title) + '</h2>' + sigLine(sig) +
+      '<p class="muted" id="confTick">' + esc(note) + '</p></div>';
+  }
+  function sigLine(sig){
+    return '<p><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener noreferrer">' + esc(sig) + '</a></p>';
+  }
+  // The wallet's signature on the signed transaction: the transaction's id before any node answers.
+  function localSigOf(signed){
+    try {
+      var s = signed && signed.signatures && signed.signatures[0] && signed.signatures[0].signature;
+      if (!s || s.length !== 64) return null;
+      for (var i = 0; i < 64; i++) if (s[i] !== 0) return CluckWallet.b58encode(s) || null;
+      return null;
+    } catch (_) { return null; }
+  }
+
   function signAndSend(){
     if (!provider || !prepared || !preparedBody) return;
+    if (held) { showHeldNote(); return; }
     var btn = $('sign'); btn.disabled = true; setBtn(btn, 'REFRESHING…');
     var approved = planFingerprint(prepared), sentBlockhash = null, sentLastValid = null;
     // Rebuild before signing. A blockhash lives ~60-90s and the review this tool asks for routinely
@@ -605,21 +671,9 @@
       var tx = solanaWeb3.Transaction.from(Uint8Array.from(atob(prepared.unsignedBase64), function(c){ return c.charCodeAt(0); }));
       return provider.signTransaction(tx).then(function(signed){ return CluckWallet.asTransaction(signed, tx); });
     }).then(function(signed){
-        setBtn(btn, 'SENDING…');
         sentBlockhash = signed.recentBlockhash;
         sentLastValid = lifetimeFor(prepared, signed);
-        return rpc('sendTransaction', [btoa(String.fromCharCode.apply(null, signed.serialize())),
-          { encoding: 'base64', preflightCommitment: 'confirmed' }]);
-      }).then(function(j){
-        if (j.error) throw new Error(j.error.message || 'send failed');
-        var sig = j.result;
-        $('out').innerHTML = '<div class="card"><h2 class="k">SENT — WAITING FOR CONFIRMATION</h2>' +
-          '<p><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener noreferrer">' + esc(sig) + '</a></p>' +
-          '<p class="muted" id="confTick">Accepted by the RPC. That is not the same as landing — waiting for the cluster to confirm…</p></div>';
-        setBtn(btn, 'CONFIRMING…');
-        return awaitConfirmation(sig, function(waited){
-          var t = $('confTick'); if (t) t.textContent = 'Accepted by the RPC. Waiting for the cluster to confirm… ' + waited + 's';
-        }, sentBlockhash, sentLastValid).then(function(){ return sig; });
+        return sendAndConfirm(signed, sentBlockhash, sentLastValid, btn);
       }).then(function(sig){
         var wasLock = prepared.irreversible;
         $('out').innerHTML = '<div class="card"><h2 class="k">CONFIRMED ON-CHAIN</h2>' +
@@ -631,10 +685,7 @@
               'inside it, and look at the token in a wallet. <b>Only then</b> come back for Step 2.</p>') + '</div>';
         btn.textContent = 'CONFIRMED';
         CluckUtil.focusAfter('#out h2');
-    }).catch(function(e){
-      $('out').innerHTML = '<div class="card"><span class="bad">' + esc(e.message || 'failed') + '</span></div>';
-      btn.disabled = false; btn.textContent = 'SIGN IN WALLET & SEND';
-    });
+    }).catch(function(e){ settle(e, btn, 'SIGN IN WALLET & SEND'); });
   }
 
   var qm = new URLSearchParams(location.search).get('mint');
