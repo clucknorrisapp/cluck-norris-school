@@ -37,6 +37,7 @@
   .step .body { flex:1; min-width:0; }
   .step .name { font-family:var(--disp); font-size:16px; letter-spacing:.5px; color:var(--text); font-weight:400; margin-bottom:4px; }
   .step .desc { font-size:12.5px; color:var(--subtext); line-height:1.55; }
+  .step .price { display:inline-block; margin-top:8px; padding:3px 10px; border:1px solid rgba(123,226,107,.35); border-radius:12px; background:rgba(123,226,107,.08); font-size:12.5px; line-height:1.5; color:var(--text); }
   .step .go { font-family:var(--disp); font-size:10.5px; letter-spacing:1.5px; color:var(--orange); margin-top:8px; }
   .mono { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; word-break:break-all; }
   .input-row { display:flex; gap:8px; margin-top:12px; align-items:flex-end; }
@@ -88,42 +89,50 @@
     </div>
   </div>
 
+  <div data-proof-strip aria-hidden="true"></div>
+
   <h2 class="sec-title" data-clkn-avoid="1">The guided flow</h2>
 
   <div data-clkn-avoid-kids="1">
   <a class="step" href="/locker-room"><div class="num">1</div><div class="body">
     <div class="name">Lock your tokens</div>
     <div class="desc">Put team or treasury supply into a public, on-chain lock — free, non-custodial, audited (Jupiter Lock). Usually the first thing a community asks a project to prove.</div>
+    <div class="price">Free · network fee and a small account deposit</div>
     <div class="go">OPEN THE LOCKER ROOM →</div>
   </div></a>
 
   <a class="step" href="/hub/apply"><div class="num">2</div><div class="body">
     <div class="name">Run a lock-to-earn program</div>
     <div class="desc">Reward the holders who lock, from a public program record anyone can check — the rules, who qualified, and the transaction that paid each one. Apply and we review it by hand.</div>
+    <div class="price" id="priceHub">Paid, after review</div>
     <div class="go">APPLY FOR LOCK TO EARN →</div>
   </div></a>
 
   <a class="step" href="/airdrop"><div class="num">3</div><div class="body">
     <div class="name">Send an airdrop</div>
     <div class="desc">Batch-send tokens to hundreds of wallets — automatic token-account creation, size-safe batching, an exportable record with Solscan links. Your keys never leave your wallet.</div>
+    <div class="price">Free · network fee, plus a small account deposit for each wallet new to your token, shown before you send</div>
     <div class="go">SEND AN AIRDROP →</div>
   </div></a>
 
   <a class="step" href="/listing-checkup"><div class="num">4</div><div class="body">
     <div class="name">Get your listings right</div>
     <div class="desc">See what CoinGecko, GeckoTerminal, DexScreener, Jupiter and the rest actually show for your contract — correct, wrong or not found, field by field, with the exact page to fix each one.</div>
+    <div class="price" id="priceListing">Free preview · full check needs the tools pass</div>
     <div class="go">CHECK YOUR LISTINGS →</div>
   </div></a>
 
   <a class="step" href="/snapshot"><div class="num">5</div><div class="body">
     <div class="name">Know your holder list</div>
     <div class="desc">A wallet-by-wallet snapshot of who holds your token — LP pools and lock escrows separated out, supply concentration, and an exportable CSV of recipient candidates.</div>
+    <div class="price" id="priceSnapshot">Free preview · running it needs the tools pass</div>
     <div class="go">RUN A SNAPSHOT →</div>
   </div></a>
 
   <a class="step" href="/project-burn"><div class="num">6</div><div class="body">
     <div class="name">Burn supply, on purpose, with proof</div>
     <div class="desc">Destroy part of your own supply as a tokenomics event and get a shareable, on-chain-verified receipt for your community. Non-custodial, no cut.</div>
+    <div class="price">Free · network fee only</div>
     <div class="go">BURN WITH A RECEIPT →</div>
   </div></a>
   </div>
@@ -143,6 +152,7 @@
 </main>
 
 <script src="/cluck-util.js"></script>
+<script defer src="/proof-strip.js"></script>
 <script>
 (function () {
   var esc = CluckUtil.esc, fmtUsd = CluckUtil.fmtUsd;
@@ -214,6 +224,35 @@
     var done = (out.innerHTML.match(/Done: /g) || []).length;
     CluckUtil.focusAfter('#checkHead', { announce: 'Check finished: ' + done + ' of 4 steps done for this mint' });
   }
+  // Live prices for the chips. The fallback text stays when an endpoint does not answer.
+  var hubPrice = null, passCfg = null;
+  function tf(key, vars) {
+    var I = window.CLKN_I18N, d = I && I.lang !== 'en' && I.dict;
+    var text = (d && d[key]) || key;
+    for (var k in vars) text = text.split('{' + k + '}').join(String(vars[k]));
+    return { text: text, curated: !!(d && d[key]) };
+  }
+  function setChip(id, t) {
+    var el = document.getElementById(id);
+    if (t.curated) el.setAttribute('data-i18n-skip', '1'); else el.removeAttribute('data-i18n-skip');
+    el.textContent = t.text;
+  }
+  function paintPrices() {
+    if (hubPrice) setChip('priceHub', tf('Paid, after review · {standard} SOL a month, or {small} SOL for a small project', { standard: hubPrice.standardSol, small: hubPrice.smallSol }));
+    if (!passCfg) return;
+    if (passCfg.enabled === false) { setChip('priceListing', tf('Free', {})); setChip('priceSnapshot', tf('Free', {})); return; }
+    var v = { usd: passCfg.holdUsd, sol: passCfg.lamports / 1e9, days: passCfg.days };
+    setChip('priceListing', tf('Free preview · full check: hold ${usd} of CLKN, or pay {sol} SOL for {days} days', v));
+    setChip('priceSnapshot', tf('Free preview · to run it: hold ${usd} of CLKN, or pay {sol} SOL for {days} days', v));
+  }
+  fetch('/api/hub-pricing').then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.ok && d.standardSol > 0 && d.smallSol > 0) { hubPrice = d; paintPrices(); }
+  }).catch(function () {});
+  fetch('/api/tool-gate/config').then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.success && (d.enabled === false || (d.holdUsd > 0 && d.lamports > 0 && d.days > 0))) { passCfg = d; paintPrices(); }
+  }).catch(function () {});
+  window.addEventListener('clkn:i18n-ready', paintPrices);
+
   btn.addEventListener('click', run);
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
   try {

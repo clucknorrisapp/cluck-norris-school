@@ -337,8 +337,10 @@
     var tot = p.totals || {}, a = p.accrual || {};
     return '<div class="card" id="p-' + esc(p.id) + '">' +
       '<div class="prog-head" data-clkn-avoid-kids="1"><h2>' + esc(p.label || 'Lock to Earn') + '</h2><div class="chips"><span class="chip kind">lock to earn</span><span class="chip ' + (p.status === 'accruing' ? 'ok' : '') + '">' + esc(p.status) + '</span></div></div>' +
-      '<div class="fact" style="margin-bottom:8px">Rewards for wallets holding a ' + esc(sym) + ' lock on Jupiter Lock. Rewards accrue hourly while the lock is active, computed from the on-chain ledger, and are paid in batches — each payment below is a transaction you can open.</div>' +
-      '<div class="terms" data-clkn-avoid-kids="1"><div><b>Accruing since</b> ' + esc(a.firstDay || '—') + '</div><div><b>Last accrual</b> ' + esc(a.lastDay || '—') + '</div><div><b>Days</b> ' + esc(a.days) + '</div><div><b>Hourly slices</b> ' + esc(a.slices) + '</div><div><b>Wallets</b> ' + esc(a.wallets) + '</div></div>' +
+      (p.status === 'stopped'
+        ? '<div class="fact" style="margin-bottom:8px">This program has stopped. Rewards no longer accrue. The payouts it made are listed below, each one a transaction you can open.</div>'
+        : '<div class="fact" style="margin-bottom:8px">Rewards for wallets holding a ' + esc(sym) + ' lock on Jupiter Lock. Rewards accrue hourly while the lock is active, computed from the on-chain ledger, and are paid in batches — each payment below is a transaction you can open.</div>') +
+      '<div class="terms" data-clkn-avoid-kids="1"><div><b>' + (p.status === 'stopped' ? 'Accrued from' : 'Accruing since') + '</b> ' + esc(a.firstDay || '—') + '</div><div><b>Last accrual</b> ' + esc(a.lastDay || '—') + '</div><div><b>Days</b> ' + esc(a.days) + '</div><div><b>Hourly slices</b> ' + esc(a.slices) + '</div><div><b>Wallets</b> ' + esc(a.wallets) + '</div></div>' +
       statTiles([['Accrued to date', amt(tot.accruedUi)], ['Paid', amt(tot.paidUi)], ['Accrued since last payout', amt(tot.sincePayoutUi)], ['Payouts', tot.batches], ['Receipts', tot.settled]]) +
       // Only RECEIPTS are listed per wallet. A batch that is built but not sent is one line, no
       // wallets — nothing on a public page reads "owed" next to an address.

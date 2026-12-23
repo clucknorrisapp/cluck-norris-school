@@ -198,9 +198,9 @@ const jsonLd = {
   "@type": "ItemList",
   name: "School of Crypto Hard Knocks — Curriculum",
   itemListElement: [
-    { "@type": "Course", position: 1, name: "Belt Course", description: "15 belt-ranked lessons on wallets, tokens, DEXs, rugs, market cap and on-chain basics.", provider: { "@type": "Organization", name: "Cluck Norris" } },
-    { "@type": "Course", position: 2, name: "Crypto 101 (Incubator)", description: "7 absolute-beginner lessons on wallets, tokens, on-ramps, DEXs and liquidity.", provider: { "@type": "Organization", name: "Cluck Norris" } },
-    { "@type": "Course", position: 3, name: "LP Lab", description: "15 lessons on AMMs, impermanent loss, concentrated liquidity and LP strategy.", provider: { "@type": "Organization", name: "Cluck Norris" } },
+    { "@type": "Course", position: 1, name: "Belt Course", description: `${belt.length} belt-ranked lessons on wallets, tokens, DEXs, rugs, market cap and on-chain basics.`, provider: { "@type": "Organization", name: "Cluck Norris" } },
+    { "@type": "Course", position: 2, name: "Crypto 101 (Incubator)", description: `${incubator.length} absolute-beginner lessons on wallets, tokens, on-ramps, DEXs and liquidity.`, provider: { "@type": "Organization", name: "Cluck Norris" } },
+    { "@type": "Course", position: 3, name: "LP Lab", description: `${lp.length} lessons on AMMs, impermanent loss, concentrated liquidity and LP strategy.`, provider: { "@type": "Organization", name: "Cluck Norris" } },
   ],
 };
 
@@ -211,10 +211,17 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <link rel="stylesheet" href="/theme.css">
 <title>Curriculum — School of Crypto Hard Knocks</title>
-<meta name="description" content="The full syllabus of the School of Crypto Hard Knocks: ${TOTAL} free lessons across the Belt Course, Crypto 101 and the LP Lab, in 10 languages. What's taught, not the quiz."/>
+<meta name="description" content="The full syllabus of the School of Crypto Hard Knocks: ${TOTAL} free lessons across the Belt Course, Crypto 101 and the LP Lab, in ${LANGS.length} languages. What's taught, not the quiz."/>
 <meta property="og:title" content="Curriculum — School of Crypto Hard Knocks"/>
 <meta property="og:description" content="${TOTAL} free lessons on wallets, rugs, DEXs and liquidity — the syllabus, no signup, no quiz spoilers."/>
 <meta property="og:type" content="website"/>
+<meta property="og:url" content="https://clucknorris.app/curriculum"/>
+<meta property="og:image" content="https://clucknorris.app/og/school-card.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://clucknorris.app/og/school-card.png"/>
+<link rel="canonical" href="https://clucknorris.app/curriculum"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
@@ -256,7 +263,7 @@ const html = `<!DOCTYPE html>
   <a class="back" href="/">← HOME</a>
   <header class="page-head">
     <h1 class="title">Curriculum — <span class="c">School of Crypto Hard Knocks</span></h1>
-    <p class="stat-line">${TOTAL} lessons · 10 languages · free · no signup</p>
+    <p class="stat-line">${TOTAL} lessons · ${LANGS.length} languages · free · no signup</p>
     <div class="langs" role="group" aria-label="Languages the lessons are available in">
       ${LANGS.map((l) => `<span class="lang-chip"><span aria-hidden="true">${l.flag}</span> <span lang="${l.code}">${esc(l.name)}</span></span>`).join("\n      ")}
     </div>

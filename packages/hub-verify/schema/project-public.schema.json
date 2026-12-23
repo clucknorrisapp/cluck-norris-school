@@ -103,7 +103,7 @@
           },
           "status": {
             "type": "string",
-            "description": "free-text lifecycle state, meaningful per kind (e.g. a comp: live/verified/closed; lock-to-earn: accruing/not-started)."
+            "description": "free-text lifecycle state, meaningful per kind (e.g. a comp: live/verified/closed; lock-to-earn: accruing/not-started/stopped)."
           },
           "totals": {
             "type": "object",

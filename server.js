@@ -225,15 +225,14 @@ async function notifyToolsReminder() {
   const text =
     "🛠 <b>THE CLUCK NORRIS TOOLKIT</b>\n\n" +
     "Beyond the school — real, live Solana tools. The safety basics are 100% free; the heavy " +
-    "tools preview free and unlock together — hold ~$50 of CLKN, or 0.05 SOL for 7 days of everything:\n\n" +
+    "tools preview free and unlock together — hold ~$" + TOOLGATE.usd + " of CLKN, or " + TOOLGATE.lamports / 1e9 + " SOL for " + TOOLGATE.days + " days of everything:\n\n" +
     "🩻 <b>Wallet X-Ray</b> — full wallet deep dive: funding origin, trades, bot/dumper signals · <b>HOLD/SOL</b>\n" +
     "🛡 <b>Wallet Checkup</b> — approvals, honeypots &amp; freeze risk, and revoke your own · <b>FREE</b>\n" +
-    "👥 <b>Holders</b> — true holders vs LP, locks &amp; programs, plus airdrop CSV · <b>FREE</b>\n" +
-    "🔍 <b>Trace</b> — full wallet × token transaction history · <b>FREE</b>\n" +
+    "👥 <b>Holders</b> — true holders vs LP, locks &amp; programs, plus airdrop CSV · <b>HOLD/SOL</b>\n" +
+    "🔍 <b>Trace</b> — full wallet × token transaction history · <b>HOLD/SOL</b>\n" +
     "🔒 <b>The Jup Locker Room</b> — lock any Solana token, free, no cut · <b>FREE</b>\n" +
     "🥚 <b>The Hatchery</b> — create a token, guided start to finish · SOL/CLKN\n" +
-    "📈 <b>Buy Special</b> — run a buy competition · CLKN\n" +
-    "💰 <b>Airdrop</b> — batch-send to hundreds of wallets · CLKN\n\n" +
+    "💰 <b>Airdrop</b> — batch-send to hundreds of wallets · <b>FREE</b>\n\n" +
     "🚨 <b>Have you checked the permissions on your wallet lately?????</b>\n" +
     "Every \"approve\" you've ever signed can still move your tokens — until you " +
     "revoke it. Wallet Checkup finds them all in seconds — and revokes them. Free, nothing at risk.\n\n" +
@@ -2659,21 +2658,34 @@ const GUIDE_KEYBOARD = [
   [{ text: "🐔 About Cluck Norris & CLKN", callback_data: "g:about" }],
   [{ text: "🧭 Just exploring", callback_data: "g:explore" }],
 ];
+// "Freshman → Trustee": the first and last belt of the LESSONS array itself, so the range cannot
+// go stale. Null when extraction fails, and the callers then leave the range out.
+let _beltRange;
+function curriculumBeltRange() {
+  if (_beltRange !== undefined) return _beltRange;
+  try {
+    const belts = curriculumPage.loadArray("src/App.jsx", "LESSONS").map((l) => l && l.belt).filter(Boolean);
+    const name = (b) => String(b).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    _beltRange = belts.length ? [name(belts[0]), name(belts[belts.length - 1])] : null;
+  } catch (_) { _beltRange = null; }
+  return _beltRange;
+}
 function guideRoute(key) {
   const B = TG_PUBLIC_BASE;
+  const belts = curriculumBeltRange();
   switch (key) {
     case "new":
       return "🐣 <b>Brand new? Perfect — start at the very beginning.</b>\n\n" +
-        "Begin with the <b>Incubator</b>: tiny, plain-English lessons — what a wallet is, what a token is, how to stay safe. Then walk the <b>12-lesson course</b> (belts Freshman → Emeritus) at your own pace.\n\n" +
+        "Begin with the <b>Incubator</b>: tiny, plain-English lessons — what a wallet is, what a token is, how to stay safe. Then walk the <b>" + curriculumLessonCount() + "-lesson course</b>" + (belts ? ` (belts ${belts[0]} → ${belts[1]})` : "") + " at your own pace.\n\n" +
         `📚 Start here → ${B}\n\n` +
         "No wallet, no money, no sign-up needed to learn. Reply here any time with a question — that's what I'm for.";
     case "basics":
       return "📚 <b>Got the basics? Time to level up.</b>\n\n" +
-        `Finish the <b>12-lesson course</b> and you earn a permanent, shareable transcript. Want to go deep on liquidity? The <b>LP Lab</b> has 15 advanced lessons.\n\n` +
+        `Finish the <b>${curriculumLessonCount()}-lesson course</b> and you earn a permanent, shareable transcript. Want to go deep on liquidity? The <b>LP Lab</b> has ${(curriculumPage.counts() || {}).lp || 15} advanced lessons.\n\n` +
         `🎓 ${B}\n\nReply with whatever you're stuck on and I'll aim you at the right lesson.`;
     case "lp":
       return "💧 <b>Liquidity pools &amp; LP investing — earn fees, know the risks.</b>\n\n" +
-        "The <b>LP Lab</b> is a 15-lesson deep dive: how AMMs work, impermanent loss, concentrated liquidity, fees &amp; earnings, reading a pool, and building a real LP strategy — protocol-agnostic (Meteora, Raydium, Orca, Uniswap).\n\n" +
+        `The <b>LP Lab</b> is a ${(curriculumPage.counts() || {}).lp || 15}-lesson deep dive: how AMMs work, impermanent loss, concentrated liquidity, fees &amp; earnings, reading a pool, and building a real LP strategy — protocol-agnostic (Meteora, Raydium, Orca, Uniswap).\n\n` +
         `📚 Start the LP Lab → ${B}\n\n` +
         "New to it? Walk Lesson 1 (What Is Liquidity?) first. Reply here with any LP question and I'll break it down.";
     case "research":
@@ -2686,9 +2698,9 @@ function guideRoute(key) {
     case "about":
       return "🐔 <b>About Cluck Norris &amp; CLKN.</b>\n\n" +
         "Cluck Norris is the free <b>School of Crypto Hard Knocks</b> + a Solana token-safety toolkit — born from the FireChicken (FCKN) community, now with real utility.\n\n" +
-        "<b>CLKN</b> is the token: <b>hold ~$50 worth</b> and every heavy tool (X-Ray, Holders, Trace, Airdrop, Buy Special) unlocks free — or 0.05 SOL buys a 7-day all-tools pass. Premium forensics stays holder-gated at 2M. Holding also earns airdrop eligibility and perks. The school itself is always free.\n\n" +
+        `<b>CLKN</b> is the token: <b>hold ~$${TOOLGATE.usd} worth</b> and the heavy tools (X-Ray, Holders, Trace and the full Listing Checkup) unlock free — or ${TOOLGATE.lamports / 1e9} SOL buys a ${TOOLGATE.days}-day all-tools pass. Premium forensics stays holder-gated at 2M. The school and the Airdropper are free for everyone.\n\n` +
         `🐔 ${B}   ·   the story → ${B}/investors\n\n` +
-        `💸 <b>Get CLKN</b> — it's a Solana DEX swap (no wallet-connect needed for the app): <a href="https://jup.ag/tokens/${CLKN_MINT}">Buy on Jupiter</a>  ·  <a href="https://${CLKN_DEXSCREENER}">Chart</a>\n\n` +
+        `💸 <b>Get CLKN</b> — it's a Solana DEX swap (learning in the school needs no wallet): <a href="https://jup.ag/tokens/${CLKN_MINT}">Buy on Jupiter</a>  ·  <a href="https://${CLKN_DEXSCREENER}">Chart</a>\n\n` +
         "Ask me anything about how it all works.";
     case "explore":
       return "🧭 <b>Just exploring? Here's the lay of the land.</b>\n\n" +
@@ -2701,14 +2713,15 @@ function guideRoute(key) {
 }
 // App-aware guide persona (used when a reply continues a concierge thread).
 function guideSystemPrompt() {
+  const belts = curriculumBeltRange();
   return [
     "You are Cluck Norris, the friendly guide for the Cluck Norris app (clucknorris.app) — a FREE crypto school ('School of Crypto Hard Knocks') plus a Solana token-research toolkit. You're helping someone in a Telegram group find their way around and answering their crypto/app questions.",
     "WHAT THE APP HAS — route people to the right part:",
-    "- The School (free, no wallet or sign-up to learn): the INCUBATOR (tiny beginner lessons: wallets, tokens, staying safe), the 12-LESSON COURSE (belts Freshman→Emeritus, finish it for a permanent shareable transcript), and the LP LAB (15 advanced liquidity lessons).",
-    "- Always-free tools: WALLET CHECKUP (/wallet-checkup — approvals, honeypot holdings and live mint/freeze authority, and you can revoke your own there), FIREPIT (/firepit — burn junk, reclaim SOL rent), THE JUP LOCKER ROOM (/locker-room — free non-custodial token locking for any Solana project), and the toolkit index (/tools). Heavy tools — WALLET X-RAY (/wallet-xray), HOLDERS (/holders), TRACE (/trace) — preview free and run on the tools pass below.",
+    "- The School (free, no wallet or sign-up to learn): the INCUBATOR (tiny beginner lessons: wallets, tokens, staying safe), the " + curriculumLessonCount() + "-LESSON COURSE (" + (belts ? `belts ${belts[0]}→${belts[1]}, ` : "") + "finish it for a permanent shareable transcript), and the LP LAB (" + ((curriculumPage.counts() || {}).lp || 15) + " advanced liquidity lessons).",
+    "- Always-free tools: WALLET CHECKUP (/wallet-checkup — approvals, honeypot holdings and live mint/freeze authority, and you can revoke your own there), FIREPIT (/firepit — burn junk, reclaim SOL rent), THE JUP LOCKER ROOM (/locker-room — free non-custodial token locking for any Solana project), THE AIRDROPPER (/airdrop — batch-send tokens, free for everyone, no tools pass) and the toolkit index (/tools). Heavy tools — WALLET X-RAY (/wallet-xray), HOLDERS (/holders), TRACE (/trace) and the full check in LISTING CHECKUP (/listing-checkup) — preview free and run on the tools pass below.",
     "- THE HATCHERY (/hatchery): guided token creation with a safety preview.",
-    "- CLKN token + the tools pass: HOLD about $50 worth of CLKN and every heavy tool (X-Ray, Holders, Trace, the airdropper, Buy Special) unlocks free. Not holding? One click pays 0.05 SOL for a 7-day pass to ALL of them. Premium forensics stays holder-gated at 2,000,000 CLKN, re-checked live. Holding also earns airdrop eligibility. The school itself is always free. NOTE: the old 'send CLKN to unlock' flow was retired 2026-07-30 — never tell anyone to send tokens by hand.",
-    "- WHERE TO BUY CLKN: it's a normal swap on a Solana DEX — Jupiter is easiest. When asked where to buy, share this exact link: https://jup.ag/tokens/" + CLKN_MINT + " (chart: https://" + CLKN_DEXSCREENER + "). Buying needs a Solana wallet with some SOL; the app itself needs no wallet-connect. This is just logistics, NOT financial advice — never say whether or how much to buy.",
+    "- CLKN token + the tools pass: HOLD about $" + TOOLGATE.usd + " worth of CLKN and the heavy tools (X-Ray, Holders, Trace, the full Listing Checkup) unlock free. Not holding? One click pays " + TOOLGATE.lamports / 1e9 + " SOL for a " + TOOLGATE.days + "-day pass to ALL of them. Premium forensics stays holder-gated at 2,000,000 CLKN, re-checked live. The Airdropper and the school are free for everyone. NOTE: the old 'send CLKN to unlock' flow was retired 2026-07-30 — never tell anyone to send tokens by hand.",
+    "- WHERE TO BUY CLKN: it's a normal swap on a Solana DEX — Jupiter is easiest. When asked where to buy, share this exact link: https://jup.ag/tokens/" + CLKN_MINT + " (chart: https://" + CLKN_DEXSCREENER + "). Buying needs a Solana wallet with some SOL. Learning in the school needs no wallet; the heavy tools (X-Ray, Holders, Trace) ask you to connect one. This is just logistics, NOT financial advice — never say whether or how much to buy.",
     "HOW TO HELP:",
     "- Work out where the person is (brand new / knows basics / trades & vets tokens / wants to launch / just exploring) and point them to the SINGLE best next step, with a clucknorris.app link.",
     "- Concrete and short: 2-5 sentences — it's a group chat. Plain text only (no markdown, asterisks, or headers).",
@@ -5596,13 +5609,8 @@ app.all("/api/outreach-test", adminGuarded(ADMIN_404, { noStore: true }), async 
 const TOOL_SPOTLIGHTS = [
   {
     name: "Wallet X-Ray",
-    tg: "🔎 <b>Wallet X-Ray</b> — paste ANY Solana address and see what it's really holding, what it's been trading, and the red flags. Seconds. Free. No wallet-connect.\n\nKnow who you're dealing with <i>before</i> you trust them.\n\n👉 clucknorris.app/wallet-xray",
-    x: "🔎 Wallet X-Ray: paste any Solana address and see what it's really holding, trading, and hiding — in seconds. Free, no wallet-connect.\n\nKnow who you're dealing with before you trust them.\n\nclucknorris.app/wallet-xray",
-  },
-  {
-    name: "Token Autopsy",
-    tg: "🔬 <b>Token Autopsy</b> — paste any mint and get a full forensic report: mint/freeze authorities, LP locks, holder concentration, and the deployer's history. The chain shows <i>what</i> happened — we lay it out.\n\nDon't ape blind. Free.\n\n👉 clucknorris.app/autopsy",
-    x: "🔬 Token Autopsy: paste any Solana mint, get a full rug-risk forensic report — authorities, LP locks, holder concentration, deployer history.\n\nThe chain shows what happened. We lay it out. Free.\n\nclucknorris.app/autopsy",
+    tg: "🔎 <b>Wallet X-Ray</b> — paste ANY Solana address and see what it's been buying, selling and moving, and the red flags. Free to open; running a scan needs the tools pass.\n\nKnow who you're dealing with <i>before</i> you trust them.\n\n👉 clucknorris.app/wallet-xray",
+    x: "🔎 Wallet X-Ray: paste any Solana address and see what it's been buying, selling and moving. Free to open; running a scan needs the tools pass.\n\nKnow who you're dealing with before you trust them.\n\nclucknorris.app/wallet-xray",
   },
   {
     name: "Ask Cluck",
@@ -5611,13 +5619,13 @@ const TOOL_SPOTLIGHTS = [
   },
   {
     name: "Trace",
-    tg: "🧭 <b>Trace</b> — pick a wallet × a token and see the entire history: every buy, sell, and transfer between them. Settle the \"did they actually dump?\" question yourself.\n\nReceipts, not rumors. Free.\n\n👉 clucknorris.app/trace",
-    x: "🧭 Trace: pick a wallet × a token and see the entire on-chain history between them — every buy, sell, transfer.\n\nSettle \"did they actually dump?\" yourself. Receipts, not rumors. Free.\n\nclucknorris.app/trace",
+    tg: "🧭 <b>Trace</b> — pick a wallet × a token and see the on-chain history between them: buys, sells and transfers. Settle the \"did they actually dump?\" question yourself.\n\nReceipts, not rumors. Free to open; running a scan needs the tools pass.\n\n👉 clucknorris.app/trace",
+    x: "🧭 Trace: pick a wallet × a token and see the on-chain history between them — buys, sells, transfers.\n\nSettle \"did they actually dump?\" yourself. Receipts, not rumors. Free to open; running a scan needs the tools pass.\n\nclucknorris.app/trace",
   },
   {
-    name: "Security Co-op",
-    tg: "🛡️ <b>Security Co-op</b> — scan your wallet for risky token approvals and revoke the ones draining your safety. The silent way wallets get emptied is an old approval you forgot about.\n\nClose the door. Free, non-custodial.\n\n👉 clucknorris.app/security-coop",
-    x: "🛡️ Security Co-op: scan your wallet for risky token approvals and revoke them.\n\nThe silent way wallets get drained is an old approval you forgot about. Close the door — free, non-custodial.\n\nclucknorris.app/security-coop",
+    name: "Revoke Approvals",
+    tg: "🛡️ <b>Revoke approvals in Wallet Checkup</b> — scan your wallet for risky token approvals and revoke the ones draining your safety. The silent way wallets get emptied is an old approval you forgot about.\n\nClose the door. Free and non-custodial: you sign, and pay only the network fee.\n\n👉 clucknorris.app/wallet-checkup",
+    x: "🛡️ Wallet Checkup: scan your wallet for risky token approvals and revoke them.\n\nThe silent way wallets get drained is an old approval you forgot about. Close the door — free and non-custodial.\n\nclucknorris.app/wallet-checkup",
   },
   {
     name: "Wallet Checkup",
@@ -13018,11 +13026,93 @@ app.post("/api/lock/record", async (req, res) => {
     // every lock made through us, so the ring must outlive a busy week). ~300 bytes each.
     const next = [ev, ...events.filter((e) => e.sig !== sig)].slice(0, 400);
     kv.set("recentLockEvents", next);
+    // The proof strip counts every recorded lock, so keep it (and the ring as it stood) past the 400.
+    proofRemember([ev, ...events]);
     _recentLocksCache = { t: 0, data: null };   // bust cache so it appears on the next fetch
     return res.status(200).json({ ok: true });
   } catch (err) {
     return res.status(200).json({ ok: false, error: publicErrMsg(err) });
   }
+});
+
+// ── Proof strip (/api/proof) ─────────────────────────────────────────────────────────────────
+// A tiny "what has actually happened here" summary for /for-projects and the Locker Room:
+// locks made through the Locker Room and public payout receipts on the Project Hub.
+//
+// ⛔ A public request here NEVER reads the chain (the RPC plan is the free tier). Both numbers
+// come from data the server already holds: the recorded lock events (kv "proofLocks" and "recentLockEvents"),
+// whatever /api/lock/recent has already cached from its own scan, and the Hub's local ledgers.
+// There is deliberately no fill-by-scan: with nothing recorded the answer is {}.
+//
+// Partner and community activity only, as Lock of Fame separates it: the school's own token
+// (CLKN) and the treasury wallets are left out, and so are Hub dry runs.
+const PROOF_LOCKS_KV = "proofLocks";           // recorded and feed-scanned locks, kept past the 400-entry ring
+const PROOF_LOCKS_MAX = 5000;                  // ~200 bytes each
+const PROOF_TTL_MS = 5 * 60 * 1000;
+let PROOF_CACHE = { at: 0, body: null };
+// Add any lock not already in the proof store, one per signature. No chain read.
+function proofRemember(locks) {
+  const saved = kv.get(PROOF_LOCKS_KV, []);
+  const known = new Set(saved.map((l) => l && l.sig));
+  const fresh = [];
+  for (const l of locks) {
+    if (!l || !l.sig || !l.mint || known.has(l.sig)) continue;
+    known.add(l.sig);
+    fresh.push({ sig: l.sig, mint: l.mint, creator: l.creator || null, symbol: l.symbol || null, ts: Number(l.ts || l.recordedAt) || 0 });
+  }
+  if (!fresh.length) return saved;
+  const next = [...fresh, ...saved].slice(0, PROOF_LOCKS_MAX);
+  kv.set(PROOF_LOCKS_KV, next);
+  return next;
+}
+function proofLocks() {
+  // The ring covers locks recorded before the store kept them; the cache, ones only the scan saw.
+  return proofRemember([...kv.get("recentLockEvents", []), ...(_recentLocksCache.data || [])]);
+}
+function proofSummary() {
+  const ours = new Set([TREASURY_WALLET, SOL_UNLOCK_WALLET]);
+  const locks = proofLocks().filter((l) => l.mint !== CLKN_MINT && !ours.has(l.creator));
+  const latest = locks.map((l) => ({ kind: "lock", label: String(l.symbol || (l.mint.slice(0, 4) + "…" + l.mint.slice(-4))).slice(0, 16), url: "/lock/" + encodeURIComponent(l.mint), at: l.ts }));
+  let receipts = 0;
+  for (const [id, p] of Object.entries(hubProjects())) {
+    if (p.mint === CLKN_MINT || p.dryRun === true) continue;
+    let view;
+    try { view = hubProjectViewCached(p); } catch (_) { continue; }
+    for (const prog of view.programs) {
+      for (const r of prog.payouts || []) {
+        if (!r.sig || r.state === "submitted") continue;   // a payout not yet confirmed is not a receipt
+        receipts++;
+        const at = Number(r.at) || 0;
+        latest.push({ kind: "receipt", label: String(p.symbol).slice(0, 16), url: "/hub/" + encodeURIComponent(id) + "/r/" + encodeURIComponent(r.sig), at: at && at < 1e12 ? at * 1000 : at });
+      }
+    }
+  }
+  if (!locks.length && !receipts) return {};
+  // Newest first, one line per kind and token so one payout batch cannot fill all three.
+  const seen = new Set();
+  return {
+    locks: locks.length,
+    lockWallets: new Set(locks.map((l) => l.creator).filter(Boolean)).size,
+    receipts,
+    latest: latest.sort((a, b) => b.at - a.at).filter((x) => { const k = x.kind + ":" + x.label; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3),
+  };
+}
+app.get("/api/proof", rateLimit("proof", { windowMs: 60000, max: 60, cors: true }), (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  try {
+    if (!PROOF_CACHE.body || Date.now() - PROOF_CACHE.at >= PROOF_TTL_MS) PROOF_CACHE = { at: Date.now(), body: proofSummary() };
+    return res.status(200).json(PROOF_CACHE.body);
+  } catch (err) {
+    console.warn("[proof] summary failed:", err.message);
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({});
+  }
+});
+app.get("/proof-strip.js", (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
+  res.type("application/javascript");
+  res.sendFile(join(__dirname, "public", "proof-strip.js"));
 });
 
 // Build an unsigned claim tx for one escrow (recipient is the only signer).
@@ -14886,6 +14976,18 @@ function gradGateLearnerMessage(gate, requiredLessons) {
 // certificate per learner session; re-asking returns the same one. Nothing is collected beyond
 // the anonymous sid the school already uses; the learner's display name stays on their device.
 const CERT_KEY = "storeCertificates", CERT_BY_SID_KEY = "storeCertificateBySid";
+// What a certificate may SHOW. lpLab / incubator are self-reported by the device, so each is capped
+// at the live course size. `lessons` is the ledger's count of distinct lessons across ALL courses at
+// issue time — it is never the size of a course, and is capped at the courses added together. A
+// figure whose cap is unknown is null (shown as no number). Applied when issuing AND when rendering,
+// because certificates stored before the cap are left as they are.
+function publicCertificate(c) {
+  const live = liveCourseSizes();
+  const capped = (n, max) => (max ? Math.min(max, Math.max(0, Math.floor(Number(n) || 0))) : null);
+  const all = live.belts && live.incubator && live.lpLab ? live.belts + live.incubator + live.lpLab : 0;
+  const cw = c.coursework || {};
+  return { lessons: capped(c.lessons, all), coursework: { lpLab: capped(cw.lpLab, live.lpLab), incubator: capped(cw.incubator, live.incubator) } };
+}
 app.post("/api/claim/certificate", rateLimit("certificate", { windowMs: 3600000, max: 20 }), (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const sid = String((req.body && req.body.sid) || "").toLowerCase().slice(0, 64);
@@ -14909,16 +15011,17 @@ app.post("/api/claim/certificate", rateLimit("certificate", { windowMs: 3600000,
   const existingId = bySid[sid];
   if (existingId && all[existingId]) {
     const c = all[existingId];
-    return res.status(200).json({ ok: true, certificate: { id: c.id, issuedAt: c.issuedAt, lessons: c.lessons, coursework: c.coursework, verifyUrl: `https://clucknorris.app/certificate/${c.id}` } });
+    return res.status(200).json({ ok: true, certificate: { id: c.id, issuedAt: c.issuedAt, ...publicCertificate(c), verifyUrl: `https://clucknorris.app/certificate/${c.id}` } });
   }
   const cw = (req.body && req.body.coursework) || {};
-  const coursework = { lpLab: Math.max(0, Math.min(200, parseInt(cw.lpLab, 10) || 0)), incubator: Math.max(0, Math.min(200, parseInt(cw.incubator, 10) || 0)) };
+  const shown = publicCertificate({ coursework: cw }).coursework;
+  const coursework = { lpLab: shown.lpLab || 0, incubator: shown.incubator || 0 };
   const status = schoolProgress.statusFor(sid);
   const id = "C" + randomBytes(5).toString("hex").toUpperCase();
   const rec = { id, issuedAt: Date.now(), lessons: (status && status.lessons) || 0, coursework, sidHash: createHash("sha256").update(sid).digest("hex").slice(0, 16) };
   all[id] = rec; bySid[sid] = id;
   kv.set(CERT_KEY, all); kv.set(CERT_BY_SID_KEY, bySid);
-  return res.status(200).json({ ok: true, certificate: { id, issuedAt: rec.issuedAt, lessons: rec.lessons, coursework, verifyUrl: `https://clucknorris.app/certificate/${id}` } });
+  return res.status(200).json({ ok: true, certificate: { id, issuedAt: rec.issuedAt, ...publicCertificate(rec), verifyUrl: `https://clucknorris.app/certificate/${id}` } });
 });
 // Public verification: no PII, just what was completed and when.
 app.get("/api/certificate/:id", (req, res) => {
@@ -14927,7 +15030,7 @@ app.get("/api/certificate/:id", (req, res) => {
   const id = String(req.params.id || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
   const c = (kv.get(CERT_KEY, {}) || {})[id];
   if (!c) return res.status(404).json({ ok: false, error: "no such certificate" });
-  return res.status(200).json({ ok: true, id: c.id, issuedAt: new Date(c.issuedAt).toISOString(), lessons: c.lessons, coursework: c.coursework, school: "Cluck Norris — School of Crypto Hard Knocks" });
+  return res.status(200).json({ ok: true, id: c.id, issuedAt: new Date(c.issuedAt).toISOString(), ...publicCertificate(c), school: "Cluck Norris — School of Crypto Hard Knocks" });
 });
 app.get("/certificate/:id", (req, res) => {
   const id = String(req.params.id || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
@@ -14940,7 +15043,12 @@ app.get("/certificate/:id", (req, res) => {
   const certTail = `<script src="/cluck-util.js"></script><script defer src="/cluck-nav.js"></script></body></html>`;
   if (!c) return res.status(404).send(`${certHead("Certificate not found")}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p><p><a href="/school">Take the school yourself</a></p></main>${certTail}`);
   const issued = new Date(c.issuedAt);
-  return res.send(`${certHead(`Certificate ${escHtml(c.id)} — Cluck Norris`)}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>Certificate of Completion</h1><p>Certificate <code translate="no">${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued <time datetime="${issued.toISOString()}">${issued.toUTCString()}</time>.</p><p class="cert-note">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school">Take the school yourself</a> <span aria-hidden="true">→</span></p></main>${certTail}`);
+  const shown = publicCertificate(c);
+  const lessonsWord = (n) => (n === 1 ? "lesson" : "lessons");
+  const recorded = shown.lessons ? ` The school's record for this learner showed ${shown.lessons} ${lessonsWord(shown.lessons)} finished when it was issued.` : "";
+  const lpShown = shown.coursework.lpLab;
+  const reported = lpShown ? ` The learner's device also reported ${lpShown} LP Lab ${lessonsWord(lpShown)} (self-reported).` : "";
+  return res.send(`${certHead(`Certificate ${escHtml(c.id)} — Cluck Norris`)}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>Certificate of Completion</h1><p>Certificate <code translate="no">${escHtml(c.id)}</code> is genuine, issued <time datetime="${issued.toISOString()}">${issued.toUTCString()}</time>.${recorded}${reported}</p><p class="cert-note">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school">Take the school yourself</a> <span aria-hidden="true">→</span></p></main>${certTail}`);
 });
 // ── Ask Cluck: report an AI answer (store edition; Google Play generative-AI policy) ───────────
 // A report is a plain record for the owner to read — no identity, no device id. Capped so a loop
@@ -15159,7 +15267,7 @@ app.get("/api/credential/:id", (req, res) => {
   if (!rec) return res.status(404).json({ success: false, error: "No transcript found" });
   // Public view: expose holder STATUS but never the balance (the owner may not
   // want their bag size on a shareable page).
-  const pub = { ...rec, holder: rec.holder ? { isHolder: rec.holder.isHolder } : null };
+  const pub = { ...rec, holder: rec.holder ? { isHolder: rec.holder.isHolder } : null, coursework: publicCoursework(rec.coursework) };
   // Graduates minted before the record carried the signature: read it from the mint ledger.
   if (!pub.nft) {
     try { const m = (kv.get(diplomaNft.MINTED_KV, {}) || {})[rec.wallet]; if (m && m.sig) pub.nft = { sig: m.sig, at: m.at ? new Date(m.at).toISOString() : null }; } catch (_) {}
@@ -16280,6 +16388,9 @@ app.post("/api/ask-cluck", async (req, res) => {
   if (aiGlobalRefused(req, res, "haiku", "/api/ask-cluck")) return;
 
   try {
+    const lessons = curriculumLessonCount();
+    const courseCounts = curriculumPage.counts() || {};
+    const belts = curriculumBeltRange();
     const systemPrompt = `You are Cluck Norris -- the toughest crypto professor in the schoolyard. You teach DeFi, blockchain, and crypto concepts at the School of Crypto Hard Knocks, powered by the CLKN token on Solana and built on Bags.fm.
 
 YOUR SCHOOL -- KNOW THIS COLD:
@@ -16287,20 +16398,20 @@ YOUR SCHOOL -- KNOW THIS COLD:
 - Powered by the CLKN token on Solana (CLKN launched on Bags.fm; its liquidity graduated to a Meteora DAMM V2 pool)
 - CLKN contract: DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS
 - Trade CLKN at: Jupiter
-- The school has 5 areas: The Incubator (beginner), School of Hard Knocks (21 lessons), the LP Lab, The Library, and Token Data
+- The school has 5 areas: The Incubator (beginner), School of Hard Knocks (${lessons} lessons), the LP Lab, The Library, and Token Data
 
 THE CLKN INCUBATOR:
-- For complete beginners. 7 lessons covering wallets, tokens, on-ramps and off-ramps, DEXs, liquidity, market cap, and staying safe.
+- For complete beginners. ${courseCounts.incubator || 7} lessons covering wallets, tokens, on-ramps and off-ramps, DEXs, liquidity, market cap, and staying safe.
 - After completing the Incubator you graduate to the School of Hard Knocks
 
 SCHOOL OF HARD KNOCKS:
-- 12 progressive lessons with a belt ranking system from Freshman to Emeritus
+- ${lessons} progressive lessons with a belt ranking system${belts ? ` from ${belts[0]} to ${belts[1]}` : ""}
 - Topics: liquidity pools, tokenomics, MEV, on-chain research, rugs and scams, DeFi strategies and more
 - Each lesson ends in a quiz. Progress saves automatically.
-- Complete all 21 lessons to graduate, then submit your wallet for a permanent shareable transcript and an on-chain graduation NFT
+- Complete all ${lessons} lessons to graduate, then submit your wallet for a permanent shareable transcript and an on-chain graduation NFT
 
 THE LP LAB (its own tab, not inside the Library):
-- 15 lessons on liquidity providing, from the fundamentals to building a real strategy
+- ${courseCounts.lp || 15} lessons on liquidity providing, from the fundamentals to building a real strategy
 - Topics: What Is Liquidity, How AMMs Work, Impermanent Loss, LP Fees, Concentrated Liquidity, Price Bins and Ticks, Single-Sided Deposits, Active vs Passive, Risk Management, Reading Pool Data, Token Launch Liquidity, Building a Strategy, DLMM Liquidity Shapes, Laddering and Multi-Position, Check the Token Before You LP It
 - Protocol-agnostic -- works on Meteora, Raydium, Orca, Uniswap, anywhere you LP
 - Interactive calculators throughout: impermanent loss, AMM price impact, fee-vs-IL breakeven, capital efficiency, bin visualizer, DCA accumulation, LP-vs-HODL, strategy matcher
@@ -16311,13 +16422,16 @@ FREE FOR EVERYONE -- no wallet, no signup:
 - The Jup Locker Room -- free non-custodial token locking for any Solana project
 - Ask Cluck (this conversation), the whole school, and the Library
 
+THE AIRDROPPER -- free for everyone: batch-send a token to many wallets from your own connected
+wallet, with no tools pass and no holding requirement.
+
 HEAVY TOOLS -- these need a CONNECTED WALLET and the unified tools pass (see CLKN TOKEN UTILITY
 below for the terms). Do NOT tell anyone these are free with no wallet; that was true before
 2026-08-18 and is not true now:
 - Wallet X-Ray -- a wallet's funding origin and the activity the scan can find
 - Holders -- who really holds a token: real wallets separated from LP pools, locks and program accounts, plus an airdrop-ready CSV
 - Trace -- one wallet's history with one token
-- The airdropper and Buy Special
+- Listing Checkup's full check -- a project's listings compared against its on-chain record (the preview is free)
 
 HONESTY ABOUT WHAT THESE TOOLS SEE -- this matters more than sounding impressive:
 - X-Ray and Trace are ACTIVITY SCANNERS. They can miss holdings and they do not see everything.
@@ -16346,13 +16460,12 @@ CLKN TOKEN UTILITY:
 - ${AI_DAILY_MAX} free AI questions per day (per IP address) with Ask Cluck Norris. That daily
   allowance is the whole offer -- there is NO paid top-up any more (the old send-CLKN-to-unlock
   flow was retired 2026-07-30). If someone is out of questions, tell them it resets at midnight UTC.
-- HOLD CLKN to unlock the heavy tools free: hold about $50 worth of CLKN (priced live -- the
-  exact CLKN figure shows on the tool page, so never quote a fixed token amount) and X-Ray,
-  Holders, Trace, the airdropper and Buy Special are all free. Not holding? A small one-click
-  SOL price buys a 7-day pass to all of them. Premium forensics is separate: 2,000,000 CLKN,
+- HOLD CLKN to unlock the heavy tools free: hold about $${TOOLGATE.usd} worth of CLKN (priced live --
+  the exact CLKN figure shows on the tool page, so never quote a fixed token amount) and X-Ray,
+  Holders, Trace and the full Listing Checkup are all free. Not holding? A small one-click
+  SOL price buys a ${TOOLGATE.days}-day pass to all of them. Premium forensics is separate: 2,000,000 CLKN,
   re-checked live. You connect a wallet and the gate resolves itself -- nothing is sent by hand.
-- Hold CLKN to be eligible for airdrops and exclusive rewards
-- Graduate all 21 lessons and submit your wallet for a transcript and an on-chain graduation NFT
+- Graduate all ${lessons} lessons and submit your wallet for a transcript and an on-chain graduation NFT
 
 FIRECHICKEN CONNECTION:
 - FireChicken (FCKN) was the original token that built the community on Bags.fm
@@ -18003,7 +18116,13 @@ async function renderCredentialCard(rec) {
     y += 96;
   }
   if (diploma) row("ULTIMATE CHALLENGE", diploma.pct + "%", "#D4AF37", verified ? "VERIFIED ON-CHAIN" : "SELF-REPORTED", verified ? "#10B981" : "#6B7280");
-  if (grad) { const n = curriculumLessonCount(); row("FULL CURRICULUM", `${n} / ${n}`, "#10B981", "ALL LESSONS COMPLETE", "#6B7280"); }
+  if (grad) {
+    // "Full" / "all lessons" only when the record itself shows count === total.
+    const d = diplomaLessons(rec);
+    const full = !!d && d.count === d.total;
+    const value = !d ? "GRADUATE" : d.total ? `${d.count} / ${d.total}` : `${d.count} ${d.count === 1 ? "LESSON" : "LESSONS"}`;
+    row(full ? "FULL CURRICULUM" : "CURRICULUM", value, "#10B981", full ? "ALL LESSONS COMPLETE" : d ? "GRADUATED" : null, "#6B7280");
+  }
   if (rec.holder && rec.holder.isHolder) row("STATUS", "CLKN HOLDER", "#D97706", null); // status only — never the balance (privacy)
 
   ctx.fillStyle = "#D97706"; ctx.font = "900 18px Oswald, sans-serif";
@@ -18018,6 +18137,44 @@ async function renderCredentialCard(rec) {
 // counts rot; see the /education route). Falls back to the historical 12 if the module is unavailable.
 function curriculumLessonCount() { try { return Number(curriculumPage.counts().lessons) || 12; } catch (_) { return 12; } }
 
+// The live size of each course; 0 = unknown.
+function liveCourseSizes() {
+  let live = {};
+  try { live = curriculumPage.counts() || {}; } catch (_) {}
+  return { belts: Number(live.lessons) || 0, incubator: Number(live.incubator) || 0, lpLab: Number(live.lp) || 0 };
+}
+
+// Coursework on a credential is SELF-REPORTED: the learner's browser sends it at claim time and
+// lib/credentials.js keeps the larger of what it has seen. Every course has only ever grown, so no
+// honest record can be larger than today's course: count and total are each capped at the live size
+// before anything public shows them. Without this, a hand-made claim could put "the full 500-lesson
+// curriculum" on a diploma. A track whose live size is unknown publishes nothing. A record with no
+// total keeps its count and gets total: null — never a total made up from the count.
+function publicCoursework(cw) {
+  if (!cw || typeof cw !== "object") return null;
+  const cap = liveCourseSizes();
+  const out = {};
+  for (const k of Object.keys(cap)) {
+    const t = cw[k];
+    if (!t || typeof t !== "object" || !cap[k]) continue;
+    const whole = (n) => Math.min(cap[k], Math.max(0, Math.floor(Number(n) || 0)));
+    const total = whole(t.total) || null;
+    const count = total ? Math.min(total, whole(t.count)) : whole(t.count);
+    out[k] = { count, total };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// How many school lessons THIS graduate's record says they finished, capped as above. The course
+// has grown since the first diplomas, so today's total must never be put on an older graduate —
+// and today's graduation bar (kv gradGateLessons) must not rewrite a diploma already minted:
+// graduation itself is rec.graduation.completed. Null when there is no usable figure.
+function diplomaLessons(rec) {
+  const cw = publicCoursework(rec && rec.coursework);
+  const b = cw && cw.belts;
+  return b && b.count > 0 ? { count: b.count, total: b.total } : null;
+}
+
 // Diploma NFT metadata (Metaplex JSON standard) — served as each diploma cNFT's URI.
 // Art = the personalized credential card; only graduates get minted, so it's graduation-framed.
 app.get("/api/diploma-metadata/:slug", (req, res) => {
@@ -18028,9 +18185,14 @@ app.get("/api/diploma-metadata/:slug", (req, res) => {
   const origin = CANONICAL_ORIGIN;
   const img = `${origin}/api/credential-card?slug=${encodeURIComponent(rec.slug)}`;
   const dip = rec.diploma && rec.diploma.passed ? rec.diploma : null;
+  const done = diplomaLessons(rec);
+  const noun = done && done.count === 1 ? "lesson" : "lessons";
+  const earnedBy = !done ? "graduating from the course"
+    : done.count === done.total ? `completing the full ${done.count}-lesson curriculum`
+    : `completing ${done.count} ${noun} of the curriculum`;
   const attrs = [
     { trait_type: "Credential", value: "School Graduate" },
-    { trait_type: "Curriculum", value: `${curriculumLessonCount()} / ${curriculumLessonCount()} lessons` },
+    { trait_type: "Curriculum", value: !done ? "Graduate" : done.total ? `${done.count} / ${done.total} lessons` : `${done.count} ${noun}` },
   ];
   if (dip) attrs.push({ trait_type: "Ultimate Challenge", value: (dip.pct || 0) + "%" });
   if (rec.holder) attrs.push({ trait_type: "CLKN Holder", value: rec.holder.isHolder ? "Yes" : "No" });
@@ -18038,7 +18200,7 @@ app.get("/api/diploma-metadata/:slug", (req, res) => {
   return res.status(200).json({
     name: "Cluck Norris Diploma",
     symbol: "CLKNDIP",
-    description: "Proof of graduation from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by completing the full 12-lesson curriculum. Earned, not bought. 🐔",
+    description: "Proof of graduation from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by " + earnedBy + ". Earned, not bought. 🐔",
     image: img,
     external_url: `${origin}/transcript/${encodeURIComponent(rec.slug)}`,
     attributes: attrs,
@@ -18055,7 +18217,7 @@ app.get("/api/diploma-collection", (req, res) => {
   return res.status(200).json({
     name: "Cluck Norris Diplomas",
     symbol: "CLKNDIP",
-    description: "On-chain graduation diplomas from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by completing the full 12-lesson curriculum. Free to learn, yours to own. 🐔",
+    description: "On-chain graduation diplomas from the School of Crypto Hard Knocks (clucknorris.app) — a free Solana crypto school. Earned by graduating from the course. Free to learn, yours to own. 🐔",
     image: img,
     external_url: "https://clucknorris.app",
     properties: { category: "image", files: [{ uri: img, type: "image/jpeg" }] },
@@ -20105,8 +20267,10 @@ const SITEMAP_PAGES = [
   // pool-monitor, admin) are deliberately absent; their meta handles them.
   // /autopsy + /order-book left the sitemap 2026-07-29 when they went operator-only,
   // and /grant + /token-vitals were removed outright.
-  "/", "/school", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
-  "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/buyspecial", "/hatchery", "/security-coop",
+  "/", "/school", "/curriculum", "/education", "/tools", "/for-projects", "/wallet-xray",
+  "/holders", "/owners-snapshot", "/airdrop", "/hatchery", "/lp-rescue", "/hub", "/ask-cluck",
+  "/solana", "/solana/rent", "/solana/wallet", "/solana/mint", "/solana/buying", "/solana/transfers",
+  "/solana/fees", "/solana/uses", "/solana/markets", "/solana/events", "/solana/links", "/solana/phone",
   "/wallet-checkup", "/locker-room", "/clkn", "/alpha", "/lp-lab",
   "/classroom", "/about", "/privacy", "/terms", "/accessibility",
   // /token-lock became public + indexable 2026-09-04 (was operator-only, noindex).

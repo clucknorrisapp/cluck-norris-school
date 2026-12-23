@@ -55,7 +55,7 @@
     {
       "source": "lib/hub/schema/project-public.schema.json",
       "dest": "schema/project-public.schema.json",
-      "sha256": "03b90cd4a9c5f20e259f4ec87b5ac317a19f4f4183622b2ba313fddcb66bff8a"
+      "sha256": "2156e4d970be620b4025e249a1f2712404e77db9a511b22100678ff16ef34835"
     },
     {
       "source": "lib/hub/schema/receipt.schema.json",

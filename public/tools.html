@@ -5,7 +5,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>🛠 Tools & Utilities — Cluck Norris</title>
-<meta name="description" content="Free, working Solana utilities: token forensics, wallet safety, competitions, airdrops. The research tools are read-only."/>
+<meta name="description" content="Solana tools for wallet safety, token research and airdrops. Many are free. The research tools are read-only and need the tools pass."/>
 <style>
   /* Theme tokens come from /theme.css ONLY — page-local :root removed 2026-08-18 sweep. */
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,7 +66,7 @@
   }
 
   /* Three-group layout (owner positioning, 2026-09-10): "one-stop shop, we meet you
-     where you are" — project tools get the big stage, research and safety follow. */
+     where you are" — safety first, then project tools, then research. */
   .tool-section { margin-top: 30px; }
   .tool-section:first-of-type { margin-top: 22px; }
   .tool-section h2 {
@@ -83,7 +83,7 @@ body{background:transparent;font-family:var(--body);}
 </style>
   <meta name="theme-color" content="#0b0c10">
   <meta property="og:title" content="Cluck Norris — Tools & Utilities">
-  <meta property="og:description" content="Free, working Solana utilities: token forensics, wallet safety, competitions, airdrops. The research tools are read-only.">
+  <meta property="og:description" content="Solana tools for wallet safety, token research and airdrops. Many are free. The research tools are read-only and need the tools pass.">
   <meta property="og:image" content="https://clucknorris.app/cluck-norris.png">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://clucknorris.app/tools">
@@ -104,22 +104,51 @@ body{background:transparent;font-family:var(--body);}
 
   <div class="intro">
     The school teaches you. These tools are what you do with it — real, working Solana
-    utilities for analyzing tokens, running competitions, creating tokens, paying out
-    winners, and keeping your wallet safe.
+    utilities for checking tokens, creating tokens, sending airdrops and keeping your
+    wallet safe.
   </div>
 
   <div class="intro" style="margin-top:8px;font-size:12.5px;color:var(--sub);">
-    <b style="color:var(--gold)">HOLD OR SOL</b> tools: hold CLKN worth the live dollar figure (shown on the
-    tool when you press RUN) and they're all free — or 0.05 SOL unlocks every one of them for 7 days.
+    <b style="color:var(--gold)">HOLD OR SOL</b> tools need the tools pass: hold enough CLKN and they are free, or pay once in SOL for a pass.
     Preview any tool before unlocking. The Airdropper, Wallet Checkup, Firepit and the Locker Room
     stay free for everyone.
   </div>
+  <!-- The live figures come from /api/tool-gate/config, never typed here. The script fills this
+       line from a {token} template key so it is translated as one sentence. -->
+  <p class="intro" id="passNow" data-i18n-skip="1" style="margin-top:8px;font-size:12.5px;color:var(--sub);" hidden></p>
 
   <!-- Grouped under three headers (owner positioning, 2026-09-10: "one-stop shop, we
-       meet you where you are") — project tools lead, research and safety follow.
+       meet you where you are") — the free safety tools lead (what a newcomer needs), then
+       project tools, then research.
        Card markup is unchanged from before the grouping, only moved. Buy Special left this
        roundup on 2026-09-21 (owner: off the main webpage; /buyspecial stays reachable by URL). data-clkn-avoid: cluck-nav.js's floating Listen/EN pills lift
        above any card here they'd otherwise sit on top of at first paint. -->
+  <div class="tool-section" id="safety-wrap">
+    <h2 id="safety" data-clkn-avoid="1">Safety, free for everyone</h2>
+    <div class="section-sub" data-clkn-avoid="1">No wallet, no signup, no catch — the safety basics stay free for everyone.</div>
+    <div class="tool-grid" data-clkn-avoid-kids="1">
+
+  <a class="tool" href="/wallet-checkup">
+    <div class="emoji" aria-hidden="true"><img src="/icons/shield.webp" width="38" height="38" alt="" loading="lazy"></div>
+    <div class="body">
+      <h3 class="name" id="tn13">Wallet Checkup <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td13">One scan for the three things that actually drain people: lingering token approvals, honeypot holdings you can't sell, and tokens whose dev can still mint or freeze. Paste any address to look — read-only, no connect. Find approvals on your own wallet and you can <b>revoke them right here</b>, signing it yourself.</div>
+      <div class="go">CHECK A WALLET <span aria-hidden="true">→</span></div>
+    </div>
+  </a>
+
+  <a class="tool" href="/firepit">
+    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔥</div>
+    <div class="body">
+      <h3 class="name" id="tn14">Firepit <span class="tag free">FREE</span></h3>
+      <div class="desc" id="td14">Burn worthless tokens and reclaim the <b>SOL rent</b> locked in their accounts — the safe alternative to the incinerators people worry about. You sign, we take <b>zero cut</b>, and a live <b>value-guard</b> won't let you torch a bag that's still worth money. Only ever touches the accounts you tick.</div>
+      <div class="go">CLEAN OUT YOUR WALLET <span aria-hidden="true">→</span></div>
+    </div>
+  </a>
+
+    </div>
+  </div>
+
   <div class="tool-section" id="for-projects-wrap">
     <h2 id="for-projects" data-clkn-avoid="1">For your project</h2>
     <div class="section-sub" data-clkn-avoid="1">Lock tokens, airdrop holders, mint, burn, and get listed right. <a href="/for-projects" style="color:var(--gold)">Not sure where to start? Open the guided front door <span aria-hidden="true">→</span></a></div>
@@ -173,8 +202,8 @@ body{background:transparent;font-family:var(--body);}
   <a class="tool" href="/owners-snapshot">
     <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🧾</div>
     <div class="body">
-      <h3 class="name" id="tn6">Owners Snapshot <span class="tag free">FREE</span></h3>
-      <div class="desc" id="td6">For token owners: submit your mint and get the whole holder base read, wallet by wallet — <b>who is in</b>, <b>who is out</b>, and <b>who is draining you</b>. Every holder over $5, their full history with your token, dumping patterns, bags that were handed out rather than bought, and wallets linked by a shared funder or a shared cash-out address. Runs as a slow background crawl (can take hours on a big token) and keeps a snapshot history so you can diff runs.</div>
+      <h3 class="name" id="tn6">Owners Snapshot <span class="tag clkn">HOLD CLKN</span></h3>
+      <div class="desc" id="td6">For token owners: submit your mint and get the whole holder base read, wallet by wallet — <b>who is in</b>, <b>who is out</b>, and <b>who is draining you</b>. Every holder over $5, their full history with your token, dumping patterns, bags that were handed out rather than bought, and wallets linked by a shared funder or a shared cash-out address. Runs as a slow background crawl (can take hours on a big token) and keeps a snapshot history so you can diff runs. Reading a saved result is free. Running one needs you to hold enough CLKN.</div>
       <div class="go">SNAPSHOT MY HOLDERS <span aria-hidden="true">→</span></div>
     </div>
   </a>
@@ -188,23 +217,12 @@ body{background:transparent;font-family:var(--body);}
     </div>
   </a>
 
-  <!-- Liquidity Engine isn't in the owner's three named groups (still IN DEVELOPMENT,
-       not offered to other projects) — kept here, trailing, rather than dropped. -->
-  <a class="tool" href="/liquidity-engine">
-    <div class="emoji" aria-hidden="true"><img src="/icons/droplet.webp" width="38" height="38" alt="" loading="lazy"></div>
-    <div class="body">
-      <h3 class="name" id="tn8">Liquidity Engine <span class="tag" style="color:var(--sub);background:rgba(255,255,255,.05);border:1px solid var(--border)">IN DEVELOPMENT</span></h3>
-      <div class="desc" id="td8">Honest, automated market making on Orca — <em>real</em> two-sided depth that fills real traders, not a wash-trading volume bot. We're <b>building and testing it on CLKN's own pools</b>; not yet offered to other projects.</div>
-      <div class="go">HOW IT WORKS <span aria-hidden="true">→</span></div>
-    </div>
-  </a>
-
     </div>
   </div>
 
   <div class="tool-section" id="research-wrap">
     <h2 id="research" data-clkn-avoid="1">Research any wallet or token</h2>
-    <div class="section-sub" data-clkn-avoid="1">Read-only forensics on any Solana wallet or token — no connect needed.</div>
+    <div class="section-sub" data-clkn-avoid="1">Read-only forensics on any Solana wallet or token.</div>
     <div class="tool-grid" data-clkn-avoid-kids="1">
 
   <a class="tool" href="/wallet-xray">
@@ -220,7 +238,7 @@ body{background:transparent;font-family:var(--body);}
     <div class="emoji" aria-hidden="true"><img src="/icons/donut.webp" width="38" height="38" alt="" loading="lazy"></div>
     <div class="body">
       <h3 class="name" id="tn10">Holders <span class="tag clkn">HOLD OR SOL</span></h3>
-      <div class="desc" id="td10">Everything about who holds a token, in one pass — true human holders separated from LP pools, lock escrows and program accounts, real supply concentration measured on humans only, and every wallet + balance. Filter to any group and export it as CSV straight to the airdropper. No wallet connect.</div>
+      <div class="desc" id="td10">Everything about who holds a token, in one pass — true human holders separated from LP pools, lock escrows and program accounts, real supply concentration measured on humans only, and every wallet + balance. Filter to any group and export it as CSV straight to the airdropper.</div>
       <div class="go">ANALYZE HOLDERS <span aria-hidden="true">→</span></div>
     </div>
   </a>
@@ -229,7 +247,7 @@ body{background:transparent;font-family:var(--body);}
     <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔍</div>
     <div class="body">
       <h3 class="name" id="tn11">Cluck Trace <span class="tag clkn">HOLD OR SOL</span></h3>
-      <div class="desc" id="td11">Follow the money, hop by hop — where a wallet's funds <b>came from</b> and where they <b>went</b>, across any Solana token. The chain shows the path; you draw the conclusions. Read-only, no connect.</div>
+      <div class="desc" id="td11">Follow the money, hop by hop — where a wallet's funds <b>came from</b> and where they <b>went</b>, across any Solana token. The chain shows the path; you draw the conclusions. Read-only.</div>
       <div class="go">TRACE A WALLET <span aria-hidden="true">→</span></div>
     </div>
   </a>
@@ -246,38 +264,33 @@ body{background:transparent;font-family:var(--body);}
     </div>
   </div>
 
-  <div class="tool-section" id="safety-wrap">
-    <h2 id="safety" data-clkn-avoid="1">Safety, free for everyone</h2>
-    <div class="section-sub" data-clkn-avoid="1">No wallet, no signup, no catch — the safety basics stay free for everyone.</div>
-    <div class="tool-grid" data-clkn-avoid-kids="1">
-
-  <a class="tool" href="/wallet-checkup">
-    <div class="emoji" aria-hidden="true"><img src="/icons/shield.webp" width="38" height="38" alt="" loading="lazy"></div>
-    <div class="body">
-      <h3 class="name" id="tn13">Wallet Checkup <span class="tag free">FREE</span></h3>
-      <div class="desc" id="td13">One scan for the three things that actually drain people: lingering token approvals, honeypot holdings you can't sell, and tokens whose dev can still mint or freeze. Paste any address to look — read-only, no connect. Find approvals on your own wallet and you can <b>revoke them right here</b>, signing it yourself.</div>
-      <div class="go">CHECK A WALLET <span aria-hidden="true">→</span></div>
-    </div>
-  </a>
-
-  <a class="tool" href="/firepit">
-    <div class="emoji" aria-hidden="true" style="font-size:34px;line-height:38px;">🔥</div>
-    <div class="body">
-      <h3 class="name" id="tn14">Firepit <span class="tag free">FREE</span></h3>
-      <div class="desc" id="td14">Burn worthless tokens and reclaim the <b>SOL rent</b> locked in their accounts — the safe alternative to the incinerators people worry about. You sign, we take <b>zero cut</b>, and a live <b>value-guard</b> won't let you torch a bag that's still worth money. Only ever touches the accounts you tick.</div>
-      <div class="go">CLEAN OUT YOUR WALLET <span aria-hidden="true">→</span></div>
-    </div>
-  </a>
-
-    </div>
-  </div>
-
   <div class="footer-tag">
     <span aria-hidden="true">🐔</span> <a href="https://clucknorris.app">clucknorris.app</a> — SCHOOL OF CRYPTO HARD KNOCKS
-    <div style="font-size:12.5px;color:var(--sub);margin-top:6px;">Research tools are read-only and free. Nothing here is financial advice — the chain shows what happened, you decide what it means.</div>
+    <div style="font-family:var(--body);letter-spacing:0;line-height:1.6;font-size:12.5px;color:var(--sub);margin-top:6px;">Wallet Checkup, Firepit, LP Rescue, the Airdropper, the Locker Room and Project Burn are free. X-Ray, Holders and Trace need a pass. Nothing here is financial advice — the chain shows what happened, you decide what it means.</div>
   </div>
 
 </main>
+<script>
+// The tools-pass figures, read from the server so no price or amount is ever typed into the page.
+(function () {
+  var cfg = null;
+  function paint() {
+    var el = document.getElementById('passNow');
+    if (!el || !cfg || !cfg.success) return;
+    var key, vals = {};
+    if (cfg.enabled === false) key = 'The pass is switched off right now, so every research tool is open to everyone.';
+    else {
+      key = 'Right now: hold about ${usd} of CLKN, or pay {sol} SOL for a {days}-day pass.';
+      vals = { usd: cfg.holdUsd, sol: cfg.lamports / 1e9, days: cfg.days };
+    }
+    var dict = (window.CLKN_I18N && window.CLKN_I18N.dict) || {};
+    el.textContent = String(dict[key] || key).replace(/\{(\w+)\}/g, function (m, k) { return k in vals ? vals[k] : m; });
+    el.hidden = false;
+  }
+  window.addEventListener('clkn:i18n-ready', paint);
+  fetch('/api/tool-gate/config').then(function (r) { return r.json(); }).then(function (c) { cfg = c; paint(); }).catch(function () {});
+})();
+</script>
 <script defer src="/cluck-nav.js"></script>
 </body>
 </html>

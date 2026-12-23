@@ -63,6 +63,11 @@ jobs:
       # curriculum held 70 and 7. Hand-typed public counts rot silently; this catches the mirror.
       - name: curriculum count-drift guard
         run: node scripts/check-counts.js
+      # The homepage's "Continue: <next lesson>" button carries its own copy of the Incubator and
+      # core-course lesson ids and titles (home.html is static). A renamed, added or reordered
+      # lesson must update it too, or the button points at the wrong lesson.
+      - name: Homepage lesson lists match the school, and every belt has a colour
+        run: node scripts/home-lessons-sync-test.cjs
       # check-counts.js above only pins per-course LESSON COUNTS. This catches content drift the
       # counts alone would miss: extractor rewritten 2026-09-18 (docs/COLOSSEUM_ROADMAP.md §12
       # BB1) after the old one only read src/App.jsx and silently dropped the LP Lab and Deep
@@ -1003,6 +1008,16 @@ jobs:
       # server on a data dir seeded with a fresh brief, so it needs no network.
       - name: Daily Alpha — refresh=1 needs the owner key
         run: ALPHA_TEST_PORT=3231 node scripts/alpha-refresh-gate-test.cjs
+      # The proof strip: /api/proof answers from stored and cached data only (every outbound
+      # request is recorded and refused), {} when there is nothing to show, without the school's
+      # own token or treasury, and the strip stays empty and hidden instead of showing "0".
+      - name: Proof strip — no chain read per request, empty when there is nothing
+        run: node scripts/proof-strip-test.cjs
+      # A credential's coursework is self-reported at claim time. The diploma metadata, the public
+      # transcript feed and the diploma image cap it at the real course and never stamp today's
+      # total on an older graduate (a hand-made claim could otherwise read "500-lesson").
+      - name: Diploma and transcript counts are capped at the real course
+        run: DIPLOMA_TEST_PORT=3249 node scripts/diploma-count-cap-test.cjs
       # Colosseum roadmap E4: the settlement library's public contract. Every schema in
       # lib/hub/schema/ validates a real fixture built the same way lib/hub/project.js,
       # lib/hub/ledger.js and lib/hub/public.js build one (including the exact wire subset

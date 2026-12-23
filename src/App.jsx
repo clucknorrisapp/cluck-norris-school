@@ -702,8 +702,8 @@ function shuffleOptions(question) {
   return { ...question, options: newOptions, correct: newCorrect };
 }
 
-const BELT_BG   = { "FRESHMAN":"#F0F0F0","SOPHOMORE":"#FFB627","JUNIOR":"#FF7A18","SENIOR":"#10B981","GRADUATE":"#06B6D4","POST-GRAD":"#92400E","TENURED":"#DC2626","HEADMASTER":"#1a0f08","PROFESSOR":"#14B8A6","DEAN":"#84CC16","CHANCELLOR":"#FF7A18","EMERITUS":"#A855F7","LAUREATE":"#C026D3","LEGACY":"#7C3AED","BURSAR":"#67E8F9","REGISTRAR":"#FBBF24" };
-const BELT_TEXT = { "FRESHMAN":"#1a0f08","SOPHOMORE":"#1a0f08","JUNIOR":"#fff","SENIOR":"#fff","GRADUATE":"#fff","POST-GRAD":"#fff","TENURED":"#fff","HEADMASTER":"#FFB627","PROFESSOR":"#fff","DEAN":"#1a0f08","CHANCELLOR":"#fff","EMERITUS":"#fff","LAUREATE":"#fff","LEGACY":"#fff","BURSAR":"#1a0f08","REGISTRAR":"#1a0f08" };
+const BELT_BG   = { "FRESHMAN":"#F0F0F0","SOPHOMORE":"#FFB627","JUNIOR":"#FF7A18","SENIOR":"#10B981","GRADUATE":"#06B6D4","POST-GRAD":"#92400E","TENURED":"#DC2626","HEADMASTER":"#1a0f08","PROFESSOR":"#14B8A6","DEAN":"#84CC16","CHANCELLOR":"#FF7A18","EMERITUS":"#A855F7","LAUREATE":"#C026D3","LEGACY":"#7C3AED","BURSAR":"#67E8F9","REGISTRAR":"#FBBF24","PROCTOR":"#B45309","PROVOST":"#0F766E","WARDEN":"#475569","MARSHAL":"#BE123C","TRUSTEE":"#1D4ED8" };
+const BELT_TEXT = { "FRESHMAN":"#1a0f08","SOPHOMORE":"#1a0f08","JUNIOR":"#fff","SENIOR":"#fff","GRADUATE":"#fff","POST-GRAD":"#fff","TENURED":"#fff","HEADMASTER":"#FFB627","PROFESSOR":"#fff","DEAN":"#1a0f08","CHANCELLOR":"#fff","EMERITUS":"#fff","LAUREATE":"#fff","LEGACY":"#fff","BURSAR":"#1a0f08","REGISTRAR":"#1a0f08","PROCTOR":"#fff","PROVOST":"#fff","WARDEN":"#fff","MARSHAL":"#fff","TRUSTEE":"#fff" };
 function Belt({belt,small}){return(<span data-read-skip="1" style={{display:"inline-block",background:BELT_BG[belt],color:textOn(BELT_BG[belt]||"#1a0f08",BELT_TEXT[belt]||"#fff"),fontFamily:"'Anton',sans-serif",fontSize:small?11:12,fontWeight:700,letterSpacing:1.5,padding:small?"2px 6px":"3px 10px",borderRadius:3,border:"none",textTransform:"uppercase"}}>{belt}</span>);}
 
 
@@ -1471,13 +1471,32 @@ function CLKNWidget() {
 }
 
 
-function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
-  const pct=Math.round((completed.length/LESSONS.length)*100);
+function Landing({onStart,onIncubator,onContinueClass,onStartHere,onClaim,completed}){
+  // Only ids that are real classes count (stored junk such as [null] starts nothing). The homepage's
+  // "Continue" button (public/home.html) follows this same rule.
+  const passedCount = LESSONS.filter(l=>completed.includes(l.id)).length;
+  const pct=Math.round((passedCount/LESSONS.length)*100);
   let consecutive=0;
   for(let i=0;i<LESSONS.length;i++){ if(completed.includes(LESSONS[i].id)) consecutive++; else break; }
   const currentBelt = consecutive>0 ? LESSONS[consecutive-1].belt : null;
   const nextLesson = consecutive<LESSONS.length ? LESSONS[consecutive] : null;
   const allDone = !nextLesson;
+  // The Incubator's own progress (read on each visit to the landing, which remounts). Ids that no
+  // longer exist are ignored, so the count can never pass the number of lessons.
+  let incSaved = [];
+  try { const v = JSON.parse(localStorage.getItem("incubator_progress") || "{}"); if (Array.isArray(v?.completed)) incSaved = v.completed; } catch(e) {}
+  const incDone = INCUBATOR_LESSONS.filter(l=>incSaved.includes(l.id)).length;
+  const incNext = INCUBATOR_LESSONS.find(l=>!incSaved.includes(l.id));
+  const courseStarted = passedCount>0;
+  const started = courseStarted || incDone>0;
+  // Where "Continue" goes: the next class once a class is passed, else the next Incubator lesson,
+  // else (Incubator finished, no class yet) class 1. Null only when every class is passed.
+  const resume = !started ? null
+    : (!courseStarted && incNext) ? {title:incNext.title, go:onIncubator}
+    : nextLesson ? {title:nextLesson.title, go:()=>onContinueClass(nextLesson.id)}
+    : null;
+  const primaryStyle = {background:"var(--cta-grad)",border:"none",borderRadius:10,padding:"14px 24px",maxWidth:"100%",fontFamily:"'Anton',sans-serif",fontSize:16,fontWeight:700,lineHeight:1.4,color:"var(--on-cta)",letterSpacing:2,textTransform:"uppercase",cursor:"pointer",boxShadow:"0 0 28px rgba(255,122,24,0.45)"};
+  const linkStyle = {display:"block",margin:"10px auto 0",minHeight:32,padding:"4px 8px",background:"none",border:"none",fontFamily:"var(--body)",fontSize:15,color:"#FF7A18",textDecoration:"underline",textUnderlineOffset:3,cursor:"pointer"};
   const [lookupAddr, setLookupAddr] = useState("");
   // The transcript lookup used to grey VIEW out under 32 characters and do nothing on Enter — a
   // silent no-op. Now a short address says why, on the field, and is announced (3.3.1).
@@ -1500,12 +1519,28 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
       <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:42,fontWeight:400,margin:"0 0 8px",color:"#FFB627",textTransform:"uppercase",letterSpacing:1,lineHeight:1}}>The School</H1>
       <p style={{color:"#9CA3AF",fontSize:15.5,lineHeight:1.6,margin:"0 auto 20px",maxWidth:420,fontStyle:"italic"}}>"No participation trophies. No hand-holding. Just hard knocks."</p>
 
-      {/* Primary CTA — the course. The class count is DERIVED here: this button used to carry a
-          typed-in number three lines above a strapline already rendering LESSONS.length, so
-          adding one lesson would have put two different totals on the same screen. */}
-      <button type="button" onClick={onStart} style={{background:"var(--cta-grad)",border:"none",borderRadius:10,padding:"14px 40px",fontFamily:"'Anton',sans-serif",fontSize:16,fontWeight:700,color:"var(--on-cta)",letterSpacing:2,textTransform:"uppercase",cursor:"pointer",boxShadow:"0 0 28px rgba(255,122,24,0.45)"}}>
-        {completed.length===0?`🏫 Start the ${LESSONS.length}-Class Course`:"📚 Continue Class"}
-      </button>
+      {/* Primary CTA. A first-time visitor is sent to the Incubator (plain words first; class 1 of
+          the course opens on liquidity pools); a returning learner gets their next lesson. Every
+          count is DERIVED from the lesson arrays, never typed. */}
+      {!started ? (<>
+        <button type="button" onClick={onIncubator} style={primaryStyle}>{`New to crypto? Start here: ${INCUBATOR_LESSONS.length} short lessons`}</button>
+        <button type="button" onClick={onStart} style={linkStyle}>{`Already have a wallet? Take the ${LESSONS.length}-class course`}</button>
+      </>) : resume ? (<>
+        <button type="button" onClick={resume.go} style={primaryStyle}><Deco>📚 </Deco><span>Continue:</span> <span>{resume.title}</span></button>
+        <button type="button" onClick={onStart} style={linkStyle}>{`See all ${LESSONS.length} classes`}</button>
+      </>) : (
+        <button type="button" onClick={onStart} style={primaryStyle}>{`See all ${LESSONS.length} classes`}</button>
+      )}
+      {incDone>0 && (
+        <div style={{background:"rgba(91,141,214,0.08)",border:"1px solid rgba(91,141,214,0.4)",borderRadius:10,padding:"12px 16px",marginTop:14,textAlign:"left"}}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",fontFamily:"var(--body)",fontSize:15,color:"#D1D5DB",marginBottom:8}}><span>Incubator lessons done</span><span>{`${incDone} / ${INCUBATOR_LESSONS.length}`}</span></div>
+          <div {...progressProps(incDone, INCUBATOR_LESSONS.length, "Incubator progress")} style={{height:6,background:"rgba(91,141,214,0.22)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.round((incDone/INCUBATOR_LESSONS.length)*100)}%`,background:"#7FA7E3",borderRadius:3}}/></div>
+          {/* The primary button already continues the Incubator until a class is passed. */}
+          {courseStarted && incNext && (
+            <button type="button" onClick={onIncubator} style={{marginTop:10,minHeight:32,background:"rgba(91,141,214,0.14)",border:"1px solid rgba(91,141,214,0.6)",borderRadius:8,padding:"6px 14px",fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:1,color:"#7FA7E3",cursor:"pointer"}}>Continue the Incubator</button>
+          )}
+        </div>
+      )}
       <p style={{marginTop:12,fontSize:13.5,color:"var(--muted)",fontFamily:"'Anton',sans-serif",letterSpacing:2}}>{LESSONS.length} CLASSES • {QUIZ_QUESTION_COUNT} EXAMS • NO EXTRA CREDIT</p>
       {!STORE && (<a href="/classroom" style={{display:"inline-block",marginTop:2,fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:1,color:"#FF7A18",textDecoration:"underline",textUnderlineOffset:3}}>🎓 Prefer a live teacher? Take it in the Classroom →</a>)}
       {STORE && (
@@ -1519,21 +1554,20 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
         </button>
       )}
 
-      {/* YOUR PROGRESS — transcript (always shown so newcomers see where they're headed) */}
+      {/* YOUR PROGRESS — transcript, rank and certificate appear once a first class is passed; a
+          first-time visitor sees only where to start. */}
+      {courseStarted && (<>
       <div style={{background:"rgba(255,122,24,0.06)",border:"1px solid rgba(255,122,24,0.18)",borderRadius:10,padding:"14px 16px",marginTop:18,marginBottom:12,textAlign:"left"}}>
-        <h2 style={{...sectionH,display:"flex",justifyContent:"space-between",fontSize:13.5,color:"#9CA3AF",fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:6}}><span>📋 YOUR TRANSCRIPT</span><span>{completed.length}/{LESSONS.length} CLASSES PASSED</span></h2>
-        <div {...progressProps(completed.length, LESSONS.length, "Course progress")} style={{height:6,background:"rgba(255,122,24,0.18)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:"#FF7A18",borderRadius:3}}/></div>
-        {/* Passed vs not-yet is a glyph AND a word for screen readers, not colour alone. */}
-        <ul style={{marginTop:10,display:"flex",gap:8,justifyContent:"flex-start",flexWrap:"wrap",padding:0,listStyle:"none",marginBottom:0}}>
-          {LESSONS.map(l=><li key={l.id} style={{fontSize:12.5,color:completed.includes(l.id)?"#FFB627":"var(--muted)",fontFamily:"'Anton',sans-serif"}}><Deco>{completed.includes(l.id)?"✓":"○"} </Deco><span aria-hidden="true">{l.title.split(" ")[0]}</span><Sr>{l.title}. {completed.includes(l.id)?"Passed":"Not yet"}</Sr></li>)}
-        </ul>
+        <h2 style={{...sectionH,fontSize:13.5,color:"#9CA3AF",fontFamily:"'Anton',sans-serif",letterSpacing:1,marginBottom:6}}>📋 YOUR TRANSCRIPT</h2>
+        <p style={{margin:"0 0 6px",fontFamily:"var(--body)",fontSize:15,color:"#D1D5DB"}}><span>{`${passedCount} / ${LESSONS.length}`}</span> <span>classes passed</span></p>
+        <div {...progressProps(passedCount, LESSONS.length, "Course progress")} style={{height:6,background:"rgba(255,122,24,0.18)",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:"#FF7A18",borderRadius:3}}/></div>
       </div>
       {/* Rank */}
       <div style={{background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.3)",borderRadius:10,padding:"12px 16px",marginBottom:12}}>
         <h2 style={{...sectionH,fontFamily:"'Anton',sans-serif",fontSize:12.5,letterSpacing:3,color:"#FF7A18",marginBottom:8}}>CURRENT RANK</h2>
         {allDone ? (
           <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,flexWrap:"wrap"}}>
-            <Belt belt="EMERITUS"/>
+            <Belt belt={LESSONS[LESSONS.length-1].belt}/>
             <span style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FFB627",letterSpacing:1}}>🏆 SCHOOL COMPLETE</span>
             {/* THE WAY BACK TO THE DIPLOMA. setScreen("complete") fires in exactly one place —
                 the frame the LAST lesson is newly passed — and "complete" is not in the SCREENS
@@ -1581,22 +1615,28 @@ function Landing({onStart,onIncubator,onStartHere,onClaim,completed}){
         </p>
         </>)}
       </div>
+      </>)}
 
       {/* Colosseum W9 part 2: the front door to the Hub demo for existing learners — see
           HubDemoDoor's own comment above. Sits on the landing so it reaches everyone, not
           only learners who finish a lesson. */}
-      <HubDemoDoor/>
+      <div style={{marginTop:14}}><HubDemoDoor/></div>
 
-      {/* Incubator — beginners */}
+      {/* Incubator — beginners. A first-time visitor already has it as the primary button and anyone
+          who has started it has the progress card above. */}
+      {courseStarted && incDone===0 && (<>
       <button type="button" onClick={onIncubator} aria-describedby="incubator-sub" style={{width:"100%",boxSizing:"border-box",background:"rgba(255,122,24,0.08)",border:"2px solid rgba(255,122,24,0.4)",borderRadius:10,padding:"14px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#FF7A18",letterSpacing:2,cursor:"pointer",marginBottom:4}}>
         🥚 CLKN INCUBATOR — NEW? START HERE
       </button>
       <p id="incubator-sub" style={{marginTop:2,fontSize:13,color:"var(--muted)",fontFamily:"'Anton',sans-serif",letterSpacing:1}}>{INCUBATOR_LESSONS.length} BEGINNER LESSONS · WALLETS, TOKENS &amp; SAFETY</p>
+      </>)}
 
       {!STORE && (<>
-      {/* Transcript lookup */}
+      {/* Transcript lookup — a separate tool for checking someone's credential (an employer, or a
+          graduate on a new phone), so it does not depend on this browser's own progress. */}
       <div style={{marginTop:22,paddingTop:18,borderTop:"1px solid rgba(255,122,24,0.09)"}}>
         <h2 style={{...sectionH,fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"var(--muted)",letterSpacing:3,marginBottom:10}}>🎓 LOOK UP ANY TRANSCRIPT</h2>
+        <p style={{margin:"0 auto 10px",maxWidth:440,fontFamily:"var(--body)",fontSize:13.5,color:"#D1D5DB",lineHeight:1.6}}>Checking someone's credential? Enter their wallet address.</p>
         <div style={{maxWidth:440,margin:"0 auto",textAlign:"left"}}>
           <label htmlFor="transcript-lookup" style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,fontWeight:600,color:"var(--sub)",marginBottom:6}}>Wallet address</label>
           <div style={{display:"flex",gap:6}}>
@@ -2118,7 +2158,7 @@ function StartHere({ onGo }){
     { key:"new", icon:"🐣", title:"Brand new to crypto", tag:"Start at the very beginning", body:()=>(<>
         <p style={txt}>Tiny, plain-English lessons first — what a wallet is, what a token is, how to stay safe. No wallet, no money, no sign-up needed to learn.</p>
         <Act label="🥚 Open the Incubator" onClick={()=>onGo("incubator")} color="#7FA7E3" bg="rgba(91,141,214,0.1)" bd="rgba(91,141,214,0.5)"/>
-        <Act label="📚 The 12-lesson course" onClick={()=>onGo("select")}/>
+        <Act label={`📚 The ${LESSONS.length}-class course`} onClick={()=>onGo("select")}/>
       </>)},
     ...(STORE ? [] : [{ key:"coins", icon:"🧠", title:"Learn about a specific coin or chain", tag:"BTC · ETH · SOL · XRP · XLM & more", body:()=>(<>
         <p style={txt}>Plain-English deep-dives on the majors — how each one works, what its team is building right now, and the honest risks. Diversifying your understanding is discipline, not distraction. No hype, no shilling.</p>
@@ -2130,8 +2170,8 @@ function StartHere({ onGo }){
         <Act label="🧭 Every chain" onClick={goIn("/learn")} color="#6EE7B7" bg="rgba(16,185,129,0.1)" bd="rgba(16,185,129,0.4)"/>
       </>)}]),
     { key:"basics", icon:"📚", title:"I know the basics", tag:"Level up", body:()=>(<>
-        <p style={txt}>Finish the 12-lesson course and earn a permanent, shareable transcript. Want depth on liquidity? The LP Lab has {LP_LESSONS_COUNT} advanced lessons.</p>
-        <Act label="📚 12-lesson course" onClick={()=>onGo("select")}/>
+        <p style={txt}>{`Finish the ${LESSONS.length}-class course and earn a permanent, shareable transcript. Want depth on liquidity? The LP Lab has ${LP_LESSONS_COUNT} advanced lessons.`}</p>
+        <Act label={`📚 ${LESSONS.length}-class course`} onClick={()=>onGo("select")}/>
         <Act label="⚗️ LP Lab" onClick={()=>onGo("lplab")} color="#6EE7B7" bg="rgba(16,185,129,0.1)" bd="rgba(16,185,129,0.4)"/>
       </>)},
     { key:"lp", icon:"💧", title:"Liquidity pools & LP investing", tag:"Earn fees, know the risks", body:()=>(<>
@@ -2398,7 +2438,7 @@ export default function App(){
       {/* The one main landmark (it was a plain <div>, so the page had none). tabIndex -1 lets the
           shell's skip link land on it. */}
       <main id="main" tabIndex={-1} style={{display:"block",paddingTop:screen==="clkn"?"calc(64px + env(safe-area-inset-top, 0px))":28}}>
-        {screen==="landing"&&<Landing onStart={()=>{track("school_start");setScreen("select");}} onIncubator={()=>{track("incubator_start");setScreen("incubator");}} onStartHere={()=>setScreen("start")} onClaim={()=>setScreen("complete")} completed={completed}/>}
+        {screen==="landing"&&<Landing onStart={()=>{track("school_start");setScreen("select");}} onIncubator={()=>{track("incubator_start");setScreen("incubator");}} onContinueClass={id=>{trackId("lesson_start",id);setLessonId(id);setScreen("lesson");}} onStartHere={()=>setScreen("start")} onClaim={()=>setScreen("complete")} completed={completed}/>}
         {screen==="start"&&<StartHere onGo={(s)=>setScreen(s)}/>}
         {screen==="incubator"&&<Incubator onComplete={()=>{track("incubator_complete");setScreen("select");}} onBack={()=>setScreen("landing")}/>}
         {screen==="clkn"&&!STORE&&<CLKNWidget/>}

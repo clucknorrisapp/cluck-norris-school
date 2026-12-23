@@ -92,7 +92,9 @@ for (const [re, what] of [
 //    lessons" when there are 13 is exactly the quiet-rot failure this guard exists for.
 //    Comments are stripped first, for the same reason as the App.jsx scan above.
 const serverCode = read("server.js").replace(/^\s*\/\/.*$/gm, "");
-for (const m of serverCode.matchAll(/(?:all\s+)?(\d+)\s+lessons\b/gi)) {
+// Up to two words may sit between the number and the noun ("12 progressive lessons", which the
+// first, adjacent-only pattern walked straight past), and the hyphenated "12-lesson course" counts.
+for (const m of serverCode.matchAll(/(?:all\s+)?\b(\d+)[\s-]+(?:[A-Za-z][A-Za-z-]*\s+){0,2}lessons?\b/gi)) {
   const n = Number(m[1]);
   // Only judge numbers that are plausibly THIS count — the file also talks about the Incubator
   // and the LP Lab, and flagging every "N lessons" in a 15k-line file would make this noisy
@@ -111,30 +113,30 @@ for (const m of serverCode.matchAll(/(?:all\s+)?(\d+)\s+lessons\b/gi)) {
 //    and the machine-translation fallback quietly fills in instead. Not a blank page, but a
 //    quality drop nobody would notice, in the exact place CLAUDE.md warns about.
 //
-//    The landing CTA is the live case: "🏫 Start the 12-Class Course" is a key in es/hi/it/pt/
-//    vi/zh.json. Rendering the number from LESSONS.length (which it now does, so the button and
-//    the strapline beneath it can never disagree) means adding a lesson silently orphans those
-//    six entries. This checks the keys still match, so that becomes a CI failure with
-//    instructions rather than a silent regression.
+//    The landing's two front-door buttons are the live case: "New to crypto? Start here: 7 short
+//    lessons" and "Already have a wallet? Take the 21-class course" are keys in the nine
+//    <lang>.school.json files. The counts are rendered from the arrays, so adding a lesson would
+//    silently orphan those entries. This checks the keys still match, so that becomes a CI failure
+//    with instructions rather than a silent regression.
 const I18N_DIR = path.join(ROOT, "public", "i18n");
-const CTA_KEY = (n) => `🏫 Start the ${n}-Class Course`;
+const CTA_KEYS = [
+  `New to crypto? Start here: ${counts.INCUBATOR_LESSONS} short lessons`,
+  `Already have a wallet? Take the ${counts.LESSONS}-class course`,
+  `See all ${counts.LESSONS} classes`,
+];
 if (fs.existsSync(I18N_DIR)) {
-  const expected = CTA_KEY(counts.LESSONS);
   const stale = [];
   for (const f of fs.readdirSync(I18N_DIR)) {
-    if (!/^[a-z]{2}\.json$/.test(f)) continue;              // the general dictionary only
+    if (!/^[a-z]{2}\.school\.json$/.test(f)) continue;
     let dict;
     try { dict = JSON.parse(read(path.join("public", "i18n", f))); } catch (_) { continue; }
-    const keys = Object.keys(dict).filter((k) => /Start the \d+-Class Course/.test(k));
-    if (!keys.length) continue;                             // this language never had the phrase
-    if (!keys.includes(expected)) stale.push(`${f} (has "${keys[0]}")`);
+    for (const k of CTA_KEYS) if (!dict[k]) stale.push(`${f} (missing "${k}")`);
   }
   if (stale.length) {
     problems.push(
-      `public/i18n — the landing CTA is keyed to the OLD class count. Expected the key ` +
-      `"${expected}". Stale: ${stale.join(", ")}. The dictionaries are keyed by the English ` +
-      `source string, so these entries no longer match what renders and the curated translation ` +
-      `is silently replaced by machine translation. Update the key (and its translation) in each.`
+      `public/i18n — the landing buttons are keyed to the OLD lesson counts: ${stale.join(", ")}. ` +
+      `The dictionaries are keyed by the English source string, so the curated translation is ` +
+      `silently replaced by machine translation. Update the key (and its translation) in each.`
     );
   }
 }
@@ -200,6 +202,31 @@ if (!fs.existsSync(CURRICULUM_PATH)) {
           `Run: node scripts/extract-curriculum.js`
         );
       }
+    }
+  }
+}
+
+// 7. public/curriculum.html's JSON-LD — what search engines quote. It is generated, but the
+//    generator once typed these numbers by hand. Checked per course, not against "any real
+//    count": "15 belt-ranked lessons" is wrong even though 15 is the LP Lab's total.
+const curriculumHtml = read("public/curriculum.html");
+const ldMatch = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(curriculumHtml);
+if (!ldMatch) {
+  problems.push("public/curriculum.html — JSON-LD not found. Run: node scripts/build-curriculum.cjs");
+} else {
+  const items = JSON.parse(ldMatch[1]).itemListElement || [];
+  for (const [name, expected] of [
+    ["Belt Course", counts.LESSONS],
+    ["Crypto 101 (Incubator)", counts.INCUBATOR_LESSONS],
+    ["LP Lab", counts.LP_LESSONS],
+  ]) {
+    const item = items.find((i) => i.name === name);
+    const said = item && /(\d+)[\s-]+(?:[A-Za-z][A-Za-z-]*\s+){0,2}lessons?\b/i.exec(item.description || "");
+    if (!said || Number(said[1]) !== expected) {
+      problems.push(
+        `public/curriculum.html — JSON-LD "${name}" says ${said ? said[1] : "no"} lessons, the source has ${expected}. ` +
+        `Run: node scripts/build-curriculum.cjs`
+      );
     }
   }
 }

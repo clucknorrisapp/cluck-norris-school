@@ -4584,5 +4584,19 @@
   "A single large LP means the token must be a scam, so you should avoid every pool it appears in": "큰 LP가 하나뿐이면 그 토큰은 사기가 분명하니, 그 토큰이 나오는 풀은 모두 피해야 해요",
   "Nothing to check here, since the makeup of a pool matters far less than the token's price chart": "확인할 게 없어요. 풀의 구성은 토큰의 가격 차트보다 훨씬 덜 중요하니까요",
   "Headline liquidity and volume can each be one wallet's decision. If the big LP withdraws, your position takes every trade against a thin book. If the one trader stops, the fees you were counting on stop too. Look at who the LPs are and where the volume comes from, not just the totals.": "겉으로 보이는 유동성과 거래량은 각각 지갑 하나의 결정일 수 있어요. 큰 LP가 출금하면 당신의 포지션이 얇은 호가창을 상대로 모든 거래를 맞아요. 하나뿐인 트레이더가 멈추면 믿었던 수수료도 멈춰요. 총합만 보지 말고 LP가 누구인지, 거래량이 어디서 나오는지 보세요.",
-  "A pool is only as good as the token in it and the wallets holding it up. Six checks, ten minutes: is it temporary, what does a transfer cost, do the numbers agree, who holds the keys, who else is in the pool, and is this even the real mint. Wallet Checkup will read the transfer-fee, permanent-delegate, transfer-hook and frozen-by-default flags, plus live freeze and mint authorities, on tokens your wallet already holds. It does not read the issuer's terms, display multipliers or who is in the pool. That part is still you, with the mint page and the pool page open.": "풀은 그 안의 토큰과 그것을 떠받치는 지갑만큼만 좋아요. 확인 여섯 가지, 10분이에요. 일시적인가, 전송에 얼마가 드는가, 숫자가 맞는가, 키는 누가 갖고 있는가, 풀에 또 누가 있는가, 그리고 이게 진짜 민트가 맞는가. Wallet Checkup은 이미 지갑에 있는 토큰에서 전송 수수료, 영구 위임자, transfer hook, 기본 동결 플래그와 아직 살아 있는 동결·발행 권한을 읽어줘요. 발행자의 약관, 표시 배수, 풀에 누가 있는지는 읽지 않아요. 그 부분은 여전히 당신 몫이에요. 민트 페이지와 풀 페이지를 열어 두고요."
+  "A pool is only as good as the token in it and the wallets holding it up. Six checks, ten minutes: is it temporary, what does a transfer cost, do the numbers agree, who holds the keys, who else is in the pool, and is this even the real mint. Wallet Checkup will read the transfer-fee, permanent-delegate, transfer-hook and frozen-by-default flags, plus live freeze and mint authorities, on tokens your wallet already holds. It does not read the issuer's terms, display multipliers or who is in the pool. That part is still you, with the mint page and the pool page open.": "풀은 그 안의 토큰과 그것을 떠받치는 지갑만큼만 좋아요. 확인 여섯 가지, 10분이에요. 일시적인가, 전송에 얼마가 드는가, 숫자가 맞는가, 키는 누가 갖고 있는가, 풀에 또 누가 있는가, 그리고 이게 진짜 민트가 맞는가. Wallet Checkup은 이미 지갑에 있는 토큰에서 전송 수수료, 영구 위임자, transfer hook, 기본 동결 플래그와 아직 살아 있는 동결·발행 권한을 읽어줘요. 발행자의 약관, 표시 배수, 풀에 누가 있는지는 읽지 않아요. 그 부분은 여전히 당신 몫이에요. 민트 페이지와 풀 페이지를 열어 두고요.",
+  "New to crypto? Start here: 7 short lessons": "크립토가 처음인가요? 여기서 시작하세요: 짧은 수업 7개",
+  "Already have a wallet? Take the 21-class course": "이미 지갑이 있나요? 21개 수업 코스를 들어 보세요",
+  "Continue:": "이어서 학습:",
+  "See all 21 classes": "21개 수업 모두 보기",
+  "Incubator lessons done": "완료한 인큐베이터 수업",
+  "Incubator progress": "인큐베이터 진행률",
+  "Continue the Incubator": "인큐베이터 이어서 하기",
+  "classes passed": "개 수업 통과",
+  "The swap window could not load.": "스왑 창을 불러오지 못했습니다.",
+  "Open it on Jupiter instead": "Jupiter에서 열기",
+  "The 21-class course": "21개 수업 코스",
+  "21-class course": "21개 수업 코스",
+  "Finish the 21-class course and earn a permanent, shareable transcript. Want depth on liquidity? The LP Lab has 15 advanced lessons.": "21개 수업 코스를 마치면 영구적이고 공유할 수 있는 성적표를 받습니다. 유동성을 더 깊이 알고 싶나요? LP Lab에 고급 수업 15개가 있습니다.",
+  "Checking someone's credential? Enter their wallet address.": "다른 사람의 수료 기록을 확인하시나요? 그 사람의 지갑 주소를 입력하세요."
 }
