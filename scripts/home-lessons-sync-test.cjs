@@ -30,5 +30,20 @@ for (const [homeName, appName] of [["BASICS", "INCUBATOR_LESSONS"], ["COURSE", "
   ok(`${homeName} ids and titles match ${appName} in order`, diff.length === 0,
     diff.slice(0, 3).map(([i, a, h]) => `#${i}: App.jsx ${JSON.stringify(a)} vs home ${JSON.stringify(h)}`).join("; "));
 }
+// Every belt a lesson awards needs a colour: a belt missing from BELT_BG renders as a chip with no
+// fill (lessons 17-20 shipped that way). Contrast is checked by the a11y gate where it renders.
+console.log("\nEvery belt in the course has a colour\n");
+{
+  const src = fs.readFileSync(path.join(__dirname, "..", "src", "App.jsx"), "utf8");
+  const table = (name) => {
+    const m = new RegExp("const " + name + "\\s*=\\s*(\\{[^}]*\\})").exec(src);
+    try { return m ? JSON.parse(m[1]) : null; } catch (_) { return null; }
+  };
+  const bg = table("BELT_BG"), fg = table("BELT_TEXT");
+  ok("BELT_BG and BELT_TEXT are readable", !!bg && !!fg);
+  const belts = [...new Set(loadArray("src/App.jsx", "LESSONS").map((l) => l.belt))];
+  const missing = belts.filter((b) => !bg || !bg[b] || !fg || !fg[b]);
+  ok(`all ${belts.length} belts have a background and text colour`, missing.length === 0, "missing: " + missing.join(", "));
+}
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");
 process.exit(failures ? 1 : 0);

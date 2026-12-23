@@ -66,7 +66,7 @@ jobs:
       # The homepage's "Continue: <next lesson>" button carries its own copy of the Incubator and
       # core-course lesson ids and titles (home.html is static). A renamed, added or reordered
       # lesson must update it too, or the button points at the wrong lesson.
-      - name: Homepage lesson lists match the school
+      - name: Homepage lesson lists match the school, and every belt has a colour
         run: node scripts/home-lessons-sync-test.cjs
       # check-counts.js above only pins per-course LESSON COUNTS. This catches content drift the
       # counts alone would miss: extractor rewritten 2026-09-18 (docs/COLOSSEUM_ROADMAP.md §12
