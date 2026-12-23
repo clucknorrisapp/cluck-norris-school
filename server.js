@@ -13031,6 +13031,8 @@ app.post("/api/lock/record", async (req, res) => {
     // every lock made through us, so the ring must outlive a busy week). ~300 bytes each.
     const next = [ev, ...events.filter((e) => e.sig !== sig)].slice(0, 400);
     kv.set("recentLockEvents", next);
+    // The proof strip counts every recorded lock, so keep it (and the ring as it stood) past the 400.
+    proofRemember([ev, ...events]);
     _recentLocksCache = { t: 0, data: null };   // bust cache so it appears on the next fetch
     return res.status(200).json({ ok: true });
   } catch (err) {
@@ -13043,25 +13045,34 @@ app.post("/api/lock/record", async (req, res) => {
 // locks made through the Locker Room and public payout receipts on the Project Hub.
 //
 // ⛔ A public request here NEVER reads the chain (the RPC plan is the free tier). Both numbers
-// come from data the server already holds: the recorded lock events (kv "recentLockEvents"),
+// come from data the server already holds: the recorded lock events (kv "proofLocks" and "recentLockEvents"),
 // whatever /api/lock/recent has already cached from its own scan, and the Hub's local ledgers.
 // There is deliberately no fill-by-scan: with nothing recorded the answer is {}.
 //
 // Partner and community activity only, as Lock of Fame separates it: the school's own token
 // (CLKN) and the treasury wallets are left out, and so are Hub dry runs.
-const PROOF_LOCKS_KV = "proofLocks";           // locks seen in the lock feed's cache, kept across restarts
+const PROOF_LOCKS_KV = "proofLocks";           // recorded and feed-scanned locks, kept past the 400-entry ring
+const PROOF_LOCKS_MAX = 5000;                  // ~200 bytes each
 const PROOF_TTL_MS = 5 * 60 * 1000;
 let PROOF_CACHE = { at: 0, body: null };
-function proofLocks() {
-  const bySig = new Map();
-  const keep = (l) => { if (l && l.sig && l.mint && !bySig.has(l.sig)) bySig.set(l.sig, { sig: l.sig, mint: l.mint, creator: l.creator || null, symbol: l.symbol || null, ts: Number(l.ts || l.recordedAt) || 0 }); };
+// Add any lock not already in the proof store, one per signature. No chain read.
+function proofRemember(locks) {
   const saved = kv.get(PROOF_LOCKS_KV, []);
-  const events = kv.get("recentLockEvents", []);
-  const known = new Set([...saved, ...events].map((l) => l && l.sig));
-  const scanned = (_recentLocksCache.data || []).filter((l) => l && l.sig && !known.has(l.sig));
-  events.forEach(keep); saved.forEach(keep); scanned.forEach(keep);
-  if (scanned.length) kv.set(PROOF_LOCKS_KV, [...scanned.map((l) => bySig.get(l.sig)).filter(Boolean), ...saved].slice(0, 400));
-  return [...bySig.values()];
+  const known = new Set(saved.map((l) => l && l.sig));
+  const fresh = [];
+  for (const l of locks) {
+    if (!l || !l.sig || !l.mint || known.has(l.sig)) continue;
+    known.add(l.sig);
+    fresh.push({ sig: l.sig, mint: l.mint, creator: l.creator || null, symbol: l.symbol || null, ts: Number(l.ts || l.recordedAt) || 0 });
+  }
+  if (!fresh.length) return saved;
+  const next = [...fresh, ...saved].slice(0, PROOF_LOCKS_MAX);
+  kv.set(PROOF_LOCKS_KV, next);
+  return next;
+}
+function proofLocks() {
+  // The ring covers locks recorded before the store kept them; the cache, ones only the scan saw.
+  return proofRemember([...kv.get("recentLockEvents", []), ...(_recentLocksCache.data || [])]);
 }
 function proofSummary() {
   const ours = new Set([TREASURY_WALLET, SOL_UNLOCK_WALLET]);
@@ -13072,10 +13083,10 @@ function proofSummary() {
     if (p.mint === CLKN_MINT || p.dryRun === true) continue;
     let view;
     try { view = hubProjectViewCached(p); } catch (_) { continue; }
-    receipts += view.totals.receipts;
     for (const prog of view.programs) {
       for (const r of prog.payouts || []) {
-        if (!r.sig || r.state === "submitted") continue;
+        if (!r.sig || r.state === "submitted") continue;   // a payout not yet confirmed is not a receipt
+        receipts++;
         const at = Number(r.at) || 0;
         latest.push({ kind: "receipt", label: String(p.symbol).slice(0, 16), url: "/hub/" + encodeURIComponent(id) + "/r/" + encodeURIComponent(r.sig), at: at && at < 1e12 ? at * 1000 : at });
       }
