@@ -306,10 +306,12 @@ After round 5 (a review of the merge with the accessibility branch):
   the HTTP status, so a 5xx, a non-JSON body or a dropped connection read as "send failed" and SIGN came
   back. Now no clear answer keeps the wallet's own signature on screen, keeps checking the chain with it,
   and holds every signing button on the page until the token is re-loaded
-  (`scripts/sec-token-lock-send-test.cjs`).
+  (`scripts/sec-token-lock-send-test.cjs`). While a send runs, nothing else on the page can start one
+  (the other revoke, BUILD UPDATE / LOCK, a fresh SIGN), and LOAD waits for it to settle.
 - **Hub pay** moves both pay buttons together. While one payment waits on the wallet the other is off,
   and a wallet error after approval holds both until a reload. Before, PAY IN CLKN stayed live after a
-  SOL payment's wallet error and could pay a second month (`scripts/sec-send-outcome-test.cjs`).
+  SOL payment's wallet error and could pay a second month (`scripts/sec-send-outcome-test.cjs`). Both
+  also stay off while a payment is still being verified, including in a browser that cannot save it.
 
 **Sizing** (from the pages' call patterns, read from the code — estimates, not measurements):
 

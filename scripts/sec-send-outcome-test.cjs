@@ -98,6 +98,20 @@ function loadCluckUtil(answer) {
 }
 const sendRefusedOf = (CU) => (CU && typeof CU.sendRefused === "function") ? CU.sendRefused : null;
 const sigBytes = (n) => new Uint8Array(64).fill(n);
+// A fake element with the attribute and class methods the accessible pages call: busy buttons are
+// aria-disabled (they keep focus), progress bars carry aria-valuenow. A button is OFF when it is
+// disabled OR aria-disabled; it LOOKS off when it is disabled, or aria-disabled with the theme's
+// grey `ck-busy` class (theme.css only greys `button.ck-busy[aria-disabled="true"]`).
+function fakeEl(props) {
+  const attrs = {}, classes = new Set();
+  return Object.assign({
+    disabled: false, innerHTML: "", textContent: "", style: {},
+    setAttribute(k, v) { attrs[k] = String(v); }, getAttribute(k) { return k in attrs ? attrs[k] : null; }, removeAttribute(k) { delete attrs[k]; },
+    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c), toggle: (c, on) => ((on === undefined ? !classes.has(c) : on) ? classes.add(c) : classes.delete(c)) },
+  }, props);
+}
+const isOff = (b) => !!b && (b.disabled === true || (typeof b.getAttribute === "function" && b.getAttribute("aria-disabled") === "true"));
+const looksOff = (b) => !!b && (b.disabled === true || (isOff(b) && b.classList.contains("ck-busy")));
 const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
 
 (async () => {
@@ -518,7 +532,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
     ok(file + ": send() is found", parts.some((p) => p.startsWith("async function send(")) && !!closeSrc);
     function desk() {
       const els = {};
-      const el = (id) => els[id] || (els[id] = { id, disabled: false, innerHTML: "", textContent: "", style: {}, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; } });
+      const el = (id) => els[id] || (els[id] = fakeEl({ id, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; } }));
       const st = { recipients: null, asked: [], notices: [] };
       const ctx = {
         $: el, esc: String, BATCH: { id: "B1", remainingCount: 3, remainingRaw: "3", rows: [{ wallet: "WA" }, { wallet: "WB" }, { wallet: "WC" }], remainingLines: "WA,1\nWB,1\nWC,1" },
@@ -528,6 +542,7 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
         load: async () => {}, api: async () => ({}), payout: async () => ({}), readWalletBal: async () => null,
         notice: (m) => st.notices.push(m), askConfirm: (m) => { st.asked.push(m); return Promise.resolve(false); },
         CluckAirdrop: { send: async (o) => { st.recipients = o.recipients.map((x) => x.addr); return { sent: 0, failed: 0 }; } },
+        CluckUtil: { focusAfter() {}, announce() {}, esc: String },
         Date, Math, String, Promise, Object, Array, JSON,
       };
       vm.createContext(ctx);
@@ -666,11 +681,13 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
     const html = read("public/hub-pay.html");
     const fn = lift(html, "async function pay(");
     const buttons = lift(html, "function payButtons(");
+    // The accessible page says results through showStatus/showErr and greys buttons with busy().
+    const helpers = ["function showStatus(", "function showErr(", "function busy(", "function refreshPay("].map((h) => lift(html, h)).filter(Boolean).join("\n");
     ok("pay() is found", !!fn);
     ok("payButtons() is found (every pay button moves together)", !!buttons);
     async function run(provider, sendAnswer, opts = {}) {
       const els = {};
-      const el = (id) => els[id] || (els[id] = { id, disabled: false, innerHTML: "" });
+      const el = (id) => els[id] || (els[id] = fakeEl({ id }));
       const st = { submitted: null, remembered: null, forgot: 0 };
       const CU = loadCluckUtil((m) => {
         if (m === "getLatestBlockhash") return ANS.ok({ value: { blockhash: "BHH", lastValidBlockHeight: 1 } });
@@ -687,10 +704,10 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
         CluckUtil: CU, CluckWallet: { asTransaction: (s) => s }, String, Promise, Error, BigInt,
       };
       vm.createContext(ctx);
-      vm.runInContext("var payHeld = false;\n" + (buttons || "") + "\n" + fn + "\nthis.__pay = pay;", ctx);
+      vm.runInContext("var payHeld = false;\n" + helpers + "\n" + (buttons || "") + "\n" + fn + "\nthis.__pay = pay;", ctx);
       // While the wallet is being asked, is the OTHER pay button off? (it was live: two payments at once)
-      if (provider.signAndSendTransaction) { const orig = provider.signAndSendTransaction; provider.signAndSendTransaction = async (t) => { st.clknOffMidPay = el("payClkn").disabled === true; return orig(t); }; }
-      if (provider.signTransaction) { const orig = provider.signTransaction; provider.signTransaction = async (t) => { st.clknOffMidPay = el("payClkn").disabled === true; return orig(t); }; }
+      if (provider.signAndSendTransaction) { const orig = provider.signAndSendTransaction; provider.signAndSendTransaction = async (t) => { st.clknOffMidPay = isOff(el("payClkn")); return orig(t); }; }
+      if (provider.signTransaction) { const orig = provider.signTransaction; provider.signTransaction = async (t) => { st.clknOffMidPay = isOff(el("payClkn")); return orig(t); }; }
       await ctx.__pay("sol");
       const r = { st, btn: el("paySol"), clkn: el("payClkn"), out: el("out").innerHTML, held: vm.runInContext("payHeld", ctx) };
       if (opts.thenPayClkn) {
@@ -705,16 +722,61 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
       let r = await run(signer, ANS.route500);
       ok("route 500 on the payment's send → it goes on to VERIFY the signature it holds (it showed an error and stopped)", r.st.submitted === b58stub(sigBytes(5)) && r.st.forgot === 0, r.st);
       r = await run(signer, ANS.nodeRefusal);
-      ok("a 200 node refusal → forgotten, error shown, PAY back (nothing was sent; the next payment is not blocked)", r.st.submitted === null && r.st.forgot === 1 && r.btn.disabled === false, r.st);
+      ok("a 200 node refusal → forgotten, error shown, PAY back (nothing was sent; the next payment is not blocked)", r.st.submitted === null && r.st.forgot === 1 && !isOff(r.btn), r.st);
       ok("…and PAY IN CLKN is off while the SOL payment waits on the wallet (two payments could run at once)", r.st.clknOffMidPay === true, r.st);
       r = await run({ signAndSendTransaction: async () => { throw new Error("WalletSendTransactionError: bridge closed"); } }, ANS.ok, { thenPayClkn: true });
-      ok("a sign-and-send wallet that throws after approval → PAY stays off and says it may have sent (it was re-enabled)", r.btn.disabled === true && /may have sent/i.test(r.out), { disabled: r.btn.disabled, out: r.out });
-      ok("…and PAY IN CLKN stays off too — the hold covers every pay button (it stayed live: a second month)", r.clkn.disabled === true && r.held === true, { clkn: r.clkn.disabled, held: r.held });
+      ok("a sign-and-send wallet that throws after approval → PAY stays off and says it may have sent (it was re-enabled)", isOff(r.btn) && /may have sent/i.test(r.out), { off: isOff(r.btn), out: r.out });
+      ok("…and PAY IN CLKN stays off too — the hold covers every pay button (it stayed live: a second month)", isOff(r.clkn) && r.held === true, { clkn: isOff(r.clkn), held: r.held });
+      ok("…and both LOOK off while held: grey, not the live orange (an aria-disabled button without ck-busy keeps its live colour)", looksOff(r.btn) && looksOff(r.clkn), { sol: looksOff(r.btn), clkn: looksOff(r.clkn) });
       ok("…and pressing PAY IN CLKN anyway asks the wallet for nothing and says reload first", r.second && r.second.asked === 0 && /reload this page before paying again/i.test(r.second.out), r.second);
       r = await run({ signAndSendTransaction: async () => { throw Object.assign(new Error("User rejected the request."), { code: 4001 }); } }, ANS.ok);
-      ok("…a decline → PAY back", r.btn.disabled === false, { disabled: r.btn.disabled });
-      ok("…a decline → PAY IN CLKN back too, and no hold", r.clkn.disabled === false && r.held === false, { clkn: r.clkn.disabled, held: r.held });
-    } else { fail += 8; }
+      ok("…a decline → PAY back", !isOff(r.btn) && !looksOff(r.btn), { off: isOff(r.btn) });
+      ok("…a decline → PAY IN CLKN back too, and no hold", !isOff(r.clkn) && r.held === false, { clkn: isOff(r.clkn), held: r.held });
+    } else { fail += 9; }
+
+    // The payment being verified holds the page: the buttons are off (pressing them was refused while they
+    // looked live), and that holds even in a browser that cannot save it (the guard read only localStorage,
+    // so after "still not final" PAY came back and a second month could be paid).
+    const store = ["function remember(", "function pending(", "function forget(", "function refreshPay("].map((h) => lift(html, h));
+    const submitSrc = lift(html, "async function submit(");
+    ok("remember / pending / forget / refreshPay / submit are found", store.every(Boolean) && !!submitSrc);
+    if (store.every(Boolean) && submitSrc && fn) {
+      const blocked = () => ({ getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); }, removeItem() { throw new Error("SecurityError"); } });
+      const working = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
+      async function storeRun(storage, verify) {
+        const els = {}; const el = (id) => els[id] || (els[id] = fakeEl({ id, value: "" }));
+        let asked = 0;
+        const CU = loadCluckUtil((m) => {
+          if (m === "getLatestBlockhash") return ANS.ok({ value: { blockhash: "BHH", lastValidBlockHeight: 1 } });
+          if (m === "sendTransaction") return ANS.route500();   // no clear answer: the page verifies the signature it holds
+          throw new Error("unexpected " + m);
+        });
+        const PK = function (s) { this.s = s; };
+        const ctx = {
+          $: el, esc: String, WALLET: "OWNER", PID: "proj", PROJECT: { symbol: "P" }, PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 },
+          PROVIDER: { signTransaction: async () => { asked++; return { signatures: [{ signature: sigBytes(5) }], serialize: () => new Uint8Array([1]) }; } },
+          localStorage: storage, ensureLibs: async () => {}, b58enc: b58stub, bytesToB64: () => "AAAA",
+          fetch: async () => ({ json: async () => verify }), setTimeout: (f) => setImmediate(f),
+          solanaWeb3: { PublicKey: PK, Transaction: function () { this.add = () => {}; } }, splToken: { createSolTransferInstruction: () => ({}) },
+          CluckUtil: CU, CluckWallet: { asTransaction: (x) => x }, String, Promise, Error, BigInt, JSON, Date, encodeURIComponent,
+        };
+        vm.createContext(ctx);
+        vm.runInContext("var payHeld = false, MEM = null, STORED = true, KEY = 'hubpay:proj';\n" + store.join("\n") + "\n" + helpers + "\n" + (buttons || "") + "\n" + submitSrc + "\n" + fn + "\nthis.__pay = pay;", ctx);
+        await ctx.__pay("sol");
+        const first = { sol: isOff(el("paySol")), clkn: isOff(el("payClkn")), out: el("out").innerHTML, sigIn: el("sigIn").value };
+        await ctx.__pay("clkn");
+        return { first, asked, out2: el("out").innerHTML };
+      }
+      const notFinal = { ok: false, retry: true, error: "not_final_yet" };
+      let r = await storeRun(blocked(), notFinal);
+      ok("storage blocked, payment still not final → BOTH pay buttons stay off (PAY came back: a second month)", r.first.sol && r.first.clkn, r.first);
+      ok("…the page says a reload would forget it, and leaves the signature in the SUBMIT box", /could not save the payment/.test(r.first.out) && r.first.sigIn === b58stub(sigBytes(5)), { out: r.first.out.slice(0, 160), sigIn: r.first.sigIn });
+      ok("…and pressing PAY anyway asks the wallet for nothing", r.asked === 1 && /still being verified/.test(r.out2), { asked: r.asked, out: r.out2.slice(0, 120) });
+      r = await storeRun(working(), notFinal);
+      ok("storage working, payment still not final → both off too (they looked live while every press was refused)", r.first.sol && r.first.clkn && /Reload this page in a minute/.test(r.first.out) && r.asked === 1, { first: r.first, asked: r.asked });
+      r = await storeRun(working(), { ok: true, access: { state: "active", paidThroughUnix: 2e9 } });
+      ok("…and once it verifies, both come back (paying again is a real next month)", !r.first.sol && !r.first.clkn && /Paid\./.test(r.first.out), r.first);
+    } else { fail += 5; }
   });
 
   // ════════════════════════════════════════════════════════════════════════════════════════════

@@ -69,9 +69,13 @@
   if (!PID) { app.innerHTML = '<div class="card"><div class="err">No project in the address. Use /hub/&lt;project&gt;/pay.</div></div>'; return; }
   $("back").href = "/hub/" + PID;
 
-  function remember(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
-  function pending() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
-  function forget() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  // The payment being verified, kept in this browser so a reload picks it up. Also kept in memory: a
+  // browser that cannot store it (private mode, storage full or blocked) must still refuse a second
+  // payment on this page, and must say a reload would forget it.
+  var MEM = null, STORED = true;
+  function remember(o) { MEM = o; try { localStorage.setItem(KEY, JSON.stringify(o)); STORED = true; } catch (e) { STORED = false; } }
+  function pending() { var v = null; try { v = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {} return v || MEM; }
+  function forget() { MEM = null; try { localStorage.removeItem(KEY); } catch (e) {} }
   function b58enc(bytes) {
     var A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", d = [0], i, j, c;
     for (i = 0; i < bytes.length; i++) { c = bytes[i]; for (j = 0; j < d.length; j++) { c += d[j] << 8; d[j] = c % 58; c = (c / 58) | 0; } while (c) { d.push(c % 58); c = (c / 58) | 0; } }
@@ -113,9 +117,9 @@
     $("connect").addEventListener("click", onConnect);
     $("paySol").addEventListener("click", function () { pay("sol"); });
     if ($("payClkn")) $("payClkn").addEventListener("click", function () { pay("clkn"); });
-    $("sigGo").addEventListener("click", function () { submit($("sigIn").value.trim(), QUOTE.id, $("out2")); });
+    $("sigGo").addEventListener("click", function () { submit($("sigIn").value.trim(), QUOTE.id, $("out2")).then(refreshPay, refreshPay); });
     var p = pending();
-    if (p && p.sig) { $("out").innerHTML = '<div class="status">A PAYMENT FROM THIS BROWSER IS STILL BEING VERIFIED…</div>'; submit(p.sig, p.quote, $("out")); }
+    if (p && p.sig) { payButtons(false); $("out").innerHTML = '<div class="status">A PAYMENT FROM THIS BROWSER IS STILL BEING VERIFIED…</div>'; submit(p.sig, p.quote, $("out")).then(refreshPay, refreshPay); }
   }
 
   async function submit(sig, quoteId, out) {
@@ -134,6 +138,12 @@
       if (!r.retry) { out.innerHTML = '<div class="err">' + esc(r.error || "refused") + (r.detail && r.detail.reason === "outside_quote_window" ? '<br/>Signature: <span class="mono">' + esc(sig) + '</span>' : "") + '</div>'; if (/already used|does not cover|outside|failed on chain/.test(r.error || "")) forget(); return; }
       await new Promise(function (res) { setTimeout(res, 3000); });
     }
+    if (!STORED) {
+      // This browser could not save it, so a reload would forget it: keep it on the page instead.
+      var si = $("sigIn"); if (si && !si.value) si.value = sig;
+      out.innerHTML = '<div class="err">Still not final — nothing was charged twice. This browser could not save the payment, so a reload would forget it: keep this page open, and press SUBMIT below in a minute (its signature is already in the box). Signature: <span class="mono">' + esc(sig) + '</span></div>';
+      return;
+    }
     out.innerHTML = '<div class="err">Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.</div>';
   }
 
@@ -142,6 +152,9 @@
   function payButtons(on) {
     ["paySol", "payClkn"].forEach(function (id) { var b = $(id); if (b) b.disabled = !on; });
   }
+  // Back on only when nothing from this page may still land: no hold, and no payment still being verified
+  // (pressing PAY then is refused anyway, so the buttons must not look live).
+  function refreshPay() { payButtons(!payHeld && !(pending() && pending().sig)); }
 
   async function pay(kind) {
     var out = $("out");
@@ -203,7 +216,7 @@
       }
       out.innerHTML = '<div class="err">' + esc((e && e.message) || String(e)) + '</div>';
     }
-    payButtons(true);
+    refreshPay();
   }
 
   function afterConnect(r) {
