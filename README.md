@@ -29,7 +29,7 @@ Three tracks, all free, in ten languages — English · Español · हिन्
 | Track | Size | For |
 |---|---|---|
 | 🥚 **The Incubator** | 7 lessons | Total beginners — wallets, tokens, on/off-ramps, DEXs, liquidity, market cap, not getting drained |
-| 🏫 **School of Hard Knocks** | 21 lessons | The core course, belt-ranked Freshman → Emeritus |
+| 🏫 **School of Hard Knocks** | 21 lessons | The core course, a new belt for each lesson |
 | ⚗️ **[LP Lab](https://clucknorris.app/lp-lab)** | 15 lessons | Liquidity providing in depth — impermanent loss, ranges, fees, bins, DLMM shapes, laddering, checking the token before you LP it — with interactive calculators throughout |
 
 Plus **📚 the Library** (glossary + deep dives across Survival / Research / Concepts) and **🤖 Ask Cluck**, a Claude-powered tutor embedded in every lesson, live in the Telegram group, and standalone at [`/ask-cluck`](https://clucknorris.app/ask-cluck).

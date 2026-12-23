@@ -30,6 +30,12 @@ const CONFIG = {
     { file: "locker-room-card.png", kicker: "LOCKER ROOM",
       title: "Lock your project's tokens. Let holders check it.",
       sub: "Free, on Jupiter Lock — you sign, we take nothing" },
+    { file: "airdrop-card.png", kicker: "AIRDROPPER",
+      title: "Send your token to many wallets. Free.",
+      sub: "No tool fee — you sign, and pay only Solana's network costs" },
+    { file: "project-burn-card.png", kicker: "PROJECT BURN",
+      title: "Burn your own supply. Show the receipt.",
+      sub: "No cut taken — you sign, and get a receipt verified on-chain" },
   ],
 };
 
