@@ -1125,7 +1125,15 @@ async function sendAirdrop() {
 // throws and never blocks the send — a receipt-recording hiccup must not look like a failed
 // airdrop; the tokens already landed. A plain fetch — the route takes no pass since 2026-09-22;
 // the server reads the operator off the chain (the fee payer of each row's own transaction).
+// At most RECORD_CHUNK rows per call (the route refuses more than 250 since 2026-12-22): a send
+// batch is far smaller, but Reconcile can hand over every row it found landed at once. Chunks go
+// one after another, so the first one mints the dropId before the next is sent.
+const RECORD_CHUNK = 100;
 async function recordDropRows(rowsForBatch) {
+  if (!rowsForBatch || !rowsForBatch.length) return;
+  for (let i = 0; i < rowsForBatch.length; i += RECORD_CHUNK) await recordDropRowsChunk(rowsForBatch.slice(i, i + RECORD_CHUNK));
+}
+async function recordDropRowsChunk(rowsForBatch) {
   if (!rowsForBatch || !rowsForBatch.length) return;
   if (receiptDeclined) { showReceiptDeclined(); return; }
   if (!currentDropCreatedAt) currentDropCreatedAt = Date.now();
@@ -1266,15 +1274,20 @@ async function runSendBatches(active) {
       setProgress(`Transaction ${batchNum} of ${totalBatches} — ${batchDesc}...`,
         (processed / active.length) * 100);
 
+      let walletAsked = false;   // from the wallet prompt on, a throw may follow a broadcast
+      let batchReported = false; // once each row has its outcome, a later throw must not relabel it
+      let batchLifetime = null;  // { blockhash, lastValidBlockHeight } — lets Reconcile prove a no-signature batch expired
       try {
         // Fetch recent blockhash per batch (older blockhashes expire).
         // rpc() returns the JSON-RPC `result`; getLatestBlockhash nests its
         // payload under `.value`, so the blockhash must be read from there —
         // destructuring it off the top level leaves it undefined and the
         // wallet rejects the tx with "recentBlockhash required".
-        const bhResult = await rpc('getLatestBlockhash', [{ commitment: 'confirmed' }]);
+        // A busy proxy's refusal ("not forwarded") is waited out, not a failed batch.
+        const bhResult = await CluckAirdrop.rpcPatient(rpc, 'getLatestBlockhash', [{ commitment: 'confirmed' }]);
         const { blockhash, lastValidBlockHeight } = bhResult?.value || {};
         if (!blockhash) throw new Error('Could not fetch a recent blockhash from the RPC');
+        batchLifetime = { blockhash, lastValidBlockHeight: typeof lastValidBlockHeight === 'number' ? lastValidBlockHeight : null };
 
         // Build instructions from the pre-flight cache — no per-recipient RPC needed.
         const transferInstructions = [];
@@ -1302,7 +1315,11 @@ async function runSendBatches(active) {
 
         // Build and send transaction via Phantom signAndSendTransaction
         const tx = await buildTransaction(transferInstructions, walletPubkey, blockhash, currentMint, currentDecimals);
-        const { signature } = await provider.signAndSendTransaction(tx);
+        walletAsked = true;
+        const walletRes = await provider.signAndSendTransaction(tx);
+        // Some providers return {signature}, some the bare string; none at all may still have broadcast.
+        const signature = (walletRes && walletRes.signature) || (typeof walletRes === 'string' ? walletRes : null);
+        if (!signature) throw new Error('Wallet returned no signature');
 
         // We have a signature — the batch was SUBMITTED. Mark these recipients handled NOW,
         // before waiting for confirmation, so a later "retry" (which re-sends every skip=false
@@ -1342,15 +1359,29 @@ async function runSendBatches(active) {
             addResult(recipient.addr, recipient.amount, 'unconfirmed', signature, null, recipient);
           }
         }
+        batchReported = true;
         // Public receipt (Colosseum roadmap §W4/Extension): record THIS batch's confirmed rows
         // now, one call per confirmed transaction — never blocks the send loop above.
         await recordDropRows(confirmedThisBatch);
 
       } catch(batchErr) {
         console.error('Batch error:', batchErr);
-        for (const recipient of batch) {
-          failed++;
-          addResult(recipient.addr, recipient.amount, 'failed', null, batchErr.message, recipient);
+        if (batchReported) {
+          // Every row of this batch already carries its on-chain outcome; nothing to relabel.
+        } else if (walletAsked && CluckAirdrop.walletMayHaveSent(batchErr)) {
+          // The wallet errored AFTER you approved: it may have broadcast without handing back the
+          // signature. Never "failed" (Retry would pay these twice): hold them as UNRESOLVED, with no
+          // signature to look up — the wallet's own activity is the record.
+          const why = 'your wallet reported an error after you approved (' + ((batchErr && batchErr.message) || batchErr) + ') — it may have sent this batch. Check your wallet\u2019s recent activity before resending.';
+          for (const recipient of batch) {
+            recipient.skip = true; recipient.skipReason = 'Wallet error after approval (unresolved — check your wallet before resending)';
+            addResult(recipient.addr, recipient.amount, 'unconfirmed', null, why, recipient, batchLifetime || {});
+          }
+        } else {
+          for (const recipient of batch) {
+            failed++;
+            addResult(recipient.addr, recipient.amount, 'failed', null, batchErr.message, recipient);
+          }
         }
       }
 
@@ -1399,9 +1430,9 @@ function setProgress(text, pct) {
 // SAME row in place instead of stacking a second entry for the same recipient underneath it.
 // `recipient` is the live object from the `recipients` array — kept (not rendered) so
 // reconcileStatus()/retryUnresolved() can flip its skip flag without a second lookup.
-function addResult(addr, amount, status, sig, errMsg, recipient) {
+function addResult(addr, amount, status, sig, errMsg, recipient, extra) {
   const list = (window._airdropResults || (window._airdropResults = []));
-  const row = { addr, amount, status, sig: sig || null, errMsg: errMsg || '', recipient: recipient || null };
+  const row = Object.assign({ addr, amount, status, sig: sig || null, errMsg: errMsg || '', recipient: recipient || null }, extra || {});
   const idx = list.findIndex(r => r.addr === addr);
   if (idx >= 0) list[idx] = row; else list.push(row);
   renderResultGroups();
@@ -1414,7 +1445,7 @@ function resultLineHtml(r) {
       ${r.sig ? `<a class="tx-link-small" href="https://solscan.io/tx/${esc(r.sig)}" target="_blank">↗ Solscan</a>` : ''}`;
   } else if (r.status === 'unconfirmed') {
     statusHtml = `<span class="status-fail result-status" style="color:#e0a800">⏳ UNRESOLVED</span>
-      ${r.sig ? `<a class="tx-link-small" href="https://solscan.io/tx/${esc(r.sig)}" target="_blank">↗ Solscan</a>` : ''}`;
+      ${r.sig ? `<a class="tx-link-small" href="https://solscan.io/tx/${esc(r.sig)}" target="_blank">↗ Solscan</a>` : `<span style="font-size:11.5px;color:var(--sub)">${esc(r.errMsg || 'no signature — check your wallet\u2019s activity')}</span>`}`;
   } else {
     statusHtml = `<span class="status-fail result-status">❌ FAILED</span>
       <span style="font-size:11.5px;color:var(--sub)">${esc(r.errMsg || '')}</span>`;
@@ -1470,15 +1501,30 @@ async function reconcileStatus() {
 
   btn.disabled = true; btn.textContent = '🔄 CHECKING…';
   // One RPC call per UNIQUE signature — a batch shares one signature across every recipient in it.
+  // A check our proxy refused as busy is waited out and asked again (CluckAirdrop.rpcPatient).
   const sigs = [...new Set(unresolved.map(r => r.sig).filter(Boolean))];
   const statusBySig = {};
+  let unchecked = 0;
   for (const sig of sigs) {
     try {
-      const st = await rpc('getSignatureStatuses', [[sig], { searchTransactionHistory: true }]);
+      const st = await CluckAirdrop.rpcPatient(rpc, 'getSignatureStatuses', [[sig], { searchTransactionHistory: true }], 30000);
       statusBySig[sig] = (st && st.value && st.value[0]) || null;
     } catch (e) {
       statusBySig[sig] = undefined;   // the check itself failed — this signature stays ambiguous
+      unchecked++;
     }
+  }
+  // A row with NO signature (the wallet errored after approval) has nothing to look up. It counts as
+  // reconciled only once its batch can no longer land (CluckAirdrop.judgeUnconfirmed: past its last
+  // valid block height, blockhash dead) — until then Retry stays off, the same rule as a check that
+  // could not run. Even then it stays UNRESOLVED: only the wallet's history says whether it was paid.
+  const noSig = {};   // one check per batch (its blockhash), not per recipient
+  for (const r of unresolved) {
+    if (r.sig) continue;
+    const key = r.blockhash || ('row:' + r.addr);
+    if (key in noSig) continue;
+    noSig[key] = (await CluckAirdrop.judgeUnconfirmed(rpc, r)).kind === 'expired-unknown';
+    if (!noSig[key]) unchecked++;
   }
   const confirmedByReconcile = [];
   for (const r of unresolved) {
@@ -1495,9 +1541,14 @@ async function reconcileStatus() {
     }
     // else: RPC found nothing / still pending — remains 'unconfirmed', i.e. still unresolved.
   }
-  reconcileDone = true;
+  // Retry may only include a still-unresolved row the chain was actually ASKED about. A signature
+  // whose check failed (refused, offline) was not reconciled at all: its batch may well have landed,
+  // so Retry stays off — behind no "risks paying twice" prompt — until a Reconcile reaches every
+  // signature (Helius proxy round 3, R2-AV-4: a busy proxy refused every check and Retry opened).
+  reconcileDone = unchecked === 0;
   btn.disabled = false; btn.textContent = '🔄 RECONCILE STATUS';
   renderResultGroups();
+  if (unchecked) showError(unchecked + ' of ' + (sigs.length + Object.keys(noSig).length) + ' transaction(s) could not be checked right now — the chain was busy or unreachable. Retry stays off until Reconcile can check them all; run Reconcile status again in a moment.');
   // These rows never made it into a record call at send time (they were unconfirmed then) — now
   // that Reconcile found them landed, the public receipt should carry them too.
   await recordDropRows(confirmedByReconcile);
@@ -1516,9 +1567,12 @@ async function retryUnresolved() {
   }
   const toRetry = rows.filter(r => r.status === 'failed' || r.status === 'unconfirmed');
   if (!toRetry.length) return;
+  const noSigLeft = stillUnresolved.filter(r => !r.sig).length;
   if (stillUnresolved.length && !confirm(
     stillUnresolved.length + ' recipient(s) are still unresolved even after reconciling — ' +
-    'retrying them risks paying twice if the original transaction lands later. Continue anyway?'
+    'retrying them risks paying twice if the original transaction lands later. ' +
+    (noSigLeft ? noSigLeft + ' of them had no signature back from your wallet: their batch can no longer land, but it may ALREADY have — retry those only if your wallet\u2019s activity shows no such transfer. ' : '') +
+    'Continue anyway?'
   )) return;
 
   const retrySet = [];

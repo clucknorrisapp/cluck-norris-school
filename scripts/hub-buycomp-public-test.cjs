@@ -91,6 +91,29 @@ section("1. unsealed — rules only, nothing else");
   }
 }
 
+t('a legacy "verified" comp with an EMPTY list is not shown as sealed (the server\'s buyCompSealed rule: a non-empty list)', () => {
+  // Since 2026-12-22 a verify that finds nobody leaves the comp "closed" so it can be verified
+  // again; a record left "verified" + [] by older code is one the server will let be re-verified,
+  // so publishing it as a sealed claim would show a claim that can still change.
+  const legacy = { ...unsealedComp("verified"), verifiedAt: 1757990000000 };
+  const v = pub.compStandingsView(legacy);
+  assert.strictEqual(v.sealed, false);
+  assert.ok(!("results" in v) && !("payouts" in v), "rules only, like any unsealed comp");
+});
+
+t("a sealed list stays sealed whatever the comp's status — exactly the server's buyCompSealed (review round 3, R3-MONEY-6)", () => {
+  // The treasury pays a non-empty list whatever the status (owedNow), so a "closed" or "cancelled"
+  // comp with a list must publish it: hiding it while it stays payable is a public claim that
+  // contradicts what is sent.
+  for (const status of ["closed", "cancelled"]) {
+    const v = pub.compStandingsView({ ...sealedComp(), status });
+    assert.strictEqual(v.sealed, true, status);
+    assert.strictEqual(v.status, status);
+    assert.strictEqual(v.results.length, 1, status);
+    assert.strictEqual(v.resultsHash, pub.compStandingsView(sealedComp()).resultsHash, "same sealed claim, same hash");
+  }
+});
+
 section("2. sealed — the full view, gated field-for-field");
 const sealedView = pub.compStandingsView(sealedComp());
 t("sealed:true, sealedAt is the verify timestamp", () => {

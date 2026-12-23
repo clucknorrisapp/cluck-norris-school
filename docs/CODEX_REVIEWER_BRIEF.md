@@ -128,8 +128,9 @@ no issue" when that is the answer.
 ## What to review first (ranked)
 1. **The server-side tools pass (PR #281, money path).** `toolPassGate` / `requireToolPass` in
    `server.js`; the proof format `w:<wallet>` (live CLKN balance at the tool-gate price, or a
-   comped wallet) and `s:<sig>` (a SOL payment signature redeemed by `/api/verify-sol-payment`,
-   recorded as `toolPass:<sig>` in kv). Questions: can a proof be forged, replayed across users,
+   comped wallet) and `s:<sig>` (a SOL payment signature, recorded as `toolPass:<sig>` in kv; since
+   2026-09-10 a payment is redeemed only through the signed sign-in, `POST /api/tool-gate/session`,
+   and the old `/api/verify-sol-payment` is retired — 410 since 2026-12-23). Questions: can a proof be forged, replayed across users,
    or kept alive past expiry? Is the fail-open on missing price / RPC failure abusable? Does the
    5-minute holder cache create a window worth caring about? `scripts/tool-pass-gate-test.cjs`
    pins the current behaviour; say if the pins are the wrong ones.

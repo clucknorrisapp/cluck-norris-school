@@ -175,6 +175,17 @@
   function loadLast(){ try{ return JSON.parse(localStorage.getItem(LAST_KEY))||null; }catch(e){ return null; } }
   function saveLast(cid,lid){ try{ localStorage.setItem(LAST_KEY,JSON.stringify({courseId:cid,lessonId:lid})); }catch(e){} }
 
+  // The school's anonymous per-browser session id (localStorage "clkn_sid" — the SAME id src/track.js and
+  // home.html use; no PII, never leaves this site). The server counts the lessons it actually taught this
+  // session, and a Final Exam whose session walked the whole course may use the exam time the school holds
+  // back for graduation when the day's shared AI allowance runs low (lib/classroom-progress).
+  function schoolSid(){
+    try{
+      var s=localStorage.getItem('clkn_sid');
+      if(!s){ s=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)); localStorage.setItem('clkn_sid',s); }
+      return s;
+    }catch(e){ return ''; }
+  }
   function loadDone(){ try{ return JSON.parse(localStorage.getItem(DONE_KEY))||{}; }catch(e){ return {}; } }
   function isDone(cid,lid){ var d=loadDone(); return !!(d[cid]&&d[cid][lid]); }
   function markDone(cid,lid){ var d=loadDone(); d[cid]=d[cid]||{}; d[cid][lid]=1; try{localStorage.setItem(DONE_KEY,JSON.stringify(d));}catch(e){} }
@@ -370,12 +381,15 @@
       var endpoint = (mode==='exam') ? '/api/classroom-exam' : '/api/classroom';
       var _L = (function(){ try { var s = localStorage.getItem('clkn_lang'); if (s) return s; } catch(e){} var _l=(navigator.language||'').toLowerCase().slice(0,2); return ['zh','es','it','pt','vi','hi','ko','tr','id'].includes(_l)?_l:'en'; })();
       var r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({courseId:curCourse.id, lessonId:curLesson?curLesson.id:null, message:message, history:chatHist, lang:_L}),
+        body:JSON.stringify({courseId:curCourse.id, lessonId:curLesson?curLesson.id:null, message:message, history:chatHist, lang:_L, sid:schoolSid()}),
         signal: ctrl?ctrl.signal:undefined, cache:'no-store'});
       if(to) clearTimeout(to);
       var text=await r.text();
       var d=null; try{ d=JSON.parse(text); }catch(pe){ d=null; }
       thinking(false);
+      // A daily limit (this connection's, or the school-wide one) is an ANSWER, not an outage: say it
+      // in the professor's voice and do not auto-retry — a retry is just another refused call.
+      if(r.status===429 && d && d.error){ addMsg('assistant', String(d.error)); return; }
       if(!r.ok){ detail='server '+r.status; throw new Error(detail); }
       if(!d){ detail='bad response'; throw new Error(detail); }
       if(!d.success){

@@ -197,7 +197,8 @@ terms are still owner-to-confirm.
 
 **Wallet Watch is PRIVATE** (owner ask, 2026-07-10) — **no public surface: never link or mention
 it on the app or socials.** Its scheduler is hard-killed (`WALLET_WATCH_KILLED`) and the manual
-`/api/wallet-watch?run=1&key=…` lever is left working on purpose for one-off owner use. Public
+`POST /api/wallet-watch?run=1` lever (key in the `x-premium-key` header; acting flags are POST-only since
+2026-12-22, a GET with `run=1` is refused 405) is left working on purpose for one-off owner use. Public
 exposure is currently zero, so nothing will stop you adding some: don't put it in a tools roundup,
 an investor page, or promo copy assembled from the endpoint list. (Restored 2026-08-01 — this
 constraint was dropped by the 07-30 trim; see `docs/CLAUDE_MD_TRIM_2026-07-30.md`.)
@@ -417,8 +418,9 @@ in one click, or sign a message where the gate is *ownership* rather than paymen
   second witness; the payment must sit inside the quote's two-sided window on CHAIN time (the quote is
   authenticated without a clock check); it shares the `"sol:" + sig` consumed-signature namespace with
   the SOL pass. **One payment, one pass, one payer** (reviews of #421): a transaction in which more than
-  one owner's SKR fell is refused for everyone, and the FIRST write of any redemption — SOL pass, SKR
-  pass or `/api/verify-sol-payment` — is an atomic **leg claim** (`sigStore.claimLeg(sig, kind, wallet)`,
+  one owner's SKR fell is refused for everyone, and the FIRST write of any redemption — SOL pass or SKR
+  pass (the public `/api/verify-sol-payment` is retired, 410 since 2026-12-23: it had issued nothing
+  since 2026-09-10) — is an atomic **leg claim** (`sigStore.claimLeg(sig, kind, wallet)`,
   one durable `"leg:"+sig+"|"+kind+"|"+wallet` entry) that every leg reads before anything else: a
   signature belongs to the first kind + wallet to claim it, recovery is only for that kind + wallet, and
   the shared `"sol:"+sig` key is the commit that follows. So a redemption that dies half-way can only be

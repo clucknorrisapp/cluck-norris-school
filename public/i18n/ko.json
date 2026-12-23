@@ -1207,7 +1207,7 @@
   "UNPAID": "미결제",
   "Pay from one of the project's": "프로젝트의 다음 지갑 중 하나에서 결제하세요:",
   "operator wallets": "운영자 지갑",
-  ". The payment is matched to the wallet that sent it — a payment from any other wallet is refused and stays with that wallet.": ". 결제는 보낸 지갑과 대조돼요. 다른 지갑에서 온 결제는 거부되고 그 지갑에 그대로 남아요.",
+  ". The payment is matched to the wallet that sent it — a payment from any other wallet cannot be applied here: it lands in the platform wallet, and only the platform owner can sort it out by hand.": ". 결제는 보낸 지갑과 대조돼요. 다른 지갑에서 온 결제는 여기에 적용할 수 없어요. 결제는 플랫폼 지갑으로 들어가고, 플랫폼 운영자만 직접 처리할 수 있어요.",
   "CLKN pricing is unavailable right now, so only SOL is offered for this quote.": "지금은 CLKN 가격을 확인할 수 없어서 이 견적에는 SOL만 제공돼요.",
   "Paste the transaction signature.": "트랜잭션 서명을 붙여넣으세요.",
   "Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.": "아직 최종 확정이 아니에요. 두 번 청구된 것은 없어요. 1분 뒤에 이 페이지를 새로고침하면 같은 결제를 다시 가져와요.",

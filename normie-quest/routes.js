@@ -850,20 +850,18 @@ const pubRate = new Map();   // key -> {n, resetAt}
 // secret, i.e. it really came through our edge:
 //   req.cluckEdgeVerified === true  → Cloudflare set the header, use it.
 //   req.cluckEdgeVerified === false → direct-to-origin (incl. the game/staking host exemptions):
-//                                     ignore every forwarded header, key on the socket address.
+//                                     ignore every client-written header and key on the last
+//                                     X-Forwarded-For hop, the one Railway's edge appends.
 //   null/undefined                  → CF_ORIGIN_SECRET unset (dev, CI, a staging box with no rule)
 //                                     or the router mounted standalone: nothing to verify against,
 //                                     so keep the pre-lockdown behaviour exactly.
+// ONE copy now, shared with server.js: lib/client-ip.js. The `false` branch here used to key on the
+// SOCKET address, which on Railway is Railway's own proxy — so every player reaching
+// normiequest.app directly (the domain is wired straight to Railway) shared ONE bucket, and one busy
+// minute rate-limited the whole game (SECURITY_SCAN_2026-12-22 G09; scripts/sec-client-ip-test.cjs).
+const { clientIpFrom } = require('../lib/client-ip');
 function clientIp(req) {
-  const cf = String(req.headers['cf-connecting-ip'] || '').trim();
-  const verified = req.cluckEdgeVerified;
-  if (cf && verified !== false) return cf;
-  if (verified == null) {
-    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (xff.length) return xff[xff.length - 1];
-    return String(req.ip || '?');
-  }
-  return String((req.socket && req.socket.remoteAddress) || req.connection && req.connection.remoteAddress || '?');
+  return clientIpFrom(req);
 }
 function throttled(req, bucket, max) {
   const key = bucket + ':' + clientIp(req);

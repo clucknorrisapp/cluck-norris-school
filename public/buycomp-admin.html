@@ -52,7 +52,7 @@ body{background:transparent;font-family:var(--body);}
   <div class="card">
     <h2>🔑 Operator password</h2>
     <input id="key" type="password" placeholder="buy-comp operator password"/>
-    <div class="note">Your dedicated <b>BUYCOMP_KEY</b> (a scoped password just for this portal — not the master admin key). Stored locally in this browser only.</div>
+    <div class="note">Your dedicated <b>BUYCOMP_KEY</b> (a scoped password just for this portal — not the master admin key). It runs the boards: create, refresh, end, stop and verify. It <b>cannot pay anyone</b>. Once a comp's winners are verified, re-verifying it and changing its prizes, pools, exclusions, metric, end or hold need the master admin key. A verify seals only a complete Helius scan of the window, with no wallet that needs a hand check inside the prize places, and only once the hold is over (before that it shows a preview). Anything else seals nothing, so you can run it again; a list it cannot seal is the owner's to set by hand. Stopping a verified comp needs the master admin key too. Stored locally in this browser only, and sent in a request header, never in the link.</div>
   </div>
 
   <div class="card">
@@ -101,6 +101,7 @@ body{background:transparent;font-family:var(--body);}
         <ul style="margin:4px 0 4px 18px;padding:0">
           <li><b>💸 open payout in airdropper</b> — loads winners + amounts into the airdropper (in your prize token); review every recipient, then send from your wallet.</li>
           <li><b>🔗 client payout link</b> — copies a link the project opens to pay winners <b>from their own wallet</b> (they keep custody — no tokens sent to you).</li>
+          <li><b>🖥️ Server-signed payout</b> (the treasury signs on the server, <code>/api/buycomp/send</code>) — this portal can't start it. Sending (<code>run=1</code>), replacing the winner list by hand (<code>set=</code>) and clearing a payout record (<code>unpay=</code>) all need the <b>master admin key</b> in the <code>x-premium-key</code> header. This portal password is refused for all three, and so is a key put in the link. The owner runs it from the runbook (docs/BUYCOMP_SERVER_PAYOUT.md).</li>
         </ul>
 
         <div class="note" style="margin-top:12px">Payout pays the <b>verified</b> list only — never the raw live board (which is provisional and can't filter wash-trading in real time). Always trace ⚠️ transferred winners before paying. USDC / native / other-SPL pay cleanly; double-check the SOL path the first time.</div>
@@ -207,7 +208,7 @@ body{background:transparent;font-family:var(--body);}
   }
   async function act(path, id, extra){
     const d = await api(path, Object.assign({id}, extra||{}));
-    if(!d.ok && d.error) alert(d.error);
+    if(!d.ok && d.error) alert(d.error+(d.detail?"\n\n"+d.detail:""));
     loadComps();
   }
   // Emergency stop — cancels the comp and ALERTS the group (optional reason in the message).
@@ -227,10 +228,15 @@ body{background:transparent;font-family:var(--body);}
     let d = await api("/api/buycomp/verify", {id});
     if(!d.ok && /hold period/i.test(d.error||"")){
       const ends = d.holdEndsAt ? new Date(d.holdEndsAt).toLocaleString() : "later";
-      if(!confirm("Hold period isn't over (ends "+ends+"). Force-verify now anyway?")) return;
+      if(!confirm("Hold period isn't over (ends "+ends+"). Verify now anyway? With the portal password this is a PREVIEW: nothing is sealed before the hold ends, so verify again after it. Only the master admin key seals early.")) return;
       d = await api("/api/buycomp/verify", {id, force:1});
     }
-    if(!d.ok){ alert("Verify: "+(d.error||"failed")); return; }
+    if(!d.ok && Array.isArray(d.preview)){
+      const rows = d.preview.map(v=>"#"+v.rank+" "+v.wallet+" · "+v.amount).join("\n") || "(no qualified wallet yet)";
+      alert("PREVIEW ONLY — nothing was sealed.\n\n"+rows+(d.detail?"\n\n"+d.detail:""));
+      return;
+    }
+    if(!d.ok){ alert("Verify: "+(d.error||"failed")+(d.detail?"\n\n"+d.detail:"")); return; }
     loadComps();
   }
   function openPayout(id){

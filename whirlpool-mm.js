@@ -64,12 +64,34 @@ function verifyWalletSig(message, signatureB64, walletB58) {
 // admin key isn't configured we refuse to issue OR verify tokens (fail closed),
 // rather than signing with a guessable value that would let anyone forge a session.
 const TOKEN_SECRET = () => process.env.PREMIUM_ACCESS_KEY || null;
+// DOMAIN-SEPARATED (security scan 2026-12-22, P1-001/P1-022). This MAC used to be
+// HMAC(PREMIUM_ACCESS_KEY, payload) cut to 128 bits of hex — the same key over the same kind of
+// base64url JSON as the premium proof and the JVP token, so a FREE premium proof (any wallet that
+// signs a nonce gets one with minHold:0) re-encoded as hex[0:32] was a valid portal token. It had
+// no pid, and a missing pid fell through to the vault's "clkn" default: a stranger could read the
+// brand vault's status and flip its paused flag. Now the MAC input carries this token's own
+// purpose ("wp-client." — the dot also means no split-on-dot verifier can ever be handed this
+// input as a body), the full digest is compared, the payload must say aud:"wp-client" and name a
+// pid, and ownership is re-checked against the project registry on EVERY request.
+const CLIENT_TOKEN_PURPOSE = "wp-client";
+function clientMac(secret, payload) {
+  return crypto.createHmac("sha256", secret).update(CLIENT_TOKEN_PURPOSE + "." + payload).digest("base64url");
+}
 function issueClientToken(pid, wallet, ttlMs = 12 * 3600 * 1000) {
   const secret = TOKEN_SECRET();
   if (!secret) return null;
-  const payload = Buffer.from(JSON.stringify({ pid, w: wallet, exp: Date.now() + ttlMs })).toString("base64url");
-  const mac = crypto.createHmac("sha256", secret).update(payload).digest("hex").slice(0, 32);
-  return `${payload}.${mac}`;
+  if (typeof pid !== "string" || !pid || typeof wallet !== "string" || !wallet) return null;
+  const payload = Buffer.from(JSON.stringify({ aud: CLIENT_TOKEN_PURPOSE, pid, w: wallet, exp: Date.now() + ttlMs })).toString("base64url");
+  return `${payload}.${clientMac(secret, payload)}`;
+}
+// Does this wallet appear in the project's ownerWallet list (a comma-separated list)? Own
+// properties only, so a pid like "__proto__" or "constructor" can never resolve to something.
+function walletOwnsProject(pid, wallet) {
+  if (typeof pid !== "string" || !pid || typeof wallet !== "string" || !wallet) return false;
+  const projs = vault.listProjects() || {};
+  if (!Object.prototype.hasOwnProperty.call(projs, pid)) return false;
+  const ow = projs[pid] && projs[pid].ownerWallet;
+  return !!ow && String(ow).split(",").map((s) => s.trim()).includes(wallet);
 }
 function clientAuth(req) {
   try {
@@ -77,23 +99,26 @@ function clientAuth(req) {
     if (!secret) return null;
     const h = req.headers.authorization || "";
     const token = h.startsWith("Bearer ") ? h.slice(7) : (req.query.token || (req.body && req.body.token) || "");
-    const [payload, mac] = String(token).split(".");
+    const parts = String(token).split(".");
+    if (parts.length !== 2) return null;
+    const [payload, mac] = parts;
     if (!payload || !mac) return null;
-    const expect = crypto.createHmac("sha256", secret).update(payload).digest("hex").slice(0, 32);
-    const a = Buffer.from(mac), b = Buffer.from(expect);
+    const a = Buffer.from(mac), b = Buffer.from(clientMac(secret, payload));
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
     const p = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (!p || typeof p !== "object" || p.aud !== CLIENT_TOKEN_PURPOSE) return null;
+    if (typeof p.pid !== "string" || !p.pid || typeof p.w !== "string" || !p.w) return null;
     if (!p.exp || Date.now() > p.exp) return null;
-    return p; // { pid, w, exp }
+    // Re-checked on every request, not only at login: removing a wallet from ownerWallet (or the
+    // project) revokes its open sessions at once.
+    if (!walletOwnsProject(p.pid, p.w)) return null;
+    return p; // { aud, pid, w, exp }
   } catch { return null; }
 }
 // Find the project a wallet owns (ownerWallet may be a comma-separated list).
 function projectOwnedBy(wallet) {
   const projs = vault.listProjects();
-  return Object.keys(projs).find((id) => {
-    const ow = projs[id] && projs[id].ownerWallet;
-    return ow && String(ow).split(",").map((s) => s.trim()).includes(wallet);
-  }) || null;
+  return Object.keys(projs).find((id) => walletOwnsProject(id, wallet)) || null;
 }
 
 const router = express.Router();
@@ -441,10 +466,14 @@ router.get("/vault/client/message", (req, res) => {
   res.json({ ts, message: clientMsg(wallet, ts) });
 });
 // Authenticated, project-scoped (read + safe controls). Token in Authorization: Bearer.
+// The pid check is repeated here on purpose: an undefined pid must never reach vault.*, whose
+// withProject() maps a missing id to the brand "clkn" project (correct for the admin routes,
+// fatal here). clientAuth already refuses one; this is the second lock on the same door.
+const hasClientPid = (a) => !!(a && typeof a.pid === "string" && a.pid);
 function clientRoute(handler) {
   return async (req, res) => {
     const a = clientAuth(req);
-    if (!a) return res.status(401).json({ error: "not authenticated" });
+    if (!hasClientPid(a)) return res.status(401).json({ error: "not authenticated" });
     try { res.json(await handler(a.pid, req)); } catch (e) { res.status(500).json({ error: e.message || "error" }); }
   };
 }
@@ -459,7 +488,7 @@ router.post("/vault/client/resume", clientRoute((pid) => vault.resume(pid)));
 router.get("/vault/client/modes", clientRoute((pid) => vault.listModes(pid)));
 router.post("/vault/client/mode", (req, res) => {
   const a = clientAuth(req);
-  if (!a) return res.status(401).json({ error: "not authenticated" });
+  if (!hasClientPid(a)) return res.status(401).json({ error: "not authenticated" });
   const name = String((req.body && req.body.name) || req.query.name || "").toLowerCase();
   const tiltRaw = (req.body && req.body.tilt) || req.query.tilt;
   const tilt = tiltRaw ? String(tiltRaw).toLowerCase() : null;

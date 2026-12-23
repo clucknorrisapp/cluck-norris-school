@@ -350,8 +350,12 @@
     }, 250);
   }
 
+  // Set once a signed swap was handed to the desk and its outcome is unknown: the desk may have
+  // co-signed and sent it. A second swap could trade twice, so the button stays off until a reload.
+  var swapHeld = false;
   function gate(){
     var b = $('#swapBtn');
+    if (swapHeld) { b.disabled = true; b.textContent = 'Check your wallet, then reload'; return; }
     var amt = parseFloat(($('#amount').value || '').replace(/,/g, '')) || 0;
     var bal = parseFloat($('#inBal').dataset.bal || 'NaN');
     if (!connected) { b.disabled = true; b.textContent = 'Connect your wallet'; return; }
@@ -365,8 +369,18 @@
   // ---- execute ----
   var busy = false;
   $('#swapBtn').addEventListener('click', function(){
-    if (busy || !curQuote) return;
+    if (busy || swapHeld || !curQuote) return;
     busy = true;
+    // From the moment the signed swap is posted to the desk, a lost or unreadable answer is NOT proof
+    // nothing traded: the desk co-signs and sends server-side (send-outcome sweep).
+    var submitted = false, settled = false, localSig = null;
+    function holdSwap(why){
+      swapHeld = true;
+      var m = $('#msg'); m.className = 'msg err';
+      m.innerHTML = 'We couldn’t tell whether the swap went through (' + esc(why) + ') — it may have. Check your wallet'
+        + (localSig ? ' or <a href="https://solscan.io/tx/' + encodeURIComponent(localSig) + '" target="_blank" rel="noopener">its transaction on Solscan</a>' : '')
+        + ' before swapping again, then reload.';
+    }
     var b = $('#swapBtn'); b.disabled = true; b.textContent = 'Building…';
     clearInterval(quoteTimer);
 
@@ -390,12 +404,24 @@
           var raw = signed.serialize({ requireAllSignatures: false, verifySignatures: false });
           var bin = ''; var bytes = new Uint8Array(raw);
           for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          // The connected wallet pays the fee, so its signature is the swap's id before any answer.
+          try { var ws = signed.signatures && signed.signatures[0] && signed.signatures[0].signature; if (ws && ws.length === 64) localSig = CluckWallet.b58encode(ws); } catch (_) {}
+          submitted = true;
           return fetch('/api/swap/submit', { method:'POST', headers:{'Content-Type':'application/json'},
             body: JSON.stringify({ buildToken: d.buildToken, signedTx: btoa(bin) }) });
         });
       })
-      .then(function(r){ return r.json(); })
+      .then(function(r){
+        // A 5xx or an unreadable body after the swap was handed over says nothing about whether it traded.
+        return r.json().then(function(d){
+          if (r.status >= 500) { var e5 = new Error((d && d.error) || ('HTTP ' + r.status)); e5.ambiguous = true; throw e5; }
+          return d;
+        }, function(){ var ej = new Error('an unreadable answer, HTTP ' + r.status); ej.ambiguous = true; throw ej; });
+      })
       .then(function(d){
+        settled = true;
+        // The desk's own "the network didn't confirm the send" answer is exactly this unknown, not a refusal.
+        if (d && !d.ok && /check your wallet before retrying/i.test(d.error || '')) { holdSwap(d.error); return; }
         if (!d || !d.ok) { say((d && d.error) || 'The swap did not go through.', 'err'); return; }
         var m = $('#msg'); m.className = 'msg ok';
         m.innerHTML = 'Swapped. Signature: <a href="https://solscan.io/tx/' + esc(d.signature)
@@ -404,7 +430,10 @@
         $('#amount').value = ''; curQuote = null;
         loadBalance(); loadInventory();
       })
-      .catch(function(e){ if (!e || e.message !== 'halt') say((e && e.message) || 'The swap was cancelled.', 'err'); })
+      .catch(function(e){
+        if (submitted && !settled) { holdSwap((e && e.message) || 'no answer'); return; }
+        if (!e || e.message !== 'halt') say((e && e.message) || 'The swap was cancelled.', 'err');
+      })
       .finally(function(){ busy = false; gate(); });
   });
 })();

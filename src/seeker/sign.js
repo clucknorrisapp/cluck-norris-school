@@ -108,15 +108,28 @@ export function sameBytes(a, b) {
 // transaction cannot possibly have aged out yet.
 //
 // `opts.attempts` — 1 for a manual recheck (answer now), the default 30 for the post-submit poll.
+//
+// A poll our proxy REFUSED (`notForwarded`, R2-LEGIT-04) is not an attempt: it waits the
+// Retry-After and polls again without spending one of `attempts`, for at most CONFIRM_WAIT_EXTRA_MS
+// of extra waiting in total — so a busy proxy delays the answer instead of turning a landed
+// transaction into "unconfirmed".
+const CONFIRM_WAIT_EXTRA_MS = 60000;
 export async function confirmSignature(rpc, signature, opts) {
   const attempts = (opts && opts.attempts) || 30;
   const cfg = (opts && opts.searchHistory) ? { searchTransactionHistory: true } : {};
+  let extra = 0;
   for (let i = 0; i < attempts; i++) {
     await new Promise((r) => setTimeout(r, 1000));
     let result;
     try {
       result = await rpc("getSignatureStatuses", [[signature], cfg]);
-    } catch (_) {
+    } catch (e) {
+      const w = notSentRetryMs(e);
+      if (w != null && extra + w <= CONFIRM_WAIT_EXTRA_MS) {
+        extra += w; i--;                              // refused here, never asked: not an attempt
+        await new Promise((r) => setTimeout(r, Math.max(0, w - 1000)));
+        continue;
+      }
       // (1), second half: a network blip while polling is NOT an on-chain failure. Keep going.
       // Failing every attempt still ends in `false` (ambiguous), never a fabricated failure.
       continue;
@@ -179,6 +192,11 @@ function isWellFormedNullStatus(result) {
 function statusEntry(result) {
   return result && Array.isArray(result.value) ? result.value[0] : undefined;
 }
+// The slot a response says it was read at (`context.slot`), or null when it does not say.
+function contextSlot(result) {
+  const s = result && result.context && result.context.slot;
+  return Number.isSafeInteger(s) && s >= 0 ? s : null;
+}
 // `recentBlockhash` — round 31b item 6: the blockhash the PENDING TRANSACTION ITSELF was built
 // against (persisted on the pending record — see Swap.jsx's `savePending`), NOT a fresh one. Block
 // height passing `lastValidBlockHeight` only proves nothing NEW can execute against that
@@ -191,6 +209,18 @@ function statusEntry(result) {
 // proven — this NEVER calls such a record `expired` on height alone anymore; it stays `pending`
 // forever, which is exactly why `Swap.jsx`'s `PendingCard` grows its own manual "check on
 // explorer / dismiss" escape hatch after 10 minutes, keeping the signature visible.
+//
+// ⚠️ Helius proxy round 3, R2-LEGIT-03 — "the no-status and the dead-blockhash came from two
+// different nodes." The proxy could answer the height / validity reads from one node and the status
+// polls from another (and rpc failover still can), and a status read from a node that LAGS the one
+// that proved the blockhash dead makes a transaction that landed in the blockhash's last blocks
+// look like it never existed — "expired, safe to retry", and the person swaps, burns or pays twice.
+// So `expired` now also needs the well-formed null status to have been read at a slot AT LEAST AS
+// NEW as the `isBlockhashValid` answer that proved the blockhash dead (`context.slot` on both).
+// The final status read normally happens first; when it is older than the proof (or does not say
+// which slot it was read at), ONE more searchTransactionHistory read is made after the proof and
+// must itself be at or past the proof's slot. A proof that does not carry its slot proves nothing
+// here. Anything short of that stays `pending` — the caller polls again.
 export async function checkPendingSwap(rpc, { signature, lastValidBlockHeight, recentBlockhash }) {
   try {
     const [stRes, height] = await Promise.all([
@@ -220,6 +250,7 @@ export async function checkPendingSwap(rpc, { signature, lastValidBlockHeight, r
     // Round 31b item 6 — the SECOND half of the AND. No blockhash to check -> can never prove it,
     // so never expire.
     if (!recentBlockhash) return { status: "pending" };
+    let proofSlot;
     try {
       const validRes = await rpc("isBlockhashValid", [recentBlockhash, { commitment: "confirmed" }]);
       // ⚠️ Codex round 2 on the Revoke flow, P2 — ONLY an explicit `value === false` is the node
@@ -227,10 +258,27 @@ export async function checkPendingSwap(rpc, { signature, lastValidBlockHeight, r
       // missing `value` or any other shape is the ABSENCE of an answer, exactly like the malformed
       // status responses above — never read as expiry. Anything but a literal false stays pending.
       if (!validRes || validRes.value !== false) return { status: "pending" };
+      proofSlot = contextSlot(validRes);
+      if (proofSlot == null) return { status: "pending" }; // a dead-blockhash answer with no slot cannot be compared (R2-LEGIT-03)
     } catch (_) {
       return { status: "pending" }; // an RPC read failure is not an on-chain answer either way
     }
-    return { status: "expired" }; // well-formed null status AND an explicitly confirmed-dead blockhash
+    // R2-LEGIT-03 — the null status must be from a view at least as new as the proof.
+    let nullSlot = contextSlot(finalRes);
+    if (nullSlot == null || nullSlot < proofSlot) {
+      let again;
+      try {
+        again = await rpc("getSignatureStatuses", [[signature], { searchTransactionHistory: true }]);
+      } catch (_) {
+        return { status: "pending" };
+      }
+      const againOutcome = statusOutcome(statusEntry(again));
+      if (againOutcome) return againOutcome;
+      if (!isWellFormedNullStatus(again)) return { status: "pending" };
+      nullSlot = contextSlot(again);
+      if (nullSlot == null || nullSlot < proofSlot) return { status: "pending" }; // the status view still lags the proof — poll again
+    }
+    return { status: "expired" }; // well-formed null status read at/after the slot that proved the blockhash dead
   } catch (_) {
     return { status: "pending" };
   }
@@ -295,8 +343,26 @@ export function splTokenShim() {
 // answer — a caller that judges expiry later (Revoke) needs the pair the transaction was really
 // built against, never a height from some other call. `lastValidBlockHeight` is null when the
 // node did not return a usable number; callers must then treat expiry as unprovable (pending).
+// A read refused by our proxy (notForwarded) or by the node's own rate limit (notAccepted) is asked again
+// after its Retry-After, up to READ_WAIT_MS in total. Nothing has been signed yet, so this only saves the
+// person a second tap; any other error is thrown at once.
+const READ_WAIT_MS = 8000;
+export async function patientRead(rpc, method, params, budgetMs) {
+  const budget = Number.isFinite(budgetMs) ? Math.max(0, budgetMs) : READ_WAIT_MS;
+  let waited = 0;
+  for (;;) {
+    try {
+      return await rpc(method, params);
+    } catch (e) {
+      const wait = notSentRetryMs(e);
+      if (wait == null || waited + wait > budget) throw e;
+      waited += wait;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
 export async function latestBlockhashInfo(rpc) {
-  const bh = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
+  const bh = await patientRead(rpc, "getLatestBlockhash", [{ commitment: "confirmed" }]);
   const h = bh && bh.value && bh.value.blockhash;
   if (!h) throw new Error("Could not fetch a recent blockhash.");
   const lv = bh.value.lastValidBlockHeight;
@@ -326,6 +392,12 @@ export async function latestBlockhash(rpc) {
 // the Locker Room said "your tokens are where they were" — and the second signature burns,
 // closes or locks the same tokens again, irreversibly.
 //
+// ⚠️ "The node answered" means an answer BELOW HTTP 500 (security review R3-PX-01). Our proxy
+// answers 500 when its upstream fetch threw after the send may have left, and passes an upstream
+// 503 on a send on as 502 — both with a JSON `error` body, which an older CluckUtil.rpc tagged
+// `rpcError` whatever the status. A 5xx is a transport failure here even if it arrives tagged, so
+// a stale copy of that file can never turn "may have landed" back into "failed, retrying is safe".
+//
 // So on a transport failure we return the signature we ALREADY HOLD (an ed25519 signature over a
 // fully-built transaction is determined the moment the wallet returns it, not when a node
 // accepts it) and let the confirmation poll answer honestly: landed, landed-and-failed, or
@@ -340,8 +412,44 @@ export async function latestBlockhash(rpc) {
 //                                        Nothing landed; a retry is safe.
 // It NEVER throws for a send failure. A user decline is re-thrown untouched so callers keep
 // their own decline handling.
+//
+// ⚠️ Helius proxy round 3, R2-LEGIT-02 — "refused, NOT sent" is retried with the SAME bytes. Our proxy
+// tags its own refusals (`e.notForwarded`, with `e.retryAfterSec`): the request never left the
+// server, so nothing was broadcast and resending the identical signed transaction is the first real
+// send, never a second one (and a signature can only ever execute once). submitSigned waits
+// Retry-After and resends, up to `opts.notSentWaitMs` in total (NOT_SENT_WAIT_MS by default; 0 =
+// off), instead of reporting a failure that would cost the person another wallet approval. When the
+// budget runs out the result carries `notForwarded: true` — still a clean "failed, nothing sent".
+//
+// ⚠️ Round 5 — the SAME for the RPC node's own rate limit. The proxy has no shared send rate, so
+// Helius's 1 sendTransaction a second is what refuses a busy moment, and the route relays that 429 with
+// `error.data.notAccepted` + `retryAfterSec` (CluckUtil.rpc tags it `e.notAccepted`, at 429 only). It
+// was NOT accepted: the identical bytes are resent after the wait, inside the same budget — never
+// re-signed, never rebuilt. Past the budget the result carries `notAccepted: true`, "failed, nothing
+// sent". (CluckUtil.sendOutcome names the three outcomes: refused / notAccepted / ambiguous.)
+export const NOT_SENT_WAIT_MS = 30000;
+// Did the node (or our proxy) ANSWER and refuse — the one throw that proves a send did not happen?
+// Only below HTTP 500: see (5) above. `httpStatus` absent (a caller's own rpc) keeps the old rule.
+export function answeredRefusal(e) {
+  return !!(e && e.rpcError === true && !(Number(e.httpStatus) >= 500));
+}
+// Was `e` the RPC node's own rate limit relayed by our route — NOT accepted, resend the same bytes?
+// Believed only at HTTP 429 (CluckUtil.rpc sets the tag only there; this re-checks for a caller's own rpc).
+export function notAccepted(e) {
+  return !!(e && e.notAccepted === true && Number(e.httpStatus) === 429);
+}
+// How long to wait before asking again after `e`, or null when `e` is neither our proxy's not-forwarded
+// refusal nor the node's not-accepted 429. For a READ the tag alone is enough (CluckUtil.rpc keeps
+// notForwarded on a busy 503 — a read has nothing to send twice); submitSigned additionally requires
+// answeredRefusal(e) before it resends.
+export function notSentRetryMs(e) {
+  if (!e || (e.notForwarded !== true && !notAccepted(e))) return null;
+  const s = Number(e.retryAfterSec);
+  return Math.min(15000, Math.max(250, (Number.isFinite(s) && s > 0 ? s : 2) * 1000));
+}
 export async function submitSigned(rpc, realTx, opts) {
   const skipPreflight = !!(opts && opts.skipPreflight);
+  const budget = opts && Number.isFinite(opts.notSentWaitMs) ? Math.max(0, opts.notSentWaitMs) : NOT_SENT_WAIT_MS;
   const localSig = signatureOf(realTx);
   let raw;
   try {
@@ -349,20 +457,47 @@ export async function submitSigned(rpc, realTx, opts) {
   } catch (e) {
     return { error: (e && e.message) || String(e) };
   }
-  try {
-    const sig = await rpc("sendTransaction", [bytesToBase64(raw), { encoding: "base64", skipPreflight: skipPreflight, preflightCommitment: "confirmed" }]);
-    if (sig) return { sig: sig };
-    // A null/empty return is not a transport failure — the call completed and gave us nothing.
-    // The local signature is still the honest answer if we have one.
-    return localSig ? { sig: localSig, transportFailed: true, error: "the node returned no signature" }
-                    : { error: "wallet/RPC returned no signature" };
-  } catch (e) {
-    if (isUserRejection(e)) throw e;
-    if (localSig && !(e && e.rpcError)) {
-      return { sig: localSig, transportFailed: true, error: (e && e.message) || String(e) };
+  const b64 = bytesToBase64(raw);
+  let waited = 0;
+  // Set once Helius itself rate-limited an attempt (notAccepted). From then on a REFUSAL of the same bytes
+  // is not proof that nothing landed: "already processed" means an earlier attempt did land, and a late
+  // BlockhashNotFound is checked before the status cache. So after a notAccepted, a refusal is reported as
+  // may-have-landed (transportFailed) and the confirm poll decides. (Our own proxy's notForwarded never
+  // reached a node, so it does not set this.)
+  let sawNotAccepted = false;
+  for (;;) {
+    try {
+      const sig = await rpc("sendTransaction", [b64, { encoding: "base64", skipPreflight: skipPreflight, preflightCommitment: "confirmed" }]);
+      if (sig) return { sig: sig };
+      // A null/empty return is not a transport failure — the call completed and gave us nothing.
+      // The local signature is still the honest answer if we have one.
+      return localSig ? { sig: localSig, transportFailed: true, error: "the node returned no signature" }
+                      : { error: "wallet/RPC returned no signature" };
+    } catch (e) {
+      if (isUserRejection(e)) throw e;
+      const refused = answeredRefusal(e);           // below 500 only — a 5xx is transport, whatever its body (R3-PX-01)
+      const base = refused ? notSentRetryMs(e) : null;
+      // Jitter so several clients told "retry in 1 s" do not stay phase-locked to the node's refill and lose
+      // to each other every second.
+      const wait = base == null ? null : base + Math.floor(Math.random() * Math.min(400, base * 0.4));
+      if (wait != null && waited + wait <= budget) {
+        if (notAccepted(e)) sawNotAccepted = true;
+        waited += wait;
+        await new Promise((r) => setTimeout(r, wait));
+        continue;                                     // the SAME bytes: the refused / not-accepted attempt was never taken
+      }
+      if (localSig && refused && sawNotAccepted && !notAccepted(e) && e.notForwarded !== true) {
+        return { sig: localSig, transportFailed: true, afterNotAccepted: true, error: (e && e.message) || String(e) };
+      }
+      if (localSig && !refused) {
+        return { sig: localSig, transportFailed: true, error: (e && e.message) || String(e) };
+      }
+      const out = localSig ? { error: (e && e.message) || String(e), sig: localSig }
+                           : { error: (e && e.message) || String(e) };
+      if (refused && e.notForwarded === true) out.notForwarded = true;
+      if (refused && notAccepted(e)) out.notAccepted = true;
+      return out;
     }
-    return localSig ? { error: (e && e.message) || String(e), sig: localSig }
-                    : { error: (e && e.message) || String(e) };
   }
 }
 

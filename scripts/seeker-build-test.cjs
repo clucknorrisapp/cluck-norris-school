@@ -592,8 +592,16 @@ function buildVariant(cwd, variant) {
       const iStatus = seam.indexOf('if (st && (st.confirmationStatus === "confirmed"');
       ok("⚠️ sign.js checks st.err BEFORE st.confirmationStatus — the P0 that shipped twice",
          iErr > 0 && iStatus > iErr, `err@${iErr} status@${iStatus}`);
+      // The poll's catch: a rate-limited read waits and retries, any other read failure keeps
+      // polling. Either way the block ends in `continue` and never throws or returns — a read
+      // failure is not an on-chain answer.
+      const fnAt = seam.indexOf("export async function confirmSignature(");
+      const fnSrc = fnAt < 0 ? "" : seam.slice(fnAt, seam.indexOf("\n}\n", fnAt));
+      const pollCatch = /result = await rpc\("getSignatureStatuses"[^\n]*\n\s*\} catch \(\w+\) \{([\s\S]*?)\n {4}\}\n {4}const st =/.exec(fnSrc);
+      const catchBody = pollCatch ? pollCatch[1].replace(/\/\/.*$/gm, "").trim() : "";
       ok("and an RPC read failure keeps polling rather than reporting a failure that did not happen",
-         /catch \(_\) \{\s*\n(\s*\/\/.*\n)*\s*continue;/.test(seam));
+         !!pollCatch && /continue;$/.test(catchBody) && !/\b(throw|return)\b/.test(catchBody),
+         pollCatch ? catchBody.slice(-80) : "confirmSignature's poll catch not found");
       ok("sign.js re-reads the LIVE public key before anything is built for signing",
          /export function assertSameAccount\(/.test(seam) && /live !== expected/.test(seam));
       ok("and diffs the wallet's returned message bytes against what it built",

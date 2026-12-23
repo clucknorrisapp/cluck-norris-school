@@ -392,8 +392,15 @@
       // poll and come back "unconfirmed", turning a clean, safely-retryable failure into an
       // ambiguous one nobody may retry. `r.unconfirmedSubmit` is the opposite case and is
       // excluded here: there the send never got an answer at all.
+      // `r.notForwarded` — our RPC proxy refused the submit (busy) and it was NEVER sent — or
+      // `r.notAccepted` — the RPC node's own rate limit refused it, also never taken: still a
+      // clean, safely-retryable failure, but it says nothing about the accounts in the batch, so it
+      // is marked `notSent` and kept OUT of the single-account retry below (R2-LEGIT-02: those
+      // retries asked the wallet to sign ~40 singles that the same busy proxy then refused too).
       if (r.error && !r.unconfirmedSubmit) {
-        batch.forEach(function (c) { rows.push(mergeRow(c, "failed", r.error, r.sig ? { sig: r.sig } : null)); });
+        var extra = r.sig ? { sig: r.sig } : null;
+        if (r.notForwarded || r.notAccepted) { extra = extra || {}; extra.notSent = true; }
+        batch.forEach(function (c) { rows.push(mergeRow(c, "failed", r.error, extra)); });
         continue;
       }
       if (!r.sig) {
@@ -504,11 +511,15 @@
     // first transaction may already have been in the cluster — a blind retry of a money
     // operation, triggered by nothing more than a slow node. An unconfirmed row is never
     // retried by anything; a person looks the signature up and decides.
+    //
+    // A batch our proxy refused without sending (`notSent`) is NOT re-planned: nothing about its
+    // accounts failed, and splitting it only multiplies the submits a busy proxy has to take. It
+    // stays "failed" (nothing landed, retry safe) for the person to run again.
     var retryAccounts = [];
     batches.forEach(function (b) {
       if (b.length <= 1) return;
       var repRow = rows.filter(function (r) { return r.tokenAccount === b[0].tokenAccount; }).pop();
-      if (repRow && repRow.outcome === "failed") retryAccounts = retryAccounts.concat(b);
+      if (repRow && repRow.outcome === "failed" && !repRow.notSent) retryAccounts = retryAccounts.concat(b);
     });
 
     if (retryAccounts.length) {
