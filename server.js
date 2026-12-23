@@ -13018,6 +13018,77 @@ app.post("/api/lock/record", async (req, res) => {
   }
 });
 
+// ── Proof strip (/api/proof) ─────────────────────────────────────────────────────────────────
+// A tiny "what has actually happened here" summary for /for-projects and the Locker Room:
+// locks made through the Locker Room and public payout receipts on the Project Hub.
+//
+// ⛔ A public request here NEVER reads the chain (the RPC plan is the free tier). Both numbers
+// come from data the server already holds: the recorded lock events (kv "recentLockEvents"),
+// whatever /api/lock/recent has already cached from its own scan, and the Hub's local ledgers.
+// There is deliberately no fill-by-scan: with nothing recorded the answer is {}.
+//
+// Partner and community activity only, as Lock of Fame separates it: the school's own token
+// (CLKN) and the treasury wallets are left out, and so are Hub dry runs.
+const PROOF_LOCKS_KV = "proofLocks";           // locks seen in the lock feed's cache, kept across restarts
+const PROOF_TTL_MS = 5 * 60 * 1000;
+let PROOF_CACHE = { at: 0, body: null };
+function proofLocks() {
+  const bySig = new Map();
+  const keep = (l) => { if (l && l.sig && l.mint && !bySig.has(l.sig)) bySig.set(l.sig, { sig: l.sig, mint: l.mint, creator: l.creator || null, symbol: l.symbol || null, ts: Number(l.ts || l.recordedAt) || 0 }); };
+  const saved = kv.get(PROOF_LOCKS_KV, []);
+  const events = kv.get("recentLockEvents", []);
+  const known = new Set([...saved, ...events].map((l) => l && l.sig));
+  const scanned = (_recentLocksCache.data || []).filter((l) => l && l.sig && !known.has(l.sig));
+  events.forEach(keep); saved.forEach(keep); scanned.forEach(keep);
+  if (scanned.length) kv.set(PROOF_LOCKS_KV, [...scanned.map((l) => bySig.get(l.sig)).filter(Boolean), ...saved].slice(0, 400));
+  return [...bySig.values()];
+}
+function proofSummary() {
+  const ours = new Set([TREASURY_WALLET, SOL_UNLOCK_WALLET]);
+  const locks = proofLocks().filter((l) => l.mint !== CLKN_MINT && !ours.has(l.creator));
+  const latest = locks.map((l) => ({ kind: "lock", label: String(l.symbol || (l.mint.slice(0, 4) + "…" + l.mint.slice(-4))).slice(0, 16), url: "/lock/" + encodeURIComponent(l.mint), at: l.ts }));
+  let receipts = 0;
+  for (const [id, p] of Object.entries(hubProjects())) {
+    if (p.mint === CLKN_MINT || p.dryRun === true) continue;
+    let view;
+    try { view = hubProjectViewCached(p); } catch (_) { continue; }
+    receipts += view.totals.receipts;
+    for (const prog of view.programs) {
+      for (const r of prog.payouts || []) {
+        if (!r.sig || r.state === "submitted") continue;
+        const at = Number(r.at) || 0;
+        latest.push({ kind: "receipt", label: String(p.symbol).slice(0, 16), url: "/hub/" + encodeURIComponent(id) + "/r/" + encodeURIComponent(r.sig), at: at && at < 1e12 ? at * 1000 : at });
+      }
+    }
+  }
+  if (!locks.length && !receipts) return {};
+  // Newest first, one line per kind and token so one payout batch cannot fill all three.
+  const seen = new Set();
+  return {
+    locks: locks.length,
+    lockWallets: new Set(locks.map((l) => l.creator).filter(Boolean)).size,
+    receipts,
+    latest: latest.sort((a, b) => b.at - a.at).filter((x) => { const k = x.kind + ":" + x.label; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3),
+  };
+}
+app.get("/api/proof", rateLimit("proof", { windowMs: 60000, max: 60, cors: true }), (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  try {
+    if (!PROOF_CACHE.body || Date.now() - PROOF_CACHE.at >= PROOF_TTL_MS) PROOF_CACHE = { at: Date.now(), body: proofSummary() };
+    return res.status(200).json(PROOF_CACHE.body);
+  } catch (err) {
+    console.warn("[proof] summary failed:", err.message);
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({});
+  }
+});
+app.get("/proof-strip.js", (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
+  res.type("application/javascript");
+  res.sendFile(join(__dirname, "public", "proof-strip.js"));
+});
+
 // Build an unsigned claim tx for one escrow (recipient is the only signer).
 app.post("/api/lock/claim-tx", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
