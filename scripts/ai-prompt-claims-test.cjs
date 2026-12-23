@@ -215,5 +215,55 @@ refuse(
   pin("the ranking line says RANKED BY FEES ÷ TVL, not BY YIELD", /RANKED BY FEES ÷ TVL/.test(cardFn) && !/RANKED BY YIELD/.test(cardFn), "same");
 }
 
+// ── The tools pass and the lesson counts, on the RENDERED copy ──────────────────────────────
+// Each surface is cut out of server.js and evaluated with stand-in values that appear nowhere
+// else ($37, 3 days, 99 lessons), so a typed figure cannot pass for a live one.
+{
+  console.log("\n  tools pass + lesson counts — tutor, Telegram guide cards, concierge, toolkit post:");
+  const stubs = {
+    TOOLGATE: { usd: 37, lamports: 40000000, days: 3 },
+    curriculumLessonCount: () => 99,
+    curriculumBeltRange: () => ["Firstbelt", "Lastbelt"],
+    curriculumPage: { counts: () => ({ lessons: 99, incubator: 98, lp: 97 }) },
+    TG_PUBLIC_BASE: "https://x.test", CLKN_MINT: "MINT", CLKN_DEXSCREENER: "dex.test",
+    REPLYBOT_NFA: "NFA", GUIDE_BODY: "", AI_DAILY_MAX: 5, safeContext: "", lang: "en",
+    aiLangDirective: () => "",
+  };
+  const run = (body) => new Function(...Object.keys(stubs), body)(...Object.values(stubs));
+  const cut = (from, to) => {
+    const a = src.indexOf(from), b = a < 0 ? -1 : src.indexOf(to, a);
+    if (b < 0) throw new Error("could not locate " + from);
+    return src.slice(a, b + to.length);
+  };
+  const tutorAt = src.lastIndexOf("  try {", startAt);
+  const about = run(cut("function guideRoute(", "\n}\n") + "return guideRoute('about');");
+  const surfaces = {
+    tutor: run(src.slice(tutorAt + "  try {".length, endAt + 2) + "\nreturn systemPrompt;"),
+    "concierge prompt": run(cut("function guideSystemPrompt(", "\n}\n") + "return guideSystemPrompt();"),
+    "guide cards": ["new", "basics", "lp"].map((k) => run(cut("function guideRoute(", "\n}\n") + `return guideRoute('${k}');`)).join("\n") + "\n" + about,
+    "toolkit post": run(cut("  const text =\n    \"🛠 <b>THE CLUCK NORRIS TOOLKIT", "clucknorris.app/tools\";") + "return text;"),
+  };
+  const check = (name, ok, why) => {
+    if (!ok) failures++;
+    console.log(`  ${ok ? "✓" : "✗"} ${name}`);
+    if (!ok) console.log(`      why: ${why}`);
+  };
+  for (const [who, text] of Object.entries(surfaces)) {
+    check(`${who}: no typed "$50" / "50 worth" / "fifty"`, !/\$\s?50\b|\b50 worth|\bfifty\b/i.test(text), "the figure is live: TOOLGATE.usd");
+    check(`${who}: the airdropper and Buy Special are not sold as pass tools`,
+      !/\((?=[^)]*(?:X-Ray|Holders))[^)]*(?:airdrop|Buy Special)[^)]*\)|(?:airdropper|Buy Special)[^.\n]{0,40}(?:unlocks?|are all) free|^- The airdropper|<b>Airdrop<\/b>[^\n]*(?:CLKN|SOL)/im.test(text),
+      "the Airdropper is free for everyone since 2026-09-22; Buy Special is not a promoted tool");
+    check(`${who}: no airdrop-eligibility or exclusive-rewards promise`, !/airdrop eligib|eligible for airdrops|exclusive rewards/i.test(text), "the holder airdrop was retired 2026-08-27");
+    check(`${who}: no retired belt name`, !/emeritus/i.test(text), "name the belts from the LESSONS array");
+  }
+  for (const who of ["tutor", "concierge prompt", "toolkit post"]) check(`${who}: quotes the live hold figure`, surfaces[who].includes("$37"), "render TOOLGATE.usd");
+  check("guide about card: quotes the live hold figure", about.includes("$37"), "render TOOLGATE.usd");
+  for (const who of ["tutor", "concierge prompt", "guide cards"]) {
+    check(`${who}: carries the live lesson count, and no other course size`,
+      /\b99[- ](?:progressive )?lesson/i.test(surfaces[who]) && !/\b(?:12|21)[- ](?:progressive )?lessons?\b/i.test(surfaces[who]),
+      "render curriculumLessonCount()");
+  }
+}
+
 console.log(failures === 0 ? "\nall passed\n" : `\n${failures} FAILING\n`);
 process.exit(failures === 0 ? 0 : 1);

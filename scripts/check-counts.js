@@ -92,7 +92,9 @@ for (const [re, what] of [
 //    lessons" when there are 13 is exactly the quiet-rot failure this guard exists for.
 //    Comments are stripped first, for the same reason as the App.jsx scan above.
 const serverCode = read("server.js").replace(/^\s*\/\/.*$/gm, "");
-for (const m of serverCode.matchAll(/(?:all\s+)?(\d+)\s+lessons\b/gi)) {
+// Up to two words may sit between the number and the noun ("12 progressive lessons", which the
+// first, adjacent-only pattern walked straight past), and the hyphenated "12-lesson course" counts.
+for (const m of serverCode.matchAll(/(?:all\s+)?\b(\d+)[\s-]+(?:[A-Za-z][A-Za-z-]*\s+){0,2}lessons?\b/gi)) {
   const n = Number(m[1]);
   // Only judge numbers that are plausibly THIS count — the file also talks about the Incubator
   // and the LP Lab, and flagging every "N lessons" in a 15k-line file would make this noisy
@@ -200,6 +202,31 @@ if (!fs.existsSync(CURRICULUM_PATH)) {
           `Run: node scripts/extract-curriculum.js`
         );
       }
+    }
+  }
+}
+
+// 7. public/curriculum.html's JSON-LD — what search engines quote. It is generated, but the
+//    generator once typed these numbers by hand. Checked per course, not against "any real
+//    count": "15 belt-ranked lessons" is wrong even though 15 is the LP Lab's total.
+const curriculumHtml = read("public/curriculum.html");
+const ldMatch = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(curriculumHtml);
+if (!ldMatch) {
+  problems.push("public/curriculum.html — JSON-LD not found. Run: node scripts/build-curriculum.cjs");
+} else {
+  const items = JSON.parse(ldMatch[1]).itemListElement || [];
+  for (const [name, expected] of [
+    ["Belt Course", counts.LESSONS],
+    ["Crypto 101 (Incubator)", counts.INCUBATOR_LESSONS],
+    ["LP Lab", counts.LP_LESSONS],
+  ]) {
+    const item = items.find((i) => i.name === name);
+    const said = item && /(\d+)[\s-]+(?:[A-Za-z][A-Za-z-]*\s+){0,2}lessons?\b/i.exec(item.description || "");
+    if (!said || Number(said[1]) !== expected) {
+      problems.push(
+        `public/curriculum.html — JSON-LD "${name}" says ${said ? said[1] : "no"} lessons, the source has ${expected}. ` +
+        `Run: node scripts/build-curriculum.cjs`
+      );
     }
   }
 }
