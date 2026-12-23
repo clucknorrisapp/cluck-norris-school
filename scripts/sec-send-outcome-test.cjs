@@ -681,8 +681,8 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
     const html = read("public/hub-pay.html");
     const fn = lift(html, "async function payNow(");
     const buttons = lift(html, "function payButtons(");
-    // The accessible page says results through showStatus/showErr and greys buttons with busy().
-    const helpers = ["function showStatus(", "function showErr(", "function busy(", "function refreshPay("].map((h) => lift(html, h)).filter(Boolean).join("\n");
+    // The accessible page says results through showStatus/showErr/showErrHtml and greys buttons with busy().
+    const helpers = ["function showStatus(", "function showErr(", "function showErrHtml(", "function busy(", "function refreshPay("].map((h) => lift(html, h)).filter(Boolean).join("\n");
     ok("pay() is found", !!fn);
     ok("payButtons() is found (every pay button moves together)", !!buttons);
     async function run(provider, sendAnswer, opts = {}) {
@@ -745,13 +745,16 @@ const b58stub = (b) => "LOCALSIG" + b.length + "_" + b[0];
       const blocked = () => ({ getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); }, removeItem() { throw new Error("SecurityError"); } });
       const working = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
       async function storeRun(storage, verify) {
-        const els = {}; const el = (id) => els[id] || (els[id] = fakeEl({ id, value: "" }));
+        const els = {}; const el = (id) => els[id] || (els[id] = fakeEl({ id, value: "", querySelector: () => null }));
         let asked = 0;
         const CU = loadCluckUtil((m) => {
           if (m === "getLatestBlockhash") return ANS.ok({ value: { blockhash: "BHH", lastValidBlockHeight: 1 } });
           if (m === "sendTransaction") return ANS.route500();   // no clear answer: the page verifies the signature it holds
           throw new Error("unexpected " + m);
         });
+        // The accessible page also calls the shared screen-reader helpers; this vm has no document, and
+        // their DOM work is not under test.
+        for (const k of ["announce", "focusAfter", "fieldError", "clearFieldError"]) CU[k] = () => {};
         const PK = function (s) { this.s = s; };
         const ctx = {
           $: el, esc: String, WALLET: "OWNER", PID: "proj", PROJECT: { symbol: "P", operatorWallets: ["OWNER"] }, PAYTO: { sol: "PAYTO" }, QUOTE: { id: "Q1", lamports: 1 },

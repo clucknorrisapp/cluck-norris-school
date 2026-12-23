@@ -45,6 +45,7 @@ import { shortAddr } from "../addr.js";
 import { signSendConfirm, rpcFn, splTokenShim, checkPendingSwap, checkUnsignedPending } from "../sign.js";
 import { loadBurnPending, saveBurnPending, clearBurnPending, BURN_PENDING_ESCAPE_MS } from "./burn-pending.js";
 import { noSignatureSentence, releasedSentence } from "../attempt-copy.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -116,7 +117,7 @@ function OutcomeCard({ o, onDismiss, onRetry, onCheckStatus, onStopWatching }) {
     <div className={"seeker-burn-outcome seeker-burn-outcome-" + o.status} role={o.status === "failed" || o.status === "unconfirmed" ? "alert" : "status"}>
       {o.status !== "released" ? (
         <p className="seeker-burn-outcome-title">
-          {o.status === "sent" ? "🔥 " : o.status === "failed" ? "⚠️ " : o.status === "unconfirmed" ? "⏳ " : ""}
+          <span aria-hidden="true">{o.status === "sent" ? "🔥 " : o.status === "failed" ? "⚠️ " : o.status === "unconfirmed" ? "⏳ " : ""}</span>
           {t(OUTCOME_LABEL[o.status])}
         </p>
       ) : null}
@@ -132,10 +133,10 @@ function OutcomeCard({ o, onDismiss, onRetry, onCheckStatus, onStopWatching }) {
                   URL. */}
               {o.receipt.usdValue != null ? <p>{t("Verified value destroyed")}: <strong className="seeker-firepit-destroyval">{fmtUsd(o.receipt.usdValue)}</strong></p> : null}
               {o.receipt.pctSupply != null ? <p>{fmtPctSupply(o.receipt.pctSupply)} {t("of total supply, verified on-chain.")}</p> : null}
-              {solscanTx(o.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+              {solscanTx(o.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
             </>
           ) : o.receiptError ? (
-            <p className="seeker-passgate-err">{t("The tokens were burned. The verified receipt could not be recorded:")} {o.receiptError}{solscanTx(o.sig) ? <> — <a className="seeker-forensic-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("view transaction on Solscan")}</a></> : null}</p>
+            <p className="seeker-passgate-err">{t("The tokens were burned. The verified receipt could not be recorded:")} {o.receiptError}{solscanTx(o.sig) ? <> — <a className="seeker-forensic-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("view transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></> : null}</p>
           ) : (
             <p>{t("Verifying the burn on-chain…")}</p>
           )}
@@ -145,13 +146,13 @@ function OutcomeCard({ o, onDismiss, onRetry, onCheckStatus, onStopWatching }) {
           {o.sig
             ? <p>{t("This was submitted but had no on-chain status after 30 seconds. It may still have landed — check before doing anything else. Resending it if it already landed would burn the tokens a second time.")}</p>
             : <p>{noSignatureSentence()}</p>}
-          {solscanTx(o.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+          {solscanTx(o.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(o.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
           <div className="seeker-burn-outcome-actions">
             {/* With a signature this asks the chain about it; without one only the attempt's own
                 lifetime (blockhash proven dead) can release it — and then the balance re-read is
                 the only claim. Either way there is a button: a missing signature is tracked, never
                 treated as nothing to look up. */}
-            <button type="button" className="seeker-btn seeker-btn-quiet" disabled={o.checking} onClick={onCheckStatus}>{o.checking ? t("Checking…") : t("Check status")}</button>
+            <button type="button" className="seeker-btn seeker-btn-quiet" aria-disabled={(o.checking) ? "true" : undefined} onClick={(o.checking) ? undefined : (onCheckStatus)}>{o.checking ? t("Checking…") : t("Check status")}</button>
           </div>
           {showEscape ? (
             <div className="seeker-swap-pending-escape">
@@ -197,7 +198,7 @@ export default function ProjectBurnPane({ wallet }) {
   useI18nReady();
   const online = useOnline();
   const [mintInput, setMintInput] = React.useState("");
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [phase, setPhase] = React.useState("form"); // form | loading | loaded | unavailable | refused
   const [errKind, setErrKind] = React.useState("unavailable");
   const [errMsg, setErrMsg] = React.useState(null);
@@ -529,8 +530,8 @@ export default function ProjectBurnPane({ wallet }) {
           autoComplete="off"
           spellCheck="false"
         />
-        {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
-        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={loadTokenFromInput} disabled={phase === "loading"}>
+        <FormError error={formError} tick={formErrTick} id="projectburn-form-error" />
+        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(phase === "loading") ? undefined : (loadTokenFromInput)} aria-disabled={(phase === "loading") ? "true" : undefined}>
           {phase === "loading" ? t("Reading…") : t("Load token")}
         </button>
       </div>
@@ -575,9 +576,9 @@ export default function ProjectBurnPane({ wallet }) {
                 placeholder="0"
               />
               <div className="seeker-burn-pctrow">
-                <button type="button" className="seeker-btn seeker-btn-quiet" disabled={balance == null} onClick={() => setPct(25)}>25%</button>
-                <button type="button" className="seeker-btn seeker-btn-quiet" disabled={balance == null} onClick={() => setPct(50)}>50%</button>
-                <button type="button" className="seeker-btn seeker-btn-quiet" disabled={balance == null} onClick={() => setPct(100)}>{t("Max")}</button>
+                <button type="button" className="seeker-btn seeker-btn-quiet" aria-disabled={(balance == null) ? "true" : undefined} onClick={(balance == null) ? undefined : (() => setPct(25))}>25%</button>
+                <button type="button" className="seeker-btn seeker-btn-quiet" aria-disabled={(balance == null) ? "true" : undefined} onClick={(balance == null) ? undefined : (() => setPct(50))}>50%</button>
+                <button type="button" className="seeker-btn seeker-btn-quiet" aria-disabled={(balance == null) ? "true" : undefined} onClick={(balance == null) ? undefined : (() => setPct(100))}>{t("Max")}</button>
               </div>
               {amtNum > 0 ? (
                 <p className={"seeker-burn-live" + (overBalance ? " seeker-burn-live-err" : "")}>

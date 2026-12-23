@@ -10,11 +10,15 @@
   h1{font-family:var(--disp);letter-spacing:1px;font-size:24px;margin:0 0 6px;}
   .sub{color:var(--muted);font-size:var(--body-text);margin:0 0 18px;}
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 0 14px;}
-  .k{font-family:var(--disp);font-size:12px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;}
+  .k{font-family:var(--disp);font-weight:400;font-size:12px;letter-spacing:2px;color:var(--muted);margin:0 0 8px;display:block;}
+  .k:focus{outline:none;}
   .row{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px;}
   .row:last-child{border-bottom:none;}
   .row b{font-family:var(--mono);font-weight:400;word-break:break-all;text-align:right;max-width:62%;}
-  .ok{color:#10B981;} .bad{color:#EF4444;} .warn{color:#FFB627;}
+  .ok{color:#10B981;} .bad{color:var(--red-text,#FF8A8A);} .warn{color:#FFB627;}
+  a{color:var(--accent,#FFB627);} .row a{text-decoration:underline;}
+  input[type=checkbox]{width:20px;height:20px;padding:0;margin:0 8px 0 0;vertical-align:middle;accent-color:#FF7A18;}
+  label.fl{display:block;font-family:var(--disp);font-size:12px;letter-spacing:1.5px;color:var(--muted);margin:10px 0 4px;}
   input{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);
         border-radius:8px;padding:10px;font-family:var(--mono);font-size:13px;}
   button{font-family:var(--disp);letter-spacing:1.5px;border:none;border-radius:8px;padding:11px 18px;
@@ -26,14 +30,14 @@
   .muted{color:var(--muted);font-size:13px;}
   pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;overflow-x:auto;font-size:12px;}
 </style></head><body>
-<div class="wrap">
+<main class="wrap" id="main">
   <h1>TOKEN METADATA LOCK</h1>
   <p class="sub">Scanners warn that <b>&ldquo;the creator can change this token&rdquo;</b> based on <b>three separate
   on-chain switches</b> — mint authority, freeze authority, and metadata mutability. This tool reads all three and
   lets you revoke each one, one at a time, with its own confirmation. Free, no signup, no wallet needed to look.</p>
 
   <div class="card">
-    <div class="k">READ THIS FIRST — IT IS PERMANENT</div>
+    <h2 class="k">READ THIS FIRST — IT IS PERMANENT</h2>
     <p class="muted" style="margin:0 0 10px;line-height:1.7">Locking metadata is <b>irreversible</b>. Afterwards
     nobody can change your token's <b>name, symbol, logo, description or creators</b> — not a hacker, not a
     future you. There is no undo, no support ticket, no recovery.</p>
@@ -46,20 +50,20 @@
   </div>
 
   <div class="card">
-    <div class="k">TOKEN</div>
+    <label class="k" for="mint">TOKEN — MINT ADDRESS</label>
     <input id="mint" placeholder="mint address" autocomplete="off" spellcheck="false"/>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-      <button id="load">LOAD</button>
-      <button id="connect" class="alt">CONNECT WALLET</button>
-      <button id="disconnect" class="alt" hidden>DISCONNECT</button>
+      <button type="button" id="load">LOAD</button>
+      <button type="button" id="connect" class="alt">CONNECT WALLET</button>
+      <button type="button" id="disconnect" class="alt" hidden>DISCONNECT</button>
     </div>
-    <p class="muted" id="walletLine" style="margin:10px 0 0"></p>
+    <p class="muted" id="walletLine" role="status" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
 
   <div id="state"></div>
   <div id="plan"></div>
   <div id="out"></div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script src="/cluck-wallet.js?v=2"></script>
@@ -110,6 +114,26 @@
     return fetch(path + sep + 'key=' + encodeURIComponent(KEYQ), opts).then(function(r){ return r.json(); });
   }
   function esc2(v){ return esc(v == null ? '—' : String(v)); }
+  // A button that changes its own label while a step runs: say the new step out loud too.
+  function setBtn(btn, text){ btn.textContent = text; CluckUtil.announce(text.charAt(0) + text.slice(1).toLowerCase()); }
+  // The three result areas are rebuilt with innerHTML. A screen reader needs the NEW card said:
+  // its title (or, for an error card, its message), and errors assertively.
+  function watchCards(el, skipTitled){
+    CluckUtil.watchStatus(el, null, {
+      subtree: false,
+      // A card marked data-said is announced by its own flow (LOAD says the lifted hold and the fresh
+      // read in one announcement; a second, polite one here would cut it off).
+      pick: function(root){ var c = root.lastElementChild; return !c || c.hasAttribute('data-said') || (skipTitled && c.querySelector('.k')) ? null : c; },
+      text: function(card){
+        var k = card.querySelector('.k'), p = card.querySelector('p.muted'), t;
+        if (!k) return card.textContent;
+        t = k.textContent; if (p && !/WHAT THIS|UNSIGNED|ON-CHAIN NOW/.test(t)) t += '. ' + p.textContent;
+        return t;
+      },
+      assertive: function(card){ return !card.querySelector('.k') && !!card.querySelector('.bad'); }
+    });
+  }
+  watchCards($('state'), true); watchCards($('plan'), false); watchCards($('out'), false);
 
   // ---- wallet ---------------------------------------------------------------------------------
   $('connect').addEventListener('click', function(){
@@ -117,6 +141,7 @@
       provider = res.provider; wallet = res.pubkey;
       $('walletLine').innerHTML = 'Connected: <b>' + esc(res.name || '') + '</b> — ' + esc(wallet);
       $('connect').hidden = true; $('disconnect').hidden = false;
+      CluckUtil.focusAfter('#disconnect');
       dropPlan();
       render();
     }).catch(function(e){ $('walletLine').innerHTML = '<span class="bad">' + esc(e.message || 'connect failed') + '</span>'; });
@@ -126,8 +151,9 @@
   $('disconnect').addEventListener('click', function(){
     CluckWallet.disconnect();
     provider = null; wallet = null;
-    $('walletLine').textContent = '';
+    $('walletLine').textContent = 'Wallet disconnected.';
     $('connect').hidden = false; $('disconnect').hidden = true;
+    CluckUtil.focusAfter('#connect');
     dropPlan();
     render();
   });
@@ -196,19 +222,30 @@
           (ev && held === h ? ' <span class="muted">The held transaction ' + esc(ev.what) + ', but this read could not be taken from after it — re-load again in a few seconds.</span>' : '') + '</div>';
         return;
       }
+      var lifted = '';
       if (ev && held === h && Number(d.contextSlot) >= ev.slot) {
         held = null;
-        $('out').innerHTML = '<div class="card"><span class="ok">The held transaction ' + esc(ev.what) + '.</span> <span class="muted">The hold is lifted; what is shown below is read from after it.</span></div>';
+        $('out').innerHTML = '<div class="card" data-said><span class="ok">The held transaction ' + esc(ev.what) + '.</span> <span class="muted">The hold is lifted; what is shown below is read from after it.</span></div>';
+        lifted = 'The held transaction ' + ev.what + '. The hold is lifted. ';
       }
       revokedNow = {}; metaDone = false;   // this read is the chain as it is now
       loaded = d; render();
+      var holdSay = '';
       if (held) {
         var n = $('heldNote');
         if (n) n.innerHTML = held.mint && held.mint !== d.mint
           ? '<b>Still on hold.</b> The held change is for another token (<span class="mono" translate="no">' + esc(held.mint) + '</span>): re-load that one to check it. Signing stays off on this page until it is settled.'
           : '<b>Not settled yet</b> — it may still land. Re-load again in a minute. Signing stays off until the chain shows it landed or failed, or is past the last block it could land in.' +
             (held.lvbh == null ? ' This one\'s lifetime is unknown, so if it never shows up on Solscan, check your wallet\'s activity — closing this tab is the only way to lift the hold.' : '');
+        holdSay = (n && n.textContent) || 'Signing stays on hold.';
       }
+      // One announcement for the whole read (a second one would cut the first off): what happened to
+      // a hold, what the token's three switches are, and whether signing is still held.
+      var openN = (d.authorities.mintAuthority ? 1 : 0) + (d.authorities.freezeAuthority ? 1 : 0) + (d.metadata && d.metadata.isMutable ? 1 : 0);
+      var said = lifted + 'Token loaded. ' + (openN ? openN + ' of 3 switches still live: ' : 'All three switches are already locked.') +
+        [d.authorities.mintAuthority ? 'mint authority' : '', d.authorities.freezeAuthority ? 'freeze authority' : '', (d.metadata && d.metadata.isMutable) ? 'metadata editable' : ''].filter(Boolean).join(', ');
+      if (holdSay) said += (/\.$/.test(said) ? ' ' : '. ') + holdSay;
+      CluckUtil.focusAfter('#state h2', { announce: said });
     }).catch(function(e){ if (my === loadSeq) $('state').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>'; });
   });
   // Evidence that the held transaction can no longer change anything, with the slot it was seen at:
@@ -270,7 +307,7 @@
       var authority = a[r.key];
       var sectionId = r.type === 0 ? 'mint-section' : 'freeze-section';
       if (!authority) {
-        out += '<div class="card" id="' + sectionId + '"><div class="k">' + r.title + ' <span class="ok">— already revoked</span></div>' +
+        out += '<div class="card" id="' + sectionId + '"><h2 class="k">' + r.title + ' <span class="ok">— already revoked</span></h2>' +
           '<p class="muted" style="margin:0;line-height:1.7">Nothing to do. No one can ' +
           (r.type === 0 ? 'mint more of this token' : 'freeze a holder') + ', including you.</p></div>';
         return;
@@ -280,7 +317,7 @@
       var bricked = r.type === 1 && a.defaultAccountStateFrozen;
       var match = wallet && wallet === authority;
       var body = '<p class="muted" style="margin:0 0 8px;line-height:1.7">' + r.what + '</p>' +
-        '<div class="danger">⚠️ <b>Irreversible.</b> ' + r.cost + '</div>';
+        '<div class="danger"><span aria-hidden="true">⚠️ </span><b>Irreversible.</b> ' + r.cost + '</div>';
       if (bricked) {
         body += '<p class="muted" style="margin:8px 0 0"><span class="bad">Blocked.</span> This mint sets new accounts ' +
           'to <b>frozen</b> by default. Revoking its freeze authority would leave every new holder permanently frozen ' +
@@ -288,12 +325,12 @@
       } else {
         body += '<label style="display:block;margin:10px 0 0"><input type="checkbox" class="rvx" data-t="' + r.type + '"/> ' +
           'I understand this cannot be undone by anyone, including me</label>' +
-          '<div style="margin-top:10px"><button id="rv' + r.type + '" disabled>REVOKE ' + r.title + '</button></div>' +
+          '<div style="margin-top:10px"><button type="button" id="rv' + r.type + '" disabled>REVOKE ' + r.title + '</button></div>' +
           (wallet
             ? (match ? '' : '<p class="muted" style="margin:8px 0 0"><span class="bad">Connected wallet is not this authority.</span> Only ' + esc2(authority) + ' can sign.</p>')
             : '<p class="muted" style="margin:8px 0 0">Connect ' + esc2(authority) + ' to revoke this.</p>');
       }
-      out += '<div class="card" id="' + sectionId + '"><div class="k">' + r.title + ' <span class="bad">(live — irreversible to revoke)</span></div>' + body + '</div>';
+      out += '<div class="card" id="' + sectionId + '"><h2 class="k">' + r.title + ' <span class="bad">(live — irreversible to revoke)</span></h2>' + body + '</div>';
     });
     return out;
   }
@@ -325,14 +362,14 @@
     var forMint = loaded.mint;
     if (sending || mintMismatch() || revokedNow[forMint + ':' + type]) return;
     var my = startFlow();
-    btn.disabled = true; btn.textContent = 'BUILDING…';
+    btn.disabled = true; setBtn(btn, 'BUILDING…');
     api('/api/token-authority/prepare', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mint: loaded.mint, authorityType: type }),
     }).then(function(d){
       if (!d.ok) throw new Error(d.error || 'could not build the revocation');
       stillMine(my);
-      btn.textContent = 'SIGNING…';
+      setBtn(btn, 'SIGNING…');
       var tx = solanaWeb3.Transaction.from(Uint8Array.from(atob(d.unsignedBase64), function(c){ return c.charCodeAt(0); }));
       return provider.signTransaction(tx).then(function(signed){ return { d: d, signed: CluckWallet.asTransaction(signed, tx) }; });
     }).then(function(x){
@@ -364,8 +401,8 @@
     var rows = [['Mint', '<span class="mono" translate="no">' + esc2(loaded.mint) + '</span>']];
     if (m) rows.push(['Name', esc2(m.name)], ['Symbol', esc2(m.symbol)]);
     rows.push(
-      ['Mint authority', shown.mintAuthority ? '<span class="bad">' + esc2(shown.mintAuthority) + '</span>' : '<span class="ok">revoked</span>'],
-      ['Freeze authority', shown.freezeAuthority ? '<span class="bad">' + esc2(shown.freezeAuthority) + '</span>' : '<span class="ok">revoked</span>'],
+      ['Mint authority', shown.mintAuthority ? '<span class="bad"><span class="ck-sr-only">Still live, held by </span>' + esc2(shown.mintAuthority) + '</span>' : '<span class="ok">revoked</span>'],
+      ['Freeze authority', shown.freezeAuthority ? '<span class="bad"><span class="ck-sr-only">Still live, held by </span>' + esc2(shown.freezeAuthority) + '</span>' : '<span class="ok">revoked</span>'],
       ['Metadata mutable', !m ? '<span class="muted">no metadata account</span>'
         : (m.isMutable ? '<span class="warn">YES — this is the flag</span>' : '<span class="ok">already immutable</span>')]
     );
@@ -379,27 +416,27 @@
     // up front — current state, what revoking/locking costs in one line, and a jump straight to
     // that decision's OWN confirmation below — before the raw on-chain dump.
     var decisions = [
-      { label: '🔒 Lock branding (metadata immutable)', anchor: 'metadata-section',
+      { label: '<span aria-hidden="true">🔒 </span>Lock branding (metadata immutable)', anchor: 'metadata-section',
         na: !m, done: !!(m && !m.isMutable),
         line: !m ? 'No metadata account on this mint — there is nothing here to lock.'
           : (m.isMutable ? 'Freezes name, symbol, image and creators forever — including for you.'
                          : 'Already locked — nobody can change name, symbol or image, including you.') },
-      { label: '🪙 Revoke mint authority', anchor: 'mint-section', na: false, done: !shown.mintAuthority,
+      { label: '<span aria-hidden="true">🪙 </span>Revoke mint authority', anchor: 'mint-section', na: false, done: !shown.mintAuthority,
         line: shown.mintAuthority ? 'Caps supply forever — you can never mint another unit after this.'
                                : 'Already revoked — supply is capped forever.' },
-      { label: '🧊 Revoke freeze authority', anchor: 'freeze-section', na: false, done: !shown.freezeAuthority,
+      { label: '<span aria-hidden="true">🧊 </span>Revoke freeze authority', anchor: 'freeze-section', na: false, done: !shown.freezeAuthority,
         line: shown.freezeAuthority ? 'You give up the power to freeze any holder\'s tokens, ever again.'
                                  : 'Already revoked — no one, including you, can freeze a holder.' }
     ];
-    var html = '<div class="card"><div class="k">THREE SEPARATE DECISIONS — EACH WITH ITS OWN CONFIRMATION</div>' +
+    var html = '<div class="card"><h2 class="k">THREE SEPARATE DECISIONS — EACH WITH ITS OWN CONFIRMATION</h2>' +
       decisions.map(function(d){
         var pill = d.na ? '<span class="muted">n/a</span>' : (d.done ? '<span class="ok">done</span>' : '<span class="bad">live</span>');
-        var link = d.na ? '' : ' &nbsp;<a href="#' + d.anchor + '" style="color:var(--text)">review ↓</a>';
+        var link = d.na ? '' : ' &nbsp;<a href="#' + d.anchor + '" style="color:var(--text);text-decoration:underline">review<span class="ck-sr-only"> this decision</span> <span aria-hidden="true">↓</span></a>';
         return '<div class="row"><span>' + d.label + '<br><span class="muted" style="font-size:12px;font-family:var(--body)">' +
           esc(d.line) + '</span></span><b style="font-family:var(--body)">' + pill + link + '</b></div>';
       }).join('') + '</div>';
 
-    html += '<div class="card"><div class="k">ON-CHAIN NOW</div>' +
+    html += '<div class="card"><h2 class="k">ON-CHAIN NOW</h2>' +
       rows.map(function(r){ return '<div class="row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') +
       '</div>';
 
@@ -413,7 +450,7 @@
     if (shown.freezeAuthority) openFlags.push('<li><b>Freeze authority is live.</b> Whoever holds it can freeze any ' +
       'holder\'s tokens in place, so they cannot sell.</li>');
     if (openFlags.length) {
-      html += '<div class="card"><div class="k">⚠️ TWO OTHER FLAGS ARE STILL OPEN</div>' +
+      html += '<div class="card"><h2 class="k"><span aria-hidden="true">⚠️ </span>TWO OTHER FLAGS ARE STILL OPEN</h2>' +
         '<p class="muted" style="margin:0 0 8px;line-height:1.7">Scanners flag three separate things, and ' +
         (m && m.isMutable ? 'locking metadata on its own <b>will not clear the warning</b>. ' : '') +
         'Your token still has:</p>' +
@@ -421,7 +458,7 @@
         '<p class="muted" style="margin:0;line-height:1.7">Both can be revoked below — permanently, with your own ' +
         'wallet. Read what each one costs you first.</p></div>';
     } else if (m && m.isMutable) {
-      html += '<div class="card"><div class="k">GOOD NEWS</div><p class="muted" style="margin:0;line-height:1.7">' +
+      html += '<div class="card"><h2 class="k">GOOD NEWS</h2><p class="muted" style="margin:0;line-height:1.7">' +
         'Mint and freeze authority are already revoked, so <b>metadata is the only flag left</b> on this token. ' +
         'Locking it clears the warning completely.</p></div>';
     }
@@ -430,7 +467,7 @@
     // open. Render the metadata verdict, then fall through to the revocation section, which used
     // to be unreachable for exactly the tokens that needed it.
     if (m && !m.isMutable) {
-      html += '<div class="card" id="metadata-section"><span class="ok">✅ This token\'s metadata is already immutable. Nobody can change ' +
+      html += '<div class="card" id="metadata-section"><span class="ok"><span aria-hidden="true">✅ </span>This token\'s metadata is already immutable. Nobody can change ' +
         'its name, symbol, URI or creators — including you. Nothing here can undo that.</span></div>';
     } else if (!m) {
       html += '<div class="card" id="metadata-section"><p class="muted" style="margin:0;line-height:1.7">This mint has <b>no Metaplex ' +
@@ -454,14 +491,14 @@
 
     // STEP 1 — still reversible. This is the whole point of splitting the flow: you get to LOOK
     // at the result before anything becomes permanent.
-    html += '<div class="card"><div class="k">STEP 1 — UPDATE WHAT IT SHOWS <span class="ok">(reversible)</span></div>' +
-      '<input id="newUri" placeholder="https://arweave.net/… new metadata URI" autocomplete="off" spellcheck="false"/>' +
+    html += '<div class="card"><h2 class="k">STEP 1 — UPDATE WHAT IT SHOWS <span class="ok">(reversible)</span></h2>' +
+      '<label class="fl" for="newUri">NEW METADATA URI</label><input id="newUri" placeholder="https://arweave.net/… new metadata URI" autocomplete="off" spellcheck="false"/>' +
       '<p class="muted" style="margin:8px 0 0">If the current URI is an <b>ipfs.io</b> gateway link, replace it. That gateway is ' +
       'being retired. While metadata is still mutable you can run this as many times as you need.</p>' +
-      '<input id="imgOverride" placeholder="optional: ipfs://… or https://… image to use instead" autocomplete="off" spellcheck="false" style="margin-top:8px"/>' +
+      '<label class="fl" for="imgOverride">IMAGE (OPTIONAL)</label><input id="imgOverride" placeholder="optional: ipfs://… or https://… image to use instead" autocomplete="off" spellcheck="false"/>' +
       '<p class="muted" style="margin:8px 0 0">Leave the image box empty and the rebuild keeps the image the token already has. ' +
       'Fill it in only if you have pinned the logo somewhere you control — <b>paste the exact file</b>, not a resized copy.</p>' +
-      '<textarea id="descOverride" rows="4" placeholder="optional: replace the description (leave empty to keep the current one)" ' +
+      '<label class="fl" for="descOverride">DESCRIPTION (OPTIONAL)</label><textarea id="descOverride" rows="4" placeholder="optional: replace the description (leave empty to keep the current one)" ' +
       'style="margin-top:8px;width:100%;box-sizing:border-box;font:inherit;color:inherit;background:rgba(0,0,0,0.25);' +
       'border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:10px"></textarea>' +
       '<p class="muted" style="margin:8px 0 0">The description is the only prose a holder sees in a wallet. After Step 2 it is frozen ' +
@@ -472,19 +509,19 @@
       'It is <b>not</b> the on-chain verified creator and nothing reads it for authority — but it is a third-party URL that gets ' +
       'frozen with everything else, and stays pointing there even if that domain later changes hands.</p>' +
       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
-      '<button id="rebuild" class="alt">REBUILD JSON → ARWEAVE</button>' +
-      '<button id="doUpdate"' + dis + '>BUILD UPDATE (KEEPS IT EDITABLE)</button></div>' +
+      '<button type="button" id="rebuild" class="alt">REBUILD JSON → ARWEAVE</button>' +
+      '<button type="button" id="doUpdate"' + dis + '>BUILD UPDATE (KEEPS IT EDITABLE)</button></div>' +
       '<p class="muted" style="margin:8px 0 0">Rebuild reads the CURRENT JSON, keeps every field, and gives the image a durable ' +
       'home: it mirrors the original bytes to Arweave, and only if that is not possible falls back to <b>ipfs://</b> ' +
       '(same file, gateway-agnostic). It never downscales your logo.</p>' + gate + '</div>';
 
     // STEP 2 — the irreversible one, with the checklist that should stand between them.
-    html += '<div class="card" id="metadata-section"><div class="k">STEP 2 — LOCK FOREVER <span class="bad">(irreversible)</span></div>' +
+    html += '<div class="card" id="metadata-section"><h2 class="k">STEP 2 — LOCK FOREVER <span class="bad">(irreversible)</span></h2>' +
       '<p class="muted" style="margin:0 0 10px">Only after you have seen the token render correctly. Check all three:</p>' +
       '<label style="display:block;margin:4px 0"><input type="checkbox" class="cx"/> The URI above loads, and the image inside it loads</label>' +
       '<label style="display:block;margin:4px 0"><input type="checkbox" class="cx"/> A wallet (Phantom/Solflare) shows the right name and logo</label>' +
       '<label style="display:block;margin:4px 0"><input type="checkbox" class="cx"/> Name, symbol and creators are final — no rebrand planned</label>' +
-      '<div style="margin-top:10px"><button id="doLock" disabled>BUILD LOCK</button></div>' +
+      '<div style="margin-top:10px"><button type="button" id="doLock" disabled>BUILD LOCK</button></div>' +
       '<p class="muted" style="margin:8px 0 0">After this, nobody can change the name, symbol, URI or creators of this token again — including you.</p></div>';
 
     html += revokeSection(a);
@@ -512,7 +549,7 @@
     var mySeq = ++rebuildSeq, forMint = loaded.mint;
     buildSeq++; building = false;   // a BUILD still in flight would land on the rebuild's card
     rebuilding = true;
-    var btn = $('rebuild'); btn.disabled = true; btn.textContent = 'REBUILDING…';
+    var btn = $('rebuild'); btn.disabled = true; setBtn(btn, 'REBUILDING…');
     applyLock();   // BUILD UPDATE / LOCK wait for it: a plan built now would be replaced by the rebuild's card
     // A result for a token that was replaced (LOAD) since, or a superseded rebuild, is dropped: it would
     // put the old token's new JSON into this token's URI field.
@@ -534,9 +571,9 @@
       if (mySeq === rebuildSeq) done();   // the latest rebuild always releases the lock
       if (!current()) return;
       if (!d.ok) { $('plan').innerHTML = '<div class="card"><span class="bad">' + esc2(d.error) + '</span>' +
-        ((d.steps||[]).length ? '<pre>' + esc(d.steps.join('\n')) + '</pre>' : '') + '</div>'; return; }
+        ((d.steps||[]).length ? '<pre tabindex="0" role="region" aria-label="Rebuild log">' + esc(d.steps.join('\n')) + '</pre>' : '') + '</div>'; return; }
       $('newUri').value = d.newUri;
-      $('plan').innerHTML = '<div class="card"><div class="k">NEW METADATA JSON — ON ARWEAVE</div>' +
+      $('plan').innerHTML = '<div class="card"><h2 class="k">NEW METADATA JSON — ON ARWEAVE</h2>' +
         '<div class="row"><span>Method</span><b>' + (d.method === 'arweave-mirror'
             ? '<span class="ok">image mirrored to Arweave (exact + permanent)</span>'
             : d.method === 'override'
@@ -551,7 +588,7 @@
             ? '<span class="warn">REPLACED</span> — ' + esc2(String(d.json && d.json.description || '').length) + ' chars'
             : '<span class="ok">unchanged</span>') + '</b></div>' +
         '<div class="row"><span>Fields kept</span><b>' + esc2((d.preservedKeys||[]).join(', ')) + '</b></div>' +
-        '<pre>' + esc((d.steps||[]).join('\n')) + '</pre>' +
+        '<pre tabindex="0" role="region" aria-label="Rebuild log">' + esc((d.steps||[]).join('\n')) + '</pre>' +
         '<p class="muted">Open the new JSON and its image above and check they load. Then use ' +
         '<b>BUILD UPDATE</b> — still reversible.</p></div>';
     }).catch(function(e){
@@ -594,8 +631,8 @@
       var plan = { d: d, body: body, wallet: wallet };
       shownPlan = plan;
       var c = d.changes, p = d.preserved;
-      $('plan').innerHTML = '<div class="card"><div class="k">WHAT THIS TRANSACTION DOES' +
-        (d.irreversible ? ' — <span class="bad">IRREVERSIBLE</span>' : ' — <span class="ok">REVERSIBLE</span>') + '</div>' +
+      $('plan').innerHTML = '<div class="card"><h2 class="k">WHAT THIS TRANSACTION DOES' +
+        (d.irreversible ? ' — <span class="bad">IRREVERSIBLE</span>' : ' — <span class="ok">REVERSIBLE</span>') + '</h2>' +
         '<div class="row"><span>Mint</span><b class="mono" translate="no">' + esc(body.mint) + '</b></div>' +
         '<div class="row"><span>isMutable</span><b>' + (d.irreversible
             ? 'true → <span class="bad">false</span>'
@@ -603,24 +640,26 @@
         '<div class="row"><span>URI</span><b>' + (c.uri.changed
             ? esc2(c.uri.from) + '<br>→ <span class="ok">' + esc2(c.uri.to) + '</span>'
             : esc2(c.uri.to) + '<br><span class="warn">unchanged' + (d.irreversible ? ' — frozen as-is' : '') + '</span>') + '</b></div>' +
-        '<div class="k" style="margin:14px 0 8px">PRESERVED EXACTLY</div>' +
+        '<h3 class="k" style="margin:14px 0 8px">PRESERVED EXACTLY</h3>' +
         '<div class="row"><span>Name / Symbol</span><b>' + esc2(p.name) + ' / ' + esc2(p.symbol) + '</b></div>' +
         '<div class="row"><span>Creators</span><b>' + (p.creators ? esc2(JSON.stringify(p.creators)) : 'none') + '</b></div>' +
         '<div class="row"><span>Seller fee</span><b>' + esc2(p.sellerFeeBasisPoints) + ' bps</b></div>' +
         '<div class="row"><span>Update authority</span><b>' + esc2(p.updateAuthority) + ' <span class="muted">(not reassigned)</span></b></div>' +
         (d.irreversible
-          ? '<div class="danger">⚠️ <b>Irreversible.</b> After this lands, the name, symbol, URI and creators can never be changed again by anyone — including you.</div>'
+          ? '<div class="danger"><span aria-hidden="true">⚠️ </span><b>Irreversible.</b> After this lands, the name, symbol, URI and creators can never be changed again by anyone — including you.</div>'
           : '<div class="card" style="background:rgba(16,185,129,0.06);border-color:rgba(16,185,129,0.3);margin:12px 0"><b class="ok">Still editable after this.</b> ' +
             'Send it, then go and check the token in a wallet and on the aggregators. Come back for Step 2 only when it looks right.</div>') +
         '<p class="bad" id="planStale" hidden>The wallet changed after this was built — build it again with the wallet that will sign.</p>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="sign">SIGN IN WALLET &amp; SEND</button>' +
-        '<button id="showraw" class="alt">SHOW RAW TX</button></div><div id="rawtx"></div></div>';
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="sign">SIGN IN WALLET &amp; SEND</button>' +
+        '<button type="button" id="showraw" class="alt">SHOW RAW TX</button></div><div id="rawtx"></div></div>';
       $('sign').addEventListener('click', function(){ signAndSend(plan); });
       applyLock();
+      CluckUtil.focusAfter('#plan h2');
       var rawB64 = d.unsignedBase64;
       // Into the plan card, never over #out: #out may hold a send's signature link.
       $('showraw').addEventListener('click', function(){
-        $('rawtx').innerHTML = '<div class="k" style="margin:14px 0 8px">UNSIGNED TRANSACTION (base64)</div><pre>' + esc(rawB64) + '</pre>';
+        $('rawtx').innerHTML = '<h3 class="k" style="margin:14px 0 8px">UNSIGNED TRANSACTION (base64)</h3><pre tabindex="0" role="region" aria-label="Unsigned transaction, base64">' + esc(rawB64) + '</pre>';
+        CluckUtil.announce('Unsigned transaction (base64) shown below the plan.');   // inside the plan card: no card watcher sees it
       });
     }).catch(function(e){ if (!mine()) return; building = false; applyLock(); $('plan').innerHTML = '<div class="card"><span class="bad">' + esc(e.message) + '</span></div>'; });
   }
@@ -735,7 +774,7 @@
   // landed, so the page keeps the wallet's own signature, keeps checking the chain with it, and holds.
   function sendAndConfirm(signed, blockhash, lastValid, btn){
     var localSig = localSigOf(signed);
-    btn.textContent = 'SENDING…';
+    setBtn(btn, 'SENDING…');
     if (localSig) showSent(localSig, 'SENDING', 'Handed to the network. Keep this signature: if this page stops answering, open it on Solscan before trying again');
     return CluckUtil.rpc('sendTransaction', [btoa(String.fromCharCode.apply(null, signed.serialize())),
         { encoding: 'base64', preflightCommitment: 'confirmed' }])
@@ -756,7 +795,7 @@
       .then(function(x){
         if (!x.sig) { var none = new Error('the network accepted it but returned no signature — re-load the token to see what changed.'); none.mayHaveLanded = true; none.lastValid = lastValid; throw none; }
         showSent(x.sig, x.title, x.note + '…');
-        btn.textContent = 'CONFIRMING…';
+        setBtn(btn, 'CONFIRMING…');
         return awaitConfirmation(x.sig, function(w){ var t = $('confTick'); if (t) t.textContent = x.note + '… ' + w + 's'; }, blockhash, lastValid)
           .then(function(){ return x.sig; }, function(e){ e.sentSig = x.sig; e.lastValid = lastValid; throw e; });
       });
@@ -780,23 +819,25 @@
     }
     held = { sig: e.sentSig || null, mint: loaded && loaded.mint,
              lvbh: (typeof e.lastValid === 'number' && isFinite(e.lastValid)) ? e.lastValid : null };
-    $('out').innerHTML = '<div class="card"><div class="k">NOT CONFIRMED — IT MAY HAVE LANDED</div>' +
+    $('out').innerHTML = '<div class="card"><h2 class="k">NOT CONFIRMED — IT MAY HAVE LANDED</h2>' +
       (e.sentSig ? sigLine(e.sentSig) : '') +
       '<p><span class="bad">' + esc(msg) + '</span></p>' +
       '<p class="muted" id="heldNote">' + (e.sentSig ? 'Open the signature on Solscan, then re-load' : 'Re-load') +
       ' the token above to see what changed. Signing stays off on this page until a re-load shows it settled — landed, failed, or past the point where it could land — so the same change cannot be sent twice.</p></div>';
     btn.disabled = true; btn.textContent = 'ON HOLD — CHECK FIRST';
     applyLock();
+    CluckUtil.focusAfter('#out h2');   // the button stays off, so focus goes to what to do next
   }
   // The transaction confirmed. Everything shown here is captured by the flow, never read from page
   // state a re-render could have replaced, so a confirmed send is never turned into an error.
   function showConfirmed(btn, sig, doneLabel, noteHtml){
     sending = false; sendPhase = null;
     btn.dataset.done = '1';
-    $('out').innerHTML = '<div class="card"><div class="k">CONFIRMED ON-CHAIN</div>' + sigLine(sig) +
+    $('out').innerHTML = '<div class="card"><h2 class="k">CONFIRMED ON-CHAIN</h2>' + sigLine(sig) +
       '<p class="muted">' + noteHtml + '</p></div>';
     btn.disabled = true; btn.textContent = doneLabel;
     applyLock();
+    CluckUtil.focusAfter('#out h2');
   }
   function locked(){ return sending || !!held || mintMismatch(); }
   function startFlow(){
@@ -824,7 +865,7 @@
     if (n) n.innerHTML = '<b>Re-load the token above first.</b> ' + esc(n.textContent);
   }
   function showSent(sig, title, note){
-    $('out').innerHTML = '<div class="card"><div class="k">' + esc(title) + '</div>' + sigLine(sig) +
+    $('out').innerHTML = '<div class="card"><h2 class="k">' + esc(title) + '</h2>' + sigLine(sig) +
       '<p class="muted" id="confTick">' + esc(note) + '</p></div>';
   }
   function sigLine(sig){
@@ -847,7 +888,7 @@
     if (sending || rebuilding || building || metaDone || mintMismatch()) return;
     if (!planSignable(plan)) { applyLock(); return; }
     var my = startFlow();
-    var btn = $('sign'); btn.disabled = true; btn.textContent = 'REFRESHING…';
+    var btn = $('sign'); btn.disabled = true; setBtn(btn, 'REFRESHING…');
     var approved = planFingerprint(plan.d), sentBlockhash = null, sentLastValid = null, wasLock = false, signing = null;
     // Rebuild before signing. A blockhash lives ~60-90s and the review this tool asks for routinely
     // outlives it ("Blockhash not found"). Refreshing beats a longer-lived hash, which would only
@@ -863,7 +904,7 @@
       stillMine(my);
       signing = fresh;   // local: the shared plan is never replaced by the refresh
       wasLock = !!fresh.irreversible;   // what THIS transaction does, whatever the page shows later
-      btn.textContent = 'SIGNING…';
+      setBtn(btn, 'SIGNING…');
       var tx = solanaWeb3.Transaction.from(Uint8Array.from(atob(signing.unsignedBase64), function(c){ return c.charCodeAt(0); }));
       return provider.signTransaction(tx).then(function(signed){ return CluckWallet.asTransaction(signed, tx); });
     }).then(function(signed){

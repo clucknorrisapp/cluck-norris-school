@@ -28,7 +28,7 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
   .fact b, .fact code { color:var(--text); }
@@ -67,6 +67,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as
@@ -98,30 +101,30 @@
     html += '<div class="card"><div class="intro">' + esc(t("Clicking \"buy\" on a token page doesn't purchase it from that website, the way checking out on a store does. It sends a transaction that swaps one token for another against a liquidity pool. Here's what that pool actually is, why a big trade can cost you more than the price you saw, and what happens when a swap fails.")) + '</div></div>';
 
     html += '<div class="card" data-section="not-a-store">';
-    html += '<div class="sec-title">' + esc(t("A pool sets the price — there's no order book")) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t("A pool sets the price — there's no order book")) + '</h2>';
     html += '<div class="fact">' + esc(t("A liquidity pool is a pair of token balances sitting in one account, put there by whoever supplied them. Its price for one token in terms of the other comes directly from the ratio between those two balances — not from a list of buy and sell orders the way a stock exchange works.")) + '</div>';
     html += '<div class="fact">' + esc(t("Every swap page, wallet, or aggregator you click through builds the same kind of thing underneath: a transaction that trades against one or more of these pools. The button says \"buy\"; the transaction says \"swap.\"")) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="slippage">';
-    html += '<div class="sec-title">' + esc(t('Your own trade moves the price — that\'s slippage')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Your own trade moves the price — that\'s slippage')) + '</h2>';
     html += '<div class="fact">' + esc(t("Because the price comes from the ratio between the pool's two balances, your swap changes that ratio while it executes. The bigger your trade is relative to the pool, the further the price moves against you before your swap finishes — that shift is called price impact, and trading against a thin, shallow pool makes it much worse for the same size trade.")) + '</div>';
     html += '<div class="fact">' + esc(t('Slippage tolerance is the extra room you allow for the price to move between the quote you saw and the moment your swap actually lands on-chain. Set it too tight and normal price movement fails your swap outright. Set it too loose and a thin pool, or someone trading ahead of you, can fill you at a noticeably worse price than the quote ever suggested.')) + '</div>';
     html += '</div>';
 
     html += '<div class="card" data-section="impact-vs-fee">';
-    html += '<div class="sec-title">' + esc(t('Price impact and the swap fee are two different charges')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Price impact and the swap fee are two different charges')) + '</h2>';
     html += '<div class="fact">' + esc(t("A swap fee is a set cut the pool or the routing app takes, stated as a percentage before you confirm. Price impact isn't a fee anyone collects — it's the price simply moving because your trade changed the pool's ratio. They're easy to mix up, and a swap can carry both at once.")) + '</div>';
     html += '<div class="fact">' + esc(t("That's also why the amount you actually receive can differ from the quote you were shown: a quote is a snapshot of the pool at the moment it was fetched, and time passes — however briefly — before your transaction confirms. Other trades can land in that gap and move the pool before yours does.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card scam" data-section="failed-swap-cost">';
-    html += '<div class="sec-title">' + esc(t('A failed swap still costs you something')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('A failed swap still costs you something')) + '</h2>';
     html += '<div class="fact"><b>' + esc(t("If a swap fails — your price moved past your slippage tolerance, or the pool changed before your transaction landed — every instruction in that transaction reverts and none of the swap happens. But the transaction itself still ran, and Solana still charges its transaction fee even when a transaction fails. A failed swap isn't free to attempt.")) + '</b></div>';
     html += '</div>';
 
     html += '<div class="card" data-section="tradeable-not-endorsement">';
-    html += '<div class="sec-title">' + esc(t('Being swappable says nothing about being worth buying')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Being swappable says nothing about being worth buying')) + '</h2>';
     html += '<div class="fact">' + esc(t("Anyone can create a pool for any token, at any time, with no review from anyone. A working chart, a live price, and a button that successfully swaps prove only that a pool exists for that token — nothing about who made it, why, or whether it's worth your money. This page isn't telling you what to buy; it's telling you what a working \"buy\" button actually did.")) + '</div>';
     html += '</div>';
 
@@ -132,9 +135,9 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Sources')) + '</div>';
-    html += '<div class="small"><a href="https://solana.com/docs/core/transactions" target="_blank" rel="noopener">' + esc(t('Transactions — atomic execution and why a failed transaction still reverts everything, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/core/fees" target="_blank" rel="noopener">' + esc(t('Fees — why a failed transaction is still charged, on solana.com →')) + '</a></div>';
+    html += '<h2 class="sec-title">' + esc(t('Sources')) + '</h2>';
+    html += '<div class="small"><a href="https://solana.com/docs/core/transactions" target="_blank" rel="noopener">' + esc(t('Transactions — atomic execution and why a failed transaction still reverts everything, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/core/fees" target="_blank" rel="noopener">' + esc(t('Fees — why a failed transaction is still charged, on solana.com →')) + NT + '</a></div>';
     html += '</div>';
 
     html += '<div class="small" style="text-align:center"><a href="/solana">' + esc(t('Back to the Solana Room →')) + '</a></div>';

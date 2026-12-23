@@ -21,15 +21,15 @@
   @media(min-width:1040px){ .wrap{max-width:940px;} }
 
   /* ── Header: mascot + wordmark, matching / and /education ── */
-  .back-home{display:inline-flex;align-items:center;gap:8px;font-family:var(--disp);font-size:11px;
+  .back-home{display:inline-flex;align-items:center;gap:8px;font-family:var(--disp);font-size:12px;
              letter-spacing:2px;color:var(--sub);text-decoration:none;margin:0 0 14px;text-transform:uppercase;}
   .back-home:hover{color:var(--gold);}
   .header{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border-soft);}
   .header-icon{line-height:0;flex:none;}
   .header-icon img{display:block;width:52px;height:52px;}
-  .header .brand-mini{font-family:var(--disp);font-size:10px;letter-spacing:4px;color:var(--sub);margin-bottom:5px;text-transform:uppercase;}
+  .header .brand-mini{font-family:var(--disp);font-size:12px;letter-spacing:4px;color:var(--sub);margin-bottom:5px;text-transform:uppercase;}
   .header h1{font-family:var(--disp);font-size:40px;text-shadow:0 2px 22px rgba(255,90,10,.3);letter-spacing:1.5px;line-height:1;color:var(--text);}
-  .header p{font-family:var(--disp);font-size:11px;color:var(--muted);letter-spacing:3px;margin-top:6px;}
+  .header p{font-family:var(--disp);font-size:12px;color:var(--muted);letter-spacing:3px;margin-top:6px;}
 
   /* ── Hero ── */
   /* ── Hero — matched to /locker-room so the two flagship tools read as one product:
@@ -45,7 +45,7 @@
   .hero .kicker{font-family:var(--disp);font-size:12px;letter-spacing:4px;color:var(--sub);text-transform:uppercase;margin-top:12px;}
   .hero h1{font-family:var(--disp);font-weight:900;letter-spacing:1.5px;font-size:52px;line-height:1;margin-top:4px;
            background:linear-gradient(180deg,#FCD34D,#D97706);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-  .hero-tag{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:var(--sub);margin-top:8px;text-transform:uppercase;}
+  .hero-tag{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;color:var(--sub);margin-top:8px;text-transform:uppercase;}
   .hero-sub{max-width:560px;margin:10px auto 0;font-size:15px;color:var(--body-text);line-height:1.6;}
   .hero-sub b{color:var(--text);}
   .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:13px;}
@@ -66,8 +66,8 @@
      indigo — which made the loudest thing on the page a list of other people's
      logos, in a palette that has nothing to do with ours. Same eleven buttons,
      same onclicks, now one calm card each with the wallet's colour as a dot. */
-  .connect-btn{background:var(--orange);border:none;border-radius:12px;padding:13px 20px;font-family:var(--disp);
-               font-size:14px;letter-spacing:1.5px;color:#fff;cursor:pointer;width:100%;transition:opacity .15s;}
+  .connect-btn{background:var(--cta-grad);border:none;border-radius:12px;padding:13px 20px;font-family:var(--disp);
+               font-size:14px;letter-spacing:1.5px;color:var(--on-cta);cursor:pointer;width:100%;transition:opacity .15s;}
   .connect-btn:hover{opacity:.9;}
   .connect-btn.connected{background:#10B981;}
   .wallet-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;}
@@ -82,7 +82,7 @@
   .wallet-btn.okx{--wc:var(--sub);}     .wallet-btn.coinbase{--wc:#2563EB;} .wallet-btn.trust{--wc:#3375BB;}
   .wallet-btn.glow{--wc:#8B5CF6;}    .wallet-btn.exodus{--wc:#6366F1;}   .wallet-btn.bitget{--wc:#00C2C2;}
   .wallet-btn.brave{--wc:#FB542B;}   .wallet-btn.jupiter{--wc:#4D8FF7;}
-  .wallet-btn .wb-icon{display:none;}   /* the emoji glyphs were inconsistent across platforms; the dot carries it */
+  .wallet-btn .wb-icon,.wallet-btn > span[aria-hidden]{display:none;}   /* the emoji glyphs were inconsistent across platforms; the dot carries it */
   .wallet-info{font-family:var(--mono);font-size:12px;color:#6EE7B7;margin-top:12px;padding:11px 13px;
                background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.3);border-radius:10px;
                display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
@@ -90,7 +90,7 @@
   .wallet-info-addr{word-break:break-all;flex:1;min-width:0;}
   .wallet-info-actions{display:flex;gap:6px;flex-shrink:0;}
   .wallet-disc-btn{background:var(--redbg);border:1px solid var(--red-soft);color:#FCA5A5;font-family:var(--disp);
-                   font-size:10px;letter-spacing:1.5px;padding:7px 12px;border-radius:8px;cursor:pointer;}
+                   font-size:12px;letter-spacing:1.5px;padding:7px 12px;border-radius:8px;cursor:pointer;}
   .wallet-disc-btn:hover{background:rgba(239,68,68,.25);}
 
   /* ── Token selector ── */
@@ -134,7 +134,9 @@
   .upload-area{border:1.5px dashed var(--border);border-radius:12px;padding:26px 18px;text-align:center;cursor:pointer;
                transition:border-color .15s,background .15s;background:rgba(255,255,255,.02);}
   .upload-area:hover,.upload-area.dragover{border-color:var(--orange);background:rgba(255,122,24,.06);}
-  .upload-input{display:none;}
+  .upload-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);}
+  label.upload-area{display:block;position:relative;}
+  .upload-area:focus-within{outline:2px solid var(--gold);outline-offset:2px;}
   .parse-btn{width:100%;margin-top:14px;background:rgba(255,122,24,.12);border:1px solid rgba(255,122,24,.45);
              border-radius:12px;padding:13px;font-family:var(--disp);font-size:13px;letter-spacing:2px;
              color:var(--gold);cursor:pointer;transition:all .15s;text-transform:uppercase;}
@@ -146,10 +148,10 @@
   .preview-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:15px;}
   .preview-stat{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
   .preview-stat-val{font-family:var(--disp);font-size:27px;text-shadow:0 0 18px rgba(255,182,39,.35);color:var(--gold);line-height:1.1;}
-  .preview-stat-label{font-family:var(--disp);font-size:10px;color:var(--sub);margin-top:4px;letter-spacing:1.5px;text-transform:uppercase;}
+  .preview-stat-label{font-family:var(--disp);font-size:12px;color:var(--sub);margin-top:4px;letter-spacing:1.5px;text-transform:uppercase;}
   .preview-cost{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:15px;display:none;}
   .preview-cost.show{display:block;}
-  .cost-title{font-family:var(--disp);font-size:11px;color:var(--gold);letter-spacing:2.5px;margin-bottom:10px;text-transform:uppercase;}
+  .cost-title{font-family:var(--disp);font-size:12px;color:var(--gold);letter-spacing:2.5px;margin-bottom:10px;text-transform:uppercase;}
   .cost-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;gap:12px;}
   .cost-row .cost-label{color:var(--sub);}
   .cost-row .cost-val{color:var(--text);font-family:var(--mono);font-weight:600;}
@@ -161,23 +163,23 @@
   .cost-skip-row{margin-top:13px;display:flex;align-items:center;gap:9px;padding-top:11px;border-top:1px dashed rgba(255,255,255,.12);}
   .cost-skip-row input[type="checkbox"]{cursor:pointer;accent-color:var(--orange);width:16px;height:16px;}
   .cost-skip-row label{font-size:12px;color:var(--sub);cursor:pointer;}
-  .new-ata-badge{display:inline-block;font-family:var(--disp);font-size:9px;letter-spacing:1px;color:var(--gold);
+  .new-ata-badge{display:inline-block;font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--gold);
                  background:rgba(255,182,39,.14);border:1px solid rgba(255,182,39,.4);border-radius:5px;padding:2px 6px;margin-left:6px;}
   .preview-tbl-wrap{overflow-x:auto;max-height:340px;overflow-y:auto;margin-bottom:13px;border:1px solid var(--border-soft);border-radius:12px;}
   table{width:100%;border-collapse:collapse;}
-  th{font-family:var(--disp);font-size:10px;color:var(--sub);letter-spacing:1.5px;padding:10px 12px;text-align:left;
+  th{font-family:var(--disp);font-size:12px;color:var(--sub);letter-spacing:1.5px;padding:10px 12px;text-align:left;
      border-bottom:1px solid var(--border);position:sticky;top:0;background:#14151a;text-transform:uppercase;}
   td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px;}
-  .addr-cell{font-family:var(--mono);font-size:11px;color:var(--sub);}
+  .addr-cell{font-family:var(--mono);font-size:12px;color:var(--sub);}
   .amt-cell{font-family:var(--mono);font-weight:700;color:var(--text);}
-  .status-cell{font-family:var(--mono);font-size:10px;}
-  .status-skip{color:var(--muted);}
-  .remove-btn{background:none;border:none;color:var(--red);cursor:pointer;font-size:15px;padding:0 4px;}
+  .status-cell{font-family:var(--mono);font-size:12px;}
+  .status-skip{color:var(--sub);}
+  .remove-btn{background:none;border:none;color:var(--red-text);cursor:pointer;font-size:15px;padding:0 4px;min-width:28px;min-height:28px;}
   .warning-row td{background:rgba(239,68,68,.06);}
 
   /* ── Send ── */
-  .send-btn{width:100%;padding:19px;background:var(--orange);border:none;border-radius:14px;font-family:var(--disp);
-            font-size:19px;letter-spacing:2.5px;color:#fff;cursor:pointer;transition:opacity .15s,box-shadow .15s;
+  .send-btn{width:100%;padding:19px;background:var(--cta-grad);border:none;border-radius:14px;font-family:var(--disp);
+            font-size:19px;letter-spacing:2.5px;color:var(--on-cta);cursor:pointer;transition:opacity .15s,box-shadow .15s;
             box-shadow:0 6px 24px rgba(232,30,14,.35);text-transform:uppercase;}
   .send-btn:hover{opacity:.94;box-shadow:0 8px 30px rgba(232,30,14,.5);}
   .send-btn:disabled{background:rgba(255,255,255,.05);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
@@ -188,7 +190,7 @@
   .progress-text{font-size:13px;color:var(--body-text);margin-bottom:10px;}
   .progress-bar-wrap{width:100%;height:9px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;}
   .progress-fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--gold));width:0;transition:width .3s;}
-  .result-item{font-family:var(--mono);font-size:11px;padding:7px 10px;border-radius:8px;margin-top:5px;
+  .result-item{font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:8px;margin-top:5px;
                background:rgba(255,255,255,.03);color:var(--sub);word-break:break-all;}
 
   /* ── Errors ── */
@@ -201,12 +203,12 @@
   .door{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;}
   .door-hold{border-color:rgba(255,182,39,.45);}   /* the free door leads — gold edge */
   .door-pay{border-color:var(--border);}            /* the paid door is the fallback, deliberately quieter */
-  .door-lbl{font-family:var(--disp);font-size:10px;letter-spacing:2.5px;color:var(--sub);text-transform:uppercase;}
+  .door-lbl{font-family:var(--disp);font-size:12px;letter-spacing:2.5px;color:var(--sub);text-transform:uppercase;}
   .door-val{font-family:var(--disp);font-size:31px;text-shadow:0 0 20px rgba(255,182,39,.4);color:var(--gold);margin:7px 0 6px;letter-spacing:.5px;}
   .door-note{font-size:12px;color:var(--body-text);line-height:1.5;}
   .k{color:var(--gold);font-weight:700;}
   .footer-tag{text-align:center;margin-top:34px;padding-top:20px;border-top:1px solid var(--border-soft);
-              font-family:var(--disp);font-size:10px;color:var(--muted);letter-spacing:3px;}
+              font-family:var(--disp);font-size:12px;color:var(--muted);letter-spacing:3px;}
   .footer-tag a{color:var(--orange);text-decoration:none;}
 
   /* ── CLKN unlock gate ──────────────────────────────────────────────────── */
@@ -215,17 +217,17 @@
   .unlock-title{font-family:var(--disp);font-size:31px;text-shadow:0 0 26px rgba(255,182,39,.4);color:var(--gold);letter-spacing:1.5px;text-align:center;
                 display:flex;align-items:center;justify-content:center;gap:11px;text-transform:uppercase;}
   .unlock-title img{width:30px;height:30px;flex:none;}
-  .unlock-sub{font-family:var(--disp);font-size:11px;color:var(--sub);letter-spacing:3px;text-align:center;
+  .unlock-sub{font-family:var(--disp);font-size:12px;color:var(--sub);letter-spacing:3px;text-align:center;
               margin:8px 0 20px;text-transform:uppercase;}
   .unlock-blurb{font-size:13.5px;color:var(--body-text);line-height:1.65;text-align:center;margin-bottom:16px;}
   .unlock-amount-card,.unlock-wallet-card{background:rgba(0,0,0,.3);border:1px solid var(--border);
       border-radius:14px;padding:16px;text-align:center;margin-bottom:11px;cursor:pointer;transition:border-color .15s;}
   .unlock-amount-card:hover,.unlock-wallet-card:hover{border-color:var(--orange);}
-  .unlock-amount-card .lbl,.unlock-wallet-card .lbl{font-family:var(--disp);font-size:10px;color:var(--sub);
+  .unlock-amount-card .lbl,.unlock-wallet-card .lbl{font-family:var(--disp);font-size:12px;color:var(--sub);
       letter-spacing:2.5px;margin-bottom:7px;text-transform:uppercase;}
   .unlock-amount-card .val,.unlock-wallet-card .val{font-family:var(--mono);font-size:19px;color:var(--gold);
       word-break:break-all;line-height:1.35;}
-  .unlock-amount-card .hint,.unlock-wallet-card .hint{font-family:var(--disp);font-size:9px;color:var(--muted);
+  .unlock-amount-card .hint,.unlock-wallet-card .hint{font-family:var(--disp);font-size:12px;color:var(--muted);
       letter-spacing:2px;margin-top:7px;text-transform:uppercase;}
   .unlock-status{display:flex;align-items:center;justify-content:center;gap:9px;font-size:13px;color:var(--sub);
                  margin-top:15px;padding:12px;background:rgba(255,255,255,.03);border-radius:12px;}
@@ -250,7 +252,7 @@
   .banner-title{font-family:var(--disp);font-size:14px;color:#6EE7B7;letter-spacing:1.5px;text-transform:uppercase;}
   .banner-meta{font-size:12px;color:var(--sub);margin-top:3px;}
   .banner-countdown{font-family:var(--mono);font-size:17px;color:var(--gold);}
-  .banner-countdown-label{font-family:var(--disp);font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:2px;text-transform:uppercase;}
+  .banner-countdown-label{font-family:var(--disp);font-size:12px;color:var(--muted);letter-spacing:2px;margin-top:2px;text-transform:uppercase;}
   .banner-countdown.expiring{color:#FCA5A5;}
   .banner-bonus,.bonus{color:var(--gold);}
   .price{font-family:var(--mono);color:var(--gold);}
@@ -263,15 +265,15 @@
   .result-status{font-family:var(--disp);letter-spacing:1px;}
   .status-sent{color:#6EE7B7;}
   .status-fail{color:#FCA5A5;}
-  .tx-link-small{color:var(--gold);text-decoration:none;font-size:10px;}
+  .tx-link-small{color:var(--gold);text-decoration:none;font-size:12px;}
   .tx-link-small:hover{text-decoration:underline;}
   .warning{color:var(--gold);}
 
   /* ── Interrupted-batch recovery: confirmed / failed / unresolved, kept visually separate ── */
   .result-group{margin-top:14px;}
   .result-group:first-child{margin-top:0;}
-  .result-group-title{font-family:var(--disp);font-size:11.5px;letter-spacing:1.5px;color:var(--body-text);margin-bottom:4px;}
-  .result-group-hint{font-size:11px;color:var(--sub);margin-bottom:5px;line-height:1.5;}
+  .result-group-title{font-family:var(--disp);font-size:12px;letter-spacing:1.5px;color:var(--body-text);margin-bottom:4px;}
+  .result-group-hint{font-size:12px;color:var(--sub);margin-bottom:5px;line-height:1.5;}
   .recon-btn{width:100%;margin-top:10px;padding:11px;background:rgba(255,182,39,.12);border:1px solid rgba(255,182,39,.4);
              border-radius:8px;font-family:var(--disp);font-size:13.5px;font-weight:700;color:var(--gold);
              letter-spacing:2px;cursor:pointer;}
@@ -280,6 +282,15 @@
              border-radius:8px;font-family:var(--disp);font-size:13.5px;font-weight:700;color:var(--gold);
              letter-spacing:2px;cursor:pointer;}
   .retry-btn:disabled{background:rgba(255,255,255,.05);color:var(--muted);border-color:var(--border);cursor:not-allowed;}
+
+  .upload-text{display:block;}
+  .fld-label{display:block;font-family:var(--disp);font-size:12px;letter-spacing:1.5px;color:var(--sub);margin:12px 0 4px;text-transform:uppercase;}
+  .mode-tab,.token-preset,.wallet-btn,.wallet-disc-btn,.parse-btn{min-height:32px;}
+  .tx-link-small,.card a{text-decoration:underline;}
+  .mode-tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  h2.card-title,h3.result-group-title,h2.unlock-h{font-weight:400;}
+  .learn-h{font-family:var(--disp);font-size:14px;color:var(--gold);letter-spacing:2px;margin-bottom:10px;font-weight:400;}
+  @media (prefers-reduced-motion: reduce){ .card,.mode-tab,.wallet-btn{transition:none;} .mode-tab:hover,.wallet-btn:hover{transform:none;} }
 </style>
   <meta name="theme-color" content="#0b0c10">
   <meta property="og:title" content="Cluck Airdropper">
@@ -291,19 +302,19 @@
   <meta name="description" content="Pay out winners and communities: batch SPL token sends with verification.">
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt="" style="height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid var(--orange);"/>&larr; CLUCK NORRIS HOME</a>
 
   <div class="hero">
-    <div class="crest"><img class="avatar" src="/cluck-norris-mascot.jpg" alt="Cluck Norris"><span class="dropbadge">🪂</span></div>
+    <div class="crest"><img class="avatar" src="/cluck-norris-mascot.jpg" alt="Cluck Norris"><span class="dropbadge" aria-hidden="true">🪂</span></div>
     <div class="kicker">School of Crypto Hard Knocks</div>
     <h1>AIRDROP TOOL</h1>
     <div class="hero-tag">Token distribution · Solana</div>
     <div class="hero-sub">Send tokens to many wallets at once. Paste or upload a list of addresses and amounts (or drop the same amount on every wallet), preview the batch and its cost, then send — transactions are built in your browser and <b>signed by your own connected wallet</b>, batch by batch, so the tool never holds your tokens.</div>
     <div class="chips">
-      <span class="chip g">✓ Non-custodial</span>
-      <span class="chip g">✓ You sign every batch</span>
-      <span class="chip g">✓ Free &amp; open to everyone</span>
+      <span class="chip g"><span aria-hidden="true">✓</span> Non-custodial</span>
+      <span class="chip g"><span aria-hidden="true">✓</span> You sign every batch</span>
+      <span class="chip g"><span aria-hidden="true">✓</span> Free &amp; open to everyone</span>
     </div>
   </div>
 
@@ -320,12 +331,12 @@
   <div id="airdropTool">
 
   <div style="margin-bottom:14px">
-    <button id="airdropLearnToggle" onclick="toggleAirdropLearn()" style="width:100%;display:flex;align-items:center;justify-content:space-between;background:rgba(255,122,24,.07);border:1px solid rgba(255,122,24,.4);border-radius:10px;padding:11px 14px;font-family:var(--disp);font-size:14px;color:var(--gold);letter-spacing:1.5px;font-weight:700;cursor:pointer;margin-bottom:10px">
-      <span>📖 HOW DOES AN AIRDROPPER WORK?</span>
-      <span id="airdropLearnChevron">▼</span>
+    <button type="button" id="airdropLearnToggle" onclick="toggleAirdropLearn()" aria-expanded="false" aria-controls="airdropLearnPanel" style="width:100%;display:flex;align-items:center;justify-content:space-between;background:rgba(255,122,24,.07);border:1px solid rgba(255,122,24,.4);border-radius:10px;padding:11px 14px;font-family:var(--disp);font-size:14px;color:var(--gold);letter-spacing:1.5px;font-weight:700;cursor:pointer;margin-bottom:10px">
+      <span><span aria-hidden="true">📖</span> HOW DOES AN AIRDROPPER WORK?</span>
+      <span id="airdropLearnChevron" aria-hidden="true">▼</span>
     </button>
-    <div id="airdropLearnPanel" style="display:none;background:rgba(255,122,24,.04);border:1px solid rgba(255,122,24,.22);border-radius:10px;padding:14px 16px;margin-bottom:12px;font-family:var(--body);font-size:13.5px;color:var(--body-text);line-height:1.7">
-      <div style="font-family:var(--disp);font-size:14px;color:var(--gold);letter-spacing:2px;margin-bottom:10px;font-weight:700">🐔 CLUCK'S AIRDROPPER 101</div>
+    <div id="airdropLearnPanel" role="region" aria-label="Airdropper 101" style="display:none;background:rgba(255,122,24,.04);border:1px solid rgba(255,122,24,.22);border-radius:10px;padding:14px 16px;margin-bottom:12px;font-family:var(--body);font-size:13.5px;color:var(--body-text);line-height:1.7">
+      <h2 class="learn-h"><span aria-hidden="true">🐔</span> CLUCK'S AIRDROPPER 101</h2>
 
       <div style="margin-bottom:10px"><span style="color:var(--gold);font-weight:700">1. WHAT IT DOES.</span> You give it a list of Solana wallet addresses + amounts. It builds Solana transactions that transfer your tokens to all of them, batched ~10 wallets per transaction to stay under Solana's 1232-byte tx limit.</div>
 
@@ -340,118 +351,111 @@
       <div style="margin-bottom:10px"><span style="color:var(--gold);font-weight:700">6. THINGS THAT GO WRONG.</span> Not enough SOL for rent. Typo in a recipient address. Sending the wrong amount because you read the column wrong. <strong>Preview before you sign every time.</strong></div>
 
       <div style="margin-top:14px;padding:10px 12px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.25);border-radius:8px;color:#6EE7B7;font-size:13px">
-        <strong>📚 Want more depth?</strong> The school has a full crypto safety + on‑chain research curriculum at <a href="/" style="color:#10B981;text-decoration:underline">clucknorris.app</a>.
+        <strong><span aria-hidden="true">📚</span> Want more depth?</strong> The school has a full crypto safety + on‑chain research curriculum at <a href="/" style="color:#10B981;text-decoration:underline">clucknorris.app</a>.
       </div>
     </div>
     <!-- Stay-safe panel — small but persistent. Sets expectations about what we
          do and don't do so users have a checklist for spotting clones / drainers. -->
     <div style="margin-top:16px;padding:12px 14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:10px">
-      <div style="font-family:var(--disp);font-size:11.5px;color:var(--sub);letter-spacing:2px;margin-bottom:8px;font-weight:700">🛡 STAY SAFE</div>
+      <h2 class="learn-h" style="font-size:12px;color:var(--sub);margin-bottom:8px"><span aria-hidden="true">🛡</span> STAY SAFE</h2>
       <ul style="margin:0;padding-left:18px;list-style:none;font-family:var(--body);font-size:13px;color:var(--sub);line-height:1.7">
-        <li style="position:relative"><span style="position:absolute;left:-16px;color:#10B981">✓</span> Always check the URL — should be <span style="color:var(--gold)">clucknorris.app/airdrop</span>. Phishing clones use lookalikes.</li>
-        <li style="position:relative"><span style="position:absolute;left:-16px;color:#10B981">✓</span> We <strong>never</strong> ask for your seed phrase. Anyone who does is a scammer.</li>
-        <li style="position:relative"><span style="position:absolute;left:-16px;color:#10B981">✓</span> Your wallet popup shows the exact instructions before signing. <strong>Read it.</strong></li>
-        <li style="position:relative"><span style="position:absolute;left:-16px;color:#10B981">✓</span> The school never holds your tokens — every tx is signed by your wallet, broadcast directly.</li>
+        <li style="position:relative"><span aria-hidden="true" style="position:absolute;left:-16px;color:#10B981">✓</span> Always check the URL — should be <span style="color:var(--gold)">clucknorris.app/airdrop</span>. Phishing clones use lookalikes.</li>
+        <li style="position:relative"><span aria-hidden="true" style="position:absolute;left:-16px;color:#10B981">✓</span> We <strong>never</strong> ask for your seed phrase. Anyone who does is a scammer.</li>
+        <li style="position:relative"><span aria-hidden="true" style="position:absolute;left:-16px;color:#10B981">✓</span> Your wallet popup shows the exact instructions before signing. <strong>Read it.</strong></li>
+        <li style="position:relative"><span aria-hidden="true" style="position:absolute;left:-16px;color:#10B981">✓</span> The school never holds your tokens — every tx is signed by your wallet, broadcast directly.</li>
       </ul>
     </div>
   </div>
 
-  <div class="error-box" id="errorBox"></div>
+  <div class="error-box" id="errorBox" tabindex="-1"></div>
 
   <!-- Step 1: Connect Wallet -->
   <div class="card">
-    <div class="card-title">STEP 1 — CONNECT WALLET</div>
-    <div class="wallet-picker" id="walletPicker">
-      <button class="wallet-btn phantom"  onclick="connectWallet('phantom')"><span class="wb-icon">🔮</span><span>PHANTOM</span></button>
-      <button class="wallet-btn solflare" onclick="connectWallet('solflare')"><span class="wb-icon">☀️</span><span>SOLFLARE</span></button>
-      <button class="wallet-btn backpack" onclick="connectWallet('backpack')"><span class="wb-icon">🎒</span><span>BACKPACK</span></button>
-      <button class="wallet-btn okx"      onclick="connectWallet('okx')"><span class="wb-icon">⭕</span><span>OKX</span></button>
-      <button class="wallet-btn coinbase" onclick="connectWallet('coinbase')"><span class="wb-icon">🔵</span><span>COINBASE</span></button>
-      <button class="wallet-btn trust"    onclick="connectWallet('trust')"><span class="wb-icon">🛡</span><span>TRUST</span></button>
-      <button class="wallet-btn glow"     onclick="connectWallet('glow')"><span class="wb-icon">🌐</span><span>GLOW</span></button>
-      <button class="wallet-btn exodus"   onclick="connectWallet('exodus')"><span class="wb-icon">🪐</span><span>EXODUS</span></button>
-      <button class="wallet-btn bitget"   onclick="connectWallet('bitget')"><span class="wb-icon">🌊</span><span>BITGET</span></button>
-      <button class="wallet-btn brave"    onclick="connectWallet('brave')"><span class="wb-icon">🦁</span><span>BRAVE</span></button>
-      <button class="wallet-btn jupiter"  onclick="connectWallet('jupiter')"><span class="wb-icon">🪐</span><span>JUPITER</span></button>
+    <h2 class="card-title">STEP 1 — CONNECT WALLET</h2>
+    <div class="wallet-picker" id="walletPicker" role="group" aria-label="Choose your wallet">
     </div>
     <div id="mobileConnect" style="display:none;margin-top:12px;flex-direction:column;gap:8px"></div>
-    <div class="wallet-info" id="walletInfo">
+    <div class="wallet-info" id="walletInfo" role="group" aria-label="Connected wallet">
       <div>
-        <div style="font-family:var(--disp);font-size:9px;color:#6EE7B7;letter-spacing:2px;margin-bottom:2px;font-weight:700"><span id="walletInfoLabel">✓ CONNECTED</span></div>
+        <div style="font-family:var(--disp);font-size:9px;color:#6EE7B7;letter-spacing:2px;margin-bottom:2px;font-weight:700"><span id="walletInfoLabel"><span aria-hidden="true">✓</span> CONNECTED</span></div>
         <div class="wallet-info-addr" id="walletInfoAddr">—</div>
       </div>
       <div class="wallet-info-actions">
-        <button class="wallet-disc-btn" onclick="disconnectWallet()">🔌 DISCONNECT</button>
+        <button type="button" class="wallet-disc-btn" onclick="disconnectWallet()"><span aria-hidden="true">🔌</span> DISCONNECT</button>
       </div>
     </div>
     <div style="margin-top:10px;padding:8px 12px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.25);border-radius:8px;font-family:var(--body);font-size:13px;color:#F59E0B;line-height:1.5">
-      ⚠ <strong>Every major Solana wallet supported.</strong> Pick whichever wallet actually holds the sending tokens — same flow for all of them. On mobile with no wallet detected, tap "Open in Phantom / Solflare" to load this page inside your wallet's browser.
+      <span aria-hidden="true">⚠</span> <strong>Every major Solana wallet supported.</strong> Pick whichever wallet actually holds the sending tokens — same flow for all of them. On mobile with no wallet detected, tap "Open in Phantom / Solflare" to load this page inside your wallet's browser.
     </div>
   </div>
 
   <!-- Step 2: Select Token -->
   <div class="card">
-    <div class="card-title">STEP 2 — SELECT TOKEN</div>
+    <h2 class="card-title">STEP 2 — SELECT TOKEN</h2>
     <div class="token-row">
-      <button class="token-preset active" onclick="setToken('DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS', this)"><img class="tp-ico" src="/api/token-icon?mint=DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🐔 '}))">CLKN</button>
-      <button class="token-preset" onclick="setToken('RoSeiVjW5H48ucPAJh1LJGBBzPpqvsokfDGpgHXDtdF', this)"><img class="tp-ico" src="/api/token-icon?mint=RoSeiVjW5H48ucPAJh1LJGBBzPpqvsokfDGpgHXDtdF" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌹 '}))">ROSE</button>
-      <button class="token-preset" onclick="setToken('HRvw81mktEraX9gZLTHKeYGaFygCSNKuAwNLVE6Tpump', this)"><img class="tp-ico" src="/api/token-icon?mint=HRvw81mktEraX9gZLTHKeYGaFygCSNKuAwNLVE6Tpump" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌺 '}))">POKEAHOE</button>
-      <button class="token-preset" onclick="setToken('custom', this)">✏️ CUSTOM</button>
+      <button type="button" class="token-preset active" onclick="setToken('DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS', this)"><img class="tp-ico" src="/api/token-icon?mint=DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🐔 '}))">CLKN</button>
+      <button type="button" class="token-preset" onclick="setToken('RoSeiVjW5H48ucPAJh1LJGBBzPpqvsokfDGpgHXDtdF', this)"><img class="tp-ico" src="/api/token-icon?mint=RoSeiVjW5H48ucPAJh1LJGBBzPpqvsokfDGpgHXDtdF" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌹 '}))">ROSE</button>
+      <button type="button" class="token-preset" onclick="setToken('HRvw81mktEraX9gZLTHKeYGaFygCSNKuAwNLVE6Tpump', this)"><img class="tp-ico" src="/api/token-icon?mint=HRvw81mktEraX9gZLTHKeYGaFygCSNKuAwNLVE6Tpump" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌺 '}))">POKEAHOE</button>
+      <button type="button" class="token-preset" onclick="setToken('custom', this)"><span aria-hidden="true">✏️</span> CUSTOM</button>
     </div>
-    <input class="token-input" id="tokenMintInput" placeholder="Token mint address..." value="DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" oninput="onMintInput()"/>
-    <div class="token-balance" id="tokenBalance">Connect wallet to see balance</div>
+    <label class="fld-label" for="tokenMintInput">Token mint address</label>
+    <input class="token-input" id="tokenMintInput" aria-describedby="tokenBalance" autocomplete="off" spellcheck="false" placeholder="Token mint address..." value="DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS" oninput="onMintInput()"/>
+    <div class="token-balance" id="tokenBalance" role="status" aria-live="polite">Connect wallet to see balance</div>
   </div>
 
   <!-- Step 3: Recipients -->
   <div class="card">
-    <div class="card-title">STEP 3 — RECIPIENTS</div>
-    <div class="mode-tabs">
-      <button class="mode-tab active" id="tab-manual" onclick="setMode('manual')">✏️ MANUAL ENTRY</button>
-      <button class="mode-tab" id="tab-csv" onclick="setMode('csv')">📄 CSV UPLOAD</button>
-      <button class="mode-tab" id="tab-equal" onclick="setMode('equal')">⚖️ EQUAL DROP</button>
+    <h2 class="card-title">STEP 3 — RECIPIENTS</h2>
+    <div class="mode-tabs" role="tablist" aria-label="How to enter recipients">
+      <button type="button" role="tab" class="mode-tab active" id="tab-manual" aria-selected="true" aria-controls="mode-manual" onclick="setMode('manual')"><span aria-hidden="true">✏️</span> MANUAL ENTRY</button>
+      <button type="button" role="tab" class="mode-tab" id="tab-csv" aria-selected="false" tabindex="-1" aria-controls="mode-csv" onclick="setMode('csv')"><span aria-hidden="true">📄</span> CSV UPLOAD</button>
+      <button type="button" role="tab" class="mode-tab" id="tab-equal" aria-selected="false" tabindex="-1" aria-controls="mode-equal" onclick="setMode('equal')"><span aria-hidden="true">⚖️</span> EQUAL DROP</button>
     </div>
 
     <!-- Manual mode -->
-    <div id="mode-manual">
-      <textarea class="drop-textarea" id="manualInput" placeholder="Paste wallets and amounts, one per line:&#10;&#10;WalletAddress1, 1000&#10;WalletAddress2, 2500&#10;WalletAddress3, 500"></textarea>
-      <div class="input-hint">Format: wallet address, amount — one per line. Comma or tab separated.</div>
+    <div id="mode-manual" role="tabpanel" aria-labelledby="tab-manual">
+      <label class="fld-label" for="manualInput">Wallets and amounts</label>
+      <textarea class="drop-textarea" id="manualInput" aria-describedby="manualHint" placeholder="Paste wallets and amounts, one per line:&#10;&#10;WalletAddress1, 1000&#10;WalletAddress2, 2500&#10;WalletAddress3, 500"></textarea>
+      <div class="input-hint" id="manualHint">Format: wallet address, amount — one per line. Comma or tab separated.</div>
     </div>
 
     <!-- CSV mode -->
-    <div id="mode-csv" style="display:none">
-      <div class="upload-area" id="uploadArea" onclick="document.getElementById('csvFile').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
-        <div class="upload-icon">📂</div>
-        <div class="upload-text">Click to upload CSV or drag and drop<br><span style="font-size:11.5px;opacity:0.6">Columns: address, amount</span></div>
-      </div>
+    <div id="mode-csv" role="tabpanel" aria-labelledby="tab-csv" style="display:none">
+      <label class="upload-area" id="uploadArea" for="csvFile" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <span class="upload-icon" aria-hidden="true" style="display:block">📂</span>
+        <span class="upload-text">Upload a CSV file, or drag and drop one here<br><span style="font-size:12px;opacity:0.8">Columns: address, amount</span></span>
       <input type="file" id="csvFile" class="upload-input" accept=".csv,.txt" onchange="handleCSV(event)"/>
-      <textarea class="drop-textarea" id="csvPreviewText" placeholder="CSV contents will appear here after upload..." style="min-height:100px"></textarea>
-      <div class="input-hint">First column: wallet address. Second column: token amount. Header row optional.</div>
+      </label>
+      <label class="fld-label" for="csvPreviewText">CSV contents</label>
+      <textarea class="drop-textarea" id="csvPreviewText" aria-describedby="csvHint" placeholder="CSV contents will appear here after upload..." style="min-height:100px"></textarea>
+      <div class="input-hint" id="csvHint">First column: wallet address. Second column: token amount. Header row optional.</div>
     </div>
 
     <!-- Equal mode -->
-    <div id="mode-equal" style="display:none">
-      <textarea class="drop-textarea" id="equalInput" placeholder="Paste wallet addresses, one per line:&#10;&#10;WalletAddress1&#10;WalletAddress2&#10;WalletAddress3" style="min-height:120px"></textarea>
+    <div id="mode-equal" role="tabpanel" aria-labelledby="tab-equal" style="display:none">
+      <label class="fld-label" for="equalInput">Wallet addresses</label>
+      <textarea class="drop-textarea" id="equalInput" aria-describedby="equalHint" placeholder="Paste wallet addresses, one per line:&#10;&#10;WalletAddress1&#10;WalletAddress2&#10;WalletAddress3" style="min-height:120px"></textarea>
       <div class="equal-row">
-        <input class="equal-input" type="number" id="equalAmount" placeholder="Amount per wallet" min="1"/>
-        <span class="equal-label">tokens per wallet</span>
+        <label class="equal-label" for="equalAmount">Amount per wallet</label>
+        <input class="equal-input" type="number" id="equalAmount" placeholder="Amount per wallet" min="1" aria-describedby="equalHint"/>
+        <span class="equal-label" aria-hidden="true">tokens per wallet</span>
       </div>
-      <div class="input-hint" style="margin-top:8px">Every wallet receives the same amount.</div>
+      <div class="input-hint" id="equalHint" style="margin-top:8px">One address per line. Every wallet receives the same amount.</div>
     </div>
 
     <!-- Minimum threshold -->
     <div class="threshold-row">
-      <span class="equal-label">Skip wallets below</span>
+      <label class="equal-label" for="minThreshold">Skip wallets below (tokens)</label>
       <input class="threshold-input" type="number" id="minThreshold" value="1" min="0" placeholder="Min tokens"/>
-      <span class="equal-label">tokens</span>
     </div>
 
-    <button class="parse-btn" onclick="parseRecipients()">▶ PREVIEW AIRDROP</button>
+    <button type="button" class="parse-btn" onclick="parseRecipients()"><span aria-hidden="true">▶</span> PREVIEW AIRDROP</button>
   </div>
 
   <!-- Step 4: Preview & Send -->
   <div class="card preview-card" id="previewCard">
-    <div class="card-title">STEP 4 — REVIEW & SEND</div>
-    <div class="preview-stats">
+    <h2 class="card-title" id="previewHead" tabindex="-1">STEP 4 — REVIEW & SEND</h2>
+    <div class="preview-stats" role="group" aria-label="Airdrop summary">
       <div class="preview-stat">
         <div class="preview-stat-val" id="statWallets">—</div>
         <div class="preview-stat-label">WALLETS</div>
@@ -471,27 +475,28 @@
       </div>
     </div>
     <div class="preview-cost" id="previewCost">
-      <div class="cost-title">⚠ YOUR SOL COST (rent + network fees)</div>
-      <div class="cost-row"><span class="cost-label">🆕 New token accounts to create</span><span class="cost-val" id="costAtaCount">—</span></div>
+      <div class="cost-title"><span aria-hidden="true">⚠</span> YOUR SOL COST (rent + network fees)</div>
+      <div class="cost-row"><span class="cost-label"><span aria-hidden="true">🆕</span> New token accounts to create</span><span class="cost-val" id="costAtaCount">—</span></div>
       <div class="cost-row"><span class="cost-label">Rent per new account</span><span class="cost-val" id="costAtaEach">~0.0015 SOL</span></div>
       <div class="cost-row"><span class="cost-label">Total ATA rent</span><span class="cost-val" id="costAtaRent">— SOL</span></div>
       <div class="cost-row"><span class="cost-label">Network tx fees</span><span class="cost-val" id="costTxFee">— SOL</span></div>
       <div class="cost-row cost-total"><span class="cost-label">YOU PAY (sender)</span><span class="cost-val" id="costTotal">— SOL</span></div>
       <div class="cost-row" id="solBalanceRow" style="display:none"><span class="cost-label">Your SOL balance</span><span class="cost-val" id="solBalance">—</span></div>
-      <div class="cost-warning" id="solWarning" style="display:none">⚠ Insufficient SOL for this airdrop. Top up or skip new-ATA recipients below.</div>
+      <div class="cost-warning" id="solWarning" role="alert" style="display:none"><span aria-hidden="true">⚠</span> Insufficient SOL for this airdrop. Top up or skip new-ATA recipients below.</div>
       <div class="cost-skip-row" id="skipAtaRow" style="display:none">
         <input type="checkbox" id="skipNewAtas" onchange="toggleSkipNewAtas()"/>
         <label for="skipNewAtas">Skip wallets that need new token accounts <span id="atasSaveText" style="color:#10B981"></span></label>
       </div>
     </div>
-    <div class="preview-tbl-wrap">
+    <div class="preview-tbl-wrap" tabindex="0" role="region" aria-label="Recipients list">
       <table>
+        <caption class="ck-sr-only">Recipients who will receive tokens</caption>
         <thead><tr>
-          <th>#</th>
-          <th>WALLET</th>
-          <th>AMOUNT</th>
-          <th>STATUS</th>
-          <th></th>
+          <th scope="col">#</th>
+          <th scope="col">WALLET</th>
+          <th scope="col">AMOUNT</th>
+          <th scope="col">STATUS</th>
+          <th scope="col"><span class="ck-sr-only">Remove</span></th>
         </tr></thead>
         <tbody id="previewTbody"></tbody>
       </table>
@@ -500,50 +505,50 @@
          the wallet popup will actually ask them to approve. Last line of defense
          against accidentally approving a malicious tx if our HTML ever got tampered. -->
     <div style="padding:12px 14px;background:rgba(255,122,24,.07);border:1px solid rgba(255,122,24,.4);border-radius:8px;font-family:var(--body);font-size:13.5px;color:var(--gold);line-height:1.6;margin-bottom:10px">
-      <div style="font-family:var(--disp);font-size:11.5px;color:var(--gold);letter-spacing:2px;margin-bottom:6px;font-weight:700">🛡 YOUR WALLET POPUP WILL SHOW</div>
-      <div id="walletPopupSummary">— set up your recipients first —</div>
-      <div style="font-size:13px;color:#6B7280;margin-top:6px">If those numbers don't match what you see in the popup, hit reject.</div>
+      <h3 style="font-family:var(--disp);font-size:12px;color:var(--gold);letter-spacing:2px;margin-bottom:6px;font-weight:400"><span aria-hidden="true">🛡</span> YOUR WALLET POPUP WILL SHOW</h3>
+      <div id="walletPopupSummary" role="status">— set up your recipients first —</div>
+      <div style="font-size:13px;color:var(--sub);margin-top:6px">If those numbers don't match what you see in the popup, hit reject.</div>
     </div>
     <div style="padding:12px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:8px;font-family:var(--body);font-size:13.5px;color:#F59E0B;line-height:1.6;margin-bottom:10px">
-      ⚠ <strong>Every major Solana wallet supported.</strong> This batch signs through the wallet you connected.<br>
-      ⚠ <strong>Tokens leave your wallet immediately</strong> when you confirm. Double-check the recipient list, amounts, and your remaining SOL for rent before continuing.
+      <span aria-hidden="true">⚠</span> <strong>Every major Solana wallet supported.</strong> This batch signs through the wallet you connected.<br>
+      <span aria-hidden="true">⚠</span> <strong>Tokens leave your wallet immediately</strong> when you confirm. Double-check the recipient list, amounts, and your remaining SOL for rent before continuing.
     </div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
-      <button id="sendAreaDisconnect" class="wallet-disc-btn" onclick="disconnectWallet()" style="display:none">🔌 DISCONNECT WALLET</button>
+      <button type="button" id="sendAreaDisconnect" class="wallet-disc-btn" onclick="disconnectWallet()" style="display:none"><span aria-hidden="true">🔌</span> DISCONNECT WALLET</button>
     </div>
-    <button class="send-btn" id="sendBtn" onclick="sendAirdrop()">🚀 SEND AIRDROP</button>
+    <button type="button" class="send-btn" id="sendBtn" onclick="sendAirdrop()"><span aria-hidden="true">🚀</span> SEND AIRDROP</button>
   </div>
 
   <!-- Progress -->
   <div class="card progress-card" id="progressCard">
-    <div class="card-title">SENDING...</div>
-    <div class="progress-text" id="progressText">Preparing transactions...</div>
-    <div class="progress-bar-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
-    <div id="resultList" style="margin-top:12px;max-height:300px;overflow-y:auto"></div>
+    <h2 class="card-title" id="progressHead" tabindex="-1">SENDING...</h2>
+    <div class="progress-text" id="progressText" role="status">Preparing transactions...</div>
+    <div class="progress-bar-wrap" role="progressbar" aria-label="Airdrop progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div id="resultList" tabindex="0" role="region" aria-label="Send results" style="margin-top:12px;max-height:300px;overflow-y:auto"></div>
     <!-- Interrupted-batch recovery: a "sent but not yet confirmed" recipient must never be
          retried blind (double-pay risk) — Reconcile re-queries those signatures first, and
          Retry stays disabled until that has run at least once since the last send. -->
-    <button id="reconcileBtn" class="recon-btn" style="display:none" onclick="reconcileStatus()">🔄 RECONCILE STATUS</button>
-    <button id="retryBtn" class="retry-btn" style="display:none" disabled onclick="retryUnresolved()">↻ RETRY FAILED / UNRESOLVED</button>
-    <button id="exportRecordBtn" onclick="exportAirdropRecord()" style="display:none;width:100%;margin-top:10px;padding:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.15);border-radius:8px;font-family:var(--disp);font-size:13.5px;font-weight:700;color:var(--body-text);letter-spacing:2px;cursor:pointer">📋 EXPORT AIRDROP RECORD</button>
+    <button type="button" id="reconcileBtn" class="recon-btn" style="display:none" onclick="reconcileStatus()"><span aria-hidden="true">🔄</span> RECONCILE STATUS</button>
+    <button type="button" id="retryBtn" class="retry-btn" style="display:none" disabled onclick="retryUnresolved()"><span aria-hidden="true">↻</span> RETRY FAILED / UNRESOLVED</button>
+    <button type="button" id="exportRecordBtn" onclick="exportAirdropRecord()" style="display:none;width:100%;margin-top:10px;padding:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.15);border-radius:8px;font-family:var(--disp);font-size:13.5px;font-weight:700;color:var(--body-text);letter-spacing:2px;cursor:pointer"><span aria-hidden="true">📋</span> EXPORT AIRDROP RECORD</button>
     <div id="recordPanel" style="display:none;margin-top:8px"></div>
     <!-- Public per-drop receipt (Colosseum roadmap §W4/Extension) — a durable, shareable page a
          recipient (or anyone) can open to see this drop's rows checked against the chain. Filled
          in by recordDropRows() as batches confirm; see sendAirdrop()/runSendBatches() below. -->
-    <div id="receiptPanel" style="display:none;margin-top:10px;padding:12px 14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:8px;font-size:13px;color:var(--body-text)"></div>
+    <div id="receiptPanel" role="status" style="display:none;margin-top:10px;padding:12px 14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:8px;font-size:13px;color:var(--body-text)"></div>
   </div>
 
   <!-- Recent drops this browser has recorded a receipt for (localStorage ids only — there is no
        server-side listing by operator, which would need an identity we do not want to store). -->
   <div class="card" id="myDropsCard" style="display:none">
-    <div class="card-title">YOUR RECENT DROPS</div>
+    <h2 class="card-title">YOUR RECENT DROPS</h2>
     <div id="myDropsList" style="font-size:13px;line-height:2"></div>
   </div>
 
   </div><!-- /#airdropTool -->
 
-  <div class="footer-tag">🐔 POWERED BY <a href="https://clucknorris.app">CLKN</a></div>
-</div>
+  <div class="footer-tag"><span aria-hidden="true">🐔</span> POWERED BY <a href="https://clucknorris.app">CLKN</a></div>
+</main>
 
 <script src="/cluck-wallet.js?v=2"></script>
 <script src="/cluck-util.js"></script>
@@ -578,11 +583,26 @@ let currentMode = 'manual';
 let recipients = []; // [{addr, amount, skip, skipReason}]
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-function showError(msg) {
+// An error stays on screen until the next action clears it (it used to vanish after 6 seconds —
+// too fast to read for anyone using a screen reader or magnifier). It is announced assertively,
+// and when it belongs to one field that field is marked invalid and focused.
+function clearError() {
+  const el = document.getElementById('errorBox');
+  el.classList.remove('show');
+  document.querySelectorAll('[aria-invalid="true"]').forEach(f => { f.removeAttribute('aria-invalid'); });
+}
+function showError(msg, fieldId) {
   const el = document.getElementById('errorBox');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 6000);
+  CluckUtil.announce(msg, { assertive: true });
+  const f = fieldId && document.getElementById(fieldId);
+  if (f) {
+    f.setAttribute('aria-invalid', 'true');
+    const d = (f.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    if (d.indexOf('errorBox') < 0) { d.unshift('errorBox'); f.setAttribute('aria-describedby', d.join(' ')); }
+    f.focus();
+  }
 }
 
 function fmtNum(n) {
@@ -626,6 +646,19 @@ window.addEventListener('load', function () { try { if (window.CluckAirdrop && C
 // detecting two, the Locker Room three). Aliased rather than rewritten so every
 // WALLETS[id].name / .detect() / .download call site below is unchanged.
 const WALLETS = CluckWallet.WALLETS;
+// The picker is drawn from the shared registry (CluckWallet.optionHTML: icon aria-hidden, name
+// translate="no", data-wallet-id). It used to be eleven hand-typed buttons whose icons had drifted.
+// Installed wallets first-class; with none detected, the whole registry so "install X" still shows.
+function renderWalletPicker() {
+  const pk = document.getElementById('walletPicker'); if (!pk) return;
+  let list = CluckWallet.available().filter(w => WALLETS[w.id]);
+  if (!list.length) list = Object.keys(WALLETS).map(id => ({ id: id, name: WALLETS[id].name, icon: WALLETS[id].icon }));
+  pk.innerHTML = list.map(w => CluckWallet.optionHTML(w, { className: 'wallet-btn ' + w.id })).join('');
+}
+document.getElementById('walletPicker').addEventListener('click', function (e) {
+  const b = e.target.closest('button[data-wallet-id]'); if (b) connectWallet(b.getAttribute('data-wallet-id'));
+});
+renderWalletPicker();
 // Mobile on-ramp: on mobile with NO wallet injected, offer one-tap deep links
 // that OPEN this page inside the wallet's browser (pure navigation — nothing is
 // signed/shared by the link; the injected connect+sign flow runs once inside).
@@ -641,7 +674,7 @@ function initMobileDeepLinks() {
   if (picker) picker.style.display = 'none';
 }
 // Providers can inject after we parse — keep re-checking instead of showing 'no wallet' forever.
-try { CluckWallet.watch(function(){ initMobileDeepLinks();
+try { CluckWallet.watch(function(){ renderWalletPicker(); initMobileDeepLinks();
   if (CluckWallet.available().length) { var e=document.getElementById('mobileConnect'); if(e) e.style.display='none';
     var pk=document.getElementById('walletPicker'); if(pk) pk.style.display=''; } }); } catch(_){}
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMobileDeepLinks);
@@ -658,7 +691,7 @@ function syncWalletUi() {
   if (walletPubkey && activeWallet) {
     picker.style.display = 'none';
     info.classList.add('show');
-    document.getElementById('walletInfoLabel').textContent = '✓ ' + (WALLETS[activeWallet.id]?.name?.toUpperCase() || 'CONNECTED');
+    document.getElementById('walletInfoLabel').innerHTML = '<span aria-hidden="true">✓</span> ' + esc(WALLETS[activeWallet.id]?.name?.toUpperCase() || 'CONNECTED');
     document.getElementById('walletInfoAddr').textContent = walletPubkey;
     if (sendDisc) sendDisc.style.display = 'inline-flex';
   } else {
@@ -683,7 +716,11 @@ async function connectWallet(walletId) {
     if (!pubkey) throw new Error(`${w.name} did not return a public key`);
     walletPubkey = pubkey;
     activeWallet = { id: walletId, provider };
+    clearError();
     syncWalletUi();
+    CluckUtil.announce('Wallet connected: ' + shortAddr(pubkey) + ' (' + w.name + ')');
+    // The wallet buttons just disappeared — land focus on DISCONNECT (the control that replaced them).
+    CluckUtil.focusAfter('#walletInfo .wallet-disc-btn');
     fetchTokenBalance();
   } catch(e) {
     showError(`${w.name} connection failed: ${e.message || e}`);
@@ -696,6 +733,9 @@ function disconnectWallet() {
   forgetReceiptSession();
   activeWallet = null;
   syncWalletUi();
+  CluckUtil.announce('Wallet disconnected');
+  const firstWallet = document.querySelector('#walletPicker button, #mobileConnect a');
+  if (firstWallet && firstWallet.offsetParent) CluckUtil.focusAfter(firstWallet); else CluckUtil.focusAfter('#main h1, h1');
   document.getElementById('tokenBalance').innerHTML = 'Connect wallet to see balance';
   document.getElementById('previewCard').classList.remove('show');
   document.getElementById('progressCard').classList.remove('show');
@@ -732,9 +772,13 @@ async function fetchTokenBalance() {
 }
 
 // ── Token Selection ──────────────────────────────────────────────────────────
+function syncPresetPressed() {
+  document.querySelectorAll('.token-preset').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('active') ? 'true' : 'false'));
+}
 function setToken(mint, btn) {
   document.querySelectorAll('.token-preset').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  syncPresetPressed();
   if (mint === 'custom') {
     document.getElementById('tokenMintInput').value = '';
     document.getElementById('tokenMintInput').focus();
@@ -752,6 +796,7 @@ function onMintInput() {
   const val = document.getElementById('tokenMintInput').value.trim();
   currentMint = val;
   document.querySelectorAll('.token-preset').forEach(b => b.classList.remove('active'));
+  syncPresetPressed();
   const isMint = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(val);
   // Decimals: a known preset's value, else a provisional 9 — the SEND flow always reads the
   // authoritative on-chain decimals before transferring, so a custom token is safe regardless.
@@ -768,9 +813,25 @@ function setMode(mode) {
   currentMode = mode;
   ['manual','csv','equal'].forEach(m => {
     document.getElementById(`mode-${m}`).style.display = m === mode ? 'block' : 'none';
-    document.getElementById(`tab-${m}`).classList.toggle('active', m === mode);
+    const t = document.getElementById(`tab-${m}`);
+    t.classList.toggle('active', m === mode);
+    t.setAttribute('aria-selected', m === mode ? 'true' : 'false');
+    t.tabIndex = m === mode ? 0 : -1;
   });
 }
+// Arrow / Home / End move between the three entry modes (the tab pattern).
+document.querySelector('.mode-tabs').addEventListener('keydown', function (e) {
+  const order = ['manual', 'csv', 'equal'];
+  let i = order.indexOf(currentMode);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') i = (i + 1) % order.length;
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') i = (i + order.length - 1) % order.length;
+  else if (e.key === 'Home') i = 0;
+  else if (e.key === 'End') i = order.length - 1;
+  else return;
+  e.preventDefault();
+  setMode(order[i]);
+  document.getElementById('tab-' + order[i]).focus();
+});
 
 // ── CSV handling ─────────────────────────────────────────────────────────────
 function handleCSV(event) {
@@ -779,6 +840,8 @@ function handleCSV(event) {
   const reader = new FileReader();
   reader.onload = e => {
     document.getElementById('csvPreviewText').value = e.target.result;
+    const lines = String(e.target.result || '').split(/\r?\n/).filter(l => l.trim()).length;
+    CluckUtil.announce('File loaded: ' + file.name + ', ' + lines + ' line' + (lines === 1 ? '' : 's') + '. Review it below, then choose Preview airdrop.');
   };
   reader.readAsText(file);
 }
@@ -805,12 +868,14 @@ function isValidSolAddress(a) {
 
 // ── Parse Recipients ─────────────────────────────────────────────────────────
 async function parseRecipients() {
-  if (!currentMint) { showError('Please select a token first.'); return; }
+  clearError();
+  if (!currentMint) { showError('Please select a token first.', 'tokenMintInput'); return; }
 
   const minThreshold = parseFloat(document.getElementById('minThreshold').value) || 0;
   const parsed = [];
   const seen = new Set();
   const invalid = []; // addresses that failed validation — rejected, never sent
+  const skippedRows = []; // every row we could not read: { line, why } — never dropped silently
 
   try {
     if (currentMode === 'manual' || currentMode === 'csv') {
@@ -818,15 +883,17 @@ async function parseRecipients() {
         ? document.getElementById('manualInput').value
         : document.getElementById('csvPreviewText').value;
 
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      // Keep the real line numbers (blank lines are skipped but still counted) so a skipped row can be named.
+      const lines = raw.split('\n').map((l, i) => ({ text: l.trim(), n: i + 1 })).filter(l => l.text);
+      const clip = v => (v.length > 12 ? v.slice(0, 10) + '…' : v);
 
-      for (const line of lines) {
-        // Skip header rows
-        if (line.toLowerCase().includes('address') || line.toLowerCase().includes('wallet')) continue;
-
+      for (const { text: line, n } of lines) {
         // Split by comma, tab, or pipe
         const parts = line.split(/[,\t|]/).map(p => p.trim()).filter(Boolean);
-        if (parts.length < 2) continue;
+        // A header row is only the FIRST line, and only when it holds no real address —
+        // a row that merely contains the word "address" is a bad row, not a header.
+        if (n === lines[0].n && /address|wallet/i.test(line) && !parts.some(isValidSolAddress)) continue;
+        if (parts.length < 2) { skippedRows.push({ line: n, why: 'needs an address and an amount, found ' + parts.length + ' column' + (parts.length === 1 ? '' : 's') }); continue; }
 
         // Find which part is the address (44 chars base58)
         let addr = '', amtStr = '';
@@ -839,8 +906,8 @@ async function parseRecipients() {
         }
 
         const amount = parseFloat(amtStr.replace(/[^0-9.]/g, ''));
-        if (!addr || isNaN(amount)) continue;
-        if (!isValidSolAddress(addr)) { invalid.push(addr); continue; } // reject typo'd/invalid addresses
+        if (!addr || isNaN(amount)) { skippedRows.push({ line: n, why: 'amount "' + clip(amtStr) + '" is not a number' }); continue; }
+        if (!isValidSolAddress(addr)) { invalid.push(addr); skippedRows.push({ line: n, why: '"' + clip(line) + '" has no valid Solana address' }); continue; } // reject typo'd/invalid addresses
 
         const skip = amount < minThreshold;
         const skipReason = skip ? `Below minimum (${minThreshold})` : '';
@@ -857,12 +924,14 @@ async function parseRecipients() {
     } else if (currentMode === 'equal') {
       const raw = document.getElementById('equalInput').value;
       const amount = parseFloat(document.getElementById('equalAmount').value);
-      if (!amount || amount <= 0) { showError('Please enter an amount per wallet.'); return; }
+      if (!amount || amount <= 0) { showError('Please enter an amount per wallet.', 'equalAmount'); return; }
 
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-      for (const addr of lines) {
-        if (addr.length < 30) continue;
-        if (!isValidSolAddress(addr)) { invalid.push(addr); continue; } // reject typo'd/invalid addresses
+      let eqLine = 0;
+      for (const addr of raw.split('\n').map(l => l.trim())) {
+        eqLine++;
+        if (!addr) continue;
+        if (addr.length < 30) { skippedRows.push({ line: eqLine, why: '"' + (addr.length > 12 ? addr.slice(0, 10) + '…' : addr) + '" is too short to be an address' }); continue; }
+        if (!isValidSolAddress(addr)) { invalid.push(addr); skippedRows.push({ line: eqLine, why: 'address "' + addr.slice(0, 10) + '…" is not a valid Solana address' }); continue; } // reject typo'd/invalid addresses
         if (seen.has(addr)) continue;
         seen.add(addr);
         const skip = amount < minThreshold;
@@ -870,13 +939,23 @@ async function parseRecipients() {
       }
     }
 
-    if (parsed.length === 0) { showError(invalid.length ? `No valid recipients — ${invalid.length} address(es) were invalid. Check the format.` : 'No valid recipients found. Check your input format.'); return; }
+    const modeField = currentMode === 'equal' ? 'equalInput' : currentMode === 'csv' ? 'csvPreviewText' : 'manualInput';
+    // Say how many rows were skipped and which (first few), by line number.
+    const skippedMsg = () => skippedRows.length
+      ? `${skippedRows.length} row${skippedRows.length === 1 ? ' was' : 's were'} skipped and NOT added: ` +
+        skippedRows.slice(0, 3).map(r => `line ${r.line}, ${r.why}`).join('; ') +
+        (skippedRows.length > 3 ? `; and ${skippedRows.length - 3} more` : '') + '.'
+      : '';
+    if (parsed.length === 0) { showError(skippedRows.length ? `No valid recipients. ${skippedMsg()} Fix the list and preview again.` : 'No valid recipients found. Check your input format.', modeField); return; }
 
     recipients = parsed;
     window.__airdropInvalid = invalid; // surfaced as a warning in the preview
     // Live token price → show the airdrop's total USD value (uses the market-data API).
     try { const tr = await fetch('/api/token-overview?mint=' + encodeURIComponent(currentMint)); const td = await tr.json(); window.__mintPriceUsd = (td && td.success && td.priceUsd) ? td.priceUsd : 0; } catch (_) { window.__mintPriceUsd = 0; }
-    if (invalid.length) showError(`⚠ Skipped ${invalid.length} INVALID address(es) — they were NOT added. Sending ${parsed.length} valid recipient(s). Fix and re-parse if that's wrong.`);
+    if (skippedRows.length) {
+      showError(`⚠ ${skippedMsg()} Previewing ${parsed.length} valid recipient${parsed.length === 1 ? '' : 's'}. Fix the list and preview again if that is wrong.`, modeField);
+      const ta = document.getElementById(modeField); if (ta) ta.setAttribute('aria-invalid', 'true');
+    }
     // Reset the skip-new-ATAs checkbox between parses — a new list shouldn't inherit old state
     const skipCb = document.getElementById('skipNewAtas');
     if (skipCb) skipCb.checked = false;
@@ -884,6 +963,12 @@ async function parseRecipients() {
     renderPreview();
     await checkRecipientAtas(recipients, currentMint);
     renderPreview();
+    const nAct = recipients.filter(r => !r.skip).length, nSkip = recipients.length - nAct;
+    // When rows were skipped the assertive warning stays the last word: no polite "ready" over it,
+    // and focus goes to the warning, not past it to the preview.
+    if (skippedRows.length) { const eb = document.getElementById('errorBox'); if (eb) eb.focus(); return; }
+    CluckUtil.announce('Preview ready: ' + nAct + ' wallet' + (nAct === 1 ? '' : 's') + ' to receive tokens' + (nSkip ? ', ' + nSkip + ' skipped' : '') + '. Review the list, then choose Send airdrop.');
+    CluckUtil.focusAfter('#previewHead');
 
   } catch(e) {
     showError('Parse error: ' + e.message);
@@ -1014,25 +1099,30 @@ function renderPreview() {
   recipients.forEach((r, i) => {
     const tr = document.createElement('tr');
     if (r.skip) tr.className = 'warning-row';
-    const newAtaBadge = (r.needsAta && !r.skip) ? '<span class="new-ata-badge">🆕 NEW ATA</span>' : '';
+    const newAtaBadge = (r.needsAta && !r.skip) ? '<span class="new-ata-badge"><span aria-hidden="true">🆕</span> NEW ATA</span>' : '';
     tr.innerHTML = `
       <td style="color:var(--sub);font-family:var(--body);font-size:13px">${i+1}</td>
       <td class="addr-cell">${esc(r.addr)}${newAtaBadge}</td>
       <td class="amt-cell">${r.skip ? '<span style="color:var(--sub)">—</span>' : fmtNum(r.amount)}</td>
       <td class="status-cell">${r.skip
         ? `<span style="color:var(--sub)">SKIP — ${r.skipReason}</span>`
-        : `<span style="color:var(--green)">✓ READY</span>`}</td>
-      <td><button class="remove-btn" onclick="removeRecipient(${i})" title="Remove">✕</button></td>`;
+        : `<span style="color:var(--green)"><span aria-hidden="true">✓</span> READY</span>`}</td>
+      <td><button type="button" class="remove-btn" onclick="removeRecipient(${i})" aria-label="Remove ${esc(shortAddr(r.addr))} from the list"><span aria-hidden="true">✕</span></button></td>`;
     tbody.appendChild(tr);
   });
 
   document.getElementById('previewCard').classList.add('show');
-  document.getElementById('previewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('previewCard').scrollIntoView({ behavior: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'start' });
 }
 
 function removeRecipient(idx) {
+  const gone = recipients[idx];
   recipients.splice(idx, 1);
   renderPreview();
+  CluckUtil.announce('Removed ' + (gone ? shortAddr(gone.addr) : 'recipient') + '. ' + recipients.filter(r => !r.skip).length + ' wallets left.');
+  // The row (and its button) is gone — keep keyboard focus in the list.
+  const next = document.querySelectorAll('#previewTbody .remove-btn')[Math.min(idx, recipients.length - 1)];
+  if (next) next.focus(); else CluckUtil.focusAfter('#previewHead');
 }
 
 // ── Send Airdrop ─────────────────────────────────────────────────────────────
@@ -1087,15 +1177,17 @@ function showReceiptDeclined() {
 }
 
 async function sendAirdrop() {
+  clearError();
   if (!walletPubkey) { showError('Connect a wallet first.'); return; }
-  if (!currentMint) { showError('Please select a token.'); return; }
+  if (!currentMint) { showError('Please select a token.', 'tokenMintInput'); return; }
 
   const active = recipients.filter(r => !r.skip);
   if (active.length === 0) { showError('No recipients to send to.'); return; }
 
   document.getElementById('sendBtn').disabled = true;
   document.getElementById('progressCard').classList.add('show');
-  document.getElementById('progressCard').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('progressCard').scrollIntoView({ behavior: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' });
+  CluckUtil.announce('Sending started. Approve each transaction in your wallet.');
 
   // A brand-new send (not a retry) starts the record over — a retry calls runSendBatches
   // directly and deliberately skips this reset so the confirmed/failed history survives.
@@ -1187,10 +1279,10 @@ function renderReceiptPanel() {
   const panel = document.getElementById('receiptPanel');
   panel.style.display = 'block';
   panel.style.background = 'rgba(16,185,129,0.08)'; panel.style.borderColor = 'rgba(16,185,129,0.3)'; panel.style.color = 'var(--body-text)';
-  panel.innerHTML = '✅ Public receipt for this drop → <a href="/airdrop/r/' + encodeURIComponent(currentDropId) + '" target="_blank" style="color:#6EE7B7;font-weight:700">/airdrop/r/' + esc(currentDropId) + '</a>' +
+  panel.innerHTML = '<span aria-hidden="true">✅</span> Public receipt for this drop → <a href="/airdrop/r/' + encodeURIComponent(currentDropId) + '" target="_blank" rel="noopener noreferrer" style="color:#6EE7B7;font-weight:700">/airdrop/r/' + esc(currentDropId) + '<span class="ck-sr-only"> (opens in a new tab)</span></a>' +
     ' <span style="opacity:.85">— ' + receiptLanded + ' row' + (receiptLanded === 1 ? '' : 's') + ' on it</span>' +
     (receiptShort > 0
-      ? '<div style="margin-top:6px;color:#FCA5A5">⚠️ ' + receiptShort + ' row' + (receiptShort === 1 ? '' : 's') + ' did not record (' + esc(receiptLastWhy) + ') — the tokens still sent; the receipt just doesn\'t list ' + (receiptShort === 1 ? 'it' : 'them') + '.</div>'
+      ? '<div style="margin-top:6px;color:#FCA5A5"><span aria-hidden="true">⚠️</span> ' + receiptShort + ' row' + (receiptShort === 1 ? '' : 's') + ' did not record (' + esc(receiptLastWhy) + ') — the tokens still sent; the receipt just doesn\'t list ' + (receiptShort === 1 ? 'it' : 'them') + '.</div>'
       : '');
 }
 
@@ -1206,6 +1298,7 @@ function saveDropLocally(dropId, mint) {
   list = list.slice(0, 20);
   try { localStorage.setItem(LIST_KEY, JSON.stringify(list)); } catch (e) {}
   renderMyDrops();
+syncPresetPressed();
 }
 
 function renderMyDrops() {
@@ -1216,8 +1309,8 @@ function renderMyDrops() {
   card.style.display = 'block';
   list.innerHTML = drops.map(function (d) {
     var when = d.at ? new Date(d.at).toLocaleDateString() : '';
-    return '<div><a href="/airdrop/r/' + encodeURIComponent(d.dropId) + '" target="_blank">/airdrop/r/' + esc(d.dropId) + '</a>' +
-      ' <span style="color:var(--sub);font-size:11.5px">— ' + esc(shortAddr(d.mint || '')) + (when ? ' · ' + esc(when) : '') + '</span></div>';
+    return '<div><a href="/airdrop/r/' + encodeURIComponent(d.dropId) + '" target="_blank" rel="noopener noreferrer">/airdrop/r/' + esc(d.dropId) + '<span class="ck-sr-only"> (opens in a new tab)</span></a>' +
+      ' <span style="color:var(--sub);font-size:12px">— ' + esc(shortAddr(d.mint || '')) + (when ? ' · ' + esc(when) : '') + '</span></div>';
   }).join('');
 }
 renderMyDrops();
@@ -1393,9 +1486,10 @@ async function runSendBatches(active) {
     }
 
     setProgress(
-      `✅ Done — ${sent} sent, ${failed} failed`,
+      `Done — ${sent} sent, ${failed} failed`,
       100
     );
+    CluckUtil.focusAfter('#progressHead', { announce: `Airdrop finished: ${sent} sent, ${failed} failed.` });
 
   } catch(e) {
     showError('Airdrop failed: ' + e.message);
@@ -1421,8 +1515,10 @@ async function confirmTransaction(signature, lastValidBlockHeight) {
 
 // ── UI Helpers ───────────────────────────────────────────────────────────────
 function setProgress(text, pct) {
-  document.getElementById('progressText').textContent = text;
+  document.getElementById('progressText').textContent = text;   // role=status — announced as it changes
   document.getElementById('progressFill').style.width = pct + '%';
+  const bar = document.getElementById('progressBar');
+  if (bar) { bar.setAttribute('aria-valuenow', String(Math.round(pct))); bar.setAttribute('aria-valuetext', Math.round(pct) + '% — ' + text); }
 }
 
 // Records one recipient's outcome and re-renders the three recovery groups (confirmed / failed /
@@ -1438,16 +1534,19 @@ function addResult(addr, amount, status, sig, errMsg, recipient, extra) {
   renderResultGroups();
 }
 
+function solscanLink(sig) {
+  return `<a class="tx-link-small" href="https://solscan.io/tx/${esc(sig)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span> Solscan<span class="ck-sr-only"> transaction ${esc(shortAddr(sig))} (opens in a new tab)</span></a>`;
+}
 function resultLineHtml(r) {
   let statusHtml = '';
   if (r.status === 'sent') {
-    statusHtml = `<span class="status-sent result-status">✅ CONFIRMED</span>
-      ${r.sig ? `<a class="tx-link-small" href="https://solscan.io/tx/${esc(r.sig)}" target="_blank">↗ Solscan</a>` : ''}`;
+    statusHtml = `<span class="status-sent result-status"><span aria-hidden="true">✅</span> CONFIRMED</span>
+      ${r.sig ? solscanLink(r.sig) : ''}`;
   } else if (r.status === 'unconfirmed') {
-    statusHtml = `<span class="status-fail result-status" style="color:#e0a800">⏳ UNRESOLVED</span>
-      ${r.sig ? `<a class="tx-link-small" href="https://solscan.io/tx/${esc(r.sig)}" target="_blank">↗ Solscan</a>` : `<span style="font-size:11.5px;color:var(--sub)">${esc(r.errMsg || 'no signature — check your wallet\u2019s activity')}</span>`}`;
+    statusHtml = `<span class="status-fail result-status" style="color:#e0a800"><span aria-hidden="true">⏳</span> UNRESOLVED</span>
+      ${r.sig ? solscanLink(r.sig) : `<span style="font-size:11.5px;color:var(--sub)">${esc(r.errMsg || 'no signature — check your wallet\u2019s activity')}</span>`}`;
   } else {
-    statusHtml = `<span class="status-fail result-status">❌ FAILED</span>
+    statusHtml = `<span class="status-fail result-status"><span aria-hidden="true">❌</span> FAILED</span>
       <span style="font-size:11.5px;color:var(--sub)">${esc(r.errMsg || '')}</span>`;
   }
   return `<div class="result-item">
@@ -1466,14 +1565,14 @@ function renderResultGroups() {
   const unresolved = rows.filter(r => r.status === 'unconfirmed');
 
   const group = (title, arr, hint) => arr.length
-    ? `<div class="result-group"><div class="result-group-title">${title} (${arr.length})</div>` +
+    ? `<div class="result-group"><h3 class="result-group-title">${title} (${arr.length})</h3>` +
       (hint ? `<div class="result-group-hint">${hint}</div>` : '') +
       arr.map(resultLineHtml).join('') + '</div>'
     : '';
   document.getElementById('resultList').innerHTML =
-    group('✅ CONFIRMED', confirmed) +
-    group('❌ FAILED', failed, failed.length ? 'Included automatically when you Retry.' : '') +
-    group('⏳ UNRESOLVED — sent, not yet confirmed', unresolved,
+    group('<span aria-hidden="true">✅</span> CONFIRMED', confirmed) +
+    group('<span aria-hidden="true">❌</span> FAILED', failed, failed.length ? 'Included automatically when you Retry.' : '') +
+    group('<span aria-hidden="true">⏳</span> UNRESOLVED — sent, not yet confirmed', unresolved,
       unresolved.length ? 'Run Reconcile status first — Retry stays off until you do.' : '');
 
   const reconcileBtn = document.getElementById('reconcileBtn');
@@ -1481,7 +1580,7 @@ function renderResultGroups() {
   reconcileBtn.style.display = unresolved.length ? 'block' : 'none';
   const retryCount = failed.length + unresolved.length;
   retryBtn.style.display = retryCount ? 'block' : 'none';
-  retryBtn.textContent = `↻ RETRY ${retryCount} FAILED / UNRESOLVED`;
+  retryBtn.innerHTML = `<span aria-hidden="true">↻</span> RETRY ${retryCount} FAILED / UNRESOLVED`;
   // The one rule this whole feature exists for: never let Retry go live while something
   // unresolved hasn't been through a reconcile pass yet.
   retryBtn.disabled = retryCount === 0 || (unresolved.length > 0 && !reconcileDone);
@@ -1499,7 +1598,7 @@ async function reconcileStatus() {
   const btn = document.getElementById('reconcileBtn');
   if (!unresolved.length) { reconcileDone = true; renderResultGroups(); return; }
 
-  btn.disabled = true; btn.textContent = '🔄 CHECKING…';
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.innerHTML = '<span aria-hidden="true">🔄</span> CHECKING…'; CluckUtil.announce('Checking unresolved transactions…');
   // One RPC call per UNIQUE signature — a batch shares one signature across every recipient in it.
   // A check our proxy refused as busy is waited out and asked again (CluckAirdrop.rpcPatient).
   const sigs = [...new Set(unresolved.map(r => r.sig).filter(Boolean))];
@@ -1546,9 +1645,12 @@ async function reconcileStatus() {
   // so Retry stays off — behind no "risks paying twice" prompt — until a Reconcile reaches every
   // signature (Helius proxy round 3, R2-AV-4: a busy proxy refused every check and Retry opened).
   reconcileDone = unchecked === 0;
-  btn.disabled = false; btn.textContent = '🔄 RECONCILE STATUS';
+  btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = '<span aria-hidden="true">🔄</span> RECONCILE STATUS';
   renderResultGroups();
+  { const rr = window._airdropResults || [];
+    CluckUtil.announce('Reconcile finished: ' + rr.filter(x => x.status === 'sent').length + ' confirmed, ' + rr.filter(x => x.status === 'failed').length + ' failed, ' + rr.filter(x => x.status === 'unconfirmed').length + ' still unresolved.'); }
   if (unchecked) showError(unchecked + ' of ' + (sigs.length + Object.keys(noSig).length) + ' transaction(s) could not be checked right now — the chain was busy or unreachable. Retry stays off until Reconcile can check them all; run Reconcile status again in a moment.');
+  else if (btn.offsetParent === null) CluckUtil.focusAfter('#progressHead');
   // These rows never made it into a record call at send time (they were unconfirmed then) — now
   // that Reconcile found them landed, the public receipt should carry them too.
   await recordDropRows(confirmedByReconcile);
@@ -1563,6 +1665,7 @@ async function retryUnresolved() {
   const stillUnresolved = rows.filter(r => r.status === 'unconfirmed');
   if (stillUnresolved.length && !reconcileDone) {
     showError('Run Reconcile status first — some sends are still unresolved.');
+    const rb = document.getElementById('reconcileBtn'); if (rb && rb.offsetParent) rb.focus();
     return;
   }
   const toRetry = rows.filter(r => r.status === 'failed' || r.status === 'unconfirmed');
@@ -1615,13 +1718,14 @@ function exportAirdropRecord() {
   const panel = document.getElementById('recordPanel');
   panel.style.display = 'block';
   panel.innerHTML =
-    '<textarea readonly id="recordText" onclick="this.select()" style="width:100%;height:170px;' +
+    '<label for="recordText" class="fld-label">Airdrop record (copy or save this)</label><textarea readonly id="recordText" onclick="this.select()" style="width:100%;height:170px;' +
       'background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);border-radius:8px;' +
       'padding:10px;font-family:var(--body);font-size:13px;color:var(--body-text);resize:vertical"></textarea>' +
-    '<button id="recordCopyBtn" onclick="copyRecordText()" style="width:100%;margin-top:6px;padding:10px;' +
+    '<button type="button" id="recordCopyBtn" onclick="copyRecordText()" style="width:100%;margin-top:6px;padding:10px;' +
       'background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);border-radius:8px;' +
       'font-family:var(--disp);font-size:13.5px;font-weight:700;color:#6EE7B7;' +
-      'letter-spacing:2px;cursor:pointer">📋 COPY RECORD</button>';
+      'letter-spacing:2px;cursor:pointer"><span aria-hidden="true">📋</span> COPY RECORD</button>';
+  CluckUtil.announce('Airdrop record ready below.');
   document.getElementById('recordText').value = txt;
 }
 
@@ -1631,7 +1735,7 @@ function copyRecordText() {
   if (!ta) return;
   ta.focus(); ta.select();
   ta.setSelectionRange(0, ta.value.length);
-  const done = (t) => { if (btn) { btn.textContent = t; setTimeout(() => { btn.textContent = '📋 COPY RECORD'; }, 1800); } };
+  const done = (t) => { CluckUtil.announce(t === '✓ COPIED' ? 'Copied' : 'Record selected — copy it manually'); if (btn) { btn.textContent = t; setTimeout(() => { btn.innerHTML = '<span aria-hidden="true">📋</span> COPY RECORD'; }, 1800); } };
   try {
     navigator.clipboard.writeText(ta.value).then(() => done('✓ COPIED'), () => { document.execCommand('copy'); done('✓ COPIED'); });
   } catch (e) {
@@ -1651,6 +1755,7 @@ function toggleAirdropLearn() {
   const open = panel.style.display === 'block';
   panel.style.display = open ? 'none' : 'block';
   chevron.textContent = open ? '▼' : '▲';
+  document.getElementById('airdropLearnToggle').setAttribute('aria-expanded', open ? 'false' : 'true');
 }
 
 </script>
@@ -1682,6 +1787,7 @@ function toggleAirdropLearn() {
       + ';border-radius:8px;padding:10px 14px;font-family:var(--body);font-size:13px;color:'
       + (bad ? '#fca5a5' : '#10B981') + ';margin-bottom:12px;';
     el.textContent = text;
+    el.setAttribute('role', bad ? 'alert' : 'status');
     const host = document.getElementById('airdropTool') || document.querySelector('.wrap');
     if (host) host.insertBefore(el, host.firstChild);
     if (!bad) setTimeout(() => el.remove(), 6000);
@@ -1696,6 +1802,7 @@ function toggleAirdropLearn() {
       document.querySelectorAll('.token-preset').forEach(b => b.classList.remove('active'));
       const preset = document.querySelector('[onclick*="' + data.mint.slice(0, 6) + '"]');
       if (preset) preset.classList.add('active');
+      if (typeof syncPresetPressed === 'function') syncPresetPressed();
       if (typeof fetchTokenBalance === 'function') { try { fetchTokenBalance(); } catch (e) {} }
     }
     let count = 0;
@@ -1771,6 +1878,7 @@ function toggleAirdropLearn() {
     if (count && typeof parseRecipients === 'function') { try { parseRecipients(); } catch (e) {} }
     const notice = document.createElement('div');
     notice.style.cssText='background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:10px 14px;font-family:var(--body);font-size:13px;color:#10B981;margin-bottom:12px;';
+    notice.setAttribute('role','status');
     notice.textContent='Loaded '+count+' winner'+(count===1?'':'s')+' from '+(j.source||'Buy Comp')+(j.tokenName?' ('+j.tokenName+')':'')+' — review each, then send from your own wallet.';
     const tool=document.getElementById('airdropTool'); const host=tool||document.querySelector('.wrap'); if(host) host.insertBefore(notice, host.firstChild);
   } catch(e){}
@@ -1794,6 +1902,7 @@ function toggleAirdropLearn() {
     if (count && typeof parseRecipients === 'function') { try { parseRecipients(); } catch (e) {} }
     const notice = document.createElement('div');
     notice.style.cssText='background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:10px 14px;font-family:var(--body);font-size:13px;color:#10B981;margin-bottom:12px;';
+    notice.setAttribute('role','status');
     notice.textContent='Loaded '+count+' draw winner'+(count===1?'':'s')+' from '+(j.source||'Buy Special draw')+(j.tokenName?' ('+j.tokenName+')':'')+' — review each, then send from your own wallet.';
     const tool=document.getElementById('airdropTool'); const host=tool||document.querySelector('.wrap'); if(host) host.insertBefore(notice, host.firstChild);
   } catch(e){}

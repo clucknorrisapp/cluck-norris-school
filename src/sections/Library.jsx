@@ -1,6 +1,6 @@
 // The Library (deep dives, liquidity, glossary, resources) — lazy-loaded section.
 import { useState } from "react";
-import { LOGO_B64, COL, AskCluck } from "../shared.jsx";
+import { LOGO_B64, COL, AskCluck, H1, Sr, Deco, focusNoScroll } from "../shared.jsx";
 import WebLessonStepper from "../shared/WebLessonStepper.jsx";
 import { STORE } from "../edition.js";
 // Worked-example token — see the same constant in LPLab.jsx. The store edition names no token
@@ -1148,6 +1148,24 @@ const LIBRARY_RESOURCES = [
 
 // initialTopic: a topic id to open on mount (the /school#library=<id> deep link a lesson's report
 // card uses). Unknown ids fall through to the normal closed state.
+// The four sections are a real tab set (role=tablist, arrow keys move between them, one
+// tabpanel) and every topic / liquidity article is a heading > button disclosure with
+// aria-expanded + aria-controls (docs/ACCESSIBILITY.md; audit "accordions … lack state").
+const LIB_TABS = [
+  {id:"deepdives",icon:"📖",label:"DEEP DIVES",color:"#FFB627"},
+  {id:"liquidity",icon:"🌊",label:"LIQUIDITY",color:"#06B6D4"},
+  {id:"glossary",icon:"🔤",label:"GLOSSARY",color:"#A78BFA"},
+  {id:"resources",icon:"🔗",label:"RESOURCES",color:"#10B981"},
+];
+// A leading emoji in a data label ("🌊 Liquidity & Trading") is decoration for a screen reader.
+function splitIcon(label) {
+  const m = /^([^\p{L}\p{N}"'(]+?)\s+(.+)$/u.exec(String(label || ""));
+  return m ? [m[1], m[2]] : [null, label];
+}
+function focusById(id) {
+  requestAnimationFrame(() => { const el = document.getElementById(id); if (el) focusNoScroll(el); });
+}
+
 function Library({ initialTopic = null } = {}) {
   const startLiquidity = !!initialTopic && LIBRARY_LIQUIDITY.some(t => t.id === initialTopic);
   const startTopic = initialTopic && (startLiquidity || LIBRARY_TOPICS.some(t => t.id === initialTopic)) ? initialTopic : null;
@@ -1161,37 +1179,55 @@ function Library({ initialTopic = null } = {}) {
     g.def.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Tabs: Left/Right (and Home/End) move AND select, as the ARIA tabs pattern does.
+  function onTabKey(e, i) {
+    let n = null;
+    if (e.key === "ArrowRight") n = (i + 1) % LIB_TABS.length;
+    else if (e.key === "ArrowLeft") n = (i - 1 + LIB_TABS.length) % LIB_TABS.length;
+    else if (e.key === "Home") n = 0;
+    else if (e.key === "End") n = LIB_TABS.length - 1;
+    if (n === null) return;
+    e.preventDefault();
+    setTab(LIB_TABS[n].id);
+    focusById("lib-tab-" + LIB_TABS[n].id);
+  }
+  // A topic closed from its own last step: the CLOSE button unmounts, so focus goes back to the
+  // topic's own toggle instead of falling to <body>.
+  const closeTopic = (id) => { setOpenTopic(null); focusById("lib-t-" + id); };
+  const closeItem = (id) => { setExpanded(null); focusById("lib-l-" + id); };
+  const muted = "var(--muted)";
+
   return (
     <div style={{padding:"0 16px 40px",maxWidth:COL,margin:"0 auto"}}>
       {/* Header */}
       <div style={{textAlign:"center",marginBottom:20}}>
-        <div style={{fontSize:36,marginBottom:6}}>📚</div>
-        <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:900,color:"#F9FAFB",margin:"0 0 4px",letterSpacing:2}}>THE LIBRARY</h2>
-        <p style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",letterSpacing:3,margin:0}}>INDEPENDENT STUDY — NO EXAMS</p>
-        <div style={{marginTop:10,height:1,background:"rgba(255,122,24,0.5)"}}/>
+        <div aria-hidden="true" style={{fontSize:36,marginBottom:6}}>📚</div>
+        <H1 style={{fontFamily:"'Anton',sans-serif",fontSize:28,fontWeight:900,color:"#F9FAFB",margin:"0 0 4px",letterSpacing:2}}>THE LIBRARY</H1>
+        <p style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:muted,letterSpacing:3,margin:0}}>INDEPENDENT STUDY — NO EXAMS</p>
+        <div aria-hidden="true" style={{marginTop:10,height:1,background:"rgba(255,122,24,0.5)"}}/>
       </div>
 
-      {/* Section tabs */}
-      <div style={{display:"flex",gap:6,marginBottom:20,flexWrap:"wrap"}}>
-        {[
-          {id:"deepdives",label:"📖 DEEP DIVES",color:"#FFB627"},
-          {id:"liquidity",label:"🌊 LIQUIDITY",color:"#06B6D4"},
-          {id:"glossary",label:"🔤 GLOSSARY",color:"#A78BFA"},
-          {id:"resources",label:"🔗 RESOURCES",color:"#10B981"},
-        ].map(t=>(
-          <button key={t.id} onClick={()=>setTab(t.id)} style={{
-            flex:1,background:tab===t.id?`${t.color}20`:"rgba(255,122,24,0.05)",
-            border:`1px solid ${tab===t.id?t.color:"rgba(255,122,24,0.18)"}`,
-            borderRadius:8,padding:"8px 4px",fontFamily:"'Anton',sans-serif",
-            fontSize:9,fontWeight:700,color:tab===t.id?t.color:"#6B7280",
-            letterSpacing:1,cursor:"pointer"
-          }}>{t.label}</button>
-        ))}
+      {/* Section tabs — the selected one is filled, outlined AND underlined (not colour alone). */}
+      <div role="tablist" aria-label="Library sections" style={{display:"flex",gap:6,marginBottom:20,flexWrap:"wrap"}}>
+        {LIB_TABS.map((t,i)=>{
+          const on = tab===t.id;
+          return (
+            <button key={t.id} type="button" role="tab" id={"lib-tab-"+t.id} aria-selected={on} aria-controls="lib-panel"
+              tabIndex={on?0:-1} onClick={()=>setTab(t.id)} onKeyDown={(e)=>onTabKey(e,i)} style={{
+              flex:"1 1 0",minWidth:0,minHeight:36,background:on?`${t.color}20`:"rgba(255,122,24,0.05)",
+              border:`1px solid ${on?t.color:"rgba(255,255,255,0.28)"}`,boxShadow:on?`inset 0 -3px 0 ${t.color}`:"none",
+              borderRadius:8,padding:"8px 4px",fontFamily:"'Anton',sans-serif",
+              fontSize:11.5,fontWeight:700,color:on?t.color:"#B8BEC8",
+              letterSpacing:1,cursor:"pointer"
+            }}><Deco>{t.icon} </Deco>{t.label}</button>
+          );
+        })}
       </div>
 
       {/* ASK CLUCK — top of library */}
       <AskCluck context="The Library — DeFi Education" compact={true}/>
 
+      <div role="tabpanel" id="lib-panel" aria-labelledby={"lib-tab-"+tab} style={{marginTop:12}}>
       {/* DEEP DIVES TAB */}
       {tab==="deepdives" && (
         <div>
@@ -1200,25 +1236,31 @@ function Library({ initialTopic = null } = {}) {
               📖 SELF STUDY — No exams. No pressure. Read at your own pace. Cover the topics that matter most to you.
             </p>
           </div>
-          {/* Category groupings */}
+          {/* Category groupings: h2 category → h3 topic → h4 step (the stepper's level) */}
           {["SURVIVAL","RESEARCH","CONCEPTS"].map(cat=>(
             <div key={cat} style={{marginBottom:20}}>
-              <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:3,marginBottom:10,borderBottom:"1px solid rgba(255,122,24,0.09)",paddingBottom:6}}>
-                {cat==="SURVIVAL"?"🛡️":cat==="RESEARCH"?"🔍":"💡"} {cat}
-              </div>
-              {LIBRARY_TOPICS.filter(t=>t.category===cat).map(topic=>(
+              <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:12,fontWeight:400,color:muted,letterSpacing:3,margin:"0 0 10px",borderBottom:"1px solid rgba(255,122,24,0.2)",paddingBottom:6}}>
+                <Deco>{cat==="SURVIVAL"?"🛡️":cat==="RESEARCH"?"🔍":"💡"} </Deco>{cat}
+              </h2>
+              {LIBRARY_TOPICS.filter(t=>t.category===cat).map(topic=>{
+                const open = openTopic===topic.id;
+                return (
                 <div key={topic.id} style={{marginBottom:8}}>
-                  <button onClick={()=>setOpenTopic(openTopic===topic.id?null:topic.id)} style={{width:"100%",background:openTopic===topic.id?"rgba(255,182,39,0.08)":"rgba(255,122,24,0.05)",border:`1px solid ${openTopic===topic.id?"rgba(255,182,39,0.4)":"rgba(255,122,24,0.18)"}`,borderRadius:openTopic===topic.id?"12px 12px 0 0":"12px",padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer"}}>
-                    <div style={{display:"flex",alignItems:"center",gap:10,textAlign:"left"}}>
-                      <span style={{fontSize:22}}>{topic.icon}</span>
-                      <div>
-                        <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:openTopic===topic.id?"#FFB627":"#D1D5DB",letterSpacing:1}}>{topic.title}</div>
-                        <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#6B7280",letterSpacing:0.5,marginTop:2}}>{topic.summary}</div>
-                      </div>
-                    </div>
-                    <span style={{color:openTopic===topic.id?"#FFB627":"#6B7280",fontSize:15.5,flexShrink:0}}>{openTopic===topic.id?"▲":"▼"}</span>
+                  <h3 style={{margin:0,font:"inherit"}}>
+                  <button type="button" id={"lib-t-"+topic.id} aria-expanded={open} aria-controls={"lib-tp-"+topic.id}
+                    onClick={()=>setOpenTopic(open?null:topic.id)} style={{width:"100%",background:open?"rgba(255,182,39,0.08)":"rgba(255,122,24,0.05)",border:`1px solid ${open?"rgba(255,182,39,0.55)":"rgba(255,122,24,0.35)"}`,borderRadius:open?"12px 12px 0 0":"12px",padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer"}}>
+                    <span style={{display:"flex",alignItems:"center",gap:10,textAlign:"left"}}>
+                      <span aria-hidden="true" style={{fontSize:22}}>{topic.icon}</span>
+                      <span style={{display:"block"}}>
+                        <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:open?"#FFB627":"#D1D5DB",letterSpacing:1}}>{topic.title}</span>
+                        <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:12,color:muted,letterSpacing:0.5,marginTop:2}}>{topic.summary}</span>
+                      </span>
+                    </span>
+                    <span aria-hidden="true" style={{color:open?"#FFB627":muted,fontSize:15.5,flexShrink:0}}>{open?"▲":"▼"}</span>
                   </button>
-                  {openTopic===topic.id && (
+                  </h3>
+                  <div id={"lib-tp-"+topic.id} hidden={!open}>
+                  {open && (
                     <div style={{background:"rgba(255,122,24,0.04)",border:"1px solid rgba(255,182,39,0.2)",borderTop:"none",borderRadius:"0 0 12px 12px",padding:"16px",position:"relative"}}>
                       {/* Lesson stepper (owner 2026-09-25: "Yes all of website"): Cluck's hook,
                           one step per section, then the verdict. The Library has no exams, so the
@@ -1227,10 +1269,11 @@ function Library({ initialTopic = null } = {}) {
                         key={"library:"+topic.id}
                         storeKey={"library:"+topic.id}
                         color="#FFB627"
+                        level={4}
                         steps={[
                           {label:"", node:(
                             <div style={{background:"rgba(255,122,24,0.08)",border:"1px solid rgba(255,122,24,0.2)",borderRadius:10,padding:"12px 14px",display:"flex",gap:10,alignItems:"flex-start"}}>
-                              <img src={LOGO_B64} alt="CN" style={{width:30,height:30,borderRadius:"50%",objectFit:"cover",border:"1px solid #FF7A18",flexShrink:0}}/>
+                              <img src={LOGO_B64} alt="" style={{width:30,height:30,borderRadius:"50%",objectFit:"cover",border:"1px solid #FF7A18",flexShrink:0}}/>
                               <p style={{margin:0,fontFamily:"Georgia,serif",fontStyle:"italic",color:"#FFB627",fontSize:13.5,lineHeight:1.7}}>{topic.cluckHook}</p>
                             </div>
                           )},
@@ -1244,21 +1287,22 @@ function Library({ initialTopic = null } = {}) {
                           )}] : []),
                         ]}
                         finish={
-                          <button onClick={()=>setOpenTopic(null)} style={{width:"100%",height:"100%",background:"rgba(255,182,39,0.95)",border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#1a0f08",letterSpacing:2,cursor:"pointer"}}>
-                            ▲ CLOSE SECTION
+                          <button type="button" onClick={()=>closeTopic(topic.id)} style={{width:"100%",height:"100%",background:"rgba(255,182,39,0.95)",border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#1a0f08",letterSpacing:2,cursor:"pointer"}}>
+                            <Deco>▲ </Deco>CLOSE SECTION
                           </button>
                         }
                       />
                     </div>
                   )}
+                  </div>
                 </div>
-              ))}
+              );})}
             </div>
           ))}
         </div>
       )}
 
-      {/* LIQUIDITY TAB */}
+      {/* LIQUIDITY TAB — h2 article → h3 step → h4 the article's own sub-heads */}
       {tab==="liquidity" && (
         <div>
           <div style={{background:"rgba(6,182,212,0.08)",border:"1px solid rgba(6,182,212,0.2)",borderRadius:10,padding:"12px 14px",marginBottom:16}}>
@@ -1267,21 +1311,27 @@ function Library({ initialTopic = null } = {}) {
             </p>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
-            {LIBRARY_LIQUIDITY.map(item=>(
-              <div key={item.id} style={{background:"rgba(255,122,24,0.05)",border:`1px solid ${expanded===item.id?"rgba(6,182,212,0.4)":"rgba(255,122,24,0.16)"}`,borderRadius:10,overflow:"hidden"}}>
-                <button onClick={()=>setExpanded(expanded===item.id?null:item.id)} style={{width:"100%",background:"none",border:"none",padding:"14px 16px",cursor:"pointer",textAlign:"left",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                  <div style={{display:"flex",alignItems:"center",gap:10}}>
-                    <span style={{fontSize:20}}>{item.icon}</span>
-                    <div>
-                      <div style={{fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#F9FAFB"}}>{item.title}</div>
-                      <div style={{fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#6B7280",marginTop:2}}>{item.summary}</div>
-                    </div>
-                  </div>
-                  <span style={{color:"#06B6D4",fontSize:16,flexShrink:0,marginLeft:8}}>{expanded===item.id?"▲":"▼"}</span>
+            {LIBRARY_LIQUIDITY.map(item=>{
+              const open = expanded===item.id;
+              return (
+              <div key={item.id} data-ck-clip-focus="1" style={{background:"rgba(255,122,24,0.05)",border:`1px solid ${open?"rgba(6,182,212,0.55)":"rgba(255,122,24,0.35)"}`,borderRadius:10,overflow:"hidden"}}>
+                <h2 style={{margin:0,font:"inherit"}}>
+                <button type="button" id={"lib-l-"+item.id} aria-expanded={open} aria-controls={"lib-lp-"+item.id}
+                  onClick={()=>setExpanded(open?null:item.id)} style={{width:"100%",background:"none",border:"none",padding:"14px 16px",cursor:"pointer",textAlign:"left",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                  <span style={{display:"flex",alignItems:"center",gap:10}}>
+                    <span aria-hidden="true" style={{fontSize:20}}>{item.icon}</span>
+                    <span style={{display:"block"}}>
+                      <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:15.5,fontWeight:700,color:"#F9FAFB"}}>{item.title}</span>
+                      <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:muted,marginTop:2}}>{item.summary}</span>
+                    </span>
+                  </span>
+                  <span aria-hidden="true" style={{color:"#06B6D4",fontSize:16,flexShrink:0,marginLeft:8}}>{open?"▲":"▼"}</span>
                 </button>
-                {expanded===item.id && (
+                </h2>
+                <div id={"lib-lp-"+item.id} hidden={!open}>
+                {open && (
                   <div style={{padding:"0 16px 16px",position:"relative"}}>
-                    <div style={{height:1,background:"rgba(6,182,212,0.2)",marginBottom:14}}/>
+                    <div aria-hidden="true" style={{height:1,background:"rgba(6,182,212,0.2)",marginBottom:14}}/>
                     {/* Lesson stepper (owner 2026-09-25: "Yes all of website") — the same frame the
                         phone app gives these articles: the opening, then the lesson as one step.
                         The paragraphs are never split across steps. */}
@@ -1289,30 +1339,36 @@ function Library({ initialTopic = null } = {}) {
                       key={"liquidity:"+item.id}
                       storeKey={"liquidity:"+item.id}
                       color="#06B6D4"
+                      level={3}
                       steps={[
                         {label:"", node:(
                           <div style={{textAlign:"center"}}>
-                            <div style={{fontSize:36,marginBottom:6}}>{item.icon}</div>
+                            <div aria-hidden="true" style={{fontSize:36,marginBottom:6}}>{item.icon}</div>
                             <h3 style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"#F9FAFB",margin:"0 0 8px"}}>{item.title}</h3>
                             <p style={{fontSize:15,color:"#9CA3AF",lineHeight:1.7,margin:0}}>{item.summary}</p>
                           </div>
                         )},
                         {label:"The lesson", node:(<>
-                          {item.content.split("\n\n").map((para,i)=>(
-                            <p key={i} style={{fontSize:15,color:para===para.toUpperCase()&&para.length<50?"#06B6D4":"#9CA3AF",lineHeight:1.8,margin:"0 0 12px",fontFamily:para===para.toUpperCase()&&para.length<50?"'Anton',sans-serif":"inherit",letterSpacing:para===para.toUpperCase()&&para.length<50?1:0,fontWeight:para===para.toUpperCase()&&para.length<50?700:"normal"}}>{para}</p>
-                          ))}
+                          {item.content.split("\n\n").map((para,i)=>{
+                            // A short ALL-CAPS paragraph is the article's own sub-heading.
+                            const head = para===para.toUpperCase()&&para.length<50;
+                            return head
+                              ? <h4 key={i} style={{fontSize:15,color:"#06B6D4",lineHeight:1.8,margin:"0 0 12px",fontFamily:"'Anton',sans-serif",letterSpacing:1,fontWeight:700}}>{para}</h4>
+                              : <p key={i} style={{fontSize:15,color:"#9CA3AF",lineHeight:1.8,margin:"0 0 12px",fontFamily:"inherit",letterSpacing:0,fontWeight:"normal"}}>{para}</p>;
+                          })}
                         </>)},
                       ]}
                       finish={
-                        <button onClick={()=>setExpanded(null)} style={{width:"100%",height:"100%",background:"rgba(6,182,212,0.95)",border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#1a0f08",letterSpacing:2,cursor:"pointer"}}>
-                          ▲ CLOSE SECTION
+                        <button type="button" onClick={()=>closeItem(item.id)} style={{width:"100%",height:"100%",background:"rgba(6,182,212,0.95)",border:"none",borderRadius:10,padding:"13px",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#1a0f08",letterSpacing:2,cursor:"pointer"}}>
+                          <Deco>▲ </Deco>CLOSE SECTION
                         </button>
                       }
                     />
                   </div>
                 )}
+                </div>
               </div>
-            ))}
+            );})}
           </div>
         </div>
       )}
@@ -1320,45 +1376,57 @@ function Library({ initialTopic = null } = {}) {
       {/* GLOSSARY TAB */}
       {tab==="glossary" && (
         <div>
+          <label htmlFor="lib-glossary-search" style={{display:"block",fontFamily:"var(--body)",fontSize:13.5,fontWeight:600,color:"var(--sub)",marginBottom:6}}>Search the glossary</label>
           <input
+            id="lib-glossary-search"
+            type="search"
             value={search}
             onChange={e=>setSearch(e.target.value)}
             placeholder="🔍 Search terms..."
-            style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid rgba(255,122,24,0.2)",borderRadius:8,padding:"10px 14px",color:"#F9FAFB",fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:1,marginBottom:14,boxSizing:"border-box",outline:"none"}}
+            aria-describedby="lib-glossary-count"
+            autoComplete="off"
+            style={{width:"100%",background:"rgba(255,122,24,0.07)",border:"1px solid var(--field-border)",borderRadius:8,padding:"10px 14px",color:"#F9FAFB",fontFamily:"'Anton',sans-serif",fontSize:13.5,letterSpacing:1,marginBottom:14,boxSizing:"border-box"}}
           />
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:9,color:"#4B5563",letterSpacing:1,marginBottom:10}}>{filteredGlossary.length} TERMS</div>
-          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          {/* The match count is read as it changes (a status message, 4.1.3). */}
+          <div id="lib-glossary-count" role="status" aria-live="polite" aria-atomic="true" style={{fontFamily:"'Anton',sans-serif",fontSize:12,color:muted,letterSpacing:1,marginBottom:10}}>{filteredGlossary.length} TERMS</div>
+          <dl style={{display:"flex",flexDirection:"column",gap:8,margin:0}}>
             {filteredGlossary.map(g=>(
-              <div key={g.term} style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(167,139,250,0.15)",borderRadius:10,padding:"12px 14px"}}>
-                <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#A78BFA",marginBottom:4}}>{g.term}</div>
-                <div style={{fontSize:13.5,color:"#9CA3AF",lineHeight:1.6}}>{g.def}</div>
+              <div key={g.term} style={{background:"rgba(255,122,24,0.05)",border:"1px solid rgba(167,139,250,0.3)",borderRadius:10,padding:"12px 14px"}}>
+                <dt style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#A78BFA",marginBottom:4}}>{g.term}</dt>
+                <dd style={{fontSize:13.5,color:"#9CA3AF",lineHeight:1.6,margin:0}}>{g.def}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       )}
 
       {/* RESOURCES TAB */}
       {tab==="resources" && (
         <div style={{display:"flex",flexDirection:"column",gap:20}}>
-          {LIBRARY_RESOURCES.map(cat=>(
+          {LIBRARY_RESOURCES.map(cat=>{
+            const [icon, name] = splitIcon(cat.category);
+            return (
             <div key={cat.category}>
-              <div style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:2,color:"#FF7A18",marginBottom:10}}>{cat.category}</div>
-              <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:13,fontWeight:400,letterSpacing:2,color:"#FF7A18",margin:"0 0 10px"}}>{icon && <Deco>{icon} </Deco>}{name}</h2>
+              <ul style={{display:"flex",flexDirection:"column",gap:8,listStyle:"none",margin:0,padding:0}}>
                 {cat.links.map(link=>(
-                  <a key={link.name} href={link.url} target="_blank" rel="noreferrer" style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.16)",borderRadius:10,padding:"12px 14px",textDecoration:"none"}}>
-                    <div>
-                      <div style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#F9FAFB",marginBottom:2}}>{link.name}</div>
-                      <div style={{fontSize:13,color:"#6B7280"}}>{link.desc}</div>
-                    </div>
-                    <span style={{color:"#FF7A18",fontSize:13.5,flexShrink:0,marginLeft:8}}>→</span>
+                  <li key={link.name}>
+                  <a href={link.url} target="_blank" rel="noreferrer" style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:"rgba(255,122,24,0.05)",border:"1px solid rgba(255,122,24,0.35)",borderRadius:10,padding:"12px 14px",textDecoration:"none"}}>
+                    <span style={{display:"block"}}>
+                      <span style={{display:"block",fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:700,color:"#F9FAFB",marginBottom:2}}>{link.name}</span>
+                      <span style={{display:"block",fontSize:13,color:muted}}>{link.desc}</span>
+                    </span>
+                    <span aria-hidden="true" style={{color:"#FF7A18",fontSize:13.5,flexShrink:0,marginLeft:8}}>→</span>
+                    <Sr> (opens in a new tab)</Sr>
                   </a>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
-          ))}
+          );})}
         </div>
       )}
+      </div>
     </div>
   );
 }

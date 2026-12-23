@@ -23,7 +23,7 @@
 
   .header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
   .header-icon { font-size: 40px; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
-  .header .brand-mini { font-family: var(--disp); font-size: 11px; letter-spacing: 4px; color: var(--orange); margin-bottom: 4px; }
+  .header .brand-mini { font-family: var(--disp); font-size: 12px; letter-spacing: 4px; color: var(--orange); margin-bottom: 4px; }
   .header h1 { font-family: var(--disp); font-size: 28px; font-weight: 900; letter-spacing: 3px; background: linear-gradient(135deg, var(--gold), var(--orange)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; }
   .header p { font-family: var(--body); font-weight: 500; font-size: 12.5px; color: var(--sub); letter-spacing: .3px; margin-top: 7px; }
 
@@ -34,21 +34,22 @@
     padding: 16px 18px;
     margin-bottom: 16px;
   }
-  .hero-tag { font-family: var(--disp); font-size: 10px; color: var(--accent); letter-spacing: 3px; margin-bottom: 6px; }
+  .hero-tag { font-family: var(--disp); font-size: 12px; color: var(--accent); letter-spacing: 3px; margin-bottom: 6px; }
   .hero-title { font-family: var(--disp); font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: 1px; margin-bottom: 4px; }
   .hero-sub { font-family: var(--body); font-weight: 500; font-size: 13.5px; color: var(--body-text); line-height: 1.7; }
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
-  .card-title { font-family: var(--mono); font-size: 10px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 14px; text-transform: uppercase; }
+  .card-title { font-family: var(--mono); font-size: 12px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 14px; text-transform: uppercase; }
 
   /* Education panel — collapsible */
   .edu { background: rgba(96,165,250,0.04); border: 1px solid rgba(96,165,250,0.18); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
-  .edu-head { padding: 14px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .edu-h { margin: 0; font: inherit; }
+  .edu-head { width: 100%; background: none; border: 0; color: inherit; text-align: left; padding: 14px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
   .edu-head .lbl { font-family: var(--disp); font-size: 14px; letter-spacing: 1.5px; color: var(--gold); }
   .edu-head .toggle { font-family: var(--mono); font-size: 12px; color: var(--blue); }
   .edu-body { padding: 0 18px 16px; display: none; font-family: var(--body); font-size: 14px; line-height: 1.75; color: var(--body-text); }
   .edu.open .edu-body { display: block; }
-  .edu-body h4 { font-family: var(--disp); font-size: 12px; color: var(--accent); letter-spacing: 1.5px; margin: 12px 0 6px; }
+  .edu-body h3 { font-family: var(--disp); font-size: 12px; color: var(--accent); letter-spacing: 1.5px; margin: 12px 0 6px; }
   .edu-body p { margin-bottom: 8px; }
   .edu-body ul { margin: 6px 0 8px 18px; }
   .edu-body li { margin-bottom: 5px; }
@@ -57,19 +58,19 @@
   /* Mandatory ack gate */
   .gate { background: rgba(252,211,77,0.05); border: 1px dashed rgba(252,211,77,0.4); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
   .gate label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-family: var(--body); font-weight: 500; font-size: 13.5px; color: var(--body-text); line-height: 1.6; }
-  .gate input[type=checkbox] { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .gate input[type=checkbox] { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
 
   .token-input { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 13px; color: var(--text); }
   .token-input:focus { outline: none; border-color: var(--accent); }
 
   .filter-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
   .filter { flex: 1; min-width: 200px; }
-  .filter label { font-family: var(--disp); font-size: 12px; color: var(--sub); letter-spacing: 1.6px; display: block; margin-bottom: 7px; }
-  .toggle-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
-  .toggle-row input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .filter label.flabel, .filter .flabel, .filter > label:not(.toggle-row) { font-family: var(--disp); font-size: 12px; color: var(--sub); letter-spacing: 1.6px; display: block; margin-bottom: 7px; }
+  .toggle-row { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .toggle-row input { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
   .toggle-row span { font-family: var(--mono); font-size: 12px; color: var(--text); }
 
-  .run-btn { width: 100%; margin-top: 16px; padding: 15px; background: linear-gradient(135deg, var(--orange), var(--red)); border: none; border-radius: 12px; font-family: var(--disp); font-size: 15px; color: #fff; letter-spacing: 2.5px; cursor: pointer; box-shadow: 0 6px 18px rgba(232,30,14,.4); transition: transform .12s, box-shadow .12s; }
+  .run-btn { width: 100%; margin-top: 16px; padding: 15px; background: var(--cta-grad); border: none; border-radius: 12px; font-family: var(--disp); font-size: 15px; color: var(--on-cta); letter-spacing: 2.5px; cursor: pointer; box-shadow: 0 6px 18px rgba(232,30,14,.4); transition: transform .12s, box-shadow .12s; }
   .run-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(232,30,14,.5); }
   .run-btn:active { transform: scale(.985); }
   .run-btn:hover { opacity: 0.92; }
@@ -104,9 +105,9 @@
     border-radius: 10px;
     padding: 12px 14px;
   }
-  .stat-cell .lbl { font-family: var(--disp); font-size: 11px; color: var(--sub); letter-spacing: 1.6px; margin-bottom: 6px; }
+  .stat-cell .lbl { font-family: var(--disp); font-size: 12px; color: var(--sub); letter-spacing: 1.6px; margin-bottom: 6px; }
   .stat-cell .val { font-family: var(--mono); font-size: 18px; color: var(--text); font-weight: 700; line-height: 1.2; word-break: break-all; }
-  .stat-cell .sub { font-family: var(--mono); font-size: 10px; color: var(--subtext); margin-top: 4px; }
+  .stat-cell .sub { font-family: var(--mono); font-size: 12px; color: var(--subtext); margin-top: 4px; }
   .stat-cell.green .val { color: var(--green); }
   .stat-cell.amber .val { color: var(--amber); }
   .stat-cell.blue .val { color: var(--blue); }
@@ -122,23 +123,23 @@
     padding: 10px 12px;
     text-align: center;
   }
-  .dist-pill .lbl { font-family: var(--disp); font-size: 11.5px; color: var(--sub); letter-spacing: 1.6px; margin-bottom: 5px; }
+  .dist-pill .lbl { font-family: var(--disp); font-size: 12px; color: var(--sub); letter-spacing: 1.6px; margin-bottom: 5px; }
   .dist-pill .val { font-family: var(--mono); font-size: 16px; color: var(--text); font-weight: 700; }
 
   /* Excluded holders panel */
   .excluded { background: rgba(245,158,11,0.04); border: 1px solid rgba(245,158,11,0.2); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
-  .excluded-head { font-family: var(--disp); font-size: 11px; color: var(--amber); letter-spacing: 2px; margin-bottom: 6px; font-weight: 700; }
-  .excluded-breakdown { font-family: var(--mono); font-size: 11px; color: var(--subtext); margin-bottom: 10px; }
+  .excluded-head { font-family: var(--disp); font-size: 12px; color: var(--amber); letter-spacing: 2px; margin-bottom: 6px; font-weight: 700; }
+  .excluded-breakdown { font-family: var(--mono); font-size: 12px; color: var(--subtext); margin-bottom: 10px; }
   .excluded-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(245,158,11,0.12); }
   .excluded-row:first-of-type { border-top: none; }
   .excluded-row .left { min-width: 0; }
-  .cat-badge { display: inline-flex; align-items: center; gap: 5px; font-family: var(--disp); font-size: 10px;
+  .cat-badge { display: inline-flex; align-items: center; gap: 5px; font-family: var(--disp); font-size: 12px;
     letter-spacing: 1px; font-weight: 700; padding: 2px 8px; border-radius: 5px; margin-bottom: 5px; }
   .cat-lp { background: rgba(96,165,250,0.12); border: 1px solid rgba(96,165,250,0.35); color: var(--blue); }
   .cat-locker { background: rgba(167,139,250,0.12); border: 1px solid rgba(167,139,250,0.35); color: var(--purple); }
   .cat-contract { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: var(--amber); }
-  .excluded-row .wallet { display: block; color: #D1D5DB; word-break: break-all; font-family: var(--mono); font-size: 11px; }
-  .excluded-row .amt { color: var(--amber); white-space: nowrap; flex-shrink: 0; font-family: var(--mono); font-size: 11px; text-align: right; }
+  .excluded-row .wallet { display: block; color: #D1D5DB; word-break: break-all; font-family: var(--mono); font-size: 12px; }
+  .excluded-row .amt { color: var(--amber); white-space: nowrap; flex-shrink: 0; font-family: var(--mono); font-size: 12px; text-align: right; }
 
   /* Holders table */
   .holders-table {
@@ -178,12 +179,19 @@
     transition: opacity 0.15s;
   }
   .action-btn:hover { opacity: 0.85; }
-  .action-btn.primary { background: var(--orange); border: none; color: #fff; }
+  .action-btn.primary { background: var(--cta-solid); border: none; color: var(--on-cta); }
   .action-btn.secondary { background: rgba(96,165,250,0.08); border: 1px solid rgba(96,165,250,0.35); color: var(--blue); }
 
-  .meta-line { font-family: var(--mono); font-size: 11px; color: var(--subtext); margin-top: 12px; text-align: center; }
+  .meta-line { font-family: var(--mono); font-size: 12px; color: var(--subtext); margin-top: 12px; text-align: center; }
   .truncated-banner { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: #FCA5A5; margin-bottom: 14px; }
 
+  .tbl-scroll { overflow-x: auto; border-radius: 8px; }
+  .tbl-scroll > table { min-width: 420px; }
+  h2.card-title, h3.card-title { font-weight: 400; }
+  label.card-title { display: block; }
+  .hero-title { margin: 0 0 4px; }
+  .runhint { margin-top: 8px; font-size: 12.5px; color: var(--sub); text-align: center; }
+  .excluded-head { margin-top: 0; }
   .footer-link { display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; margin-top: 24px; font-family: var(--disp); font-size: 12px; color: var(--sub); letter-spacing: 2px; text-decoration: none; }
   .footer-link:hover { color: var(--accent); }
 
@@ -195,14 +203,15 @@
 html{background:var(--bg-grad);background-attachment:fixed;}
 body{background:transparent;font-family:var(--body);}
   .view-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-  .view-chip{padding:7px 13px;border-radius:999px;border:1px solid rgba(255,122,24,0.28);background:rgba(255,122,24,0.06);
-    color:#C9A892;font-family:var(--mono);font-size:11.5px;letter-spacing:.5px;cursor:pointer;white-space:nowrap}
+  .view-chip{min-height:32px;padding:7px 13px;border-radius:999px;border:1px solid rgba(255,122,24,0.28);background:rgba(255,122,24,0.06);
+    color:#C9A892;font-family:var(--mono);font-size: 12px;letter-spacing:.5px;cursor:pointer;white-space:nowrap}
   .view-chip:hover{border-color:rgba(255,122,24,0.55)}
   .view-chip.on{background:rgba(255,122,24,0.22);border-color:#FF7A18;color:#FFEFE0;font-weight:700}
-  .view-chip .n{opacity:.65;margin-left:5px}
+  .view-chip .n{color:var(--sub);margin-left:5px}
+  .view-chip.on .n{color:#FFEFE0}
   .view-note{margin-top:9px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#9CA3AF}
   .view-note.warn{color:#FCD34D}
-  .cat-cell{font-family:var(--mono);font-size:10.5px;color:#9CA3AF}
+  .cat-cell{font-family:var(--mono);font-size: 12px;color:#9CA3AF}
   /* Holder history panel (X7) — a sparkline + a dated table, each row linking its own snapshot */
   #historySpark{margin-bottom:12px}
   #historySpark svg{display:block;width:100%}
@@ -214,11 +223,11 @@ body{background:transparent;font-family:var(--body);}
      top-25, not a full holder-base diff (the panel says so, and so does every heading here). */
   .compare-select{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;color:var(--text);min-height:44px}
   .compare-select:focus{outline:none;border-color:var(--accent)}
-  .compare-btn{width:100%;margin-top:12px;min-height:44px;padding:12px 16px;background:var(--orange);border:none;border-radius:8px;font-family:var(--disp);font-size:13px;color:#fff;letter-spacing:2px;cursor:pointer}
+  .compare-btn{width:100%;margin-top:12px;min-height:44px;padding:12px 16px;background:var(--cta-solid);border:none;border-radius:8px;font-family:var(--disp);font-size:13px;color:var(--on-cta);letter-spacing:2px;cursor:pointer}
   .compare-btn:hover{opacity:.9}
-  .compare-hashline{font-family:var(--mono);font-size:11.5px;color:var(--subtext);text-align:left;margin-top:6px;line-height:1.6;word-break:break-word}
+  .compare-hashline{font-family:var(--mono);font-size: 12px;color:var(--subtext);text-align:left;margin-top:6px;line-height:1.6;word-break:break-word}
   .compare-summary{font-family:var(--mono);font-size:12px;color:var(--body-text);text-align:left;margin-top:10px;line-height:1.6}
-  .compare-sub{margin-top:16px;font-family:var(--disp);font-size:11px;letter-spacing:1.8px;color:var(--sub)}
+  .compare-sub{margin-top:16px;font-family:var(--disp);font-size: 12px;letter-spacing:1.8px;color:var(--sub)}
 </style>
   <meta name="theme-color" content="#0b0c10">
   <meta property="og:url" content="https://clucknorris.app/holders">
@@ -232,7 +241,7 @@ body{background:transparent;font-family:var(--body);}
   <a href="/" class="back-home" style="display:inline-flex;align-items:center;gap:6px;font-family:var(--disp);font-size:12px;letter-spacing:2px;color:var(--orange);text-decoration:none;margin:0 0 12px;"><img src="/cluck-norris-logo.jpg" alt="" style="height:22px;width:22px;object-fit:cover;border-radius:50%;border:1px solid #D97706;"/>&larr; CLUCK NORRIS HOME</a>
 
   <div class="header">
-    <div class="header-icon">👥</div>
+    <div class="header-icon" aria-hidden="true">👥</div>
     <div>
       <div class="brand-mini">CLUCK NORRIS</div>
       <h1>HOLDERS</h1>
@@ -242,22 +251,22 @@ body{background:transparent;font-family:var(--body);}
 
   <div class="hero">
     <div class="hero-tag">PASTE ANY MINT · HOLD CLKN = FREE · OR 0.05 SOL / 7 DAYS</div>
-    <div class="hero-title">See who really holds any Solana token</div>
+    <h2 class="hero-title">See who really holds any Solana token</h2>
     <div class="hero-sub">Wallet addresses vs LP, locks &amp; programs · supply concentration · every wallet and balance · CSV of filtered recipient candidates</div>
   </div>
 
   <!-- Education panel — what a holder read is + common mistakes -->
   <div class="edu" id="edu">
-    <div class="edu-head" onclick="toggleEdu()">
-      <div class="lbl">📘 WHAT THIS SHOWS YOU · COMMON MISTAKES</div>
-      <div class="toggle" id="eduToggle">expand</div>
-    </div>
-    <div class="edu-body">
-      <h4>WHAT THIS TOOL ACTUALLY READS</h4>
+    <h2 class="edu-h"><button type="button" class="edu-head" id="eduBtn" onclick="toggleEdu()" aria-expanded="false" aria-controls="eduBody">
+      <span class="lbl"><span aria-hidden="true">📘</span> WHAT THIS SHOWS YOU · COMMON MISTAKES</span>
+      <span class="toggle" id="eduToggle">expand</span>
+    </button></h2>
+    <div class="edu-body" id="eduBody" role="region" aria-label="What this shows you and common mistakes">
+      <h3>WHAT THIS TOOL ACTUALLY READS</h3>
       <p>A snapshot is a record of every wallet holding a token at one specific moment in time, along with how much each one holds. People use snapshots for <strong>airdrops</strong> (reward existing holders), <strong>eligibility checks</strong> (gate access by holdings), and <strong>governance counts</strong> (vote weighting).</p>
       <p>The deliverable everyone expects is a CSV with two columns: <code>wallet,balance</code>. That's the file the airdropper eats.</p>
 
-      <h4>COMMON MISTAKES THAT BURN PEOPLE</h4>
+      <h3>COMMON MISTAKES THAT BURN PEOPLE</h3>
       <ul>
         <li><strong>Including LP pools.</strong> Your AMM pool address holds a huge chunk of supply. Airdrop to it and the tokens vanish into liquidity — you just paid the pool, not your community. <em>Cluck filters these by default.</em></li>
         <li><strong>Including locked vesting / Streamflow contracts.</strong> Same problem — tokens go to a contract that won't redistribute them. <em>Cluck filters these by default.</em></li>
@@ -268,7 +277,7 @@ body{background:transparent;font-family:var(--body);}
         <li><strong>Not double-checking the mint.</strong> Always paste the canonical mint, not a wrapped or re-deployed copy.</li>
       </ul>
 
-      <h4>WHAT YOU GET FROM THIS TOOL</h4>
+      <h3>WHAT YOU GET FROM THIS TOOL</h3>
       <ul>
         <li><strong>Filtered list</strong> ready for airdrops (LP, locks, programs removed).</li>
         <li><strong>Stats panel</strong> showing distribution, dust counts, what was excluded and why.</li>
@@ -276,10 +285,10 @@ body{background:transparent;font-family:var(--body);}
         <li><strong>Excluded holders shown separately</strong> so you can see exactly who got filtered out and add them back manually if needed.</li>
       </ul>
 
-      <h4>WHAT'S NEXT</h4>
+      <h3>WHAT'S NEXT</h3>
       <p>Phase 2 will add <strong>historical snapshots</strong> — pick a past block/slot and we'll reconstruct who held what at that moment. Useful for retroactive airdrops to early holders. Coming soon.</p>
 
-      <h4>THE ONE THING TO KNOW</h4>
+      <h3>THE ONE THING TO KNOW</h3>
       <p>The human/program split is based on <strong>known program IDs</strong>. An unrecognized program account can land in the human bucket, so treat the split as a strong estimate, not ground truth.</p>
     </div>
   </div>
@@ -294,30 +303,30 @@ body{background:transparent;font-family:var(--body);}
 
   <!-- Mint input + filters -->
   <div class="card">
-    <div class="card-title">MINT ADDRESS</div>
-    <input type="text" class="token-input" id="mintInput" placeholder="Paste any Solana token mint…" autocomplete="off"/>
+    <label class="card-title" for="mintInput">MINT ADDRESS</label>
+    <input type="text" class="token-input" id="mintInput" spellcheck="false" placeholder="Paste any Solana token mint…" autocomplete="off"/>
 
     <div class="filter-row">
       <div class="filter">
-        <label>FILTER VERIFIED TEAM WALLETS</label>
-        <div class="toggle-row" onclick="toggleTeamExclude(event)">
+        <span class="flabel" id="teamLbl">FILTER VERIFIED TEAM WALLETS</span>
+        <label class="toggle-row" for="excludeBagsTeam">
           <input type="checkbox" id="excludeBagsTeam" checked/>
           <span>Exclude Bags-verified creator wallets <em style="color:var(--subtext)">(team shouldn't airdrop to itself)</em></span>
-        </div>
+        </label>
       </div>
       <div class="filter">
-        <label>MIN BALANCE (TOKENS)</label>
+        <label for="minBalance">MIN BALANCE (TOKENS)</label>
         <input type="number" class="token-input" id="minBalance" placeholder="0" min="0" step="any"/>
       </div>
     </div>
 
-    <button class="run-btn" id="runBtn" onclick="runSnapshot()" disabled>👥 ANALYZE HOLDERS</button>
+    <button type="button" class="run-btn" id="runBtn" onclick="runSnapshot()"><span aria-hidden="true">👥</span> ANALYZE HOLDERS</button>
   </div>
 
   <div class="err" id="err"></div>
 
   <div class="loading" id="loading">
-    <div class="loading-spinner">🐔</div>
+    <div class="loading-spinner" aria-hidden="true">🐔</div>
     <div class="loading-title">READING HOLDERS</div>
     <div class="loading-stage" id="loadingStage">Calling the flock to attention…</div>
   </div>
@@ -330,33 +339,33 @@ body{background:transparent;font-family:var(--body);}
     </div>
 
     <div class="card">
-      <div class="card-title">WHO ACTUALLY HOLDS THIS TOKEN</div>
+      <h2 class="card-title" id="resHead" tabindex="-1">WHO ACTUALLY HOLDS THIS TOKEN</h2>
       <div class="stats-grid" id="breakdownGrid"></div>
 
-      <div class="card-title" style="margin-top:18px">SHOW</div>
-      <div class="view-chips" id="viewChips"></div>
+      <h3 class="card-title" style="margin-top:18px">SHOW</h3>
+      <div class="view-chips" id="viewChips" role="group" aria-label="Which holders to show"></div>
       <div class="view-note" id="viewNote"></div>
 
-      <div class="card-title" style="margin-top:18px">SELECTED SET</div>
+      <h3 class="card-title" style="margin-top:18px">SELECTED SET</h3>
       <div class="stats-grid" id="statsGrid"></div>
 
-      <div class="card-title" style="margin-top: 18px">SUPPLY CONCENTRATION — WALLET ADDRESSES ONLY (% OF TOTAL)</div>
+      <h3 class="card-title" style="margin-top: 18px">SUPPLY CONCENTRATION — WALLET ADDRESSES ONLY (% OF TOTAL)</h3>
       <div class="dist-row" id="distRow"></div>
 
       <div id="excludedPanel"></div>
 
       <div class="actions">
-        <button class="action-btn primary" id="downloadCsvBtn" onclick="downloadCsv()">⬇ DOWNLOAD CSV</button>
-        <a class="action-btn secondary" id="airdropLinkBtn" href="/airdrop" onclick="sendToAirdrop(event)">→ AIRDROP TO THESE HOLDERS</a>
-        <button class="action-btn" onclick="copyAllAddresses()">⧉ COPY ADDRESSES</button>
-        <button class="action-btn" onclick="downloadJson()">⬇ FULL JSON</button>
+        <button type="button" class="action-btn primary" id="downloadCsvBtn" onclick="downloadCsv()"><span aria-hidden="true">⬇</span>&nbsp;DOWNLOAD CSV</button>
+        <a class="action-btn secondary" id="airdropLinkBtn" href="/airdrop" onclick="sendToAirdrop(event)"><span aria-hidden="true">→</span>&nbsp;AIRDROP TO THESE HOLDERS</a>
+        <button type="button" class="action-btn" onclick="copyAllAddresses()"><span aria-hidden="true">⧉</span>&nbsp;COPY ADDRESSES</button>
+        <button type="button" class="action-btn" onclick="downloadJson()"><span aria-hidden="true">⬇</span>&nbsp;FULL JSON</button>
       </div>
       <div class="meta-line" id="metaLine"></div>
     </div>
 
     <div class="card">
-      <div class="card-title" id="tableTitle">TOP HOLDERS PREVIEW</div>
-      <table class="holders-table" id="holdersTable"></table>
+      <h2 class="card-title" id="tableTitle">TOP HOLDERS PREVIEW</h2>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-labelledby="tableTitle"><table class="holders-table" id="holdersTable"></table></div>
     </div>
   </div>
 
@@ -367,9 +376,9 @@ body{background:transparent;font-family:var(--body);}
        read-only endpoint and must render from a shared ?mint= link on its own, with no live
        crawl involved — see loadHolderHistory()'s own call on page load below. -->
   <div class="card" id="historyCard" style="display:none">
-    <div class="card-title" data-clkn-avoid="1">HOLDER COUNT HISTORY</div>
+    <h2 class="card-title" id="historyTitle" data-clkn-avoid="1">HOLDER COUNT HISTORY</h2>
     <div id="historySpark"></div>
-    <table class="holders-table" id="historyTable"></table>
+    <div class="tbl-scroll" tabindex="0" role="region" aria-labelledby="historyTitle"><table class="holders-table" id="historyTable" aria-labelledby="historyTitle"></table></div>
     <div class="meta-line" id="historyMeta"></div>
   </div>
 
@@ -378,7 +387,7 @@ body{background:transparent;font-family:var(--body);}
        two points. Free to read, same as the history card above; same reason it lives outside
        #result. -->
   <div class="card" id="compareCard" style="display:none">
-    <div class="card-title" data-clkn-avoid="1">COMPARE SNAPSHOTS</div>
+    <h2 class="card-title" data-clkn-avoid="1">COMPARE SNAPSHOTS</h2>
     <div class="view-note" data-clkn-avoid="1">Compares the 25 largest holders recorded in each snapshot; the full list is hashed, not stored.</div>
     <div class="filter-row" style="margin-top:12px">
       <div class="filter">
@@ -391,10 +400,10 @@ body{background:transparent;font-family:var(--body);}
       </div>
     </div>
     <button type="button" class="compare-btn" id="compareBtn" onclick="runCompare()">COMPARE</button>
-    <div id="compareResult" style="margin-top:6px"></div>
+    <div id="compareResult" style="margin-top:6px" tabindex="-1"></div>
   </div>
 
-  <a class="footer-link" href="/">← BACK TO CLUCKNORRIS.APP</a>
+  <a class="footer-link" href="/"><span aria-hidden="true">←</span>&nbsp;BACK TO CLUCKNORRIS.APP</a>
 </main>
 
 <script src="/market-header.js"></script>
@@ -414,20 +423,12 @@ const CATEGORY_META = {
 const ack = document.getElementById('ack');
 const runBtn = document.getElementById('runBtn');
 const mintInput = document.getElementById('mintInput');
-ack.addEventListener('change', updateRunBtn);
-mintInput.addEventListener('input', updateRunBtn);
-function updateRunBtn() {
-  runBtn.disabled = !(ack.checked && mintInput.value.trim().length >= 32);
-}
 function toggleEdu() {
   const e = document.getElementById('edu');
   e.classList.toggle('open');
-  document.getElementById('eduToggle').textContent = e.classList.contains('open') ? 'collapse' : 'expand';
-}
-function toggleTeamExclude(e) {
-  if (e.target.tagName === 'INPUT') return;
-  const cb = document.getElementById('excludeBagsTeam');
-  cb.checked = !cb.checked;
+  const open = e.classList.contains('open');
+  document.getElementById('eduToggle').textContent = open ? 'collapse' : 'expand';
+  document.getElementById('eduBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 // Pre-fill mint from ?mint= URL param if present. The history (X7) and Compare (AA3) panels
@@ -438,7 +439,6 @@ const urlParams = new URLSearchParams(location.search);
 const presetMint = urlParams.get('mint');
 if (presetMint) {
   mintInput.value = presetMint.trim();
-  updateRunBtn();
   loadHolderHistory(presetMint.trim());
 }
 
@@ -446,6 +446,7 @@ function showErr(msg) {
   const el = document.getElementById('err');
   el.textContent = msg;
   el.classList.add('show');
+  CluckUtil.announce(msg, { assertive: true });
 }
 function hideErr() {
   document.getElementById('err').classList.remove('show');
@@ -465,6 +466,8 @@ function startLoading() {
   document.getElementById('loadingStage').textContent = STAGES[0];
   document.getElementById('loading').classList.add('show');
   document.getElementById('result').classList.remove('show');
+  CluckUtil.announce('Reading holders. This can take a little while.');
+  document.getElementById('loading').setAttribute('aria-busy', 'true');
   stageInterval = setInterval(() => {
     stageIdx = (stageIdx + 1) % STAGES.length;
     document.getElementById('loadingStage').textContent = STAGES[stageIdx];
@@ -472,6 +475,7 @@ function startLoading() {
 }
 function stopLoading() {
   document.getElementById('loading').classList.remove('show');
+  document.getElementById('loading').setAttribute('aria-busy', 'false');
   if (stageInterval) clearInterval(stageInterval);
 }
 
@@ -544,8 +548,7 @@ async function runSnapshot() {
     const data = await res.json();
     stopLoading();
     runBtn.disabled = false;
-    updateRunBtn();
-    if (!data.success) { showErr(CluckGate.message(data)); if (CluckGate.denied(data)) runSnapshot(); return; }
+    if (!data.success) { showErr(CluckGate.message(data)); if (!CluckGate.denied(data)) runBtn.focus(); if (CluckGate.denied(data)) runSnapshot(); return; }
     lastSnapshot = data;
     allHolders = (data.holders || []).map(h => ({
       ...h,
@@ -555,12 +558,13 @@ async function runSnapshot() {
     }));
     currentView = 'human';
     renderResult(data);
+    CluckUtil.focusAfter('#resHead', { announce: 'Holders read: ' + allHolders.length.toLocaleString() + ' addresses, ' + viewRows('human').length.toLocaleString() + ' wallet addresses after removing pools, locks and programs.' });
     loadHolderHistory(mint);
   } catch (e) {
     stopLoading();
     runBtn.disabled = false;
-    updateRunBtn();
     showErr("Network error: " + e.message);
+    runBtn.focus();
   }
 }
 
@@ -592,14 +596,14 @@ async function loadHolderHistory(mint) {
 function renderHolderHistory(points, mint) {
   document.getElementById('historySpark').innerHTML = holderHistorySpark(points);
   document.getElementById('historyTable').innerHTML =
-    '<thead><tr><th>DATE</th><th>HOLDERS</th><th>HASH</th></tr></thead><tbody>' +
+    '<thead><tr><th scope="col">DATE</th><th scope="col">HOLDERS</th><th scope="col">HASH</th></tr></thead><tbody>' +
     points.slice().reverse().map((p) => {
       const day = new Date(p.at).toISOString().slice(0, 10);
       const hash = String(p.listHash || '');
       const href = `/api/holders/snapshots/${encodeURIComponent(p.id)}?mint=${encodeURIComponent(mint)}`;
-      return `<tr><td><a href="${esc(href)}" target="_blank" rel="noopener">${esc(day)}</a></td>` +
+      return `<tr><td><a href="${esc(href)}" target="_blank" rel="noopener">${esc(day)}<span class="ck-sr-only"> — open this snapshot (opens in a new tab)</span></a></td>` +
         `<td>${(p.holderCount || 0).toLocaleString()}</td>` +
-        `<td class="cat-cell">${esc(hash.slice(0, 12))}…<button type="button" class="hash-copy" data-hash="${esc(hash)}" onclick="copyHolderHash(this)" aria-label="Copy full hash">⧉</button></td></tr>`;
+        `<td class="cat-cell">${esc(hash.slice(0, 12))}…<button type="button" class="hash-copy" data-hash="${esc(hash)}" onclick="copyHolderHash(this)" aria-label="Copy full hash of the ${esc(day)} snapshot"><span aria-hidden="true">⧉</span></button></td></tr>`;
     }).join('') +
     '</tbody>';
   document.getElementById('historyMeta').textContent =
@@ -609,9 +613,10 @@ function renderHolderHistory(points, mint) {
 function copyHolderHash(btn) {
   const hash = btn.getAttribute('data-hash') || '';
   CluckUtil.copyText(hash).then((ok) => {
-    const prev = btn.textContent;
-    btn.textContent = ok ? '✓' : '⚠';
-    setTimeout(() => { btn.textContent = prev; }, 1400);
+    const prev = btn.innerHTML;
+    btn.innerHTML = '<span aria-hidden="true">' + (ok ? '✓' : '⚠') + '</span>';
+    CluckUtil.announce(ok ? 'Hash copied' : 'Copy failed — select the text and copy it by hand', { assertive: !ok });
+    setTimeout(() => { btn.innerHTML = prev; }, 1400);
   });
 }
 
@@ -645,34 +650,38 @@ async function runCompare() {
   const idB = document.getElementById('compareTo').value;
   const out = document.getElementById('compareResult');
   if (!idA || !idB) return;
-  if (idA === idB) { out.innerHTML = `<div class="view-note warn">Pick two different snapshots to compare.</div>`; return; }
+  if (idA === idB) { out.innerHTML = `<div class="view-note warn">Pick two different snapshots to compare.</div>`; CluckUtil.announce('Pick two different snapshots to compare.', { assertive: true }); return; }
   out.innerHTML = `<div class="view-note">Comparing…</div>`;
+  CluckUtil.announce('Comparing snapshots…');
   try {
     const res = await fetch(`/api/holders/snapshots/${encodeURIComponent(idA)}/diff/${encodeURIComponent(idB)}?mint=${encodeURIComponent(mint)}`);
     const data = await res.json();
     if (!data.ok || !data.diff) {
       out.innerHTML = `<div class="view-note warn">${esc(data.error === 'no_such_snapshot' ? 'One of those snapshots could not be found.' : 'Could not load that comparison.')}</div>`;
+      CluckUtil.announce(data.error === 'no_such_snapshot' ? 'One of those snapshots could not be found.' : 'Could not load that comparison.', { assertive: true });
       return;
     }
     renderCompare(data.diff);
+    CluckUtil.announce('Comparison ready: ' + ((data.diff.top.entered || []).length) + ' entered the top 25, ' + ((data.diff.top.exited || []).length) + ' exited, ' + ((data.diff.top.held || []).length) + ' held with a changed balance.');
   } catch (e) {
     out.innerHTML = `<div class="view-note warn">Network error: ${esc(e.message)}</div>`;
+    CluckUtil.announce('Network error. Try the comparison again.', { assertive: true });
   }
 }
 
 function compareHashChip(hash) {
   const h = String(hash || '');
-  return `<span class="cat-cell">${esc(h.slice(0, 12))}…<button type="button" class="hash-copy" data-hash="${esc(h)}" onclick="copyHolderHash(this)" aria-label="Copy full hash">⧉</button></span>`;
+  return `<span class="cat-cell">${esc(h.slice(0, 12))}…<button type="button" class="hash-copy" data-hash="${esc(h)}" onclick="copyHolderHash(this)" aria-label="Copy full hash"><span aria-hidden="true">⧉</span></button></span>`;
 }
 
 function compareWalletLink(wallet) {
-  return `<a href="https://solscan.io/account/${esc(wallet)}" target="_blank" rel="noreferrer" style="color:var(--blue);text-decoration:underline;">${esc(shortAddr(wallet))}</a>`;
+  return `<a href="https://solscan.io/account/${esc(wallet)}" target="_blank" rel="noreferrer" style="color:var(--blue);text-decoration:underline;">${esc(shortAddr(wallet))}<span class="ck-sr-only"> — view on Solscan (opens in a new tab)</span></a>`;
 }
 
-function compareRowsTable(rows, cols, rowFn) {
+function compareRowsTable(rows, cols, rowFn, label) {
   if (!rows.length) return `<div class="view-note">None.</div>`;
-  return `<table class="holders-table"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
-    rows.map(rowFn).join('') + `</tbody></table>`;
+  return `<div class="tbl-scroll" tabindex="0" role="region" aria-label="${esc(label)}"><table class="holders-table" aria-label="${esc(label)}"><thead><tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(rowFn).join('') + `</tbody></table></div>`;
 }
 
 // P2-06 fix: raw base-unit string -> UI string, exact string surgery (never float division) —
@@ -728,17 +737,17 @@ function renderCompare(diff) {
   const held = diff.top.held || [];
 
   const enteredTbl = compareRowsTable(entered, ['RANK', 'WALLET', 'AMOUNT'], (r) =>
-    `<tr><td>#${r.rank}</td><td>${compareWalletLink(r.wallet)}</td><td>${fmtNum(Number(r.amountUi), dec)}</td></tr>`);
+    `<tr><td>#${r.rank}</td><td>${compareWalletLink(r.wallet)}</td><td>${fmtNum(Number(r.amountUi), dec)}</td></tr>`, 'Wallets that entered the top 25');
   const exitedTbl = compareRowsTable(exited, ['PREV RANK', 'WALLET', 'AMOUNT'], (r) =>
-    `<tr><td>#${r.prevRank}</td><td>${compareWalletLink(r.wallet)}</td><td>${fmtNum(Number(r.amountUi), dec)}</td></tr>`);
+    `<tr><td>#${r.prevRank}</td><td>${compareWalletLink(r.wallet)}</td><td>${fmtNum(Number(r.amountUi), dec)}</td></tr>`, 'Wallets that exited the top 25');
   const heldTbl = compareRowsTable(held, ['WALLET', 'FROM', 'TO', 'CHANGE'], (r) => {
     let grew;
     try { grew = BigInt(r.deltaUi) > 0n; } catch (e) { grew = Number(r.deltaUi) > 0; }
     return `<tr><td>${compareWalletLink(r.wallet)}</td><td>${fmtNum(Number(r.fromUi), dec)}</td><td>${fmtNum(Number(r.toUi), dec)}</td>` +
       `<td class="cat-cell">${grew ? 'GREW' : 'SHRANK'} <span data-i18n-skip="1">(${esc(r.deltaUi)})</span></td></tr>`;
-  });
+  }, 'Wallets held through, with a changed balance');
 
-  const subHead = (label, n) => `<div class="compare-sub" data-clkn-avoid="1">${label} <span class="cat-cell" data-i18n-skip="1">(${n})</span></div>`;
+  const subHead = (label, n) => `<h3 class="compare-sub" data-clkn-avoid="1" style="font-weight:400">${label} <span class="cat-cell" data-i18n-skip="1">(${n})</span></h3>`;
 
   out.innerHTML = summary +
     subHead('ENTERED TOP 25', entered.length) + enteredTbl +
@@ -760,7 +769,7 @@ function holderHistorySpark(points) {
     const y = h - pad - ((vals[i] - min) / span) * (h - pad * 2);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Holder count over time, ${esc(String(min))} to ${esc(String(max))}"><polyline points="${coords.join(' ')}" fill="none" stroke="var(--orange)" stroke-width="2"/></svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Holder count over time: ${esc(String(vals[0]))} at the first snapshot, ${esc(String(vals[vals.length - 1]))} at the latest (low ${esc(String(min))}, high ${esc(String(max))}). The table below lists every snapshot."><polyline points="${coords.join(' ')}" fill="none" stroke="var(--orange)" stroke-width="2"/></svg>`;
 }
 
 function paintDistRow() {
@@ -772,7 +781,11 @@ function paintDistRow() {
 }
 document.addEventListener('tokenprice', paintDistRow);
 
-function setView(v) { currentView = v; renderResult(lastSnapshot); }
+function setView(v) {
+  currentView = v; renderResult(lastSnapshot);
+  const chip = document.querySelector('#viewChips .view-chip[data-v="' + v + '"]'); if (chip) chip.focus();
+  CluckUtil.announce(VIEWS[v].label.replace(/^\S+\s/, '') + ': ' + viewRows(v).length.toLocaleString() + ' addresses shown.');
+}
 
 function renderResult(d) {
   if (!d) return;
@@ -784,7 +797,7 @@ function renderResult(d) {
   if (d.truncated) {
     document.getElementById('truncatedCard').style.display = 'block';
     document.getElementById('truncatedMsg').textContent =
-      `⚠ Truncated at ${d.pagesFetched * 1000} positions. This token has more holders than Phase 1 supports — what you see is the largest 50,000 token-account positions deduplicated by owner.`;
+      `Truncated at ${d.pagesFetched * 1000} positions. This token has more holders than Phase 1 supports — what you see is the largest 50,000 token-account positions deduplicated by owner.`;
   } else {
     document.getElementById('truncatedCard').style.display = 'none';
   }
@@ -807,7 +820,7 @@ function renderResult(d) {
   // ── View chips ─────────────────────────────────────────────────────────────
   document.getElementById('viewChips').innerHTML = Object.keys(VIEWS).map(k => {
     const n = viewRows(k).length;
-    return `<div class="view-chip ${k === currentView ? 'on' : ''}" onclick="setView('${k}')">${VIEWS[k].label}<span class="n">${n.toLocaleString()}</span></div>`;
+    return `<button type="button" class="view-chip ${k === currentView ? 'on' : ''}" data-v="${k}" aria-pressed="${k === currentView ? 'true' : 'false'}" onclick="setView('${k}')">${VIEWS[k].label.replace(/^(\S+)\s/, '<span aria-hidden="true">$1</span> ')}<span class="n"> ${n.toLocaleString()}</span></button>`;
   }).join('');
   const note = document.getElementById('viewNote');
   note.textContent = VIEWS[currentView].note + (currentView !== 'human'
@@ -843,19 +856,19 @@ function renderResult(d) {
   const nonHuman = allHolders.filter(h => h.type !== 'human');
   if (nonHuman.length) {
     const bdParts = [];
-    if (lps.length)   bdParts.push(`💧 ${lps.length} liquidity pool${lps.length > 1 ? 's' : ''}`);
-    if (locks.length) bdParts.push(`🔒 ${locks.length} token lock${locks.length > 1 ? 's' : ''}`);
-    if (progs.length) bdParts.push(`⚙️ ${progs.length} other contract${progs.length > 1 ? 's' : ''}`);
+    if (lps.length)   bdParts.push(`<span aria-hidden="true">💧</span> ${lps.length} liquidity pool${lps.length > 1 ? 's' : ''}`);
+    if (locks.length) bdParts.push(`<span aria-hidden="true">🔒</span> ${locks.length} token lock${locks.length > 1 ? 's' : ''}`);
+    if (progs.length) bdParts.push(`<span aria-hidden="true">⚙️</span> ${progs.length} other contract${progs.length > 1 ? 's' : ''}`);
     const top = nonHuman.slice(0, 10);
     excPanel.innerHTML =
       `<div class="excluded">
-        <div class="excluded-head">NOT REAL HOLDERS — ${nonHuman.length} addresses, ${fmtPct(pctOf(sum(nonHuman)))} of supply</div>
+        <h3 class="excluded-head">NOT REAL HOLDERS — ${nonHuman.length} addresses, ${fmtPct(pctOf(sum(nonHuman)))} of supply</h3>
         ${bdParts.length ? `<div class="excluded-breakdown">${bdParts.join('  ·  ')}</div>` : ''}
         ${top.map(h => {
           const m = CATEGORY_META[h.category] || CATEGORY_META.contract;
           return `<div class="excluded-row">
             <span class="left">
-              <span class="cat-badge ${m.cls}">${m.icon} ${esc(h.label || m.label)}</span>
+              <span class="cat-badge ${m.cls}"><span aria-hidden="true">${m.icon}</span> ${esc(h.label || m.label)}</span>
               <span class="wallet">${esc(h.wallet)}</span>
             </span>
             <span class="amt">${fmtNum(h.balance, dec)}<br/>${fmtPct(pctOf(h.balance))}</span>
@@ -873,13 +886,13 @@ function renderResult(d) {
     const crNames = (d.bagsTeam.creators || []).map(c => c.username ? '@' + esc(c.username) : (c.wallet ? esc(c.wallet.slice(0,8)) + '…' : '')).filter(Boolean).join(', ');
     bagsPanel.innerHTML =
       `<div class="excluded" style="background:rgba(217,119,6,0.06);border-color:rgba(217,119,6,0.3);">
-        <div class="excluded-head" style="color:#FCD34D;">💸 EXCLUDED — BAGS-VERIFIED TEAM WALLETS${crNames ? ` (${crNames})` : ''}</div>
+        <h3 class="excluded-head" style="color:#FCD34D;"><span aria-hidden="true">💸</span> EXCLUDED — BAGS-VERIFIED TEAM WALLETS${crNames ? ` (${crNames})` : ''}</h3>
         <div class="excluded-breakdown">Filtered out — a team shouldn't airdrop to itself. Uncheck the team filter to include them.</div>
         ${d.bagsTeam.excludedFromSnapshot.map(h =>
           `<div class="excluded-row">
             <span class="left">
-              <span class="cat-badge" style="background:rgba(217,119,6,0.15);color:#FCD34D;">💸 BAGS CREATOR</span>
-              <span class="wallet"><a href="https://solscan.io/account/${esc(h.wallet)}" target="_blank" rel="noreferrer" style="color:var(--blue);text-decoration:underline;">${esc(h.wallet)}</a></span>
+              <span class="cat-badge" style="background:rgba(217,119,6,0.15);color:#FCD34D;"><span aria-hidden="true">💸</span> BAGS CREATOR</span>
+              <span class="wallet"><a href="https://solscan.io/account/${esc(h.wallet)}" target="_blank" rel="noreferrer" style="color:var(--blue);text-decoration:underline;">${esc(h.wallet)}<span class="ck-sr-only"> — view on Solscan (opens in a new tab)</span></a></span>
             </span>
             <span class="amt">${fmtNum(h.balance, dec)}<br/>${fmtPct(h.pct)}</span>
           </div>`).join('')}
@@ -890,10 +903,10 @@ function renderResult(d) {
   const showCat = currentView === 'all';
   document.getElementById('tableTitle').textContent = VIEWS[currentView].label.replace(/^\S+\s/, '') + ' — TOP 25';
   document.getElementById('holdersTable').innerHTML =
-    `<thead><tr><th>RANK</th><th>WALLET</th>${showCat ? '<th>TYPE</th>' : ''}<th>BALANCE</th></tr></thead>` +
+    `<caption class="ck-sr-only">${esc(VIEWS[currentView].label.replace(/^\S+\s/, ''))} — top 25 by balance</caption><thead><tr><th scope="col">RANK</th><th scope="col">WALLET</th>${showCat ? '<th scope="col">TYPE</th>' : ''}<th scope="col">BALANCE</th></tr></thead>` +
     `<tbody>${rows.slice(0, 25).map((h, i) =>
       `<tr><td>#${i + 1}</td><td>${esc(shortAddr(h.wallet))}</td>` +
-      (showCat ? `<td class="cat-cell">${esc(h.category === 'human' ? '👤 wallet' : (h.label || h.category))}</td>` : '') +
+      (showCat ? `<td class="cat-cell">${esc(h.category === 'human' ? 'wallet' : (h.label || h.category))}</td>` : '') +
       `<td>${fmtNum(h.balance, dec)}</td></tr>`).join('')}` +
     (rows.length > 25 ? `<tr><td colspan="${showCat ? 4 : 3}" class="more">… and ${(rows.length - 25).toLocaleString()} more in the CSV</td></tr>` : '') +
     `</tbody>`;
@@ -912,6 +925,7 @@ function downloadCsv() {
   const lines = ["wallet,balance"].concat(rows.map(h => `${h.wallet},${h.balance}`));
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
+  CluckUtil.announce('CSV download started: ' + rows.length.toLocaleString() + ' rows.');
   const a = document.createElement('a');
   a.href = url; a.download = `holders_${currentView}_${lastSnapshot.mint.slice(0,8)}_${Date.now()}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
@@ -929,6 +943,7 @@ function copyAllAddresses() {
     note.textContent = ok
       ? `✓ Copied ${rows.length.toLocaleString()} addresses.`
       : '⚠ Copy failed — your browser blocked clipboard access. Use DOWNLOAD CSV instead.';
+    CluckUtil.announce(ok ? `Copied ${rows.length.toLocaleString()} addresses.` : 'Copy failed. Use DOWNLOAD CSV instead.', { assertive: !ok });
     setTimeout(() => { note.textContent = prev; }, ok ? 1800 : 3200);
   });
 }
@@ -970,7 +985,13 @@ function downloadJson() {
 
 // Unified tools pass (owner, 2026-08-18): the page previews free — RUN needs the pass
 // (hold CLKN worth the live figure = free, else the 0.05 SOL 7-day all-tools pass). /cluck-gate.js.
-runSnapshot = CluckGate.guard(runSnapshot, { tool: 'Holders', anchor: '#runBtn' });
+const runSnapshotGuarded = CluckGate.guard(runSnapshot, { tool: 'Holders', anchor: '#runBtn' });
+// RUN stays enabled; what is missing is said on the field when RUN is pressed (not a silent disabled button).
+runSnapshot = function () {
+  if (mintInput.value.trim().length < 32) { CluckUtil.fieldError('#mintInput', 'Paste a full 32–44 character Solana token mint address.', { focus: true }); return; }
+  if (!ack.checked) { CluckUtil.fieldError('#ack', 'Tick the acknowledgement above to continue.', { focus: true, after: ack.closest('.gate') }); return; }
+  return runSnapshotGuarded.apply(this, arguments);
+};
 </script>
 <script defer src="/cluck-nav.js"></script>
 <script src="/airdrop-handoff.js"></script>

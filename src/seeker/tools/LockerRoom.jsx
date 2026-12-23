@@ -69,6 +69,7 @@ import { Pane, Loading, Empty, Unavailable, Refused, Confirm, toolFetch, useOnli
 import { NeedsWallet } from "../needswallet.jsx";
 import { shortAddr } from "../addr.js";
 import { signSendConfirm } from "../sign.js";
+import { useFormError, FormError, fieldErr } from "../a11y.jsx";
 import "./tools.css";
 
 // AGENTS.md — the canonical CLKN mint. Used only as the View Locks tab's starting example so the
@@ -153,7 +154,7 @@ function ViewLocksTab() {
           autoComplete="off"
           spellCheck="false"
         />
-        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={() => load(mintInput)} disabled={phase === "loading"}>
+        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(phase === "loading") ? undefined : (() => load(mintInput))} aria-disabled={(phase === "loading") ? "true" : undefined}>
           {phase === "loading" ? t("Reading…") : t("Look up locks")}
         </button>
       </div>
@@ -166,7 +167,7 @@ function ViewLocksTab() {
         <>
           {data.lockCount > 0 ? (
             <div className="seeker-listing-card">
-              <div className="seeker-listing-card-title">
+              <div role="heading" aria-level="2" className="seeker-listing-card-title">
                 {data.token && (data.token.name || data.token.symbol)
                   ? (data.token.name && data.token.symbol ? `${data.token.name} · ${data.token.symbol}` : (data.token.name || data.token.symbol))
                   : t("Token")}
@@ -194,7 +195,7 @@ function ViewLocksTab() {
 
               {(data.breakdown || []).length > 0 ? (
                 <>
-                  <div className="seeker-lock-toplocks-title">{t("BY PLATFORM")}</div>
+                  <div role="heading" aria-level="2" className="seeker-lock-toplocks-title">{t("BY PLATFORM")}</div>
                   {data.breakdown.map((b, i) => {
                     const w = data.totalLocked > 0 ? (b.tokens / data.totalLocked) * 100 : 0;
                     return (
@@ -212,7 +213,7 @@ function ViewLocksTab() {
 
               {(data.topLocks || []).length > 0 ? (
                 <>
-                  <div className="seeker-lock-toplocks-title">{t("BIGGEST LOCKS")}</div>
+                  <div role="heading" aria-level="2" className="seeker-lock-toplocks-title">{t("BIGGEST LOCKS")}</div>
                   {data.topLocks.slice(0, 8).map((l, i) => (
                     <div className="seeker-brief-pool-row" key={l.authority + i} style={{ borderTop: i === 0 ? "none" : undefined }}>
                       <span className="seeker-lock-toplock-rank">{i + 1}</span>
@@ -231,8 +232,8 @@ function ViewLocksTab() {
           )}
 
           <div style={{ textAlign: "center", marginTop: 4 }}>
-            {proofHref ? <a className="seeker-listing-link" href={proofHref} target="_blank" rel="noopener noreferrer">{t("Open the public report →")}</a> : null}
-            {jupHref ? <a className="seeker-listing-link" href={jupHref} target="_blank" rel="noopener noreferrer">{t("Cross-check on lock.jup.ag →")}</a> : null}
+            {proofHref ? <a className="seeker-listing-link" href={proofHref} target="_blank" rel="noopener noreferrer">{t("Open the public report →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
+            {jupHref ? <a className="seeker-listing-link" href={jupHref} target="_blank" rel="noopener noreferrer">{t("Cross-check on lock.jup.ag →")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
           </div>
         </>
       ) : null}
@@ -252,7 +253,7 @@ function CreateLockTab({ wallet }) {
   const [intervalUnit, setIntervalUnit] = React.useState("month");
   const [cancelable, setCancelable] = React.useState(false);
   const [recipientChangeable, setRecipientChangeable] = React.useState(false);
-  const [formError, setFormError] = React.useState(null);
+  const [formError, setFormError, formErrTick] = useFormError();
   const [simWarning, setSimWarning] = React.useState(null);
   const [phase, setPhase] = React.useState("form"); // form | building | reviewed | unavailable
   const [errKind, setErrKind] = React.useState("unavailable");
@@ -441,8 +442,8 @@ function CreateLockTab({ wallet }) {
         <label className="seeker-listing-label" htmlFor="lr-c-recipient">{t("Recipient wallet (who can claim)")}</label>
         <input id="lr-c-recipient" className="seeker-listing-input" value={recipientInput} onChange={(e) => setRecipientInput(e.target.value)} placeholder={t("Leave blank to lock to yourself")} autoComplete="off" spellCheck="false" />
 
-        <label className="seeker-listing-label">{t("Cliff date (optional wait before anything unlocks)")}</label>
-        <input className="seeker-listing-input" type="date" value={cliffDate} onChange={(e) => setCliffDate(e.target.value)} />
+        <label className="seeker-listing-label" htmlFor="lr-c-cliff">{t("Cliff date (optional wait before anything unlocks)")}</label>
+        <input id="lr-c-cliff" className="seeker-listing-input" type="date" value={cliffDate} onChange={(e) => setCliffDate(e.target.value)} />
         <div className="seeker-burn-pctrow" style={{ marginTop: 8 }}>
           <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => quickCliff(3)}>{t("+3mo")}</button>
           <button type="button" className="seeker-btn seeker-btn-quiet" onClick={() => quickCliff(6)}>{t("+6mo")}</button>
@@ -453,10 +454,10 @@ function CreateLockTab({ wallet }) {
         <label className="seeker-listing-label" htmlFor="lr-c-cliffpct">{t("% released at the cliff")}</label>
         <input id="lr-c-cliffpct" className="seeker-listing-input" inputMode="decimal" value={cliffPct} onChange={(e) => setCliffPct(e.target.value)} placeholder="0" />
 
-        <label className="seeker-listing-label">{t("Then release the rest in")}</label>
+        <label className="seeker-listing-label" htmlFor="lr-c-duration">{t("Then release the rest in")}</label>
         <div className="seeker-lock-durrow">
-          <input className="seeker-listing-input" inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="12" />
-          <select className="seeker-lock-select" value={intervalUnit} onChange={(e) => setIntervalUnit(e.target.value)}>
+          <input id="lr-c-duration" className="seeker-listing-input" inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="12" />
+          <select className="seeker-lock-select" aria-label={t("Step size")} value={intervalUnit} onChange={(e) => setIntervalUnit(e.target.value)}>
             <option value="day">{t("daily steps")}</option>
             <option value="week">{t("weekly steps")}</option>
             <option value="month">{t("monthly steps")}</option>
@@ -478,10 +479,10 @@ function CreateLockTab({ wallet }) {
           </span>
         </label>
 
-        {formError ? <p className="seeker-listing-formerror" role="alert">{formError}</p> : null}
+        <FormError error={formError} tick={formErrTick} id="lockerroom-form-error" />
         {simWarning ? <Refused message={simWarning} /> : null}
 
-        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={review} disabled={phase === "building"}>
+        <button type="button" className="seeker-btn seeker-listing-runbtn" onClick={(phase === "building") ? undefined : (review)} aria-disabled={(phase === "building") ? "true" : undefined}>
           {phase === "building" ? t("Checking on-chain…") : t("Review lock")}
         </button>
       </div>
@@ -512,7 +513,7 @@ function CreateLockTab({ wallet }) {
               A failed or declined attempt is different: nothing happened, and trying again is
               exactly the right next step, so the button stays. */}
           {result && (result.status === "sent" || result.status === "unconfirmed") ? null : (
-            <button type="button" className="seeker-btn seeker-btn-danger seeker-burn-actionbtn" onClick={openConfirm} disabled={signing}>
+            <button type="button" className="seeker-btn seeker-btn-danger seeker-burn-actionbtn" onClick={(signing) ? undefined : (openConfirm)} aria-disabled={(signing) ? "true" : undefined}>
               {signing ? t("Waiting for your wallet…") : t("Lock tokens")}
             </button>
           )}
@@ -551,9 +552,9 @@ function LockResult({ result, symbol, amount, onDone }) {
   if (result.status === "sent") {
     return (
       <div className="seeker-lock-result seeker-lock-result-ok" role="status">
-        <p className="seeker-tool-notyet-title">🔒 {t("Locked.")}</p>
+        <p className="seeker-tool-notyet-title"><span aria-hidden="true">🔒</span> {t("Locked.")}</p>
         <p>{fmtNum(amount)}{symbol ? ` ${symbol}` : ""} {t("is now held by Jupiter Lock's program on the schedule you approved. Nobody — including us — can move it earlier.")}</p>
-        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View the transaction")}</a> : null}
+        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View the transaction")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
         {result.recorded === false ? (
           <p className="seeker-tool-note">{t("The lock is on-chain and real. It just didn't make it into the public Locker Room feed:")} {result.recordError || t("unknown error")}.</p>
         ) : null}
@@ -564,11 +565,11 @@ function LockResult({ result, symbol, amount, onDone }) {
   if (result.status === "unconfirmed") {
     return (
       <div className="seeker-lock-result seeker-lock-result-unconfirmed" role="alert">
-        <p className="seeker-tool-notyet-title">⏳ {t("Submitted, but not confirmed")}</p>
+        <p className="seeker-tool-notyet-title"><span aria-hidden="true">⏳</span> {t("Submitted, but not confirmed")}</p>
         {/* ⚠️ NO RETRY BUTTON HERE, ON PURPOSE. This may already have created the lock. Locking
             again would commit the tokens twice, and a lock cannot be undone. */}
         <p>{t("Your wallet signed and the transaction went out, but there was still no on-chain status after 30 seconds. It may yet land. Check the transaction before doing anything else — do NOT lock again, or you could commit the tokens twice.")}</p>
-        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("Check the transaction")}</a> : null}
+        {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("Check the transaction")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
         <button type="button" className="seeker-btn seeker-btn-quiet" onClick={onDone}>{t("OK")}</button>
       </div>
     );
@@ -578,7 +579,7 @@ function LockResult({ result, symbol, amount, onDone }) {
       <p className="seeker-tool-notyet-title">{t("The lock did not go through")}</p>
       <p>{result.error || t("The transaction failed.")}</p>
       <p className="seeker-tool-note">{t("Nothing was locked — your tokens are where they were. You can fix the problem above and try again.")}</p>
-      {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View the transaction")}</a> : null}
+      {href ? <a className="seeker-forensic-link" href={href} target="_blank" rel="noopener noreferrer">{t("View the transaction")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a> : null}
       <button type="button" className="seeker-btn seeker-btn-quiet" onClick={onDone}>{t("OK")}</button>
     </div>
   );
@@ -593,8 +594,8 @@ export default function LockerRoomPane({ wallet }) {
   return (
     <Pane icon="🔒" title="Locker Room">
       <div className="seeker-launch-tabs">
-        <button type="button" className={"seeker-launch-tabbtn" + (tab === "view" ? " active" : "")} onClick={() => setTab("view")}>{t("View Locks")}</button>
-        <button type="button" className={"seeker-launch-tabbtn" + (tab === "create" ? " active" : "")} onClick={() => setTab("create")}>{t("Create a Lock")}</button>
+        <button type="button" className={"seeker-launch-tabbtn" + (tab === "view" ? " active" : "")} aria-pressed={tab === "view"} onClick={() => setTab("view")}>{t("View Locks")}</button>
+        <button type="button" className={"seeker-launch-tabbtn" + (tab === "create" ? " active" : "")} aria-pressed={tab === "create"} onClick={() => setTab("create")}>{t("Create a Lock")}</button>
       </div>
 
       {tab === "view" ? (

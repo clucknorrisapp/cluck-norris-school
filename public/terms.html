@@ -5,158 +5,360 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Terms of Use — Cluck Norris</title>
-<meta name="description" content="The terms governing your use of the Cluck Norris website and mobile app. Educational and informational only — not financial advice. Crypto is risky."/>
+<meta name="description" content="The terms for using clucknorris.app and the Cluck Norris Seeker app, run by CLKN Productions LLC. Education, not financial advice. Crypto is risky, transactions you sign are final, and nothing here promises a return."/>
 <style>
-  /* palette + type scale come from theme.css — the page-local :root that shadowed it was removed 2026-09-02 */
+  /* Palette + type scale come from theme.css — never redefine a theme token here. Legal-page
+     chrome kept at or above the 12.5px small-print floor (a11y audit, 2026-12-22). */
   :root{color-scheme:dark;}
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    
-    color: var(--text); font-family: var(--body); min-height: 100vh;
-  }
+  html { background: var(--bg-grad); background-attachment: fixed; }
+  body { background: transparent; color: var(--text); font-family: var(--body); min-height: 100vh; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 80px; }
-  .back { display: inline-block; font-family: var(--disp); font-size: 11px; letter-spacing: 2px;
-    color: var(--orange); text-decoration: none; margin-bottom: 18px; }
-  .back:hover { color: var(--accent); }
+  .back { display: inline-block; font-family: var(--disp); font-size: 13px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--orange); text-decoration: none; margin-bottom: 18px; }
+  .back:hover, .back:focus-visible { color: var(--accent); text-decoration: underline; }
   .header { text-align: center; margin-bottom: 6px; }
   .header .icon { font-size: 42px; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
-  .header .brand-mini { font-family: var(--disp); font-size: 10px; letter-spacing: 4px; color: var(--orange); margin-top: 8px; font-weight: 700; }
-  .header h1 {
-    font-family: var(--disp); font-size: 34px; font-weight: 900; letter-spacing: 3px;
-    background: #FCD34D;
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    line-height: 1.05; margin: 2px 0;
-  }
-  .updated { text-align: center; font-family: var(--disp); font-size: 11px; color: var(--subtext); letter-spacing: 2px; margin-bottom: 22px; }
+  .header .brand-mini { font-family: var(--disp); font-size: 13px; letter-spacing: 3px; color: var(--orange); margin-top: 8px; }
+  .header h1 { font-family: var(--disp); font-size: 34px; letter-spacing: 3px; color: #FCD34D; line-height: 1.05; margin: 2px 0; }
+  .updated { text-align: center; font-family: var(--disp); font-size: 13px; color: var(--sub); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 22px; }
   .tldr { background: var(--card); border: 1px solid rgba(252,211,77,0.35); border-radius: 12px; padding: 16px 18px; margin-bottom: 26px; }
   .tldr strong { color: var(--accent); font-family: var(--disp); letter-spacing: 1px; }
-  h2 { font-family: var(--disp); font-size: 18px; font-weight: 700; letter-spacing: 1px; color: var(--accent); margin: 26px 0 8px; }
-  p, li { font-size: 14px; line-height: 1.75; color: #D1D5DB; }
-  ul { margin: 6px 0 6px 22px; }
+  .toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  .toc h2 { margin-top: 0; }
+  h2 { font-family: var(--disp); font-size: 18px; letter-spacing: 1px; color: var(--accent); margin: 30px 0 8px; scroll-margin-top: 16px; }
+  h3 { font-family: var(--disp); font-size: 15.5px; letter-spacing: .6px; color: var(--text); margin: 20px 0 6px; }
+  p, li { font-size: 15px; line-height: 1.7; color: var(--body-text); }
+  p + p { margin-top: 10px; }
+  ul, ol { margin: 6px 0 6px 22px; }
   li { margin-bottom: 6px; }
+  code { font-family: var(--mono); font-size: 13.5px; }
   a { color: var(--orange); }
-  .foot { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--subtext); text-align: center; }
-
-html{background:var(--bg-grad);background-attachment:fixed;}
-body{background:transparent;font-family:var(--body);}
+  a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+  .foot { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--sub); text-align: center; }
 </style>
+
 </head>
 <body>
-  <div class="wrap">
-    <a class="back" href="/">&larr; CLUCK NORRIS HOME</a>
-    <div class="header">
-      <div class="icon">&#128220;</div>
-      <div class="brand-mini">CLUCK NORRIS &middot; SCHOOL OF CRYPTO HARD KNOCKS</div>
-      <h1>TERMS OF USE</h1>
-    </div>
-    <div class="updated">LAST UPDATED: MAY 29, 2026</div>
+<div class="wrap">
+  <header class="header">
+    <a class="back" href="/"><span aria-hidden="true">&larr; </span>Cluck Norris home</a>
+    <div class="icon" aria-hidden="true">&#128220;</div>
+    <p class="brand-mini">Cluck Norris &middot; School of Crypto Hard Knocks</p>
+    <h1>Terms of Use</h1>
+  </header>
+
+  <main id="main">
+    <p class="updated">Last updated: December 22, 2026</p>
 
     <div class="tldr">
-      <strong>The short version:</strong> Cluck Norris is a free crypto school plus token-research tools.
-      Nothing here is financial advice &mdash; crypto is risky and you can lose everything. We never custody
-      your funds or hold your keys. Premium tools unlock with on-chain CLKN payments; Solana transactions are
-      public and permanent. By using Cluck Norris you accept these terms.
+      <p><strong>The short version:</strong> Cluck Norris is a crypto school plus tools, run by CLKN Productions
+      LLC. Nothing here is financial advice, and crypto can go to zero. We never hold your keys or your funds: every
+      transaction a tool builds is checked and signed by you, and once it is on the blockchain nobody can undo it.
+      Learning is free. A few heavy tools need a tools pass, which you get by holding about $10 of CLKN or paying
+      0.05 SOL for 7 days. Nothing here promises you a return. These terms are governed by the laws of the State of
+      Oklahoma. By using Cluck Norris you accept these terms.</p>
     </div>
 
-    <p>These Terms of Use (&ldquo;Terms&rdquo;) govern your access to and use of the Cluck Norris website at
-    clucknorris.app and the Cluck Norris mobile app (together, the &ldquo;Service&rdquo;). By using the
-    Service you agree to these Terms. If you don&rsquo;t agree, don&rsquo;t use the Service.</p>
+    <nav class="toc" aria-labelledby="contents">
+      <h2 id="contents">On this page</h2>
+      <ol>
+        <li><a href="#agreement">Who we are and this agreement</a></li>
+        <li><a href="#eligibility">Who can use it</a></li>
+        <li><a href="#service">What Cluck Norris is</a></li>
+        <li><a href="#advice">Education, not advice</a></li>
+        <li><a href="#ai">The AI tutor</a></li>
+        <li><a href="#tools">The research tools</a></li>
+        <li><a href="#custody">Your wallet, your keys</a></li>
+        <li><a href="#transactions">Transactions you sign</a></li>
+        <li><a href="#access">Access, prices and payments</a></li>
+        <li><a href="#clkn">The CLKN token</a></li>
+        <li><a href="#earn">Earn, Lock to Earn and project programs</a></li>
+        <li><a href="#rewards">Rewards, airdrops, giveaways and competitions</a></li>
+        <li><a href="#public">Public pages and on-chain records</a></li>
+        <li><a href="#use">Rules of use</a></li>
+        <li><a href="#content">Content you submit</a></li>
+        <li><a href="#ip">Our content, and copyright complaints</a></li>
+        <li><a href="#third">Other services</a></li>
+        <li><a href="#seeker">The Seeker app</a></li>
+        <li><a href="#changes-service">Changes to the service</a></li>
+        <li><a href="#warranty">No warranties</a></li>
+        <li><a href="#liability">Limits on our liability</a></li>
+        <li><a href="#indemnity">Your responsibility to us</a></li>
+        <li><a href="#law">Governing law and disputes</a></li>
+        <li><a href="#ending">Ending your use</a></li>
+        <li><a href="#general">General</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
 
-    <h2>What Cluck Norris is</h2>
-    <p>The Service is an educational platform (the &ldquo;School of Crypto Hard Knocks&rdquo;) plus a set of
-    free on-chain research tools (e.g. the Token Autopsy, Wallet X-Ray, Wallet Safety Checkup, Transaction
-    Trace) and premium operator tools (e.g. batch airdrop sender, buy-competition
-    trackers, deep forensics) that unlock with small payments of the CLKN token.</p>
+    <h2 id="agreement">1. Who we are and this agreement</h2>
+    <p>Cluck Norris, the School of Crypto Hard Knocks, is run by <strong>CLKN Productions LLC</strong>
+    (&ldquo;we&rdquo;, &ldquo;us&rdquo;). These Terms of Use (&ldquo;Terms&rdquo;) are an agreement between you
+    and CLKN Productions LLC. They cover the website at clucknorris.app, the Cluck Norris app on the Solana dApp
+    Store (the &ldquo;Seeker app&rdquo;), and other pages we run that link here, such as the Normie Quest game and
+    the CUNA Lock to Earn pages (together, the &ldquo;Service&rdquo;). The education-only app on Google Play and the
+    App Store has its own terms at <a href="/terms/store">clucknorris.app/terms/store</a>.</p>
+    <p>By using the Service you agree to these Terms and to our <a href="/privacy">Privacy Policy</a>. If you
+    don&rsquo;t agree, don&rsquo;t use the Service. Some features show extra rules (for example a
+    competition&rsquo;s rules or a project&rsquo;s program terms); those rules apply too, and win if they conflict
+    with these Terms on that feature.</p>
 
-    <h2>Not financial, legal, or tax advice</h2>
-    <p>Everything on Cluck Norris is for <strong>educational and informational purposes only</strong>. It
-    is <strong>not</strong> financial, investment, legal, or tax advice. We don&rsquo;t know your situation.
-    Decisions to buy, sell, hold, or interact with any cryptocurrency, token, protocol, or wallet are yours
-    alone. <strong>Do your own research.</strong> Cryptocurrency markets are extremely volatile &mdash; you
-    can lose 100% of any capital you put in.</p>
-
-    <h2>The research tools are informational, not guarantees</h2>
-    <p>Tools like the Token Autopsy and Wallet X-Ray report on what is observable on-chain at the time of
-    the query. They do not predict future performance, vouch for any project, or guarantee that any token,
-    wallet, or contract is safe or unsafe. On-chain data can be misinterpreted; project actors can change
-    their behavior at any time. Use the output as <em>one input among many</em> in your own decision.</p>
-
-    <h2>Self-custody &mdash; we don&rsquo;t hold your funds</h2>
-    <p>The Service never takes custody of your funds, never holds your private keys, and never requires your
-    seed phrase. You control your wallet at all times. You are solely responsible for the security of your
-    wallet, your keys, and every approval or transaction you sign.</p>
-    <p><strong>Never share your seed phrase or private key.</strong> Not with us, not with anyone, not even
-    with an interface that asks for it. If anyone claiming to be Cluck Norris asks for your seed phrase,
-    they are not us.</p>
-
-    <h2>The CLKN token</h2>
-    <p>CLKN is a cryptocurrency token on the Solana blockchain. It is used to unlock premium tools and to
-    fund continued development of the Service. CLKN is <strong>not a security</strong>, not an investment
-    contract, and is not offered or sold by us as such. CLKN has no guaranteed value, no promised returns,
-    no dividends or revenue share, and may go to zero. Holding or using CLKN does not entitle you to any
-    ownership, equity, profit, or governance right in any entity. The pricing of premium tools may change
-    at any time.</p>
-
-    <h2>Payments are on-chain and permanent</h2>
-    <p>Premium tools unlock by sending a specific small amount of CLKN to a known address. We verify the
-    transaction on the Solana blockchain. Blockchain transactions are <strong>public, permanent, and
-    irreversible</strong> &mdash; if you send the wrong amount, the wrong asset, or to the wrong address,
-    we cannot recover it. Always verify the address and amount before signing.</p>
-
-    <h2>Eligibility &amp; your responsibilities</h2>
-    <p>You may only use the Service if you are of legal age and legally permitted to do so in your
-    jurisdiction. You are responsible for complying with all laws and regulations that apply to you,
-    including those relating to cryptocurrency, taxes, sanctions, and disclosure. If using the Service is
-    illegal where you are, do not use it.</p>
-    <p>You agree not to:</p>
+    <h2 id="eligibility">2. Who can use it</h2>
     <ul>
-      <li>Use the Service for any unlawful or harmful purpose;</li>
-      <li>Attempt to defraud, abuse, or attack the Service or other users;</li>
-      <li>Misrepresent on-chain data or the output of the tools as our endorsement of any project;</li>
-      <li>Attempt to access premium features without paying for them;</li>
-      <li>Automate, scrape, or evade rate limits in ways that degrade the Service for others.</li>
+      <li>The Service is meant for adults. It is not directed to children under 13, and you may not use it if you
+      are under 13.</li>
+      <li>Features that involve a wallet, a payment, a token or a transaction are only for people of legal age where
+      they live.</li>
+      <li>You may use the Service only where it is legal for you to do so. You are responsible for the laws that
+      apply to you, including tax, securities and consumer laws.</li>
+      <li><strong>Sanctions.</strong> You may not use the Service if you are located in, or ordinarily resident in,
+      a country or region under comprehensive US sanctions, or if you are on, or owned or controlled by someone on,
+      a US, UN, EU or UK sanctions list. We don&rsquo;t screen users, so this is your promise to us.</li>
     </ul>
 
-    <h2>Third-party services</h2>
-    <p>The Service uses third parties (e.g. Solana RPC providers, on-chain data providers such as Bags.fm
-    and Solana Tracker, embedded tools like Jupiter, an AI provider). We are not responsible for the
-    availability, accuracy, content, or policies of any third party, and your use of those services is
-    governed by their own terms.</p>
+    <h2 id="service">3. What Cluck Norris is</h2>
+    <ul>
+      <li><strong>The school:</strong> lessons, quizzes, the Incubator, the LP Lab, the Library, the Classroom and the
+      AI tutor. Free, no account, no wallet needed.</li>
+      <li><strong>Free tools:</strong> Wallet Checkup, Listing Checkup, the Firepit, Project Burn, the Locker Room,
+      the Airdropper, LP Rescue, rent reclaim and others. Free for everyone.</li>
+      <li><strong>Tools that need a tools pass:</strong> Wallet X-Ray, Holders, Trace and Buy Special. You can preview
+      them for free; running them needs a pass (section 9).</li>
+      <li><strong>Project tools:</strong> the Project Hub (where projects publish programs such as Lock to Earn and
+      their payout receipts), the Hatchery (token creation) and our Jup Verification service. Paid project services
+      may also be covered by a separate written agreement, which wins over these Terms for that service.</li>
+    </ul>
+    <p>Features change, and some are experimental. See section 19.</p>
 
-    <h2>Intellectual property</h2>
-    <p>The Cluck Norris name, brand, and logo belong to us. The source code is open source under the license
-    stated in the repository (currently MIT) and may be used in accordance with that license. Educational
-    content, written materials, and artwork are provided for personal, non-commercial use unless otherwise
-    noted.</p>
+    <h2 id="advice">4. Education, not advice</h2>
+    <p>Everything on Cluck Norris is for education and information. It is <strong>not financial, investment, legal
+    or tax advice</strong>, and we are not your adviser, broker or fiduciary. We don&rsquo;t know your situation.
+    Any decision to buy, sell, hold, lock, burn or otherwise use a token, protocol or wallet is yours alone. Crypto
+    is extremely volatile, scams are common, and you can lose everything you put in.</p>
 
-    <h2>No warranties</h2>
-    <p>The Service is provided <strong>&ldquo;as is&rdquo; and &ldquo;as available&rdquo;</strong>, without
-    warranties of any kind, express or implied. We do not warrant that the Service will be uninterrupted,
-    error-free, secure, accurate, or fit for any particular purpose. We do not warrant any outcome from
-    using the educational content or the tools.</p>
+    <h2 id="ai">5. The AI tutor</h2>
+    <p>Ask Cluck, the Classroom, lectures, the Wallet X-Ray question box and our Telegram bot write their answers
+    with AI. <strong>AI answers can be wrong, out of date or incomplete</strong>, and they are not advice. Treat them
+    as a study aid; the lessons are the reference. Don&rsquo;t act on an AI answer about your own money without
+    checking it. You can report a bad answer from the tutor. Don&rsquo;t put personal information in a
+    question.</p>
 
-    <h2>Limitation of liability</h2>
-    <p>To the maximum extent permitted by law, Cluck Norris and its operators are not liable for any
-    indirect, incidental, special, consequential, punitive, or exemplary damages, or for any loss of
-    profits, revenue, data, or assets, arising out of or in connection with your use of the Service &mdash;
-    including any losses related to cryptocurrency you buy, sell, hold, or interact with based on anything
-    you read or use here. <strong>You use the Service at your own risk.</strong></p>
+    <h2 id="tools">6. The research tools</h2>
+    <p>The tools report what they can see on the blockchain and in public listings at the moment you run them. They
+    can miss things: a scan may not see a wallet&rsquo;s full history or every holding. They don&rsquo;t predict
+    prices, vouch for any project, or prove that a token, wallet or contract is safe or unsafe. A wallet is called a
+    &ldquo;creator&rdquo; or &ldquo;team&rdquo; wallet only when a launchpad&rsquo;s own data says so; everything
+    else is a description of on-chain activity, not a statement of anyone&rsquo;s intent. Don&rsquo;t present a
+    tool&rsquo;s output as our endorsement of, or accusation against, anyone.</p>
 
-    <h2>Termination</h2>
-    <p>We may suspend or terminate access to the Service, in whole or in part, at any time and without
-    notice, including for violations of these Terms or where required by law.</p>
+    <h2 id="custody">7. Your wallet, your keys</h2>
+    <p>We never take custody of your funds, never hold your private keys and never ask for your seed phrase.
+    <strong>Never share your seed phrase or private key with anyone, including anyone claiming to be Cluck
+    Norris.</strong> You are responsible for the security of your wallet, your device and every approval and
+    transaction you sign. Your wallet app (Phantom, Solflare, Seed Vault, Jupiter and others) is a separate service;
+    we don&rsquo;t control it and aren&rsquo;t responsible for it.</p>
 
-    <h2>Changes to these Terms</h2>
-    <p>We may update these Terms from time to time. The &ldquo;Last updated&rdquo; date above reflects the
-    most recent revision. Your continued use of the Service after a change means you accept the updated
-    Terms.</p>
+    <h2 id="transactions">8. Transactions you sign</h2>
+    <p>Several tools build a Solana transaction for you to sign: the Airdropper, the Locker Room (locks on Jupiter
+    Lock), the Firepit and Project Burn, LP Rescue (withdrawing and closing liquidity positions on Orca, Raydium and
+    Meteora), the Hatchery, swaps (routed by Jupiter), rent reclaim and revoking approvals. When you use them:</p>
+    <ul>
+      <li><strong>You review and sign.</strong> Your wallet shows you the transaction before you sign it. Read it. If
+      anything looks wrong, don&rsquo;t sign.</li>
+      <li><strong>It can&rsquo;t be undone.</strong> A confirmed transaction is permanent. We can&rsquo;t reverse it,
+      refund it or recover tokens sent to the wrong address. Burns destroy tokens forever. Locks can&rsquo;t be
+      opened early unless the lock was made cancellable.</li>
+      <li><strong>Previews are estimates.</strong> Prices, amounts, fees and simulations shown before you sign are
+      estimates and can change by the time the network processes the transaction.</li>
+      <li><strong>Other programs carry their own risk.</strong> Jupiter, Orca, Raydium, Meteora and the Solana network
+      are run by others. Bugs, outages, congestion or changes in them can cause delays, failures or losses we
+      can&rsquo;t control.</li>
+      <li><strong>Network fees</strong> and account rent are paid by you and go to the network, not to us.</li>
+      <li><strong>What you create is yours to answer for.</strong> A token you mint with the Hatchery, a lock you
+      create or an airdrop you send is your act, not ours.</li>
+    </ul>
 
-    <h2>Contact</h2>
-    <p>Questions? Email <a href="mailto:clucknorrisapp@gmail.com">clucknorrisapp@gmail.com</a>.</p>
+    <h2 id="access">9. Access, prices and payments</h2>
+    <ul>
+      <li><strong>The tools pass.</strong> Hold CLKN worth about <strong>$10</strong> (priced live; the page shows the
+      exact amount) and the pass tools are free while you hold it. Otherwise, pay <strong>0.05 SOL</strong> for a
+      <strong>7-day</strong> pass to all of them. In the Seeker app you can also qualify by holding SKR worth about
+      <strong>$20</strong>, or pay about <strong>$1 of SKR</strong> for a 7-day pass, using a price quote that is
+      valid for 10 minutes. You sign in by signing a one-line message with your wallet; that is not a
+      transaction.</li>
+      <li><strong>The Airdropper is free</strong> for everyone, on the website and in the Seeker app. Publishing a
+      public receipt for a drop needs a one-line signature from the sending wallet, never a payment.</li>
+      <li><strong>Premium Token Autopsy sections</strong> open to wallets holding a larger amount of CLKN, shown on
+      the page and checked each time you run them.</li>
+      <li><strong>Other fees.</strong> The Hatchery may charge a flat fee, shown before you sign and payable in SOL or
+      CLKN; wallets holding enough CLKN may mint without it. Projects on the Project Hub pay a monthly access fee
+      shown on their pay page. We add no fee of our own to swaps.</li>
+      <li><strong>Prices can change</strong> for future purchases. A pass you have already paid for keeps the terms
+      that applied when your payment landed.</li>
+      <li><strong>Payments are on-chain and final.</strong> Check the amount and the address before you sign. We
+      don&rsquo;t offer refunds except where the law requires them.</li>
+      <li><strong>Outages.</strong> If our price feed or balance check is down, we may let a tool run on a short grace
+      pass rather than lock you out. A grace pass is not a paid pass.</li>
+      <li>You are responsible for any taxes on what you buy, hold, receive or sell.</li>
+    </ul>
 
-    <div class="foot">&#128020; Cluck Norris &mdash; the school is free, your keys are yours.</div>
-  </div>
+    <h2 id="clkn">10. The CLKN token</h2>
+    <p>CLKN is a token on the Solana blockchain. Holding it can open the tools pass and some features. <strong>CLKN
+    is not an investment product and we don&rsquo;t offer or sell it to you as one.</strong> It has no guaranteed
+    value, no promised return, no dividend or revenue share, and it may go to zero. Holding or using CLKN gives you
+    no ownership, equity, profit, voting or other right in CLKN Productions LLC or anything else. The price of CLKN
+    is set by the market, not by us.</p>
+
+    <h2 id="earn">11. Earn, Lock to Earn and project programs</h2>
+    <p>When we say &ldquo;Earn&rdquo; we mean the chance to make better choices, help good projects get seen, and
+    take part in programs that projects run. <strong>We never promise you a return.</strong></p>
+    <ul>
+      <li><strong>Programs belong to the projects that fund them.</strong> A program on the Project Hub or our Lock to
+      Earn pages runs under the terms its project published, and is paid from the funds the project puts up for it.
+      We publish those terms, compute what each eligible wallet is owed under them, and publish receipts of what was
+      paid, so you can check both.</li>
+      <li><strong>Terms can change.</strong> A project can publish new terms, which take effect from the next day;
+      earlier periods keep the terms they ran under.</li>
+      <li><strong>Payouts are not guaranteed.</strong> If a project doesn&rsquo;t fund its program, pauses it or
+      stops, payments can stop. Whether a lock qualifies is decided by the published rules and what the blockchain
+      shows, and some wallets (such as a project&rsquo;s own) are excluded.</li>
+      <li><strong>Rewards are paid in tokens</strong> whose value can fall to zero. You are responsible for any tax on
+      what you receive.</li>
+    </ul>
+
+    <h2 id="rewards">12. Rewards, airdrops, giveaways and competitions</h2>
+    <ul>
+      <li>Airdrops, graduate rewards and giveaways are at our discretion (or the running project&rsquo;s). Joining a
+      list or finishing a course is not a promise of anything. There is no schedule unless one is published.</li>
+      <li>A competition or draw that offers a prize has its own rules, shown with it. Those rules decide who wins.
+      Where no rules are shown, no prize is promised.</li>
+      <li>One entry or reward per person unless the rules say otherwise. We may refuse, disqualify or reverse anything
+      we reasonably believe was obtained by bots, multiple wallets or accounts, scripts or abuse.</li>
+      <li>Competitions are void where the law prohibits them. Winners are responsible for taxes and for giving us what
+      we need to deliver a prize (for a physical prize, a shipping address).</li>
+    </ul>
+
+    <h2 id="public">13. Public pages and on-chain records</h2>
+    <p>Transcripts, certificates, airdrop and burn receipts, lock pages, Project Hub receipts, Listing Checkup reports
+    and the Normie Quest leaderboard are public on purpose. A transcript shows its wallet address. A diploma NFT lives
+    in your wallet on the blockchain. Our bots post public on-chain events, such as buys, locks and burns, to Telegram
+    and X. See the <a href="/privacy#public">Privacy Policy, section 5</a>.</p>
+
+    <h2 id="use">14. Rules of use</h2>
+    <p>Don&rsquo;t:</p>
+    <ul>
+      <li>use the Service for anything illegal, fraudulent or harmful, or to help anyone else do so;</li>
+      <li>attack, overload, probe or break the Service, or get around rate limits, the tools pass, the graduation check
+      or any other limit;</li>
+      <li>scrape or automate the Service in a way that degrades it for others or runs up its costs;</li>
+      <li>farm rewards, diplomas, certificates or competitions with bots, scripts or multiple wallets;</li>
+      <li>use our tools to create, promote or hide a scam, rug pull, market manipulation or impersonation;</li>
+      <li>present on-chain data or a tool&rsquo;s output as our endorsement of, or accusation against, any project or
+      person;</li>
+      <li>pretend to be Cluck Norris, CLKN Productions LLC or anyone else.</li>
+    </ul>
+
+    <h2 id="content">15. Content you submit</h2>
+    <p>You are responsible for what you submit: questions, form answers, a name on a leaderboard, and the name, symbol,
+    description and logo of a token you create. You must have the right to submit it, and it must not infringe anyone&rsquo;s
+    rights, impersonate anyone or be unlawful. You keep ownership of it. You give us a worldwide, royalty-free licence
+    to store, display and process it as needed to run the Service and the feature you used. Hatchery token details are
+    uploaded to Arweave, a permanent network: they can&rsquo;t be deleted, but we can stop showing them on our
+    pages.</p>
+
+    <h2 id="ip">16. Our content, and copyright complaints</h2>
+    <p>The Cluck Norris name, character, logo and brand belong to us. Our source code is published under the licence in
+    our public repository (currently the MIT licence), and you may use the code under that licence. Lessons, written
+    material, artwork and the Cluck Norris character are for personal, non-commercial use unless we say
+    otherwise.</p>
+    <p><strong>Copyright or trademark complaints.</strong> If you think something on the Service infringes your rights,
+    email <a href="mailto:clucknorrisapp@gmail.com?subject=Copyright%20notice">clucknorrisapp@gmail.com</a> with
+    &ldquo;Copyright notice&rdquo; in the subject, and include: your name and contact details; the work you own; where
+    the material is (a link); a statement that you believe in good faith the use is not authorised; a statement that
+    your notice is accurate and, under penalty of perjury, that you are the owner or authorised to act for the owner;
+    and your physical or electronic signature. We may remove the material and, where we can, tell the person who posted
+    it, who may send a counter-notice. We stop serving repeat infringers.</p>
+
+    <h2 id="third">17. Other services</h2>
+    <p>The Service uses and links to services run by others: Solana and its RPC providers, Jupiter, Orca, Raydium,
+    Meteora, block explorers, market-data sites, Anthropic, ElevenLabs, Google, Telegram, X, Arweave, Cloudflare,
+    Railway, partner projects and your wallet app. We don&rsquo;t control them and aren&rsquo;t responsible for their
+    availability, accuracy, content or policies. Your use of them is under their own terms.</p>
+
+    <h2 id="seeker">18. The Seeker app</h2>
+    <p>If you got the Cluck Norris app from the Solana dApp Store, these Terms are between you and CLKN Productions LLC,
+    not Solana Mobile or the store. The store&rsquo;s own terms also apply to your use of the store. The app connects
+    to your wallet app on the device (for example through Mobile Wallet Adapter) to ask for your approval; it never
+    sees your keys. Holding SKR or paying in SKR is offered only in the Seeker app. Updates may add, change or remove
+    features.</p>
+
+    <h2 id="changes-service">19. Changes to the service</h2>
+    <p>We may add, change, limit, pause or remove any feature, tool, price or program at any time, including turning a
+    tool off quickly for safety. We will try to give notice of changes that affect something you paid for, and a pass
+    you paid for keeps the terms it was bought under. Some features are in beta and may not work as expected.</p>
+
+    <h2 id="warranty">20. No warranties</h2>
+    <p>The Service is provided <strong>&ldquo;as is&rdquo; and &ldquo;as available&rdquo;</strong>. To the fullest
+    extent the law allows, we make no promises, express or implied, including that the Service will be uninterrupted,
+    error-free, secure, accurate, accessible to every user or fit for a particular purpose, or that any lesson, tool,
+    AI answer or program will lead to any result. Some places don&rsquo;t allow these exclusions, so some of them may
+    not apply to you.</p>
+
+    <h2 id="liability">21. Limits on our liability</h2>
+    <p>To the fullest extent the law allows, CLKN Productions LLC and its members, managers, contractors and partners
+    are not liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for any loss
+    of profits, revenue, data, tokens or other digital assets, arising out of or connected with the Service, including
+    losses from transactions you signed, decisions you made based on anything you read or ran here, or the acts of any
+    third-party service. Our total liability for any claim connected with the Service is limited to the greater of
+    what you paid us in the 12 months before the claim, or US$100. Nothing in these Terms limits liability that cannot
+    be limited by law, such as for fraud, or your rights as a consumer that cannot be waived.</p>
+
+    <h2 id="indemnity">22. Your responsibility to us</h2>
+    <p>If someone brings a claim against us because of your breach of these Terms, your misuse of the Service, or
+    content or tokens you created, you agree to cover our reasonable losses and costs from it, to the extent the law
+    allows.</p>
+
+    <h2 id="law">23. Governing law and disputes</h2>
+    <ul>
+      <li><strong>Talk to us first.</strong> If you have a problem, email us with &ldquo;Dispute&rdquo; in the subject
+      and give us 30 days to try to fix it before starting any formal claim.</li>
+      <li><strong>Governing law.</strong> These Terms and any dispute connected with the Service are governed by the
+      laws of the State of Oklahoma, USA, without regard to its conflict-of-laws rules.</li>
+      <li><strong>Where.</strong> Any dispute will be decided by the state or federal courts located in Oklahoma, and
+      you and we agree to their jurisdiction. Either of us may instead bring an individual claim in a small-claims
+      court that has jurisdiction.</li>
+      <li><strong>If you are a consumer outside the US</strong>, for example in the EU or the UK, you keep the
+      protection of the mandatory laws of the country you live in and may bring a claim in its courts.</li>
+      <li><strong>Time limit.</strong> To the extent the law allows, a claim must be brought within one year after it
+      arose.</li>
+    </ul>
+
+    <h2 id="ending">24. Ending your use</h2>
+    <p>You can stop using the Service at any time. We may suspend or end your access to any part of it, or refuse
+    service to a wallet, if you break these Terms, if the law requires it, or to protect the Service or other people.
+    Sections 4 to 8, 10 to 13, 15, 16 and 20 to 25 continue after that.</p>
+
+    <h2 id="general">25. General</h2>
+    <ul>
+      <li><strong>Changes to these Terms.</strong> We may update these Terms. We will change the date at the top and,
+      for a big change, post a notice on the site. Using the Service after a change takes effect means you accept the
+      new Terms. A change does not apply to a dispute already started.</li>
+      <li><strong>Translations.</strong> The site can show these Terms in other languages using machine translation.
+      The English version is the one that counts.</li>
+      <li>These Terms, the Privacy Policy and any feature-specific rules are the whole agreement between you and us
+      about the Service. If a part is found unenforceable, the rest still applies. If we don&rsquo;t enforce something
+      right away, we haven&rsquo;t given up the right to. You may not transfer these Terms; we may transfer them as
+      part of a sale or reorganisation.</li>
+    </ul>
+
+    <h2 id="contact">26. Contact</h2>
+    <p>CLKN Productions LLC &mdash; <a href="mailto:clucknorrisapp@gmail.com">clucknorrisapp@gmail.com</a>. See also our
+    <a href="/privacy">Privacy Policy</a> and our <a href="/accessibility">Accessibility statement</a>.</p>
+  </main>
+
+  <footer class="foot"><span aria-hidden="true">&#128020; </span>Cluck Norris &mdash; the school is free, your keys are yours.</footer>
+</div>
 <script defer src="/cluck-nav.js"></script>
 </body>
 </html>

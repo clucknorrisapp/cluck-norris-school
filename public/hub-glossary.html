@@ -22,10 +22,10 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:760px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:28px; letter-spacing:.5px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:2.5px; margin-top:4px; }
+  .header p { font-size:12.5px; color:var(--sub); letter-spacing:2.5px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .intro b { color:var(--text); }
@@ -39,17 +39,20 @@
   .entry:first-of-type { border-top:none; padding-top:0; }
   .entry-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
   .entry-head h3 { font-family:var(--disp); font-weight:400; font-size:16px; color:var(--text); }
-  .entry-code { font-family:var(--mono); font-size:11.5px; color:#D1D5DB; }
-  .copy-link { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:2px 8px; background:transparent; border:1px solid var(--border); border-radius:6px; color:var(--sub); font-size:11px; letter-spacing:1px; cursor:pointer; }
+  .entry-code { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; }
+  .copy-link { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:2px 8px; background:transparent; border:1px solid var(--border); border-radius:6px; color:var(--sub); font-size:12.5px; letter-spacing:1px; cursor:pointer; }
   .copy-link:hover { color:var(--cyan, #67E8F9); border-color:var(--cyan, #67E8F9); }
   .definition { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.65; margin-top:6px; }
   .meta-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-  .chip { font-family:var(--disp); font-size:10.5px; letter-spacing:1.5px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); color:var(--sub); text-transform:uppercase; }
+  .chip { font-family:var(--disp); font-size:12.5px; letter-spacing:1.5px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); color:var(--sub); text-transform:uppercase; }
   a.mono, .mono a { color:var(--cyan, #67E8F9); text-decoration:none; }
-  .small { font-size:12px; color:var(--sub); }
-  .small a, .fact a, a.small { display:inline-block; padding:14px 3px; margin:-14px -3px; color:var(--cyan, #67E8F9); text-decoration:none; }
-  .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:18px 0; }
-  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:#FCA5A5; margin-top:12px; }
+  .small { font-size:12.5px; color:var(--sub); }
+  .small a, .fact a, a.small { display:inline-block; padding:14px 3px; margin:-14px -3px; color:var(--cyan, #67E8F9); text-decoration:underline; text-underline-offset:2px; }
+  .definition a { color:var(--cyan, #67E8F9); text-decoration:underline; text-underline-offset:2px; }
+  .fld-label { display:block; font-size:12.5px; color:var(--sub); letter-spacing:1px; margin-bottom:6px; }
+  .entry-head h3:focus { outline:none; }
+  .status { text-align:center; color:var(--sub); font-size:12.5px; letter-spacing:2px; padding:18px 0; }
+  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:var(--red-text); margin-top:12px; }
   .no-match { font-size:13px; color:var(--sub); padding:10px 0; }
 </style>
 </head>
@@ -66,12 +69,14 @@
   </div>
 
   <div class="card" data-clkn-avoid-kids="1">
-    <input class="search-input" id="searchIn" type="search" placeholder="Search terms and reason codes" aria-label="Search the glossary" autocomplete="off"/>
+    <label class="fld-label" for="searchIn">Search the glossary</label>
+    <input class="search-input" id="searchIn" type="search" placeholder="Search terms and reason codes" autocomplete="off" aria-describedby="searchHint"/>
+    <p class="small" id="searchHint" style="margin-top:6px">The list below updates as you type.</p>
   </div>
 
-  <div id="result" data-i18n-skip="1"><div class="status">LOADING…</div></div>
+  <div id="result" data-i18n-skip="1"><div class="status" role="status">LOADING…</div></div>
 
-  <div class="small" data-clkn-avoid="1" style="text-align:center">Judging or just skeptical? <a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/HUB_VERIFY.md" target="_blank" rel="noopener">Verify it yourself →</a></div>
+  <div class="small" data-clkn-avoid="1" style="text-align:center">Judging or just skeptical? <a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/HUB_VERIFY.md" target="_blank" rel="noopener">Verify it yourself →<span class="ck-sr-only"> (opens in a new tab)</span></a></div>
 </main>
 
 <script src="/cluck-util.js"></script>
@@ -114,7 +119,7 @@
     var url = location.origin + '/hub/glossary#' + encodeURIComponent(id);
     CluckUtil.copyText(url).then(function (ok) {
       var btn = document.querySelector('[data-copy="' + id + '"]');
-      if (btn) { var was = btn.textContent; btn.textContent = ok ? t('Copied') : t('Copy failed'); setTimeout(function () { btn.textContent = was; }, 1400); }
+      if (btn) { var was = btn.textContent; btn.textContent = ok ? t('Copied') : t('Copy failed'); CluckUtil.announce(btn.textContent, { assertive: !ok }); setTimeout(function () { btn.textContent = was; }, 1400); }
     });
   }
   // Exposed for the inline onclick below — every id is a fixed identifier this page's own module
@@ -141,13 +146,20 @@
     var lessonLink = e.lesson && e.lesson.href ? ' <a href="' + esc(e.lesson.href) + '">' + esc(t('Learn this →')) + '</a>' : '';
     var usedOnChips = (e.usedOn || []).map(function (u) { return '<span class="chip">' + esc(usedOnLabel(u)) + '</span>'; }).join('');
     return '<div class="entry" id="' + esc(e.id) + '">' +
-      '<div class="entry-head"><h3>' + esc(entryTerm(e)) + '</h3><span class="entry-code">' + esc(e.id) + '</span>' +
-      '<button class="copy-link" type="button" data-copy="' + esc(e.id) + '" onclick="window.__hubGlossaryCopy(\'' + esc(e.id).replace(/'/g, "\\'") + '\')" aria-label="' + esc(t('Copy link to this entry')) + '">' + esc(t('Copy link')) + '</button></div>' +
+      '<div class="entry-head"><h3 tabindex="-1">' + esc(entryTerm(e)) + '</h3><span class="entry-code">' + esc(e.id) + '</span>' +
+      '<button class="copy-link" type="button" data-copy="' + esc(e.id) + '" onclick="window.__hubGlossaryCopy(\'' + esc(e.id).replace(/'/g, "\\'") + '\')" aria-label="' + esc(t('Copy link to this entry') + ': ' + entryTerm(e)) + '">' + esc(t('Copy link')) + '</button></div>' +
       '<div class="definition">' + esc(t(e.definition)) + lessonLink + '</div>' +
       (usedOnChips ? '<div class="meta-row">' + usedOnChips + '</div>' : '') +
       '</div>';
   }
 
+  // The count is said once typing pauses, never on the first (unfiltered) render (4.1.3).
+  var countTimer = null;
+  function announceCount(n, q) {
+    clearTimeout(countTimer);
+    if (!q) return;
+    countTimer = setTimeout(function () { CluckUtil.announce(n ? n + ' ' + t('entries shown') : t('No terms or reason codes match that search.')); }, 700);
+  }
   function render(filterText) {
     var q = (filterText || '').trim().toLowerCase();
     var terms = [], reasons = [];
@@ -156,6 +168,7 @@
       if (q && (entryTerm(e) + ' ' + e.id + ' ' + t(e.definition)).toLowerCase().indexOf(q) === -1) continue;
       (e.kind === 'reason' ? reasons : terms).push(e);
     }
+    announceCount(terms.length + reasons.length, q);
     if (!terms.length && !reasons.length) { resultEl.innerHTML = '<div class="card"><div class="no-match">' + esc(t('No terms or reason codes match that search.')) + '</div></div>'; return; }
     var html = '<div class="card" data-clkn-avoid-kids="1">';
     if (terms.length) html += '<div class="kind-group"><h2>' + esc(t('Terms')) + '</h2>' + terms.map(entryHtml).join('') + '</div>';
@@ -168,7 +181,7 @@
     var id = decodeURIComponent((location.hash || '').replace(/^#/, ''));
     if (!id) return;
     var el = document.getElementById(id);
-    if (el) el.scrollIntoView({ block: 'start' });
+    if (el) { el.scrollIntoView({ block: 'start' }); var h = el.querySelector('h3'); if (h) h.focus({ preventScroll: true }); }
   }
 
   // Every "term" entry's display name, and every entry's definition, from lib/hub/glossary.js —
@@ -181,7 +194,7 @@
   // here fails that test rather than silently shipping untranslated. Reason-code ids are not
   // listed — they stay literal, never translated (see usedOnLabel's comment above).
   function __glossaryGatedStrings() { return [
-    t("Fixed daily pool"), t("The exact amount of the reward token a program version pays out across every qualifying locker each day, before the pro-rata split."), t("Share of the funding wallet's own daily unlock"),
+    t("entries shown"), t("Fixed daily pool"), t("The exact amount of the reward token a program version pays out across every qualifying locker each day, before the pro-rata split."), t("Share of the funding wallet's own daily unlock"),
     t("Instead of a fixed daily amount, this program version pays a fixed percentage of whatever the funding wallet's own tokens unlock that day."), t("Ceiling on that share"), t("The most a day's payout can be, as a percentage of the funding wallet's own unlock, even when the plain percentage would compute more."),
     t("Shortest lock term admitted"), t("The fewest days a lock must still be committed for a locker to qualify at all — and the term that earns the base 1× multiplier."), t("Term length at the top rate"),
     t("The number of committed days at which a locker reaches this program's highest multiplier. Committing longer earns no more."), t("Minimum amount locked to qualify"), t("The smallest amount a single lock must hold. Below this, a lock does not qualify regardless of its term."),
@@ -224,7 +237,7 @@
     // The deep-link target only exists once the fetch above has rendered it.
     setTimeout(scrollToHash, 0);
   }).catch(function (e) {
-    resultEl.innerHTML = '<div class="err">' + esc(e.message || String(e)) + '</div>';
+    resultEl.innerHTML = '<div class="err" role="alert">' + esc(e.message || String(e)) + '</div>';
   });
 })();
 </script>

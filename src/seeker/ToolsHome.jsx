@@ -16,8 +16,9 @@
 // standing prohibition in this repo, and a grid is exactly where a stale number would rot.
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { t, useI18nReady } from "./i18n.js";
+import { t, tf, useI18nReady } from "./i18n.js";
 import { TOOLS } from "./tools/registry.js";
+import { announce } from "./a11y.jsx";
 import "./toolshome.css";
 
 const TIER_LABEL = {
@@ -82,6 +83,14 @@ export default function ToolsHome() {
   const groups = GROUPS
     .map((g) => ({ ...g, items: TOOLS.filter((x) => x.tier === g.tier && !flagshipIds.has(x.id) && match(x)) }))
     .filter((g) => g.items.length);
+
+  // Filtering is a change with no focus move: say how many tools are left (WCAG 4.1.3). Debounced
+  // by announce() itself, so typing does not queue a message per keystroke.
+  const shownCount = flagships.length + groups.reduce((n, g) => n + g.items.length, 0);
+  React.useEffect(() => {
+    if (!needle) return;
+    announce(shownCount ? tf("{n} tools match.", { n: shownCount }) : "Nothing matches that.");
+  }, [needle, shownCount]);
 
   return (
     <div className="seeker-tools">

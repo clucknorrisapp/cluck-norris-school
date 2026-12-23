@@ -23,6 +23,8 @@ const a = html.indexOf("  function pastLastValid(");   // the one-answer expiry 
 const b = html.indexOf("  function signAndSend(");
 if (a < 0 || b < a) { console.error("could not find awaitConfirmation … signAndSend in token-lock.html"); process.exit(1); }
 const src = html.slice(a, b);
+// The page's own button-label helper (it also announces the label to a screen reader).
+const setBtnSrc = (html.match(/  function setBtn\(btn, text\)\{[^\n]*\}/) || [""])[0];
 // A whole function of the page by its header (brace-matched), for the flows outside the send span.
 function lift(header) {
   const at = html.indexOf(header);
@@ -88,9 +90,11 @@ function load(send, reads, extra) {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(util, ctx);
-  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, sendPhase = null, flowSeq = 0, rebuilding = false, rebuildSeq = 0, loadSeq = 0, revokedNow = {}, metaDone = false, lockRefreshers = [], loaded = null, buildSeq = 0, building = false, shownPlan = null; function mintMismatch(){ return false; } function planSignable(){ return true; }\n" + src + "\n" + (extra || "") +
+  const focus = [];
+  ctx.CluckUtil.focusAfter = (t) => { focus.push(t); };   // the vm has no document; record where focus goes
+  vm.runInContext("var esc = CluckUtil.esc; var held = null, sending = false, sendPhase = null, flowSeq = 0, rebuilding = false, rebuildSeq = 0, loadSeq = 0, revokedNow = {}, metaDone = false, lockRefreshers = [], loaded = null, buildSeq = 0, building = false, shownPlan = null; function mintMismatch(){ return false; } function planSignable(){ return true; }\n" + setBtnSrc + "\n" + src + "\n" + (extra || "") +
     "\nthis.__f = { sendAndConfirm: typeof sendAndConfirm === 'function' ? sendAndConfirm : null, settle: typeof settle === 'function' ? settle : null };", ctx);
-  return { ctx, els, calls, tick: async () => { const t = timers.shift(); if (t) { now = t.at; t.fn(); } return !!t; } };
+  return { ctx, els, calls, focus, tick: async () => { const t = timers.shift(); if (t) { now = t.at; t.fn(); } return !!t; } };
 }
 
 // Drive one sign-and-send the way the page does: sendAndConfirm(...).then(done, e => settle(e, btn, idle)).
@@ -109,7 +113,7 @@ async function drive(sendKey, readKey, opts = {}) {
   }
   for (let i = 0; i < 20 && !outcome; i++) await new Promise((r) => setImmediate(r));
   const out = (h.els.out && h.els.out.innerHTML) || "";
-  return { outcome, btn, held: h.ctx.held, out, calls: h.calls, sendingAfter: h.ctx.sending, loadOff: !!(h.els.load && h.els.load.disabled) };
+  return { outcome, btn, held: h.ctx.held, out, calls: h.calls, focus: h.focus, sendingAfter: h.ctx.sending, loadOff: !!(h.els.load && h.els.load.disabled) };
 }
 const heldWith = (r, sig) => r.held && r.btn.disabled === true && /MAY HAVE LANDED/.test(r.out) && (sig ? r.out.includes("solscan.io/tx/" + sig) : !/solscan\.io\/tx\//.test(r.out));
 const released = (r) => !r.held && r.btn.disabled === false && r.btn.textContent === "IDLE";
@@ -124,6 +128,7 @@ const released = (r) => !r.held && r.btn.disabled === false && r.btn.textContent
     r = await drive("ok", "never");
     ok("answered, never confirmed → HELD: signature link kept, button off, page-wide hold set", heldWith(r, "NODESIG"), { held: r.held, btn: r.btn, out: r.out.slice(0, 200) });
     ok("  and the message still says to check Solscan before building again", /Solscan BEFORE/.test(r.out), r.out.slice(0, 300));
+    ok("  and the held card is a heading that takes focus (its button stays off, so focus must go somewhere useful)", /<h2 class="k">NOT CONFIRMED/.test(r.out) && r.focus.includes("#out h2"), { focus: r.focus, out: r.out.slice(0, 120) });
     ok("  and the flow's page lock is released into the hold: LOAD comes back (re-loading is how a hold is cleared)", r.sendingAfter === false && r.loadOff === false, { sending: r.sendingAfter, loadOff: r.loadOff });
 
     r = await drive("ok", "failed");

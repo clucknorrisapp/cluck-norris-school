@@ -20,7 +20,7 @@
   input{width:100%;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-family:var(--mono);font-size:14px}
   .row{display:flex;gap:10px}.row>div{flex:1}
   .chk{display:flex;align-items:center;gap:8px;margin-top:10px}.chk input{width:auto}
-  .btn{width:100%;background:var(--orange);border:none;border-radius:10px;padding:13px;font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:2px;color:#fff;cursor:pointer;margin-top:14px}
+  .btn{width:100%;background:var(--cta-grad);border:none;border-radius:10px;padding:13px;font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:2px;color:var(--on-cta);cursor:pointer;margin-top:14px}
   /* Disabled goes NEUTRAL GREY, never a faded gradient — a dimmed orange reads as broken. */
   .btn:disabled{background:rgba(255,255,255,.05);color:var(--muted);cursor:not-allowed}
   .msg{font-size:12.5px;margin-top:10px;min-height:16px;line-height:1.5}
@@ -63,27 +63,27 @@ body{background:transparent;font-family:var(--body);}
   <!-- Admin run panel -->
   <div class="card" id="adminCard">
     <h2>🔑 Operator</h2>
-    <input id="key" type="password" placeholder="BUYCOMP_KEY (or master admin key)"/>
+    <input id="key" type="password" aria-label="Operator key" placeholder="BUYCOMP_KEY (or master admin key)"/>
     <div class="note">Stored locally in this browser only, and sent in a request header, never in the link. This password runs the draw; it does not send prizes. You pay the winners from your own wallet in the airdropper, and a server-signed payout needs the master admin key.</div>
 
     <h2 style="margin-top:18px">Window &amp; prize</h2>
     <div class="row">
-      <div><label>Window start</label><input id="from" value="2026-06-05T14:00:00-05:00"/></div>
-      <div><label>Window end</label><input id="to" value="2026-06-07T20:00:00-05:00"/></div>
+      <div><label for="from">Window start</label><input id="from" value="2026-06-05T14:00:00-05:00"/></div>
+      <div><label for="to">Window end</label><input id="to" value="2026-06-07T20:00:00-05:00"/></div>
     </div>
     <div class="note">ISO with offset. Defaults = Fri Jun 5 2:00 PM → Sun Jun 7 8:00 PM Central (CDT, −05:00).</div>
     <div class="row" style="margin-top:8px">
-      <div><label># Winners</label><input id="winners" value="5"/></div>
-      <div><label>Prize each (CLKN)</label><input id="prize" value="100000"/></div>
-      <div><label>Hold hours</label><input id="hold" value="24"/></div>
+      <div><label for="winners"># Winners</label><input id="winners" value="5"/></div>
+      <div><label for="prize">Prize each (CLKN)</label><input id="prize" value="100000"/></div>
+      <div><label for="hold">Hold hours</label><input id="hold" value="24"/></div>
     </div>
-    <label>Seed (optional)</label>
+    <label for="seed">Seed (optional)</label>
     <input id="seed" placeholder="leave blank to generate + publish a random seed"/>
     <div class="note">For extra credibility you can paste a public, not-yet-known value (e.g. a future Solana block hash) as the seed.</div>
-    <div class="chk"><input type="checkbox" id="requireHold" checked/><label style="margin:0">Require 24h hold (snapshot now — no sells, still holding)</label></div>
-    <div class="chk"><input type="checkbox" id="force"/><label style="margin:0">Force (override the "snapshot time not reached" guard)</label></div>
+    <div class="chk"><input type="checkbox" id="requireHold" checked/><label for="requireHold" style="margin:0">Require 24h hold (snapshot now — no sells, still holding)</label></div>
+    <div class="chk"><input type="checkbox" id="force"/><label for="force" style="margin:0">Force (override the "snapshot time not reached" guard)</label></div>
     <button class="btn" id="runBtn">RUN THE DRAW</button>
-    <div class="msg" id="msg"></div>
+    <div class="msg" id="msg" role="status"></div>
     <p class="note">The draw pulls every buyer in the window, checks holds (paced ST lookups — can take a moment for big lists), then draws the winners. Re-running with the same seed reproduces the same winners.</p>
   </div>
 
@@ -93,7 +93,7 @@ body{background:transparent;font-family:var(--body);}
     <div class="stats" id="outStats"></div>
     <div id="outWinners"></div>
     <div class="seed" id="outSeed"></div>
-    <label>Payout list (wallet, amount)</label>
+    <label for="outRecipients">Payout list (wallet, amount)</label>
     <textarea id="outRecipients" readonly></textarea>
     <a class="mini" id="outAirdrop" href="#" target="_blank">↗ SEND TO AIRDROPPER</a>
     <a class="mini" id="outPublic" href="#" target="_blank">🔗 PUBLIC RESULTS LINK (share this)</a>

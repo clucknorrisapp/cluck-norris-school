@@ -21,7 +21,7 @@
   .hero .cap{position:absolute;left:0;right:0;bottom:0;padding:20px 22px 16px;background:linear-gradient(0deg,rgba(8,5,3,.92),rgba(8,5,3,.55) 55%,transparent);}
   .hero h1{font-family:var(--disp);font-size:46px;line-height:.9;letter-spacing:1.5px;background:linear-gradient(92deg,#FFE08A,#FFB627 38%,#FF7A18 78%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
   .hero .sub{font-size:15px;color:#ffd9b0;margin-top:6px;font-weight:600;}
-  .hero .tb{position:absolute;top:12px;right:12px;font-family:var(--disp);font-size:10px;letter-spacing:1.5px;color:#ffd9b0;background:rgba(8,5,3,.6);border:1px solid rgba(255,150,60,.4);border-radius:20px;padding:5px 11px;}
+  .hero .tb{position:absolute;top:12px;right:12px;font-family:var(--disp);font-size:12px;letter-spacing:1.5px;color:#ffd9b0;background:rgba(8,5,3,.6);border:1px solid rgba(255,150,60,.4);border-radius:20px;padding:5px 11px;}
   .lede{font-size:14.5px;color:var(--sub);line-height:1.65;margin:2px 2px 16px;}
   .lede b{color:var(--gold);}
   .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:16px;box-shadow:0 6px 22px rgba(0,0,0,.32);}
@@ -30,13 +30,19 @@
   .pillar{background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:12px;padding:12px 14px;}
   .pillar .h{font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--text);margin-bottom:4px;}
   .pillar .p{font-size:12.5px;color:var(--sub);line-height:1.5;}
-  .btn{background:linear-gradient(92deg,#FF9A2E,#FF7A18);border:none;border-radius:11px;padding:13px 24px;font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:1.5px;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(255,122,24,.32);transition:transform .1s,box-shadow .1s;}
+  .btn{background:var(--cta-grad);border:none;border-radius:11px;padding:13px 24px;font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:1.5px;color:var(--on-cta);cursor:pointer;box-shadow:0 6px 18px rgba(255,122,24,.32);transition:transform .1s,box-shadow .1s;}
   .btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(255,122,24,.42);}
-  .btn:disabled{background:rgba(255,255,255,.06);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
-  .btn.a{background:linear-gradient(92deg,#34D399,#12C98B);box-shadow:0 6px 18px rgba(18,201,139,.34);}
-  .btn.danger{background:linear-gradient(92deg,#FF5E3A,#E11D48);box-shadow:0 6px 18px rgba(225,29,72,.34);}
-  .btn.ghost{background:rgba(255,255,255,.05);color:var(--sub);box-shadow:none;}
-  .btn.sm{padding:9px 15px;font-size:12px;}
+  .btn:disabled, .btn[aria-disabled="true"]{background:rgba(255,255,255,.06);color:var(--muted);box-shadow:none;transform:none;cursor:not-allowed;}
+  .btn.a{background:linear-gradient(92deg,#0B7A57,#085F44);color:#fff;box-shadow:0 6px 18px rgba(18,201,139,.34);}
+  .btn.danger{background:linear-gradient(92deg,#C2310F,#B0123A);color:#fff;box-shadow:0 6px 18px rgba(225,29,72,.34);}
+  .btn.ghost{background:rgba(255,255,255,.05);color:var(--sub);border:1px solid var(--border2);box-shadow:none;}
+  .btn.a[aria-disabled="true"], .btn.danger[aria-disabled="true"]{background:rgba(255,255,255,.06);color:var(--sub);box-shadow:none;cursor:not-allowed;}
+  .btn.sm{padding:9px 15px;font-size:12px;min-height:32px;}
+  h2.card-title,.pillar h2.h,.modal h2{font-weight:400;}
+  .scrollx{overflow-x:auto;}
+  td a{text-decoration:underline;}
+  input[type=checkbox]{margin:3px;}
+  .btn:disabled, .btn[aria-disabled="true"]{color:var(--sub);}
   .status{margin-top:10px;font-size:13px;color:var(--sub);font-family:var(--mono);display:none;}
   .status.show{display:block;} .status.ok{color:#12C98B;} .status.err{color:#FF6A99;}
   .walletbar{display:none;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:13px;color:var(--sub);}
@@ -49,20 +55,21 @@
   .totals .rec b{color:#12C98B;} .totals .val b{color:#FF7A18;}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
-  th{font-family:var(--disp);font-size:10px;letter-spacing:1px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2);}
+  th{font-family:var(--disp);font-size:12px;letter-spacing:1px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2);}
   td{padding:8px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle;}
   tr.sel{background:rgba(255,122,24,.08);}
-  tr.disabled{opacity:.5;}
+  tr.disabled .tok img, tr.disabled .tok .noimg, tr.disabled .tok .mm, tr.disabled td.num{opacity:.5;}
+  tr.disabled .tok .nm{color:var(--muted);}
   .tok{display:flex;align-items:center;gap:9px;}
   .tok img{width:26px;height:26px;border-radius:50%;background:#000;object-fit:cover;flex:none;}
   .tok .noimg{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;}
   .tok .nm{font-family:var(--body);font-weight:600;color:var(--text);}
-  .tok .mm{font-family:var(--mono);font-size:10.5px;color:var(--muted);}
+  .tok .mm{font-family:var(--mono);font-size:12px;color:var(--muted);}
   .num{font-family:var(--mono);text-align:right;white-space:nowrap;}
   .val0{color:var(--muted);}
   .valpos{color:#FFB627;font-weight:700;}
-  .warnpill{display:inline-block;font-family:var(--mono);font-size:10px;color:#1a0f05;background:#FFB627;border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:700;}
-  .tagpill{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--sub);border:1px solid var(--border2);border-radius:6px;padding:1px 6px;margin-left:6px;}
+  .warnpill{display:inline-block;font-family:var(--mono);font-size:12px;color:#1a0f05;background:#FFB627;border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:700;}
+  .tagpill{display:inline-block;font-family:var(--mono);font-size:12px;color:var(--sub);border:1px solid var(--border2);border-radius:6px;padding:1px 6px;margin-left:6px;}
   input[type=checkbox]{width:18px;height:18px;accent-color:#FF7A18;cursor:pointer;}
   /* confirm modal */
   .modal{position:fixed;inset:0;background:rgba(4,2,1,.82);display:none;align-items:center;justify-content:center;padding:18px;z-index:50;}
@@ -86,12 +93,12 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a class="back" href="/">‹ CLUCK NORRIS</a>
 
   <div class="hero">
     <img src="/vendor/firepit-hero.webp" alt="Fire Chicken tending the Firepit"/>
-    <div class="tb">🔥 FIRE CHICKEN</div>
+    <div class="tb"><span aria-hidden="true">🔥</span> FIRE CHICKEN</div>
     <div class="cap">
       <h1>FIREPIT</h1>
       <div class="sub">Burn junk tokens. Reclaim your SOL. We take nothing.</div>
@@ -105,40 +112,41 @@
   </p>
 
   <div class="pillars">
-    <div class="pillar"><div class="h">🔑 You sign, we can't touch it</div><div class="p">Your wallet signs a transaction you can read. We never take custody, never ask for approvals or delegate rights.</div></div>
-    <div class="pillar"><div class="h">💰 We take zero cut</div><div class="p">100% of the reclaimed SOL rent goes back to you. Not a skim, not a fee.</div></div>
-    <div class="pillar"><div class="h">🛡️ Value guard</div><div class="p">Every token is priced live. Anything still worth money is flagged, and you must confirm the exact dollar value before it burns.</div></div>
-    <div class="pillar"><div class="h">✅ Only what you pick</div><div class="p">Nothing is pre-selected. Firepit only ever touches the accounts you tick — never a blind "burn everything."</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">🔑</span> You sign, we can't touch it</h2><div class="p">Your wallet signs a transaction you can read. We never take custody, never ask for approvals or delegate rights.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">💰</span> We take zero cut</h2><div class="p">100% of the reclaimed SOL rent goes back to you. Not a skim, not a fee.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">🛡️</span> Value guard</h2><div class="p">Every token is priced live. Anything still worth money is flagged, and you must confirm the exact dollar value before it burns.</div></div>
+    <div class="pillar"><h2 class="h"><span aria-hidden="true">✅</span> Only what you pick</h2><div class="p">No token you could lose value on is ever pre-selected. Empty accounts (nothing in them, only rent to get back) start ticked and you can untick them. Firepit only ever touches the accounts that are ticked — never a blind "burn everything."</div></div>
   </div>
 
   <div class="card">
-    <div class="card-title">🔥 START A BURN</div>
+    <h2 class="card-title"><span aria-hidden="true">🔥</span> START A BURN</h2>
     <div class="wallet-picker" id="picker"></div>
     <div class="walletbar" id="walletbar">
       <span>Connected <b id="waddr" style="color:var(--text)"></b></span>
-      <button class="btn ghost sm" id="rescan">Rescan</button>
-      <button class="btn ghost sm" id="disconnect">Disconnect</button>
+      <button type="button" class="btn ghost sm" id="rescan">Rescan</button>
+      <button type="button" class="btn ghost sm" id="disconnect">Disconnect</button>
     </div>
     <div class="status" id="status"></div>
   </div>
 
   <div class="hidden" id="results-card">
+    <h2 class="ck-sr-only" id="resHead" tabindex="-1">Your token accounts</h2>
 
     <!-- Job 1: reclaim rent from empty accounts — no value ever destroyed here -->
     <div class="card">
-      <div class="card-title">♻️ RECLAIM RENT — empty accounts</div>
+      <h2 class="card-title"><span aria-hidden="true">♻️</span> RECLAIM RENT — empty accounts</h2>
       <p style="font-size:13px;color:var(--sub);line-height:1.55;margin:0 0 12px;">
         These accounts hold a zero balance but still lock a small SOL deposit. Closing them is
         risk-free — nothing of value is destroyed, only the deposit comes back to you.
       </p>
       <div class="toolbar">
-        <button class="btn ghost sm" id="sel-empty-all">Select all empty accounts</button>
-        <button class="btn ghost sm" id="sel-empty-none">Clear</button>
-        <span id="empty-count" style="align-self:center;font-family:var(--mono);font-size:12.5px;color:var(--sub);">0 selected</span>
+        <button type="button" class="btn ghost sm" id="sel-empty-all">Select all empty accounts</button>
+        <button type="button" class="btn ghost sm" id="sel-empty-none">Clear</button>
+        <span id="empty-count" role="status" style="align-self:center;font-family:var(--mono);font-size:12.5px;color:var(--sub);">0 selected</span>
       </div>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead><tr><th style="width:34px;"></th><th>Token</th><th class="num">Rent SOL</th></tr></thead>
+      <div class="scrollx" tabindex="0" role="region" aria-label="Empty token accounts">
+        <table aria-label="Empty token accounts you can close">
+          <thead><tr><th scope="col" style="width:34px;"><span class="ck-sr-only">Select</span></th><th scope="col">Token</th><th scope="col" class="num">Rent SOL</th></tr></thead>
           <tbody id="rows-empty"></tbody>
         </table>
       </div>
@@ -147,7 +155,7 @@
         <span style="font-size:12.5px;color:var(--sub);">minus network fees</span>
       </div>
       <div style="margin-top:12px;">
-        <button class="btn a" id="reclaim-btn" disabled>♻️ Reclaim SOL</button>
+        <button type="button" class="btn a" id="reclaim-btn" aria-disabled="true"><span aria-hidden="true">♻️</span> Reclaim SOL</button>
       </div>
     </div>
 
@@ -157,7 +165,7 @@
          "close it, get everything back" reclaim above. This job keeps the account AND its
          tokens exactly as they are — only the part Solana no longer requires moves to you. -->
     <div class="card">
-      <div class="card-title">💧 RECLAIM SURPLUS RENT — keep accounts open</div>
+      <h2 class="card-title"><span aria-hidden="true">💧</span> RECLAIM SURPLUS RENT — keep accounts open</h2>
       <p style="font-size:13px;color:var(--sub);line-height:1.55;margin:0 0 12px;">
         A network rent cut means some of your older token accounts hold more SOL than today's minimum
         requires. This <b style="color:var(--gold)">keeps the account and its tokens exactly as they are</b> —
@@ -165,21 +173,21 @@
         so a very small surplus may not be worth reclaiming on its own — check the net below.
       </p>
       <div id="surplus-unavailable" class="hidden" style="font-size:12.5px;color:#FF8FA3;margin:0 0 10px;">
-        ⚠️ Couldn't check today's rent-exempt minimum right now — hit Rescan to try again. This is never reported as "nothing to reclaim."
+        <span aria-hidden="true">⚠️</span> Couldn't check today's rent-exempt minimum right now — hit Rescan to try again. This is never reported as "nothing to reclaim."
       </div>
       <div class="toolbar">
-        <button class="btn ghost sm" id="sel-surplus-all">Select all</button>
-        <button class="btn ghost sm" id="sel-surplus-none">Clear</button>
-        <span id="surplus-count" style="align-self:center;font-family:var(--mono);font-size:12.5px;color:var(--sub);">0 selected</span>
+        <button type="button" class="btn ghost sm" id="sel-surplus-all">Select all</button>
+        <button type="button" class="btn ghost sm" id="sel-surplus-none">Clear</button>
+        <span id="surplus-count" role="status" style="align-self:center;font-family:var(--mono);font-size:12.5px;color:var(--sub);">0 selected</span>
       </div>
-      <div style="overflow-x:auto;">
-        <table>
+      <div class="scrollx" tabindex="0" role="region" aria-label="Accounts with surplus rent">
+        <table aria-label="Token accounts holding surplus rent">
           <thead><tr>
-            <th style="width:34px;"></th>
-            <th>Token</th>
-            <th class="num hide-sm">Current</th>
-            <th class="num hide-sm">Today's minimum</th>
-            <th class="num">Surplus</th>
+            <th scope="col" style="width:34px;"><span class="ck-sr-only">Select</span></th>
+            <th scope="col">Token</th>
+            <th scope="col" class="num hide-sm">Current</th>
+            <th scope="col" class="num hide-sm">Today's minimum</th>
+            <th scope="col" class="num">Surplus</th>
           </tr></thead>
           <tbody id="rows-surplus"></tbody>
         </table>
@@ -190,13 +198,13 @@
         <div class="t rec">Net to you: <b id="surplus-net">0 SOL</b></div>
       </div>
       <div style="margin-top:12px;">
-        <button class="btn a" id="surplus-btn" disabled>💧 Reclaim surplus — keep open</button>
+        <button type="button" class="btn a" id="surplus-btn" aria-disabled="true"><span aria-hidden="true">💧</span> Reclaim surplus — keep open</button>
       </div>
     </div>
 
     <!-- Job 2: burn tokens that still hold a balance, then reclaim the rent too -->
     <div class="card">
-      <div class="card-title">🔥 BURN TOKENS — and reclaim rent too</div>
+      <h2 class="card-title"><span aria-hidden="true">🔥</span> BURN TOKENS — and reclaim rent too</h2>
       <p style="font-size:13px;color:var(--sub);line-height:1.55;margin:0 0 12px;">
         These accounts hold a balance. Burning it is <b style="color:var(--gold)">permanent</b> —
         you'll confirm any known dollar value before anything is destroyed.
@@ -204,26 +212,26 @@
       <div class="totals">
         <div class="t rec">SOL to reclaim: <b id="tot-rec">0</b></div>
         <div class="t val">Value to destroy: <b id="tot-val">$0</b></div>
-        <div class="t"><span id="tot-count" style="color:var(--sub)">0 selected</span></div>
+        <div class="t"><span id="tot-count" role="status" style="color:var(--sub)">0 selected</span></div>
       </div>
       <div class="toolbar">
-        <button class="btn ghost sm" id="sel-burn-all">Select all</button>
-        <button class="btn ghost sm" id="sel-burn-none">Clear</button>
+        <button type="button" class="btn ghost sm" id="sel-burn-all">Select all</button>
+        <button type="button" class="btn ghost sm" id="sel-burn-none">Clear</button>
       </div>
-      <div style="overflow-x:auto;">
-        <table>
+      <div class="scrollx" tabindex="0" role="region" aria-label="Tokens with a balance">
+        <table aria-label="Tokens with a balance that can be burned">
           <thead><tr>
-            <th style="width:34px;"></th>
-            <th>Token</th>
-            <th class="num hide-sm">Balance</th>
-            <th class="num">Value</th>
-            <th class="num">Rent SOL</th>
+            <th scope="col" style="width:34px;"><span class="ck-sr-only">Select</span></th>
+            <th scope="col">Token</th>
+            <th scope="col" class="num hide-sm">Balance</th>
+            <th scope="col" class="num">Value</th>
+            <th scope="col" class="num">Rent SOL</th>
           </tr></thead>
           <tbody id="rows-burn"></tbody>
         </table>
       </div>
       <div style="margin-top:16px;">
-        <button class="btn danger" id="burn-btn" disabled>🔥 Burn tokens &amp; reclaim SOL</button>
+        <button type="button" class="btn danger" id="burn-btn" aria-disabled="true"><span aria-hidden="true">🔥</span> Burn tokens &amp; reclaim SOL</button>
       </div>
     </div>
 
@@ -231,13 +239,13 @@
   </div>
 
   <div class="card" style="border-color:rgba(255,150,60,.4);">
-    <div class="card-title">🎯 A PROJECT OWNER?</div>
+    <h2 class="card-title"><span aria-hidden="true">🎯</span> A PROJECT OWNER?</h2>
     <p style="font-size:13.5px;color:var(--sub);line-height:1.6;margin-bottom:12px;">
       Firepit is for clearing worthless junk. If you want to <b style="color:var(--gold)">deliberately burn part of your own
       token's supply</b> as a tokenomics event — where destroying value is the point — use <b>Project Burn</b>. Burn any amount,
       keep your account open, and get a shareable, on-chain-verified receipt for your community.
     </p>
-    <a class="btn sm" style="text-decoration:none;display:inline-block;" href="/project-burn">🔥 Open Project Burn</a>
+    <a class="btn sm" style="text-decoration:none;display:inline-block;" href="/project-burn"><span aria-hidden="true">🔥</span> Open Project Burn</a>
   </div>
 
   <p class="foot">
@@ -245,31 +253,31 @@
     Frozen or restricted accounts can't be closed and are shown greyed out.
   </p>
   <p class="foot">
-    🛡️ <b style="color:var(--gold)">Why it's safe:</b> every transaction is built right here in your browser from just two
+    <span aria-hidden="true">🛡️</span> <b style="color:var(--gold)">Why it's safe:</b> every transaction is built right here in your browser from just two
     instruction types — <b>burn</b> the tokens you ticked, then <b>close</b> the emptied account so its rent lands back in
     <b>your own wallet</b>. No token approvals, no delegates, no fee instruction, and nowhere for the SOL to go except to you.
     Your wallet shows you exactly that before you approve — and if you don't sign, nothing happens.
   </p>
-</div>
+</main>
 
 <!-- value-guard confirmation -->
 <div class="modal" id="modal">
-  <div class="box">
-    <h2 id="m-title">🔥 Confirm burn</h2>
+  <div class="box" id="m-box">
+    <h2 id="m-title"><span aria-hidden="true">🔥</span> Confirm burn</h2>
     <p style="font-size:13.5px;color:var(--sub);line-height:1.55;" id="m-intro"></p>
-    <div class="list" id="m-list"></div>
+    <div class="list" id="m-list" role="list" aria-label="Accounts in this action"></div>
     <div class="totals" style="margin:4px 0 0;">
       <div class="t rec">Reclaim: <b id="m-rec">0 SOL</b></div>
       <div class="t val" id="m-valrow">Destroy: <b id="m-val">$0</b></div>
     </div>
     <div class="bigwarn hidden" id="m-warn"></div>
     <div class="confirmrow hidden" id="m-typebox">
-      <label>This is <b style="color:#FF8FA3">permanent</b>. Type <b style="color:#FF8FA3">BURN</b> to confirm you understand the value above is being destroyed:</label>
+      <label for="m-type" id="m-type-label">This is <b style="color:#FF8FA3">permanent</b>. Type <b style="color:#FF8FA3">BURN</b> to confirm you understand the value above is being destroyed:</label>
       <input id="m-type" autocomplete="off" autocapitalize="characters" placeholder="BURN"/>
     </div>
     <div class="mbtns">
-      <button class="btn danger" id="m-go" disabled>🔥 Burn now</button>
-      <button class="btn ghost" id="m-cancel">Cancel</button>
+      <button type="button" class="btn danger" id="m-go" disabled><span aria-hidden="true">🔥</span> Burn now</button>
+      <button type="button" class="btn ghost" id="m-cancel">Cancel</button>
     </div>
     <div class="status" id="m-status"></div>
   </div>
@@ -306,7 +314,24 @@ var surplusAvailable = false;
 // the first is still in flight (adversarial review on PR #443, finding 1).
 var jobRunning = false;
 
-function setStatus(el, msg, cls){ el.className = "status show" + (cls ? " " + cls : ""); el.textContent = msg; }
+function setStatus(el, msg, cls){
+  el.className = "status show" + (cls ? " " + cls : ""); el.textContent = msg;
+  // Progress, results and errors are announced (the status line itself is a plain div that is
+  // re-written, so a screen reader would otherwise hear nothing while a burn is signing).
+  try { CluckUtil.announce(msg, { assertive: cls === "err" }); } catch(_){}
+}
+// What a token is called to someone who cannot see its logo: symbol (or "Unknown token") plus the
+// short mint, so two tokens with the same symbol are still told apart.
+function tokName(a){ return (a.symbol ? a.symbol : "Unknown token") + " (" + shortAddr(a.mint) + ")"; }
+// Put a leading emoji in an aria-hidden span so a title/button reads as just its words.
+function setEmojiText(el, str){
+  var i = str.indexOf(" ");
+  el.textContent = "";
+  if (i > 0 && !/^[A-Za-z0-9]/.test(str)){
+    var sp = document.createElement("span"); sp.setAttribute("aria-hidden", "true"); sp.textContent = str.slice(0, i);
+    el.appendChild(sp); el.appendChild(document.createTextNode(str.slice(i)));
+  } else el.textContent = str;
+}
 function clearStatus(el){ el.className = "status"; el.textContent = ""; }
 function fmtSol(n){ n = Number(n) || 0; return (n < 0.001 ? n.toFixed(6) : n.toFixed(4)).replace(/0+$/,"").replace(/\.$/,"") + " SOL"; }
 function fmtUsd(n){ n = Number(n) || 0; if (n === 0) return "$0"; if (n < 0.01) return "<$0.01"; return "$" + n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
@@ -335,7 +360,8 @@ function renderPicker(){
   list.forEach(function(w){
     var b = document.createElement("button");
     b.className = "btn sm";
-    b.textContent = w.icon + "  " + w.name;
+    b.type = "button"; b.setAttribute("data-wallet-id", w.id);
+    b.innerHTML = CluckWallet.labelHTML(w);
     b.addEventListener("click", function(){ connectWallet(w.provider, w.name); });
     el.appendChild(b);
   });
@@ -349,6 +375,8 @@ async function connectWallet(provider, name){
     $("picker").classList.add("hidden");
     $("walletbar").classList.add("show");
     $("waddr").textContent = shortAddr(wPubkey) + (name ? " · " + name : "");
+    CluckUtil.announce("Wallet connected: " + shortAddr(wPubkey) + (name ? " (" + name + ")" : "") + ". Scanning your token accounts.");
+    CluckUtil.focusAfter("#disconnect");
     await scan();
   } catch(e){
     var code = e && e.code;
@@ -367,6 +395,9 @@ function disconnect(){
   $("results-card").classList.add("hidden");
   clearStatus($("status"));
   renderPicker();
+  CluckUtil.announce("Wallet disconnected");
+  var firstPick = $("picker").querySelector("button, a");
+  if (firstPick) firstPick.focus(); else CluckUtil.focusAfter("#main h1, h1");
 }
 
 // One resilient path to the scan API for both the initial scan and the post-burn re-poll.
@@ -469,6 +500,7 @@ async function reconcileRecent(list, opts){
   return out;
 }
 async function scan(){
+  var fromRescan = document.activeElement === $("rescan");
   setStatus($("status"), "Scanning your wallet on-chain…");
   try {
     var r = await fetchScan(wPubkey, 3);
@@ -488,9 +520,14 @@ async function scan(){
     render();
     applyScanFoot(accounts.length, r.capped);
     if (!accounts.length) setStatus($("status"), "Clean wallet — no token accounts to burn or reclaim. 🐔", "ok");
+    else {
+      CluckUtil.announce("Scan complete: " + accounts.length + " token account" + (accounts.length === 1 ? "" : "s") + " found.");
+      if (!fromRescan) CluckUtil.focusAfter("#resHead");
+    }
   } catch(e){ setStatus($("status"), scanErrMsg(e), "err"); }
 }
 function applyScanFoot(n, capped){
+  $("scan-foot").setAttribute("role", "status");
   $("scan-foot").textContent = n + " token account" + (n===1?"":"s") + " found." + (capped ? " (showing first 200)" : "");
 }
 
@@ -528,7 +565,7 @@ function rowHtml(a, compact){
   var canBurn = burnable(a);
   var sym = a.symbol ? esc(a.symbol) : "Unknown";
   var nm = a.name || "";   // escaped once, at insertion below — pre-escaping here double-escaped it (P2-120)
-  var logo = a.logo ? '<img src="'+esc(a.logo)+'" alt="" onerror="this.style.display=\'none\'"/>' : '<span class="noimg">🪙</span>';
+  var logo = a.logo ? '<img src="'+esc(a.logo)+'" alt="" onerror="this.style.display=\'none\'"/>' : '<span class="noimg" aria-hidden="true">🪙</span>';
   // A non-empty token whose mint GeckoTerminal never priced (a.priceKnown === false) has UNKNOWN
   // value, not $0 — the two must not look alike, or a valuable-but-unindexed bag reads as junk.
   var unpriced = !a.empty && a.priceKnown === false && a.mint !== SOL_MINT;
@@ -536,12 +573,12 @@ function rowHtml(a, compact){
   if (a.frozen) tags += '<span class="tagpill">frozen</span>';
   if (a.isNft) tags += '<span class="tagpill">NFT · soon</span>';
   if (a.valueUsd >= 1) tags += '<span class="warnpill">worth '+fmtUsd(a.valueUsd)+'</span>';
-  if (unpriced) tags += '<span class="warnpill" style="background:#E8A33D;color:#1a0f05">unpriced · value unknown</span>';
+  if (unpriced) tags += '<span class="warnpill">unpriced · value unknown</span>';
 
   var valCls = a.valueUsd > 0 ? "valpos" : "val0";
-  var valDisp = unpriced ? '<span style="color:#E8A33D" title="Not priced — value unknown, not zero">?</span>' : fmtUsd(a.valueUsd);
+  var valDisp = unpriced ? '<span class="valpos" title="Not priced — value unknown, not zero" aria-hidden="true">?</span><span class="ck-sr-only">Value unknown, not zero</span>' : fmtUsd(a.valueUsd);
   var cb = canBurn
-    ? '<input type="checkbox" data-ta="'+esc(a.tokenAccount)+'" '+(selected[a.tokenAccount]?"checked":"")+'/>'
+    ? '<input type="checkbox" data-ta="'+esc(a.tokenAccount)+'" aria-label="'+esc((a.empty ? "Close empty account: " : "Burn and close: ") + tokName(a))+'" '+(selected[a.tokenAccount]?"checked":"")+'/>'
     : '';
   var tokCell = '<td><div class="tok">'+logo+'<div><div class="nm">'+sym+tags+'</div><div class="mm">'+(nm?esc(nm.slice(0,28))+' · ':'')+esc(shortAddr(a.mint))+'</div></div></div></td>';
   var tailCells = compact
@@ -550,6 +587,12 @@ function rowHtml(a, compact){
       '<td class="num '+valCls+'">'+valDisp+'</td>' +
       '<td class="num" style="color:#12C98B">'+(a.rentLamports/LAMPORTS).toFixed(5)+'</td>';
   return { canBurn: canBurn, html: '<td>'+cb+'</td>'+tokCell+tailCells };
+}
+// render() rebuilds every row, which drops keyboard focus from the checkbox just toggled — put it back.
+function keepFocus(tbodyEl, ta){
+  var again = null;
+  tbodyEl.querySelectorAll("input[type=checkbox]").forEach(function(c){ if (c.getAttribute("data-ta") === ta) again = c; });
+  if (again) again.focus();
 }
 function fillGroup(tbodyEl, list, compact, emptyMsg, colspan){
   tbodyEl.innerHTML = "";
@@ -572,6 +615,7 @@ function fillGroup(tbodyEl, list, compact, emptyMsg, colspan){
       var ta = cb.getAttribute("data-ta");
       if (cb.checked) selected[ta] = true; else delete selected[ta];
       render();
+      keepFocus(tbodyEl, ta);
     });
   });
 }
@@ -582,10 +626,10 @@ function fillGroup(tbodyEl, list, compact, emptyMsg, colspan){
 function rowHtmlSurplus(a){
   var sym = a.symbol ? esc(a.symbol) : "Unknown";
   var nm = a.name || "";
-  var logo = a.logo ? '<img src="'+esc(a.logo)+'" alt="" onerror="this.style.display=\'none\'"/>' : '<span class="noimg">🪙</span>';
+  var logo = a.logo ? '<img src="'+esc(a.logo)+'" alt="" onerror="this.style.display=\'none\'"/>' : '<span class="noimg" aria-hidden="true">🪙</span>';
   var tags = a.frozen ? '<span class="tagpill">frozen</span>' : "";
   var tokCell = '<td><div class="tok">'+logo+'<div><div class="nm">'+sym+tags+'</div><div class="mm">'+(nm?esc(nm.slice(0,28))+' · ':'')+esc(shortAddr(a.mint))+'</div></div></div></td>';
-  var cb = '<input type="checkbox" data-ta="'+esc(a.tokenAccount)+'" '+(selectedSurplus[a.tokenAccount]?"checked":"")+'/>';
+  var cb = '<input type="checkbox" data-ta="'+esc(a.tokenAccount)+'" aria-label="'+esc("Reclaim surplus rent from: " + tokName(a))+'" '+(selectedSurplus[a.tokenAccount]?"checked":"")+'/>';
   var cur = (a.rentLamports/LAMPORTS).toFixed(6);
   var min = (a.rentExemptLamports/LAMPORTS).toFixed(6);
   var surp = (a.surplusLamports/LAMPORTS).toFixed(6);
@@ -618,6 +662,7 @@ function renderSurplus(){
       var ta = cb.getAttribute("data-ta");
       if (cb.checked) selectedSurplus[ta] = true; else delete selectedSurplus[ta];
       render();
+      keepFocus(tbody, ta);
     });
   });
 }
@@ -641,12 +686,22 @@ function selectedBurn(){ return selectedList().filter(function(a){ return !a.emp
 // the empty/burn jobs above even when the same account qualifies for more than one at once.
 function selectedSurplusList(){ return accounts.filter(function(a){ return selectedSurplus[a.tokenAccount] && surplusEligible(a); }); }
 
+// Run buttons stay focusable (docs/ACCESSIBILITY.md): "not ready" is aria-disabled, and pressing
+// one says why and moves focus to the first choice, instead of a dead `disabled` button that says nothing.
+function setReady(btn, ready){ if (ready) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true"); }
+function needChoice(btn, tbodyId, msg){
+  if (btn.getAttribute("aria-disabled") !== "true") return false;
+  CluckUtil.announce(msg, { assertive: true });
+  var first = document.querySelector("#" + tbodyId + " input[type=checkbox]");
+  if (first) first.focus();
+  return true;
+}
 function updateTotals(){
   var selE = selectedEmpty();
   var rentE = selE.reduce(function(s,a){ return s + a.rentLamports; }, 0) / LAMPORTS;
   $("empty-net").textContent = rentE ? fmtSol(rentE) : "0 SOL";
   $("empty-count").textContent = selE.length + " selected";
-  $("reclaim-btn").disabled = selE.length === 0;
+  setReady($("reclaim-btn"), selE.length > 0);
 
   var selB = selectedBurn();
   var rentB = selB.reduce(function(s,a){ return s + a.rentLamports; }, 0) / LAMPORTS;
@@ -654,7 +709,7 @@ function updateTotals(){
   $("tot-rec").textContent = rentB ? fmtSol(rentB) : "0";
   $("tot-val").textContent = fmtUsd(valB);
   $("tot-count").textContent = selB.length + " selected";
-  $("burn-btn").disabled = selB.length === 0;
+  setReady($("burn-btn"), selB.length > 0);
 
   // Surplus job: show the gross surplus, an ESTIMATED network fee for the transaction(s) this
   // would take, and the net — "tiny surpluses may not be worth the fee" per the copy above, so
@@ -672,7 +727,7 @@ function updateTotals(){
   $("surplus-net").textContent = fmtSol(netLamports/LAMPORTS);
   $("surplus-net").style.color = netLamports < 0 ? "#FF6A99" : "";
   $("surplus-count").textContent = selS.length + " selected";
-  $("surplus-btn").disabled = selS.length === 0;
+  setReady($("surplus-btn"), selS.length > 0);
 }
 
 function selectAllEmpty(){ accounts.forEach(function(a){ if (burnable(a) && a.empty) selected[a.tokenAccount] = true; }); render(); }
@@ -690,9 +745,9 @@ var confirmKind = null;   // "reclaim" | "burn" | "surplus" — routes m-go to t
 // (owner, 2026-10-02: the surplus and empty-account reclaims were showing "🔥 Burn now").
 function setGoButton(kind){
   var b = $("m-go");
-  if (kind === "burn"){ b.textContent = "🔥 Burn now"; b.classList.add("danger"); }
-  else if (kind === "surplus"){ b.textContent = "💧 Reclaim surplus"; b.classList.remove("danger"); }
-  else { b.textContent = "♻️ Reclaim rent"; b.classList.remove("danger"); }
+  if (kind === "burn"){ setEmojiText(b, "🔥 Burn now"); b.classList.add("danger"); }
+  else if (kind === "surplus"){ setEmojiText(b, "💧 Reclaim surplus"); b.classList.remove("danger"); }
+  else { setEmojiText(b, "♻️ Reclaim rent"); b.classList.remove("danger"); }
 }
 function openConfirm(list, kind){
   // Never start a new job while a previous one is still signing/sending — that would overwrite
@@ -720,17 +775,18 @@ function openConfirm(list, kind){
     var netLamportsC = surplusLamportsC - feeLamportsC;
     $("m-list").innerHTML = sel.map(function(a){
       var right = 'pull '+((Number(a.surplusLamports)||0)/LAMPORTS).toFixed(6)+' SOL · account stays open';
-      return '<div class="li"><span>'+(a.symbol?esc(a.symbol):esc(shortAddr(a.mint)))+'</span><span class="r">'+right+'</span></div>';
+      return '<div class="li" role="listitem"><span>'+(a.symbol?esc(a.symbol):esc(shortAddr(a.mint)))+'</span><span class="r">'+right+'</span></div>';
     }).join("");
     $("m-rec").textContent = fmtSol(surplusTotal);
     $("m-val").textContent = "";
     $("m-valrow").classList.add("hidden");   // nothing is destroyed — no "Destroy:" line at all
     setGoButton("surplus");
-    $("m-title").textContent = "💧 Reclaim surplus rent";
+    setEmojiText($("m-title"), "💧 Reclaim surplus rent");
+    $("m-type-label").textContent = "Type BURN to confirm";
     $("m-intro").textContent = "These accounts hold more SOL than today's rent-exempt minimum requires. This withdraws only that surplus — the account and every token balance stay exactly as they are. Net after the estimated network fee: " + fmtSol(netLamportsC/LAMPORTS) + ".";
     if (netLamportsC <= 0){
       $("m-warn").classList.remove("hidden");
-      $("m-warn").innerHTML = '⚠️ The estimated network fee (~'+fmtSol(feeLamportsC/LAMPORTS)+') is likely to eat all or more of this surplus (~'+fmtSol(surplusTotal)+'). You can still continue, but you may end up with less SOL than you started with, or barely break even.';
+      $("m-warn").innerHTML = '<span aria-hidden="true">⚠️</span> The estimated network fee (~'+fmtSol(feeLamportsC/LAMPORTS)+') is likely to eat all or more of this surplus (~'+fmtSol(surplusTotal)+'). You can still continue, but you may end up with less SOL than you started with, or barely break even.';
     } else {
       $("m-warn").classList.add("hidden");
     }
@@ -738,7 +794,7 @@ function openConfirm(list, kind){
     $("m-type").value = "";
     $("m-go").disabled = false;   // never destroys value — no typed confirmation gate
     clearStatus($("m-status"));
-    $("modal").classList.add("show");
+    showConfirm();
     return;
   }
 
@@ -758,7 +814,7 @@ function openConfirm(list, kind){
     else if (isNativeSol(a)) right = 'unwrap '+fmtBal(a.uiAmount)+' SOL → back to you';
     else if (a.priceKnown === false) right = 'burn '+fmtBal(a.uiAmount)+' · <b style="color:#E8A33D">value unknown</b>';
     else right = 'burn '+fmtBal(a.uiAmount)+' · '+(v>0?'<b style="color:#FF8FA3">'+fmtUsd(v)+'</b>':'$0');
-    return '<div class="li"><span>'+(a.symbol?esc(a.symbol):esc(shortAddr(a.mint)))+'</span><span class="r">'+right+'</span></div>';
+    return '<div class="li" role="listitem"><span>'+(a.symbol?esc(a.symbol):esc(shortAddr(a.mint)))+'</span><span class="r">'+right+'</span></div>';
   }).join("");
 
   $("m-rec").textContent = fmtSol(rent);
@@ -771,25 +827,49 @@ function openConfirm(list, kind){
 
   var needType = val > TYPE_THRESHOLD || unpriced.length > 0;   // known value OR unknown value → type BURN
   if (val > 0 || unpriced.length > 0){
-    $("m-title").textContent = "🔥 You may be destroying value";
+    setEmojiText($("m-title"), "🔥 You may be destroying value");
     $("m-intro").textContent = "Read this carefully. Burning is permanent and irreversible — these tokens cannot be recovered.";
     $("m-warn").classList.remove("hidden");
     var parts = [];
     if (valuable.length) parts.push('<b>'+valuable.length+' token'+(valuable.length===1?'':'s')+'</b> you selected '+(valuable.length===1?'is':'are')+' still worth money — <b>'+fmtUsd(val)+'</b>.');
     if (unpriced.length) parts.push('<b>'+unpriced.length+' token'+(unpriced.length===1?'':'s')+'</b> could not be priced — '+(unpriced.length===1?'its':'their')+' value is <b>UNKNOWN, not zero</b>. We can’t confirm '+(unpriced.length===1?'it isn’t':'they aren’t')+' worth money.');
-    $("m-warn").innerHTML = '⚠️ '+parts.join(' ')+' If you’d rather sell, cancel and swap first. Only continue if you truly want this gone.';
+    $("m-warn").innerHTML = '<span aria-hidden="true">⚠️</span> '+parts.join(' ')+' If you’d rather sell, cancel and swap first. Only continue if you truly want this gone.';
   } else {
-    $("m-title").textContent = "♻️ Reclaim rent";
+    setEmojiText($("m-title"), "♻️ Reclaim rent");
     $("m-intro").textContent = "These accounts are empty or priced at zero — closing them returns their SOL rent to you. Nothing of known value is destroyed.";
     $("m-warn").classList.add("hidden");
   }
+  // The confirmation names exactly what it burns — "BURN" alone said nothing about WHICH tokens.
+  var burnNames = sel.filter(function(a){ return !a.empty && !isNativeSol(a); }).map(function(a){ return tokName(a); });
+  var shownNames = burnNames.slice(0, 5).join(", ") + (burnNames.length > 5 ? " and " + (burnNames.length - 5) + " more" : "");
+  $("m-type-label").innerHTML = 'This is <b style="color:#FF8FA3">permanent</b>. You are about to burn ' + (burnNames.length === 1 ? '1 token' : burnNames.length + ' tokens') + (shownNames ? ': <b>' + esc(shownNames) + '</b>' : '') + '. Type <b style="color:#FF8FA3">BURN</b> to confirm you understand the value above is being destroyed:';
   $("m-typebox").classList.toggle("hidden", !needType);
   $("m-type").value = "";
   $("m-go").disabled = needType;   // if typing required, stay disabled until "BURN" is typed
   clearStatus($("m-status"));
-  $("modal").classList.add("show");
+  showConfirm();
 }
-function closeConfirm(){ $("modal").classList.remove("show"); }
+// The sheet is a real dialog: the page behind it is inert, Tab stays inside, Escape and the backdrop
+// close it, and focus lands on CANCEL (the safe choice) so a screen reader hears the title and the
+// consequences before it reaches anything that spends. Nothing closes it while a job is signing.
+function showConfirm(){
+  var dm = $("m-intro"), ids = "m-intro";
+  if (!$("m-warn").classList.contains("hidden")) ids += " m-warn";
+  $("m-box").setAttribute("aria-describedby", ids);
+  $("modal").classList.add("show");
+  CluckUtil.dialog.open($("m-box"), {
+    labelledBy: "m-title",
+    initialFocus: $("m-cancel"),
+    onClose: function(reason){
+      if (jobRunning && reason !== "api") return false;
+      $("modal").classList.remove("show");
+    }
+  });
+}
+function closeConfirm(){
+  if ($("modal").classList.contains("show")) CluckUtil.dialog.close($("m-box"));
+  $("modal").classList.remove("show");
+}
 
 $("m-type").addEventListener("input", function(){
   $("m-go").disabled = $("m-type").value.trim().toUpperCase() !== "BURN";
@@ -1158,9 +1238,9 @@ $("sel-burn-all").addEventListener("click", selectAllBurn);
 $("sel-burn-none").addEventListener("click", clearBurn);
 $("sel-surplus-all").addEventListener("click", selectAllSurplus);
 $("sel-surplus-none").addEventListener("click", clearSurplus);
-$("reclaim-btn").addEventListener("click", function(){ openConfirm(selectedEmpty(), "reclaim"); });
-$("burn-btn").addEventListener("click", function(){ openConfirm(selectedBurn(), "burn"); });
-$("surplus-btn").addEventListener("click", function(){ openConfirm(selectedSurplusList(), "surplus"); });
+$("reclaim-btn").addEventListener("click", function(){ if (needChoice($("reclaim-btn"), "rows-empty", "Choose at least one empty account to close first.")) return; openConfirm(selectedEmpty(), "reclaim"); });
+$("burn-btn").addEventListener("click", function(){ if (needChoice($("burn-btn"), "rows-burn", "Choose at least one token to burn first.")) return; openConfirm(selectedBurn(), "burn"); });
+$("surplus-btn").addEventListener("click", function(){ if (needChoice($("surplus-btn"), "rows-surplus", "Choose at least one token to reclaim surplus from first.")) return; openConfirm(selectedSurplusList(), "surplus"); });
 // Never let the sheet close out from under a job that is still signing/sending — the user must
 // not lose track of a run in flight, and a closed sheet made it look safe to tap another action
 // button and start a SECOND job over the same accounts (finding 1).
@@ -1175,6 +1255,7 @@ $("m-go").addEventListener("click", function(){
   else if (confirmKind === "surplus") doSurplusReclaim();
 });
 $("modal").addEventListener("click", function(e){ if (jobRunning) return; if (e.target === $("modal")) closeConfirm(); });
+
 </script>
 <script defer src="/cluck-nav.js"></script>
 </body>

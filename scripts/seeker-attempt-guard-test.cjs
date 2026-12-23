@@ -442,11 +442,11 @@ const SAVE_FAIL_RE = /Could not save the recovery record/;
       async function open(state) { return openPage(swapBundle, init, { ADDR, BH, SIG, QUOTE, SWAP, SOL, SKR, state }); }
       const stored = (page) => page.evaluate(() => window.localStorage.getItem("seekerSwapPendingTx"));
       const amountDisabled = (page) => page.evaluate(() => { const i = document.querySelector("#swap-pay-amount"); return i ? i.disabled : null; });
-      const reviewLive = (page) => page.evaluate(() => { const b = document.querySelector(".seeker-listing-runbtn"); return !!b && !b.disabled; });
+      const reviewLive = (page) => page.evaluate(() => { const b = document.querySelector(".seeker-listing-runbtn"); return !!b && !b.disabled && b.getAttribute("aria-disabled") !== "true"; });
       async function quoteAndConfirm(page) {
         await page.waitForSelector("#swap-pay-amount", { timeout: 10000 });
         await page.fill("#swap-pay-amount", "0.01");
-        await page.waitForSelector(".seeker-listing-runbtn:not([disabled])", { timeout: 10000 });
+        await page.waitForSelector('.seeker-listing-runbtn:not([disabled]):not([aria-disabled="true"])', { timeout: 10000 });
         await page.click(".seeker-listing-runbtn");
         await page.waitForSelector(".seeker-confirm-actions", { timeout: 10000 });
         await page.click(".seeker-confirm-actions button:not(.seeker-btn-quiet)");

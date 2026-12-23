@@ -3437,8 +3437,10 @@ app.use(require("compression")());
 // entire site on the next deploy. 'unsafe-inline' is therefore unavoidable without rewriting
 // every page, and it does weaken the anti-XSS value. What this policy still buys, and the
 // reason it is worth shipping:
-//   • script-src pins the ONLY two external script origins we actually load — the Jupiter swap
-//     plugin (plugin.jup.ag) and the Google Tag loader (googletagmanager). Phaser and web3.js
+//   • script-src pins the ONLY external script origin we actually load — the Jupiter swap
+//     plugin (plugin.jup.ag). The Google Tag loader (googletagmanager) was allowed here until
+//     2026-12-22, when Google Analytics was removed from index.html (owner: /privacy says no
+//     third-party analytics and no cookies; lib/analytics.js is first-party). Phaser and web3.js
 //     used to be pinned to cdnjs/unpkg here; both are now vendored same-origin under /vendor
 //     (still SRI-checked), which shrank this allowlist and cleared the scanner's cross-domain-JS
 //     and SRI-missing findings for them. An injected <script src="https://evil/..."> is blocked
@@ -3451,7 +3453,7 @@ app.use(require("compression")());
 // wallets and RPC endpoints vary per user.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://plugin.jup.ag https://www.googletagmanager.com",
+  "script-src 'self' 'unsafe-inline' https://plugin.jup.ag",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -9991,7 +9993,7 @@ app.post("/api/tool-gate/session", rateLimit("pay", { windowMs: 60000, max: 30 }
     const rm = RECEIPT_MSG_RE.exec(message);
     if (rm) {
       if (rm[1] !== wallet) return res.status(400).json({ success: false, error: "message does not match wallet" });
-      if (!consumeToolPassChallenge(rm[2], wallet, "receipt")) return res.status(400).json({ success: false, error: "challenge missing, expired or already used — request a new one" });
+      if (!consumeToolPassChallenge(rm[2], wallet, "receipt")) return res.status(400).json({ success: false, code: "challenge_expired", error: "challenge missing, expired or already used — request a new one" });
       if (message !== receiptMessage(wallet, rm[2])) return res.status(400).json({ success: false, error: "message does not match the issued challenge" });
       if (!verifySolanaSignature(message, signature, wallet)) return res.status(401).json({ success: false, error: "Signature did not verify" });
       try { traction.recordWalletConnect(kv, { source: "receipt", wallet }); } catch (_) { /* counter only */ }
@@ -10001,7 +10003,7 @@ app.post("/api/tool-gate/session", rateLimit("pay", { windowMs: 60000, max: 30 }
     if (!mm || mm[1] !== wallet) return res.status(400).json({ success: false, error: "message does not match wallet" });
     // The challenge is consumed on this attempt no matter what follows: a signed message is
     // good for exactly one session request.
-    if (!consumeToolPassChallenge(mm[2], wallet, "tools")) return res.status(400).json({ success: false, error: "challenge missing, expired or already used — request a new one" });
+    if (!consumeToolPassChallenge(mm[2], wallet, "tools")) return res.status(400).json({ success: false, code: "challenge_expired", error: "challenge missing, expired or already used — request a new one" });
     if (message !== toolPassMessage(wallet, mm[2])) return res.status(400).json({ success: false, error: "message does not match the issued challenge" });
     if (!verifySolanaSignature(message, signature, wallet)) return res.status(401).json({ success: false, error: "Signature did not verify" });
   }
@@ -12723,25 +12725,32 @@ app.get("/lock/:mint", async (req, res) => {
 body{background:#0a0a0a;color:#F9FAFB;font:15px/1.6 'Chakra Petch',system-ui,sans-serif;padding:20px 14px 60px}
 .wrap{max-width:640px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}.brand img{width:34px;height:34px;border-radius:50%;border:2px solid #D97706}
-.brand b{color:#D97706;letter-spacing:2px;font-size:13px}.brand span{color:#6B7280;font-size:12px}
+.brand b{color:#D97706;letter-spacing:2px;font-size:13px}.brand span{color:#9CA3AF;font-size:12px}
 .card{background:#141414;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:18px;margin-bottom:14px}
 .pct{font-size:56px;font-weight:900;color:#10B981;line-height:1.05}.pctcap{color:#9CA3AF;font-size:13px;letter-spacing:2px}
 .tname{font-size:22px;font-weight:700}.tsym{color:#9CA3AF;font-size:13px;word-break:break-all}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
 .stat{background:#0f0f0f;border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 12px}
-.k{color:#6B7280;font-size:11px;letter-spacing:1px}.v{font-size:20px;font-weight:700}
+.k{color:#9CA3AF;font-size:12px;letter-spacing:1px;font-weight:400}h2.k{margin:0}.v{font-size:20px;font-weight:700}
 .bar{height:8px;border-radius:5px;background:#1f2937;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:#D97706}
 .brow{display:flex;justify-content:space-between;font-size:13px}
-.muted{color:#6B7280;font-size:12px}
+.muted{color:#9CA3AF;font-size:12.5px}
 .btn{display:inline-block;background:#D97706;color:#0a0a0a;font-weight:700;border:0;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;cursor:pointer;margin:4px 6px 0 0}
 .btn.alt{background:#1f2937;color:#F9FAFB;border:1px solid rgba(255,255,255,.14)}
 .lockrow{display:flex;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .lockrow .amt{font-weight:700;min-width:90px}.lockrow .lbl{color:#9CA3AF;flex:1;word-break:break-all}
-a{color:#FCD34D}
-</style></head><body><div class="wrap">
+a{color:#FCD34D;text-decoration:underline}
+.btn{min-height:44px}a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid #FCD34D;outline-offset:2px}
+h2.sub{font-size:15px;font-weight:700;margin:0}
+.skip{position:absolute;left:8px;top:-60px;background:#FCD34D;color:#0a0a0a;padding:8px 12px;border-radius:8px;z-index:9}.skip:focus{top:8px}
+</style></head><body><a class="skip" href="#main">Skip to the lock report</a><main class="wrap" id="main">
+<h1 class="sr">Token lock report</h1>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
 <div class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LOCK OF FAME</b><br/><span>on-chain token lock report — read live from Solana</span></div></div>
-<div id="body"><div class="card"><p class="muted">Reading on-chain locks…</p></div></div>
-<div class="card"><b>🔒 Lock your own tokens — free.</b><br/><span class="muted">The Locker Room locks any Solana token non-custodially on the audited Jupiter Lock program — including brand-new Token-2022 mints — with no cut and no fee. Your community gets this page as the receipt.</span><br/><a class="btn" href="/locker-room">Open the Locker Room</a><a class="btn alt" href="/locker-room?fame=${escH(mint)}">Full report</a></div>
+<div id="body" aria-busy="true"><div class="card"><p class="muted">Reading on-chain locks…</p></div></div>
+<div class="card"><h2 class="sub"><span aria-hidden="true">🔒 </span>Lock your own tokens — free.</h2><span class="muted">The Locker Room locks any Solana token non-custodially on the audited Jupiter Lock program — including brand-new Token-2022 mints — with no cut and no fee. Your community gets this page as the receipt.</span><br/><a class="btn" href="/locker-room">Open the Locker Room</a><a class="btn alt" href="/locker-room?fame=${escH(mint)}">Full report</a></div>
 <script>
 (function(){
   var MINT=${JSON.stringify(mint)};
@@ -12749,30 +12758,32 @@ a{color:#FCD34D}
   function fmt(n){if(n==null||!isFinite(n))return'—';var a=Math.abs(n);if(a>=1e9)return(n/1e9).toFixed(2)+'B';if(a>=1e6)return(n/1e6).toFixed(2)+'M';if(a>=1e3)return(n/1e3).toFixed(1)+'K';return String(Math.round(n));}
   fetch('/api/locks?mint='+encodeURIComponent(MINT)).then(function(r){return r.json();}).then(function(d){
     var el=document.getElementById('body');
-    if(!d||!d.success){el.innerHTML='<div class="card"><p class="muted">Could not read locks'+(d&&d.error?': '+esc(d.error):'')+'.</p></div>';return;}
+    if(!d||!d.success){el.setAttribute('aria-busy','false');el.innerHTML='<div class="card"><p class="muted" role="alert">Could not read locks'+(d&&d.error?': '+esc(d.error):'')+'.</p></div>';return;}
     var t=d.token||{},pct=d.pctOfSupply!=null?(d.pctOfSupply*100):null;
     var bars=(d.breakdown||[]).map(function(b){var w=d.totalLocked>0?(b.tokens/d.totalLocked*100):0;
-      return '<div class="brow"><span>'+esc(b.label)+' · <b>'+fmt(b.tokens)+'</b></span><span class="muted">'+w.toFixed(1)+'%</span></div><div class="bar"><i style="width:'+w.toFixed(1)+'%"></i></div>';}).join('');
-    var rows=(d.topLocks||[]).slice(0,8).map(function(l,i){return '<div class="lockrow"><span class="muted">'+(i+1)+'</span><span class="amt">'+fmt(l.tokens)+'</span><span class="lbl">'+esc(l.authority.slice(0,4)+'…'+l.authority.slice(-4))+'</span><span class="muted">'+esc(l.label)+'</span></div>';}).join('');
+      return '<div class="brow"><span>'+esc(b.label)+' · <b>'+fmt(b.tokens)+'</b></span><span class="muted">'+w.toFixed(1)+'%</span></div><div class="bar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></div>';}).join('');
+    var rows=(d.topLocks||[]).slice(0,8).map(function(l,i){return '<div class="lockrow" role="listitem"><span class="muted">'+(i+1)+'<span class="sr">.</span></span><span class="amt">'+fmt(l.tokens)+'</span><span class="lbl">'+esc(l.authority.slice(0,4)+'…'+l.authority.slice(-4))+'</span><span class="muted">'+esc(l.label)+'</span></div>';}).join('');
     var share='🔒 '+(pct!=null?pct.toFixed(1)+'% of ':'')+(t.symbol?'$'+t.symbol:'this token')+(pct!=null?' supply is locked':' has on-chain locks')+' — '+fmt(d.totalLocked)+' tokens across '+(d.lockCount||0)+' locks, verifiable on-chain. '+location.origin+'/lock/'+MINT+' @JupiterExchange';
     el.innerHTML='<div class="card">'
-      +'<div class="tname">'+esc(t.name||t.symbol||'Token')+'</div><div class="tsym">'+(t.symbol?esc(t.symbol)+' · ':'')+esc(MINT)+'</div>'
+      +'<h2 class="tname" style="font-size:22px;font-weight:700;margin:0">'+esc(t.name||t.symbol||'Token')+'</h2><div class="tsym">'+(t.symbol?esc(t.symbol)+' · ':'')+esc(MINT)+'</div>'
       +'<div style="display:flex;align-items:end;gap:12px;margin-top:12px"><div class="pct">'+(pct!=null?pct.toFixed(1)+'%':'—')+'</div><div class="pctcap">OF SUPPLY<br/>LOCKED</div></div>'
       +'<div class="grid"><div class="stat"><div class="k">TOTAL LOCKED</div><div class="v">'+fmt(d.totalLocked)+'</div></div>'
       +'<div class="stat"><div class="k">LOCK ACCOUNTS</div><div class="v">'+(d.lockCount||0)+'</div></div>'
       +'<div class="stat"><div class="k">TOTAL SUPPLY</div><div class="v">'+fmt(d.supply)+'</div></div></div>'
-      +(d.partial?'<p class="muted" style="margin-top:8px">⚠ Partial read — totals may undercount; refresh in a moment.</p>':'')
+      +(d.partial?'<p class="muted" style="margin-top:8px" role="note"><span aria-hidden="true">⚠ </span>Partial read — totals may undercount; refresh in a moment.</p>':'')
       +'<p class="muted" style="margin-top:8px">Scope: counts Jupiter Lock, Streamflow and Bonfida Vesting escrows plus permanently frozen self-owned accounts, read live on-chain. Locks on other vesting platforms are not yet detected.</p>'
-      +'<div style="margin-top:14px"><button class="btn" id="shareX">𝕏 Share</button><button class="btn alt" id="copyLink">Copy link</button></div>'
+      +'<div style="margin-top:14px"><button type="button" class="btn" id="shareX"><span aria-hidden="true">𝕏 </span>Share<span class="sr"> on X (opens in a new tab)</span></button><button type="button" class="btn alt" id="copyLink">Copy link</button></div>'
       +'</div>'
-      +(bars?'<div class="card"><div class="k" style="margin-bottom:8px">BY PLATFORM</div>'+bars+'</div>':'')
-      +(rows?'<div class="card"><div class="k" style="margin-bottom:4px">BIGGEST LOCKS</div>'+rows+'<p class="muted" style="margin-top:8px">Cross-check any escrow at <a href="https://lock.jup.ag/token/'+encodeURIComponent(MINT)+'" target="_blank" rel="noopener">lock.jup.ag</a></p></div>':'<div class="card"><p class="muted">No locks found for this token yet — be the first: <a href="/locker-room">lock free in the Locker Room</a>.</p></div>');
+      +(bars?'<div class="card"><h2 class="k" style="margin-bottom:8px">BY PLATFORM</h2>'+bars+'</div>':'')
+      +(rows?'<div class="card"><h2 class="k" style="margin-bottom:4px">BIGGEST LOCKS</h2><div role="list" aria-label="Biggest locks">'+rows+'</div>'+'<p class="muted" style="margin-top:8px">Cross-check any escrow at <a href="https://lock.jup.ag/token/'+encodeURIComponent(MINT)+'" target="_blank" rel="noopener">lock.jup.ag<span class="sr"> (opens in a new tab)</span></a></p></div>':'<div class="card"><p class="muted">No locks found for this token yet — be the first: <a href="/locker-room">lock free in the Locker Room</a>.</p></div>');
+    el.setAttribute('aria-busy','false');
+    document.getElementById('live').textContent='Lock report loaded for '+(t.name||t.symbol||'this token')+': '+(pct!=null?pct.toFixed(1)+'% of supply locked, ':'')+(d.lockCount||0)+' lock accounts.';
     document.getElementById('shareX').onclick=function(){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(share),'_blank','noopener');};
-    document.getElementById('copyLink').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy link';},1400);}).catch(function(){prompt('Copy:',location.href);});};
-  }).catch(function(){document.getElementById('body').innerHTML='<div class="card"><p class="muted">Network error reading locks.</p></div>';});
+    document.getElementById('copyLink').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent='Copied ✓';document.getElementById('live').textContent='Link copied.';setTimeout(function(){b.textContent='Copy link';},1400);}).catch(function(){prompt('Copy:',location.href);});};
+  }).catch(function(){document.getElementById('body').setAttribute('aria-busy','false');document.getElementById('body').innerHTML='<div class="card"><p class="muted" role="alert">Network error reading locks.</p></div>';});
 })();
 </script>
-</div></body></html>`);
+</main></body></html>`);
 });
 
 // Jupiter Lock — build an unsigned create-vesting-escrow tx. Non-custodial: we only pre-sign with
@@ -14916,8 +14927,13 @@ app.get("/certificate/:id", (req, res) => {
   const c = (kv.get(CERT_KEY, {}) || {})[id];
   res.setHeader("Cache-Control", "public, max-age=300");
   res.type("html");
-  if (!c) return res.status(404).send(`<!doctype html><meta charset="utf-8"><title>Certificate not found</title><link rel="stylesheet" href="/theme.css"><body style="padding:40px;font-family:var(--body)"><h1 style="font-family:var(--disp)">No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p>`);
-  return res.send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate ${escHtml(c.id)} — Cluck Norris</title><link rel="stylesheet" href="/theme.css"><body style="padding:40px 20px;font-family:var(--body);max-width:640px;margin:0 auto"><div style="font-family:var(--disp);letter-spacing:3px;color:#9CA3AF;font-size:12px">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1 style="font-family:var(--disp);color:#FFB627;margin:8px 0">Certificate of Completion</h1><p>Certificate <code>${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued ${new Date(c.issuedAt).toUTCString()}.</p><p style="color:#9CA3AF;font-size:13px">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school" style="color:#FF7A18">Take the school yourself →</a></p>`);
+  // Both pages are standalone documents a graduate shares publicly, so each carries <html lang>, a
+  // viewport, one <h1> inside <main>, and the shared shell (skip link, help/legal line) via cluck-nav.js.
+  const certHead = (title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="/theme.css"><style>body{padding:40px 20px;font-family:var(--body);max-width:640px;margin:0 auto}h1{font-family:var(--disp);font-weight:400;color:#FFB627;margin:8px 0}.cert-brand{font-family:var(--disp);letter-spacing:3px;color:var(--sub);font-size:12.5px}.cert-note{color:var(--sub);font-size:13px}</style></head><body>`;
+  const certTail = `<script src="/cluck-util.js"></script><script defer src="/cluck-nav.js"></script></body></html>`;
+  if (!c) return res.status(404).send(`${certHead("Certificate not found")}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>No certificate ${escHtml(id)}</h1><p>Nothing was issued under that code.</p><p><a href="/school">Take the school yourself</a></p></main>${certTail}`);
+  const issued = new Date(c.issuedAt);
+  return res.send(`${certHead(`Certificate ${escHtml(c.id)} — Cluck Norris`)}<main id="main" tabindex="-1"><div class="cert-brand">CLUCK NORRIS · SCHOOL OF CRYPTO HARD KNOCKS</div><h1>Certificate of Completion</h1><p>Certificate <code translate="no">${escHtml(c.id)}</code> is genuine. The holder completed the ${c.lessons}-class curriculum${c.coursework && c.coursework.lpLab ? ` and ${c.coursework.lpLab} LP Lab lessons` : ""}, issued <time datetime="${issued.toISOString()}">${issued.toUTCString()}</time>.</p><p class="cert-note">The school records completion by an anonymous learner session; the name shown on a certificate is chosen by its holder and is not verified here.</p><p><a href="/school">Take the school yourself</a> <span aria-hidden="true">→</span></p></main>${certTail}`);
 });
 // ── Ask Cluck: report an AI answer (store edition; Google Play generative-AI policy) ───────────
 // A report is a plain record for the owner to read — no identity, no device id. Capped so a loop
@@ -19331,6 +19347,12 @@ app.get("/privacy", (req, res) => {
 app.get("/terms", (req, res) => {
   res.sendFile(join(__dirname, "public", "terms.html"));
 });
+// Accessibility statement (WCAG 2.2 AA target, known limitations, how to report a barrier) —
+// added 2026-12-22 with the a11y + legal audit. An explicit route because public/ is only served
+// through dist/, so without one the page 404s on a no-build boot.
+app.get("/accessibility", (req, res) => {
+  res.sendFile(join(__dirname, "public", "accessibility.html"));
+});
 // STORE-edition legal pages (docs/STORE_EDITION.md): the Google Play / App Store build is a
 // separately built, education-only edition with no wallet, no payments and no address collection,
 // so its privacy policy and terms describe THAT app, not the full site. The store listing and the
@@ -19588,22 +19610,22 @@ function listingChecksHtml(checks, escH) {
     const cells = [["Mint authority", auth(f.mintAuthority)], ["Freeze authority", auth(f.freezeAuthority)], ["Metadata", f.metadataMutable === true ? "mutable" : f.metadataMutable === false ? "immutable" : "unknown"], ["Program", escH(f.tokenProgram || "?")]];
     if (cf.lpLockedPct != null) cells.push(["LP locked (Rugcheck)", `${escH(String(Math.round(cf.lpLockedPct)))}%`]);
     if (cf.locks) cells.push(["Token locks", `${escH(String(cf.locks.lockCount))} lock${cf.locks.lockCount === 1 ? "" : "s"} · ${cf.locks.pctOfSupply != null ? escH((cf.locks.pctOfSupply * 100).toFixed(1)) + "% of supply" : "?"}${cf.locks.partial ? " (partial read)" : ""} · <a href="${escH(cf.locks.page)}">Lock of Fame</a>`]);
-    out.push(`<div class="card"><div class="sec">CHAIN FACTS</div><div class="facts">${cells.map(([k, v]) => `<div><span>${escH(k)}</span>${v}</div>`).join("")}</div><div class="muted">What the chain holds, read directly. We say what is on-chain, never why.</div></div>`);
+    out.push(`<div class="card"><h2 class="sec">CHAIN FACTS</h2><div class="facts">${cells.map(([k, v]) => `<div><span>${escH(k)}</span>${v}</div>`).join("")}</div><div class="muted">What the chain holds, read directly. We say what is on-chain, never why.</div></div>`);
   }
   const im = checks.impersonators;
   if (im && im.status === "ok") {
     const rows = im.matches.length ? im.matches.map((m) => `<div class="frow imp"><span class="mono">${escH(m.mint)}</span><span>${escH(m.name || "")} <b>$${escH(m.symbol || "")}</b> · same ${escH(m.matchOn.join(" + "))}</span><span>${m.liquidityUsd ? "$" + escH(Math.round(m.liquidityUsd).toLocaleString("en-US")) + " liq" : "no liquidity"}${m.holders ? " · " + escH(String(m.holders)) + " holders" : ""}${m.verified ? " · Jupiter-verified" : ""}</span></div>`).join("") : `<div class="muted">No other Solana mint using this name or symbol was found on Jupiter or DexScreener.</div>`;
-    out.push(`<div class="card${im.matches.length ? " warn" : ""}"><div class="sec">POSSIBLE IMPERSONATORS · ${im.matches.length}${im.total > im.matches.length ? " of " + im.total : ""}</div>${rows}<div class="muted">${escH(im.note)}${im.partial ? " One search source did not answer, so this list may be short." : ""}</div></div>`);
-  } else if (im && im.status === "unread") out.push(`<div class="card"><div class="sec">POSSIBLE IMPERSONATORS</div><div class="muted">Could not read the search sources: ${escH(im.error || "")}</div></div>`);
+    out.push(`<div class="card${im.matches.length ? " warn" : ""}"><h2 class="sec">POSSIBLE IMPERSONATORS · ${im.matches.length}${im.total > im.matches.length ? " of " + im.total : ""}</h2>${rows}<div class="muted">${escH(im.note)}${im.partial ? " One search source did not answer, so this list may be short." : ""}</div></div>`);
+  } else if (im && im.status === "unread") out.push(`<div class="card"><h2 class="sec">POSSIBLE IMPERSONATORS</h2><div class="muted">Could not read the search sources: ${escH(im.error || "")}</div></div>`);
   const lh = checks.linkHealth;
   if (lh && lh.status === "ok" && lh.links.length) {
     const col = { ok: "var(--green)", broken: "#F87171", redirect: "var(--gold)", unverified: "var(--sub)", unread: "var(--sub)" };
-    out.push(`<div class="card"><div class="sec">LINK HEALTH</div>${lh.links.map((l) => `<div class="frow"><span class="fk">${escH(l.field)}</span><span class="mono">${escH(l.url)}</span><span style="color:${col[l.status] || "var(--sub)"}"><b>${escH(l.status)}</b>${l.http ? " " + escH(String(l.http)) : ""}${l.note ? " — " + escH(l.note) : ""}</span></div>`).join("")}</div>`);
+    out.push(`<div class="card"><h2 class="sec">LINK HEALTH</h2>${lh.links.map((l) => `<div class="frow"><span class="fk">${escH(l.field)}</span><span class="mono">${escH(l.url)}</span><span style="color:${col[l.status] || "var(--sub)"}"><b>${escH(l.status)}</b>${l.http ? " " + escH(String(l.http)) : ""}${l.note ? " — " + escH(l.note) : ""}</span></div>`).join("")}</div>`);
   }
   const lg = checks.logoSpec;
   if (lg && lg.status === "ok") {
-    out.push(`<div class="card"><div class="sec">LOGO</div><div class="muted">${escH(String(lg.format || "?").toUpperCase())} · ${lg.width && lg.height ? escH(lg.width + "×" + lg.height) : "size unknown"} · ${escH(String(Math.round((lg.bytes || 0) / 1024)))} KB${lg.alpha === true ? " · transparent" : lg.alpha === false ? " · no transparency" : ""}${lg.https ? "" : " · not https"}</div>${lg.sites.map((s) => `<div class="frow"><span class="fk">${escH(s.label)}</span><span>${escH(s.wants)}</span><span style="color:${s.ok === true ? "var(--green)" : s.ok === false ? "#F87171" : "var(--sub)"}"><b>${s.ok === true ? "passes" : s.ok === false ? "fails" : "unknown"}</b>${s.why ? " — " + escH(s.why) : ""}</span></div>`).join("")}<div class="muted">${escH(lg.note)}</div></div>`);
-  } else if (lg && lg.status === "unread") out.push(`<div class="card"><div class="sec">LOGO</div><div class="muted">Could not read the logo URL: ${escH(lg.error || "")}</div></div>`);
+    out.push(`<div class="card"><h2 class="sec">LOGO</h2><div class="muted">${escH(String(lg.format || "?").toUpperCase())} · ${lg.width && lg.height ? escH(lg.width + "×" + lg.height) : "size unknown"} · ${escH(String(Math.round((lg.bytes || 0) / 1024)))} KB${lg.alpha === true ? " · transparent" : lg.alpha === false ? " · no transparency" : ""}${lg.https ? "" : " · not https"}</div>${lg.sites.map((s) => `<div class="frow"><span class="fk">${escH(s.label)}</span><span>${escH(s.wants)}</span><span style="color:${s.ok === true ? "var(--green)" : s.ok === false ? "#F87171" : "var(--sub)"}"><b>${s.ok === true ? "passes" : s.ok === false ? "fails" : "unknown"}</b>${s.why ? " — " + escH(s.why) : ""}</span></div>`).join("")}<div class="muted">${escH(lg.note)}</div></div>`);
+  } else if (lg && lg.status === "unread") out.push(`<div class="card"><h2 class="sec">LOGO</h2><div class="muted">Could not read the logo URL: ${escH(lg.error || "")}</div></div>`);
   return out.join("");
 }
 app.get("/listing/:mint", (req, res) => {
@@ -19617,10 +19639,10 @@ app.get("/listing/:mint", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=120");
   const rows = run ? run.sources.map((sr) => {
-    const badge = { correct: ["✅", "CORRECT", "#7BE26B"], incorrect: ["⚠️", "NEEDS A FIX", "#FFB627"], "not-found": ["—", "NOT FOUND", "#9C7E68"], unread: ["?", "COULD NOT READ", "#C9A892"] }[sr.status] || ["?", sr.status, "#C9A892"];
+    const badge = { correct: ["✅", "CORRECT", "#7BE26B"], incorrect: ["⚠️", "NEEDS A FIX", "#FFB627"], "not-found": ["—", "NOT FOUND", "#C9A892"], unread: ["?", "COULD NOT READ", "#C9A892"] }[sr.status] || ["?", sr.status, "#C9A892"];
     const fields = sr.fields.filter((f) => f.status === "differs" || f.status === "missing").map((f) => `<div class="frow"><span class="fk">${escH(f.label)}</span><span class="fo">ours: ${escH(f.ours)}</span><span class="ft">theirs: ${f.theirs ? escH(f.theirs) : "<i>missing</i>"}</span></div>`).join("");
     const how = sr.status === "not-found" && sr.howToList ? `<div class="muted">To be listed there: ${escH(sr.howToList.needs)}.</div>` : "";
-    return `<div class="src"><div class="srow"><b>${escH(sr.label)}</b><span class="badge" style="color:${badge[2]}">${badge[0]} ${badge[1]}</span></div>${fields}${how}${sr.error ? `<div class="muted">${escH(sr.error)}</div>` : ""}<div class="links">${sr.pageUrl ? `<a href="${escH(sr.pageUrl)}" target="_blank" rel="noopener noreferrer">view listing</a>` : ""}${sr.status === "incorrect" ? `<a href="${escH(sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">where to fix it</a>` : ""}${sr.status === "not-found" ? `<a href="${escH((sr.howToList && sr.howToList.url) || sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">how to get listed</a>` : ""}</div></div>`;
+    return `<div class="src"><div class="srow"><b>${escH(sr.label)}</b><span class="badge" style="color:${badge[2]}"><span aria-hidden="true">${badge[0]}</span> ${badge[1]}</span></div>${fields}${how}${sr.error ? `<div class="muted">${escH(sr.error)}</div>` : ""}<div class="links">${sr.pageUrl ? `<a href="${escH(sr.pageUrl)}" target="_blank" rel="noopener noreferrer">view listing</a>` : ""}${sr.status === "incorrect" ? `<a href="${escH(sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">where to fix it</a>` : ""}${sr.status === "not-found" ? `<a href="${escH((sr.howToList && sr.howToList.url) || sr.fixUrl || "#")}" target="_blank" rel="noopener noreferrer">how to get listed</a>` : ""}</div></div>`;
   }).join("") : "";
   const checksHtml = run && run.checks ? listingChecksHtml(run.checks, escH) : "";
   const fixFirst = run && run.fixFirst.length ? `<div class="card warn"><b>Fix this first.</b> The on-chain metadata differs from your record on: ${run.fixFirst.map(escH).join(", ")}. Most sites copy the on-chain record, so fixing it there fixes the copies over time.</div>` : "";
@@ -19632,25 +19654,26 @@ app.get("/listing/:mint", (req, res) => {
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--body-text);font-family:var(--body);font-size:15px;line-height:1.6;padding:20px 14px 60px}
 .wrap{max-width:680px;margin:0 auto}.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}.brand img{width:34px;height:34px;border-radius:50%;border:2px solid var(--orange)}
-.brand b{color:var(--orange);letter-spacing:2px;font-size:13px;font-family:var(--disp);font-weight:400}.brand span{color:var(--muted);font-size:12px}
+.brand b{color:var(--orange);letter-spacing:2px;font-size:13px;font-family:var(--disp);font-weight:400}.brand span{color:var(--sub);font-size:12px}
 h1{font-family:var(--disp);font-weight:400;font-size:26px;letter-spacing:1px;color:var(--text);margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}.card.warn{border-color:rgba(255,182,39,.4);background:rgba(255,182,39,.07)}
-.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sum div{background:rgba(0,0,0,.25);border:1px solid var(--border-soft);border-radius:10px;padding:10px;text-align:center}.sum b{display:block;font-family:var(--disp);font-weight:400;font-size:26px;color:var(--text)}.sum span{font-size:10px;letter-spacing:2px;color:var(--sub)}
-.src{border-top:1px solid var(--border-soft);padding:12px 0}.srow{display:flex;justify-content:space-between;align-items:center;gap:10px}.badge{font-size:11px;letter-spacing:1.5px;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sum div{background:rgba(0,0,0,.25);border:1px solid var(--border-soft);border-radius:10px;padding:10px;text-align:center}.sum b{display:block;font-family:var(--disp);font-weight:400;font-size:26px;color:var(--text)}.sum span{font-size:12px;letter-spacing:2px;color:var(--sub)}
+.src{border-top:1px solid var(--border-soft);padding:12px 0}.srow{display:flex;justify-content:space-between;align-items:center;gap:10px}.badge{font-size:12px;letter-spacing:1.5px;font-weight:700}
 .frow{display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;font-size:12.5px;margin-top:6px;word-break:break-all}.fk{color:var(--sub)}.fo{color:var(--green)}.ft{color:#F87171}
-.links{display:flex;gap:12px;margin-top:6px;font-size:12px}.links a{color:var(--gold)}.muted{color:var(--muted);font-size:12px;margin-top:4px}
+.links{display:flex;gap:12px;margin-top:6px;font-size:12px}.links a{color:var(--gold)}.muted{color:var(--sub);font-size:12px;margin-top:4px}
 .mono{font-family:var(--mono);font-size:12px;color:var(--sub);word-break:break-all}
-.sec{font-size:11px;letter-spacing:2px;color:var(--sub);margin-bottom:8px}.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:13px}.facts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-soft);padding:4px 0}.facts span{color:var(--sub)}.frow.imp{grid-template-columns:1fr 1fr 1fr}
-.btn{display:inline-block;background:var(--orange);color:#0a0a0a;font-weight:700;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;margin-top:8px}
-</style></head><body><div class="wrap">
-<div class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LISTING CHECKUP</b><br/><span>what every site shows for this token, compared to the project's own record</span></div></div>
+.sec{font-size:12px;letter-spacing:2px;color:var(--sub);margin-bottom:8px}.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:13px}.facts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-soft);padding:4px 0}.facts span{color:var(--sub)}.frow.imp{grid-template-columns:1fr 1fr 1fr}
+.skip{position:absolute;left:-9999px;top:0;background:var(--bg);color:var(--gold);padding:8px 12px;z-index:10}.skip:focus{left:8px;top:8px}.links a,.facts a{text-decoration:underline}h2.sec{font-weight:400;font-size:12px}.btn{display:inline-block;background:var(--orange);color:#0a0a0a;font-weight:700;border-radius:9px;padding:11px 18px;text-decoration:none;font-size:14px;margin-top:8px}
+</style></head><body><a class="skip" href="#main">Skip to main content</a><div class="wrap">
+<header class="brand"><img src="/cluck-norris-logo.jpg" alt=""/><div><b>CLUCK NORRIS · LISTING CHECKUP</b><br/><span>what every site shows for this token, compared to the project's own record</span></div></header>
+<main id="main">
 ${run ? `<h1>${escH(run.canonical.name)} <span style="color:var(--sub)">$${escH(run.canonical.symbol)}</span></h1><div class="mono">${escH(mint)}</div>
 <div class="sum"><div><b>${run.summary.correct}</b><span>CORRECT</span></div><div><b>${run.summary.incorrect}</b><span>NEED A FIX</span></div><div><b>${run.summary["not-found"]}</b><span>NOT FOUND</span></div><div><b>${run.summary.unread}</b><span>UNREAD</span></div></div>
 ${fixFirst}${checksHtml}<div class="card">${rows}</div>
 <div class="muted">Checked ${run.checked} sources on ${escH(new Date(run.at).toISOString().slice(0, 16).replace("T", " "))} UTC (${escH(run.tier)} tier). We report what each site shows, never why. "Not found" means the site answered with no record; "unread" means we could not read it — it is not a pass.</div>`
   : `<h1>No checkup yet</h1><div class="mono">${escH(mint)}</div><div class="card">Nobody has run a Listing Checkup for this token. Run one below — the preview is free.</div>`}
 <a class="btn" href="/listing-checkup?mint=${escH(mint)}">${run ? "Run it again" : "Run a checkup"}</a>
-</div></body></html>`);
+</main></div></body></html>`);
 });
 // ── Owners Snapshot access gate + spend caps ────────────────────────────────
 // Owner, 2026-09-03: "we also need some type caps on owners snapshot crawl they should hold at
@@ -20078,7 +20101,7 @@ const SITEMAP_PAGES = [
   "/", "/school", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
   "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/buyspecial", "/hatchery", "/security-coop",
   "/wallet-checkup", "/locker-room", "/clkn", "/alpha", "/lp-lab",
-  "/classroom", "/about", "/privacy", "/terms",
+  "/classroom", "/about", "/privacy", "/terms", "/accessibility",
   // /token-lock became public + indexable 2026-09-04 (was operator-only, noindex).
   "/token-lock", "/firepit", "/project-burn",
   // /liquidity + /liquidity-engine dropped 2026-07-19 (audit): both serve a locked

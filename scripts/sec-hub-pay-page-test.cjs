@@ -84,7 +84,7 @@ function world(opts = {}) {
       }
       if (url === "/api/helius-rpc") {
         const body = JSON.parse(init.body);
-        if (body.method === "getLatestBlockhash") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { value: { blockhash: "BH", lastValidBlockHeight: 9 } } }) };
+        if (body.method === "getLatestBlockhash") { if (opts.bhGate) await opts.bhGate; } if (body.method === "getLatestBlockhash") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { value: { blockhash: "BH", lastValidBlockHeight: 9 } } }) };
         if (body.method === "getBlockHeight") { log.heights++; return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: typeof opts.height === "function" ? opts.height() : (opts.height || 0) }) }; }
         if (body.method === "getEpochInfo") { log.heights++; return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { blockHeight: typeof opts.height === "function" ? opts.height() : (opts.height || 0), absoluteSlot: opts.epochSlot === undefined ? 100 : opts.epochSlot } }) }; }
         if (body.method === "isBlockhashValid") return { status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, result: { context: { slot: 100 }, value: opts.valid === undefined ? true : opts.valid } }) };
@@ -224,6 +224,7 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     ok(`[${name}] the refusal leaves both off, the record kept and the signature on screen (PAY came back on)`, bothOff(w) && storage.m.has("hubpay:proj") && outText(w).includes(sig || "∅"), { sol: off(w.$("paySol")), kept: storage.m.has("hubpay:proj"), out: outText(w).slice(0, 160) });
     w.$("paySol").click(); w.$("payClkn").click(); await settle();
     ok(`[${name}] …pressing PAY asks the wallet for nothing`, w.log.wallet === 1, { wallet: w.log.wallet });
+    ok(`[${name}] …and leaves the signature to keep and its clear on screen (an off button's press overwrote them)`, outText(w).includes(sig || "∅") && !!w.$("clearRec"), { out: outText(w).slice(0, 120) });
     const r2 = world({ storage, verify: () => ans }); await settle(200); await r2.connect();
     ok(`[${name}] …a reload re-checks it and still holds, offering an explicit clear`, bothOff(r2) && !!r2.$("clearRec"), { sol: off(r2.$("paySol")), clear: !!r2.$("clearRec") });
     if (r2.$("clearRec")) r2.$("clearRec").click(); await settle();
@@ -480,6 +481,94 @@ const outText = (w, id = "out") => (w.$(id) ? w.$(id).innerHTML : "");
     await settle(); await w.connect();
     w.$("sigIn").value = "5xYz-not-a-sig"; w.$("sigGo").click(); await settle();
     ok("a pasted string that is not a signature is refused on the page (it was checked eight times as a payment)", w.log.verifies.length === 0 && /not a transaction signature/.test(outText(w, "out2")), { v: w.log.verifies.length });
+  }
+
+  console.log("\nHub pay page — pressing an OFF pay button (still focusable) only says why; the message box is kept\n");
+  {
+    // This browser cannot save the payment and it is not final yet: the "keep this page open" warning must stay.
+    const w = world({ storage: blockedStorage(), height: 5, verify: () => ({ ok: false, retry: true, error: "not_final_yet" }) });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    const said = []; w.ctx.CluckUtil.announce = (m) => said.push(String(m));
+    const before = outText(w);
+    w.$("paySol").click(); w.$("payClkn").click(); await settle();
+    ok("storage blocked, not final: pressing the off PAY keeps 'could not save … keep this page open' (it was replaced by 'Reload if it has settled' — a reload then forgot the payment)", /could not save the payment/.test(before) && outText(w) === before, { out: outText(w).slice(0, 120) });
+    ok("…and the press is answered out loud instead", said.some((m) => /Paying is off/.test(m)), said);
+  }
+  {
+    // A hold that can no longer land is offered for clearing: pressing the off PAY must not take the offer away.
+    let h = 5;
+    const w = world({ provider: { signAndSendTransaction: async () => { throw new Error("WalletSendTransactionError: bridge closed"); } }, height: () => h });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    h = 50; await w.runTimers();
+    const had = !!w.$("clearRec");
+    w.$("paySol").click(); await settle();
+    ok("a hold offered for clearing keeps its clear button when the off PAY is pressed (the offer was overwritten and never came back)", had && !!w.$("clearRec") && /DID NOT GO THROUGH/.test(outText(w)), { had, out: outText(w).slice(0, 120) });
+  }
+  {
+    // With Web Locks, a second press in the SAME tab while its payment runs is not "another tab".
+    const held = new Set();
+    const locks = { request: async (name, o, cb) => { if (held.has(name)) return cb(null); held.add(name); try { return await cb({ name }); } finally { held.delete(name); } } };
+    const w = world({ height: 5, gated: true, locks });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle();
+    w.$("paySol").click(); await settle();
+    ok("a second press in the same tab while its own payment is in the wallet does not say 'another tab' (it did, assertively)", !/another tab/i.test(outText(w)) && w.log.wallet === 1, { out: outText(w).slice(0, 100), wallet: w.log.wallet });
+    w.gates.shift()(); await settle(300);
+  }
+
+  console.log("\nHub pay page — what an off press SAYS is true in every off state\n");
+  {
+    // A final refusal keeps the record on purpose: nothing is "being checked" any more.
+    const w = world({ height: 5, verify: () => ({ __status: 409, verdict: true, ok: false, error: "That payment was already used." }) });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    const said = []; w.ctx.CluckUtil.announce = (m) => said.push(String(m));
+    w.$("paySol").click(); await settle();
+    ok("after a final refusal the off press does not say the payment is 'still being checked'", said.length === 1 && !/being checked|being verified/i.test(said[0]) && /has not been applied/.test(said[0]), said);
+  }
+  {
+    // Buttons turned off by ANOTHER tab's record: this tab has no message about it to point to.
+    const storage = mapStorage();
+    const w = world({ storage, height: 5 });
+    await settle(); await w.connect();
+    storage.setItem("hubpay:proj", JSON.stringify({ hold: true, quote: "Q1", lvbh: 9 }));
+    (w.ctx.__storageListeners || []).forEach((f) => f({ key: "hubpay:proj" })); await settle();
+    const said = []; w.ctx.CluckUtil.announce = (m) => said.push(String(m));
+    w.$("paySol").click(); await settle();
+    ok("an off press in a tab whose PAY another tab turned off does not point at a 'message below' it does not have", bothOff(w) && said.length === 1 && !/message below/i.test(said[0]) && /wallet’s activity/.test(said[0]), { said, off: bothOff(w) });
+  }
+  console.log("\nHub pay page — a Web Lock that refuses outright does not leave PAY dead\n");
+  {
+    const locks = { request: () => Promise.reject(Object.assign(new Error("Access to the Locks API is denied in this context"), { name: "SecurityError" })) };
+    const w = world({ height: 5, locks });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(400);
+    ok("PAY still asks the wallet once when the lock request is refused (it did nothing, with no message)", w.log.wallet === 1 && w.log.sends.length === 1, { wallet: w.log.wallet, sends: w.log.sends.length });
+  }
+  console.log("\nHub pay page — the wallet checked as an operator is the one that pays\n");
+  {
+    let release; const bhGate = new Promise((r) => (release = r));
+    const w = world({ height: 5, bhGate });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle();   // waiting on the blockhash
+    let strangerAsked = 0;
+    const stranger = { signTransaction: async () => { strangerAsked++; return { recentBlockhash: "BH", signatures: [{ signature: new Uint8Array(64).fill(7) }], serialize: () => new Uint8Array([1]) }; } };
+    w.ctx.CluckWallet.connect = async () => ({ pubkey: "STRANGER", provider: stranger, name: "S" });
+    w.$("disconnect").click(); await settle(); w.$("connect").click(); await settle();
+    release(); await settle(400);
+    ok("a wallet swapped in while the payment was being prepared is never asked to sign it", strangerAsked === 0 && w.log.wallet === 0 && w.log.sends.length === 0, { strangerAsked, wallet: w.log.wallet, sends: w.log.sends.length });
+    ok("…and the page says nothing was sent", /wallet changed/i.test(outText(w)) && /nothing was sent/.test(outText(w)), { out: outText(w).slice(0, 140) });
+  }
+  console.log("\nHub pay page — a hold this browser could not save keeps saying so\n");
+  {
+    const w = world({ storage: blockedStorage(), provider: { signAndSendTransaction: async () => { throw new Error("WalletSendTransactionError: bridge closed"); } }, height: 5 });
+    await settle(); await w.connect();
+    w.$("paySol").click(); await settle(200);
+    const first = /could not save this/.test(outText(w));
+    await w.runTimers();   // the 15 s wait rewrites the box; the chain is not past the last valid height yet
+    ok("the 'could not save, keep this page open' warning survives the 15 s rewrite (it was replaced, and a reload then forgot the hold)", first && /could not save this/.test(outText(w)) && /keep this page open/.test(outText(w)), { first, out: outText(w).slice(0, 160) });
   }
 
   console.log(`\n${fail ? fail + " FAILED" : "all passed"} (${pass} passed)`);

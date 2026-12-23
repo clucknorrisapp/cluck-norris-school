@@ -262,7 +262,7 @@ export default function CheckupRevoke({ wallet, approvals, scannedAddress, onDon
             <>
               <p className="seeker-revoke-outcome-title">{t("Revoke transaction confirmed")}</p>
               {verifyLines()}
-              {solscanTx(outcome.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(outcome.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+              {solscanTx(outcome.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(outcome.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
             </>
           ) : outcome.status === "unconfirmed" ? (
             <>
@@ -272,14 +272,14 @@ export default function CheckupRevoke({ wallet, approvals, scannedAddress, onDon
                   store-edition exclusion (seeker-build-test). */}
               {outcome.sig ? <p>{t("This was submitted but had no on-chain status after 30 seconds. It may still land — check before signing again.")}</p> : null}
               {outcome.sig ? <p className="seeker-checkup-mono seeker-revoke-sig">{shortAddr(outcome.sig)}</p> : null}
-              <button type="button" className="seeker-btn seeker-btn-quiet" disabled={outcome.checking} onClick={recheck}>{outcome.checking ? t("Checking…") : t("Check status")}</button>
+              <button type="button" className="seeker-btn seeker-btn-quiet" aria-disabled={(outcome.checking) ? "true" : undefined} onClick={(outcome.checking) ? undefined : (recheck)}>{outcome.checking ? t("Checking…") : t("Check status")}</button>
               {outcome.at && Date.now() - outcome.at >= REVOKE_PENDING_ESCAPE_MS ? (
                 <div className="seeker-swap-pending-escape">
                   {outcome.sig ? <p>{t("This is taking longer than usual to confirm. Your signature above is the real record — check it on Solscan, or stop watching here.")}</p> : null}
                   <button type="button" className="seeker-btn seeker-btn-quiet seeker-revoke-stopwatch" onClick={stopWatching}>{t("Stop watching")}</button>
                 </div>
               ) : null}
-              {solscanTx(outcome.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(outcome.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+              {solscanTx(outcome.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(outcome.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
             </>
           ) : outcome.status === "released" ? (
             <>
@@ -292,7 +292,7 @@ export default function CheckupRevoke({ wallet, approvals, scannedAddress, onDon
               <p className="seeker-revoke-outcome-title">{t("Revoke failed")}</p>
               <p>{t("Nothing was revoked — the transaction did not land.")}{outcome.error ? ` ${outcome.error}` : ""}</p>
               {outcome.dead ? verifyLines() : null}
-              {outcome.dead && solscanTx(outcome.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(outcome.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}</a></p> : null}
+              {outcome.dead && solscanTx(outcome.sig) ? <p><a className="seeker-forensic-link" href={solscanTx(outcome.sig)} target="_blank" rel="noopener noreferrer">{t("View transaction on Solscan")}<span className="ck-sr-only"> {t("(opens in a new tab)")}</span></a></p> : null}
             </>
           ) : (
             <p>{t("You declined in your wallet — nothing was sent.")}</p>

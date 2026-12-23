@@ -21,6 +21,7 @@ import { Link } from "react-router-dom";
 import { t, tf, useI18nReady } from "./i18n.js";
 import { shortAddr } from "./addr.js";
 import { useOnline } from "./pane.jsx";
+import { useDialog, announce } from "./a11y.jsx";
 import { NeedsWallet } from "./needswallet.jsx";
 import { runFullReclaim, prepareConfirmation } from "./reclaim-sign.js";
 
@@ -71,14 +72,14 @@ function Group({ status, title, accounts, emptyText }) {
     if (!emptyText) return null;
     return (
       <div className="seeker-reclaim-group">
-        <div className="seeker-reclaim-group-title">{title}</div>
+        <h2 className="seeker-reclaim-group-title">{title}</h2>
         <div className="seeker-reclaim-empty">{emptyText}</div>
       </div>
     );
   }
   return (
     <div className="seeker-reclaim-group">
-      <div className="seeker-reclaim-group-title">{title} · {accounts.length}</div>
+      <h2 className="seeker-reclaim-group-title">{title} · {accounts.length}</h2>
       {accounts.map((a) => <AccountRow key={a.tokenAccount} a={a} />)}
     </div>
   );
@@ -141,7 +142,7 @@ function ResultRow({ r }) {
       </div>
       {r.sig ? (
         <a className="seeker-reclaim-siglink" href={`https://solscan.io/tx/${encodeURIComponent(r.sig)}`} target="_blank" rel="noopener noreferrer">
-          {t("View signature")}
+          {t("View signature")}<span className="ck-sr-only"> {shortAddr(r.mint)} — {t("(opens in a new tab)")}</span>
         </a>
       ) : null}
     </div>
@@ -158,9 +159,15 @@ function ResultRow({ r }) {
 // SEEKER_TOOLS_BUILD.md §3.4 requires the exact consequence in plain words before the signature;
 // guardrails-before-power is the brand claim, and this is the screen where it has to be true.
 function ConfirmSheet({ count, lamports, busy, onConfirm, onCancel }) {
+  // A real dialog (WCAG 2.4.3 / 2.1.2 / 4.1.2): named by its title, described by the consequence,
+  // focus starts on Cancel (this is irreversible), Tab stays inside, Escape cancels unless a
+  // signature is in flight, the page behind is inert, focus returns to the button that opened it.
+  const busyRef = React.useRef(false);
+  busyRef.current = !!busy;
+  const dlgRef = useDialog({ alert: true, initialFocus: "seeker-reclaim-cancel", returnFocus: "seeker-reclaim-btn", onClose: () => { if (!busyRef.current) onCancel(); } });
   return (
-    <div className="seeker-reclaim-confirm" role="alertdialog" aria-modal="true">
-      <h2 className="seeker-reclaim-confirm-title">{t("Confirm reclaim")}</h2>
+    <div className="seeker-reclaim-confirm" role="alertdialog" aria-modal="true" aria-labelledby="seeker-reclaim-confirm-title" aria-describedby="seeker-reclaim-confirm-consequence" ref={dlgRef}>
+      <h2 className="seeker-reclaim-confirm-title" id="seeker-reclaim-confirm-title" tabIndex={-1}>{t("Confirm reclaim")}</h2>
       <div className="seeker-reclaim-confirm-row">
         <span>{t("Accounts to close")}</span>
         <strong>{count}</strong>
@@ -169,15 +176,15 @@ function ConfirmSheet({ count, lamports, busy, onConfirm, onCancel }) {
         <span>{t("SOL returning to your wallet (before network fees)")}</span>
         <strong>{fmtSol(lamports)}</strong>
       </div>
-      <p className="seeker-reclaim-confirm-consequence">
+      <p className="seeker-reclaim-confirm-consequence" id="seeker-reclaim-confirm-consequence">
         {t("This closes the accounts permanently — it can't be undone. If you're ever sent this token again, the account is re-created and you pay this deposit again.")}
       </p>
       <p className="seeker-reclaim-confirm-note">{t("Your wallet will ask you to approve this next.")}</p>
       <div className="seeker-reclaim-confirm-actions">
-        <button type="button" className="seeker-reclaim-confirm-cancel" onClick={onCancel} disabled={busy}>
+        <button type="button" id="seeker-reclaim-cancel" className="seeker-reclaim-confirm-cancel" onClick={busy ? undefined : onCancel} aria-disabled={busy ? "true" : undefined}>
           {t("Cancel")}
         </button>
-        <button type="button" className="seeker-reclaim-confirm-go" onClick={onConfirm} disabled={busy}>
+        <button type="button" className="seeker-reclaim-confirm-go" onClick={busy ? undefined : onConfirm} aria-disabled={busy ? "true" : undefined}>
           {busy ? t("Signing…") : t("Confirm and sign")}
         </button>
       </div>
@@ -271,6 +278,23 @@ export default function RentReclaimPane({ wallet }) {
     scan(wallet.address, ctrl.signal);
     return () => ctrl.abort();
   }, [wallet.connected, wallet.address, scan]);
+
+  // Results are SAID (WCAG 4.1.3): a scan finishing or a run ending changes the screen with no
+  // focus move, so a screen-reader user would otherwise never learn it happened.
+  React.useEffect(() => {
+    if (state.phase === "loading") announce("Scanning your wallet…");
+    else if (state.phase === "ok" && state.data) {
+      const n = (state.data.accounts || []).filter((a) => a.status === "reclaimable").length;
+      announce(n ? tf("Scan finished: {n} reclaimable accounts, {sol}.", { n, sol: fmtSol((state.data.accounts || []).filter((a) => a.status === "reclaimable").reduce((x, a) => x + (Number(a.lamports) || 0), 0)) }) : "Scan finished: no reclaimable rent found.");
+    }
+  }, [state.phase]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (sign.phase === "signing") announce("Waiting for your wallet to sign…");
+    else if (sign.phase === "done" && sign.result) {
+      if (sign.result.status === "rejected") announce("You declined to sign — nothing was closed.");
+      else if (sign.result.rows && sign.result.rows.length) announce(tf("Reclaim finished: {sol} reclaimed.", { sol: fmtSol(sign.result.reclaimedLamports) }));
+    }
+  }, [sign.phase]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const reclaimableNow = (state.data && state.data.accounts || []).filter(
     (a) => a.status === "reclaimable" && !closedTokenAccounts.includes(a.tokenAccount)
@@ -471,7 +495,7 @@ export default function RentReclaimPane({ wallet }) {
           onCancel={cancelConfirm}
         />
       ) : (
-        <button type="button" className="seeker-reclaim-btn" disabled={!reclaimableNow.length || sign.phase === "confirmloading"} onClick={openConfirm}>
+        <button type="button" id="seeker-reclaim-btn" className="seeker-reclaim-btn" disabled={!reclaimableNow.length || sign.phase === "confirmloading"} onClick={openConfirm}>
           {t("Reclaim")}
         </button>
       )}
@@ -490,10 +514,10 @@ export default function RentReclaimPane({ wallet }) {
 
       {signResult && signResult.rows && signResult.rows.length ? (
         <div className="seeker-reclaim-group">
-          <div className="seeker-reclaim-group-title">
+          <h2 className="seeker-reclaim-group-title">
             {/* P3: this is one run's own total, not a lifetime figure — say so. */}
             {t("Reclaimed this run")} · {fmtSol(signResult.reclaimedLamports)}
-          </div>
+          </h2>
           {signResult.unconfirmedCount > 0 ? (
             /* The total above counts ONLY confirmed closes, so it may understate what actually
                came back. Say that plainly rather than letting the number speak for a run that

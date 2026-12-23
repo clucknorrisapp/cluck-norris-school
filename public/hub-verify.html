@@ -13,59 +13,64 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh; }
   .wrap { max-width:760px; margin:0 auto; padding:24px 16px 80px; }
-  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:11px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
+  .back-home { display:inline-flex; align-items:center; min-height:44px; gap:6px; font-size:12.5px; font-weight:700; letter-spacing:2px; color:var(--orange); text-decoration:none; margin-bottom:14px; }
   .header { text-align:center; margin-bottom:18px; }
   .header h1 { font-family:var(--disp); font-size:30px; letter-spacing:1px; color:var(--gold); font-weight:400; }
-  .header p { font-size:11px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
+  .header p { font-size:12.5px; color:var(--sub); letter-spacing:3px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .intro b { color:var(--text); }
   .mono { font-family:var(--mono); font-size:12.5px; color:#D1D5DB; word-break:break-all; }
   a.mono, .mono a { color:var(--cyan, #67E8F9); text-decoration:none; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .intro a, .fact a, .small a, .proof-box a { text-decoration:underline; text-underline-offset:2px; }
+  .fld-label { display:block; font-size:12.5px; color:var(--sub); letter-spacing:1px; margin-top:12px; }
+  .fld-label + .input-row { margin-top:6px; }
+  .verdict:focus { outline:none; }
+  .verdict:focus-visible { outline:3px solid var(--focus) !important; outline-offset:2px; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
-  .tab { flex:1; min-width:130px; min-height:44px; background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:8px; color:var(--sub); font-family:var(--disp); font-size:11px; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; }
+  .tab { flex:1; min-width:130px; min-height:44px; background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:8px; color:var(--sub); font-family:var(--disp); font-size:12.5px; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; }
   .tab.active { background:rgba(255,255,255,.08); color:var(--gold); border-color:var(--gold); }
   .panel { display:none; }
   .panel.active { display:block; }
   .input-row { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
   .addr-input { flex:1; min-width:0; background:rgba(0,0,0,0.3); border:1px solid var(--border); border-radius:8px; padding:11px 13px; color:var(--text); font-family:var(--mono); font-size:13px; outline:none; }
   .addr-input:focus { border-color:var(--accent); }
-  .btn { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; min-height:44px; background:var(--orange); border:none; border-radius:8px; padding:11px 18px; font-size:12.5px; font-weight:700; letter-spacing:1.5px; color:#fff; cursor:pointer; }
+  .btn { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; min-height:44px; background:var(--cta-grad); border:none; border-radius:8px; padding:11px 18px; font-size:12.5px; font-weight:700; letter-spacing:1.5px; color:var(--on-cta); cursor:pointer; }
   .btn.ghost { background:rgba(255,255,255,.06); color:var(--text); border:1px solid var(--border); }
   .btn:disabled { background:var(--grey, #4B5563); color:var(--bg); cursor:not-allowed; }
   .drop { border:2px dashed var(--border); border-radius:10px; padding:20px 14px; text-align:center; color:var(--sub); font-size:12.5px; margin-top:10px; }
   .drop.over { border-color:var(--gold); color:var(--gold); }
   .filelist { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
-  .filerow { display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; }
-  .filerow .kind { font-family:var(--disp); letter-spacing:1px; color:var(--gold); text-transform:uppercase; font-size:10.5px; }
-  .filerow .name { color:var(--subtext, #9CA3AF); font-family:var(--mono); font-size:11.5px; word-break:break-all; }
-  .small { font-size:12px; color:var(--sub); }
+  .filerow { display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12.5px; }
+  .filerow .kind { font-family:var(--disp); letter-spacing:1px; color:var(--gold); text-transform:uppercase; font-size:12.5px; }
+  .filerow .name { color:var(--subtext, #9CA3AF); font-family:var(--mono); font-size:12.5px; word-break:break-all; }
+  .small { font-size:12.5px; color:var(--sub); }
   .fact { font-size:12.5px; color:var(--subtext, #9CA3AF); line-height:1.55; }
   .fact b { color:var(--text); }
-  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:#FCA5A5; margin-top:12px; }
-  .status { text-align:center; color:var(--sub); font-size:12px; letter-spacing:2px; padding:18px 0; }
+  .err { background:var(--redbg, rgba(239,68,68,0.08)); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px 14px; font-size:12.5px; color:var(--red-text); margin-top:12px; }
+  .status { text-align:center; color:var(--sub); font-size:12.5px; letter-spacing:2px; padding:18px 0; }
   .verdict { display:flex; align-items:center; gap:12px; padding:16px; border-radius:10px; margin-bottom:14px; flex-wrap:wrap; }
   .verdict .badge { font-family:var(--disp); font-size:18px; letter-spacing:2px; padding:8px 16px; border-radius:8px; }
   .verdict.match { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.35); }
   .verdict.match .badge { color:var(--green); background:rgba(16,185,129,.12); }
   .verdict.mismatch { background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.35); }
-  .verdict.mismatch .badge { color:#FCA5A5; background:rgba(239,68,68,.12); }
+  .verdict.mismatch .badge { color:var(--red-text); background:rgba(239,68,68,.12); }
   .verdict.missing { background:rgba(245,158,11,.08); border:1px solid rgba(245,158,11,.35); }
   .verdict.missing .badge { color:var(--amber, #F59E0B); background:rgba(245,158,11,.12); }
   .verdict .vtext { font-size:12.5px; color:var(--subtext, #9CA3AF); }
   .steps { list-style:none; margin-top:10px; }
   .steps li { padding:9px 0; border-bottom:1px solid var(--border-soft, rgba(255,255,255,.06)); }
-  .steps .lbl { font-size:11px; letter-spacing:1.5px; color:var(--sub); text-transform:uppercase; }
+  .steps .lbl { font-size:12.5px; letter-spacing:1.5px; color:var(--sub); text-transform:uppercase; }
   .steps .val { font-family:var(--mono); font-size:14px; color:var(--text); margin-top:2px; }
   .steps li.op { text-align:center; color:var(--sub); font-family:var(--mono); font-size:13px; padding:4px 0; }
   .steps li.total .val { color:var(--gold); font-size:16px; }
   .missing-list { margin-top:8px; }
-  .missing-list li { font-size:12.5px; color:#FCA5A5; padding:4px 0; }
+  .missing-list li { font-size:12.5px; color:var(--red-text); padding:4px 0; }
   .proof-box { font-size:12.5px; color:var(--subtext, #9CA3AF); line-height:1.6; margin-top:10px; }
   .proof-box b { color:var(--text); }
   .proof-box ul { margin:6px 0 0 18px; }
-  pre.proof { background:rgba(0,0,0,.35); border:1px solid var(--border); border-radius:8px; padding:12px; font-family:var(--mono); font-size:11.5px; color:#D1D5DB; overflow-x:auto; white-space:pre-wrap; word-break:break-all; margin-top:8px; }
+  pre.proof { background:rgba(0,0,0,.35); border:1px solid var(--border); border-radius:8px; padding:12px; font-family:var(--mono); font-size:12.5px; color:#D1D5DB; overflow-x:auto; white-space:pre-wrap; word-break:break-all; margin-top:8px; }
 </style>
 </head>
 <body>
@@ -78,41 +83,42 @@
 
   <div class="card">
     <div class="intro" data-clkn-avoid="1">Paste a receipt link, or drop the JSON files you saved with <span class="mono">curl</span>
-    (<a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/HUB_VERIFY.md" target="_blank" rel="noopener">HUB_VERIFY.md</a>).
+    (<a href="https://github.com/clucknorrisapp/cluck-norris-school/blob/main/docs/HUB_VERIFY.md" target="_blank" rel="noopener">HUB_VERIFY.md<span class="ck-sr-only"> (opens in a new tab)</span></a>).
     This page runs the exact same code as <span class="mono">scripts/reproduce-receipt.cjs</span> — it fetches
     only public JSON, re-derives the amount on your own machine, and never sends your inputs anywhere. Once
     the page has loaded, the offline path needs no network at all.</div>
   </div>
 
   <div class="card">
-    <div class="sec-title" data-clkn-avoid="1">Reproduce</div>
-    <div class="tabs" role="tablist">
-      <button class="tab active" id="tabUrl" role="tab" aria-selected="true">From a URL</button>
-      <button class="tab" id="tabFiles" role="tab" aria-selected="false">From saved files (offline)</button>
+    <h2 class="sec-title" data-clkn-avoid="1">Reproduce</h2>
+    <div class="tabs" role="tablist" aria-label="How to reproduce">
+      <button type="button" class="tab active" id="tabUrl" role="tab" aria-selected="true" aria-controls="panelUrl" tabindex="0">From a URL</button>
+      <button type="button" class="tab" id="tabFiles" role="tab" aria-selected="false" aria-controls="panelFiles" tabindex="-1">From saved files (offline)</button>
     </div>
 
-    <div class="panel active" id="panelUrl">
+    <div class="panel active" id="panelUrl" role="tabpanel" aria-labelledby="tabUrl">
       <div class="fact">A receipt page or its JSON, e.g. <span class="mono">https://clucknorris.app/hub/cuna/r/&lt;sig&gt;</span>.</div>
+      <label class="fld-label" for="urlIn">Receipt URL</label>
       <div class="input-row">
-        <input class="addr-input" id="urlIn" placeholder="Receipt URL" aria-label="Receipt URL" autocomplete="off" spellcheck="false"/>
-        <button class="btn" id="urlBtn">REPRODUCE</button>
+        <input class="addr-input" id="urlIn" placeholder="Receipt URL" autocomplete="off" spellcheck="false"/>
+        <button type="button" class="btn" id="urlBtn">REPRODUCE</button>
       </div>
       <div class="small" style="margin-top:8px">This page only fetches from its own origin and from <span class="mono">https://clucknorris.app</span> — a link to any other host is refused before any request is sent. Reproducing a receipt from elsewhere needs the saved-files (offline) tab instead.</div>
     </div>
 
-    <div class="panel" id="panelFiles">
+    <div class="panel" id="panelFiles" role="tabpanel" aria-labelledby="tabFiles">
       <div class="fact">Drop <span class="mono">receipt.json</span> plus <span class="mono">batch-inputs.json</span> (lock-to-earn) or
       <span class="mono">standings.json</span> (buy competition) — saved exactly as HUB_VERIFY.md §c shows. A
       <span class="mono">program-version.json</span> is optional and only used to recompute that version's own hash (§d).
       Or drop a single <b>evidence bundle</b> (the "download the evidence bundle" link on any batch or receipt
       page) — it carries all of that in one file and reproduces every receipt in the batch at once.</div>
-      <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="Drop JSON files here, or choose files">
-        Drop JSON files here, or <label style="color:var(--cyan);cursor:pointer;text-decoration:underline">choose files<input type="file" id="fileIn" accept="application/json,.json" multiple style="display:none"/></label>
+      <div class="drop" id="dropZone">
+        Drop JSON files here, or <button type="button" class="ck-linkbtn" id="chooseBtn" style="min-height:44px;min-width:44px">choose files</button><input type="file" id="fileIn" accept="application/json,.json" multiple style="display:none" tabindex="-1" aria-label="Choose JSON files"/>
       </div>
-      <div class="filelist" id="fileList"></div>
+      <div class="filelist" id="fileList" role="list" aria-label="Files loaded"></div>
       <div class="input-row">
-        <button class="btn" id="filesBtn" disabled>REPRODUCE FROM FILES</button>
-        <button class="btn ghost" id="filesClear" disabled>CLEAR</button>
+        <button type="button" class="btn" id="filesBtn" disabled>REPRODUCE FROM FILES</button>
+        <button type="button" class="btn ghost" id="filesClear" disabled>CLEAR</button>
       </div>
     </div>
   </div>
@@ -120,7 +126,7 @@
   <div id="result" data-i18n-skip="1"></div>
 
   <div class="card">
-    <div class="sec-title" data-clkn-avoid="1">What this proves — and does not</div>
+    <h2 class="sec-title" data-clkn-avoid="1">What this proves — and does not</h2>
     <div class="proof-box" data-clkn-avoid="1">
       <div><b>What a MATCH proves:</b> the payout amount is exactly reproducible from inputs the server itself
       published — the accrual periods, what was already paid or held elsewhere, and (for a buy competition)
@@ -196,13 +202,28 @@ import * as HubVerify from '/hub-verify.bundle.js';
   var panelUrl = document.getElementById('panelUrl'), panelFiles = document.getElementById('panelFiles');
   function selectTab(which) {
     var url = which === 'url';
-    tabUrl.classList.toggle('active', url); tabUrl.setAttribute('aria-selected', String(url));
-    tabFiles.classList.toggle('active', !url); tabFiles.setAttribute('aria-selected', String(!url));
+    tabUrl.classList.toggle('active', url); tabUrl.setAttribute('aria-selected', String(url)); tabUrl.tabIndex = url ? 0 : -1;
+    tabFiles.classList.toggle('active', !url); tabFiles.setAttribute('aria-selected', String(!url)); tabFiles.tabIndex = url ? -1 : 0;
     panelUrl.classList.toggle('active', url);
     panelFiles.classList.toggle('active', !url);
   }
   tabUrl.addEventListener('click', function () { selectTab('url'); });
   tabFiles.addEventListener('click', function () { selectTab('files'); });
+  // arrow keys move between tabs, Home/End jump (WAI-ARIA tabs pattern, 2.1.1)
+  [tabUrl, tabFiles].forEach(function (tb, i) {
+    tb.addEventListener('keydown', function (e) {
+      var j = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') j = 1 - i; else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = 1;
+      if (j === null) return;
+      e.preventDefault(); selectTab(j === 0 ? 'url' : 'files'); [tabUrl, tabFiles][j].focus();
+    });
+  });
+
+  // ── what a screen reader is told (4.1.3): the verdict/error/progress is announced, and after a
+  // run the user asked for, focus moves to the result. The ?receipt= auto-run on load announces
+  // only — it never steals focus.
+  var quiet = false;
+  function landed(sel, msg, assertive) { CluckUtil.announce(msg, assertive ? { assertive: true } : undefined); if (!quiet) CluckUtil.focusAfter(sel); }
 
   // ── URL parsing — the exact regex scripts/reproduce-receipt.cjs uses ───────────────────────
   var RECEIPT_URL_RE = /^\/(?:api\/)?hub\/([a-z0-9-]{1,32})\/r\/([1-9A-HJ-NP-Za-km-z]{60,100})\/?$/;
@@ -245,7 +266,7 @@ import * as HubVerify from '/hub-verify.bundle.js';
       if (!s.ok || !s.body) return '<div class="fact">' + tf('{label}: could not fetch its schema at {url}.', { label: esc(L), url: '<span class="mono">' + esc(body.$schema) + '</span>' }) + '</div>';
       var errors = HubVerify.validate(s.body, body);
       return errors.length
-        ? '<div class="fact">' + tf('{label}: {n} schema error(s) against {url}.', { label: esc(L), n: '<span style="color:#FCA5A5">' + errors.length + '</span>', url: '<span class="mono">' + esc(body.$schema) + '</span>' }) + '</div>'
+        ? '<div class="fact">' + tf('{label}: {n} schema error(s) against {url}.', { label: esc(L), n: '<span style="color:var(--red-text)">' + errors.length + '</span>', url: '<span class="mono">' + esc(body.$schema) + '</span>' }) + '</div>'
         : '<div class="fact">' + tf('{label}: valid against its own published schema.', { label: esc(L) }) + '</div>';
     } catch (e) { return '<div class="fact">' + tf('{label}: schema check failed ({err}).', { label: esc(L), err: esc(e.message) }) + '</div>'; }
   }
@@ -297,13 +318,13 @@ import * as HubVerify from '/hub-verify.bundle.js';
   function renderVerdict(r, opts) {
     opts = opts || {};
     var cls = verdictClass(r.status);
-    var html = '<div class="card">' +
-      '<div class="verdict ' + cls + '"><span class="badge">' + esc(verdictWord(r.status)) + '</span>' +
+    var html = '<div class="card"><h2 class="ck-sr-only">' + esc(t('Reproduction result')) + '</h2>' +
+      '<div class="verdict ' + cls + '" tabindex="-1" role="group" aria-label="' + esc(verdictWord(r.status)) + '"><span class="badge">' + esc(verdictWord(r.status)) + '</span>' +
       '<span class="vtext">' + (opts.projectId ? esc(opts.projectId) + (opts.wallet ? ' · ' + esc(shortAddr(opts.wallet, 5, 4)) : '') : '') + '</span></div>' +
       '<div class="vtext" style="width:100%;margin-top:-4px">' + esc(verdictExplain(r.status)) + '</div>';
     if (opts.stepsHtml) html += opts.stepsHtml;
     var pubCell = amountCell(r.published, opts.decimals), repCell = amountCell(r.reproduced, opts.decimals);
-    html += '<ul class="steps"><li class="op">−</li><li class="total"><div class="lbl">' + esc(t('published amount')) + '</div><div class="val"' + (pubCell.raw != null ? ' title="' + esc(tf('raw: {raw}', { raw: pubCell.raw })) + '"' : '') + '>' + (r.published == null ? esc(t('(unknown)')) : esc(pubCell.text) + (opts.symbol ? ' ' + esc(opts.symbol) : '')) + '</div></li>' +
+    html += '<ul class="steps"><li class="op" aria-hidden="true">−</li><li class="total"><div class="lbl">' + esc(t('published amount')) + '</div><div class="val"' + (pubCell.raw != null ? ' title="' + esc(tf('raw: {raw}', { raw: pubCell.raw })) + '"' : '') + '>' + (r.published == null ? esc(t('(unknown)')) : esc(pubCell.text) + (opts.symbol ? ' ' + esc(opts.symbol) : '')) + '</div></li>' +
       '<li class="total"><div class="lbl">' + esc(t('reproduced amount')) + '</div><div class="val"' + (repCell.raw != null ? ' title="' + esc(tf('raw: {raw}', { raw: repCell.raw })) + '"' : '') + '>' + (r.reproduced == null ? esc(t('(not computed)')) : esc(repCell.text) + (opts.symbol ? ' ' + esc(opts.symbol) : '')) + '</div></li></ul>' +
       '<div class="fact" style="margin-top:10px"><b>' + esc(t('Program-version hash:')) + '</b> ' + (r.hash ? '<span class="mono">' + esc(r.hash) + '</span>' : esc(t('none published for this program yet'))) + '</div>';
     if (r.missing && r.missing.length) {
@@ -311,13 +332,14 @@ import * as HubVerify from '/hub-verify.bundle.js';
     }
     if (opts.schemaLines && opts.schemaLines.length) html += '<div style="margin-top:10px">' + opts.schemaLines.join('') + '</div>';
     if (opts.versionHash) {
-      html += '<div class="fact" style="margin-top:10px"><b>' + esc(t('Program-version hash recompute:')) + '</b> ' + (opts.versionHash.ok ? '<span style="color:var(--green)">' + esc(t('matches')) + '</span>' : opts.versionHash.reason ? esc(opts.versionHash.reason) : '<span style="color:#FCA5A5">' + esc(tf('does not match — computed {computed}', { computed: opts.versionHash.computed })) + '</span>') + '</div>';
+      html += '<div class="fact" style="margin-top:10px"><b>' + esc(t('Program-version hash recompute:')) + '</b> ' + (opts.versionHash.ok ? '<span style="color:var(--green)">' + esc(t('matches')) + '</span>' : opts.versionHash.reason ? esc(opts.versionHash.reason) : '<span style="color:var(--red-text)">' + esc(tf('does not match — computed {computed}', { computed: opts.versionHash.computed })) + '</span>') + '</div>';
     }
     html += '</div>';
     resultEl.innerHTML = html;
+    landed('#result .verdict', verdictWord(r.status) + ': ' + verdictExplain(r.status), r.status !== 'MATCH');
   }
-  function renderError(msg) { resultEl.innerHTML = '<div class="card"><div class="err">' + esc(msg) + '</div></div>'; }
-  function renderStatus(msg) { resultEl.innerHTML = '<div class="status">' + esc(msg) + '</div>'; }
+  function renderError(msg) { resultEl.innerHTML = '<div class="card"><div class="err" tabindex="-1">' + esc(msg) + '</div></div>'; landed('#result .err', msg, true); }
+  function renderStatus(msg) { resultEl.innerHTML = '<div class="status">' + esc(msg) + '</div>'; CluckUtil.announce(msg); }
 
   // ── URL path ─────────────────────────────────────────────────────────────────────────────
   async function reproduceFromUrl(raw) {
@@ -372,9 +394,9 @@ import * as HubVerify from '/hub-verify.bundle.js';
     renderVerdict(res2, { projectId: parsed.project, wallet: wallet, symbol: symbol, schemaLines: schemaLines, stepsHtml: stepsForLockToEarn(inputsForCore, inputsBody ? inputsBody.decimals : null), versionHash: versionOpt, decimals: inputsBody ? inputsBody.decimals : null });
   }
   document.getElementById('urlBtn').addEventListener('click', function () { reproduceFromUrl(document.getElementById('urlIn').value); });
-  document.getElementById('urlIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') reproduceFromUrl(e.target.value); });
+  document.getElementById('urlIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); reproduceFromUrl(e.target.value); } });
   var preUrl = new URLSearchParams(location.search).get('receipt');
-  if (preUrl) { document.getElementById('urlIn').value = preUrl; reproduceFromUrl(preUrl); }
+  if (preUrl) { document.getElementById('urlIn').value = preUrl; quiet = true; reproduceFromUrl(preUrl).then(function () { quiet = false; }, function () { quiet = false; }); }
 
   // ── offline file path ────────────────────────────────────────────────────────────────────
   var loadedFiles = {};   // kind -> { name, body }
@@ -389,10 +411,11 @@ import * as HubVerify from '/hub-verify.bundle.js';
   function renderFileList() {
     var list = document.getElementById('fileList');
     var keys = Object.keys(loadedFiles);
-    list.innerHTML = keys.map(function (k) { return '<div class="filerow"><span class="kind">' + esc(k) + '</span><span class="name">' + esc(loadedFiles[k].name) + '</span></div>'; }).join('');
+    list.innerHTML = keys.map(function (k) { return '<div class="filerow" role="listitem"><span class="kind">' + esc(k) + '</span><span class="name">' + esc(loadedFiles[k].name) + '</span></div>'; }).join('');
     var ready = !!(loadedFiles['receipt'] && (loadedFiles['batch-inputs'] || loadedFiles['standings']));
     document.getElementById('filesBtn').disabled = !ready;
     document.getElementById('filesClear').disabled = keys.length === 0;
+    CluckUtil.announce(keys.length ? keys.join(', ') + ' ' + t('loaded') + (ready ? '. ' + t('Ready to reproduce.') : '') : t('No files loaded.'));
   }
   async function addFiles(fileListObj) {
     for (var i = 0; i < fileListObj.length; i++) {
@@ -425,7 +448,9 @@ import * as HubVerify from '/hub-verify.bundle.js';
     e.target.value = '';
     addFiles(files);
   });
-  document.getElementById('filesClear').addEventListener('click', function () { loadedFiles = {}; renderFileList(); resultEl.innerHTML = ''; });
+  document.getElementById('chooseBtn').addEventListener('click', function () { document.getElementById('fileIn').click(); });
+  // CLEAR disables itself, so focus is handed to "choose files" first (never dropped to <body>)
+  document.getElementById('filesClear').addEventListener('click', function () { loadedFiles = {}; document.getElementById('chooseBtn').focus(); renderFileList(); resultEl.innerHTML = ''; });
 
   async function reproduceFromFiles() {
     await waitForI18n();
@@ -487,8 +512,8 @@ import * as HubVerify from '/hub-verify.bundle.js';
     var mismatches = rows.filter(function (r) { return r.result.status === 'MISMATCH'; }).length;
     var missing = rows.length - matches - mismatches;
     var hashCls = hashCheck.ok ? 'match' : 'mismatch';
-    var html = '<div class="card">' +
-      '<div class="verdict ' + hashCls + '"><span class="badge">' + esc(hashCheck.ok ? t('BUNDLE HASH: MATCHES') : t('BUNDLE HASH: DOES NOT MATCH')) + '</span>' +
+    var html = '<div class="card"><h2 class="ck-sr-only">' + esc(t('Reproduction result')) + '</h2>' +
+      '<div class="verdict ' + hashCls + '" tabindex="-1" role="group" aria-label="' + esc(hashCheck.ok ? t('BUNDLE HASH: MATCHES') : t('BUNDLE HASH: DOES NOT MATCH')) + '"><span class="badge">' + esc(hashCheck.ok ? t('BUNDLE HASH: MATCHES') : t('BUNDLE HASH: DOES NOT MATCH')) + '</span>' +
       '<span class="vtext">' + (hashCheck.ok
         ? esc(t('This file is byte-for-byte what it was when it was built — intact, not truncated or edited.'))
         : (hashCheck.reason ? esc(hashCheck.reason) : esc(t('The bytes changed after this bundle was built — reproduction below still ran, but treat this copy as unverified.')))) + '</span></div>';
@@ -497,7 +522,7 @@ import * as HubVerify from '/hub-verify.bundle.js';
       ' · <b>' + esc(t('Batch')) + '</b> <span class="mono">' + esc((bundle.batch && bundle.batch.id) || t('(unknown)')) + '</span></div>';
     if (versionOpt) {
       html += '<div class="fact" style="margin-top:4px"><b>' + esc(t('Program-version hash recompute:')) + '</b> ' +
-        (versionOpt.ok ? '<span style="color:var(--green)">' + esc(t('matches')) + '</span>' : (versionOpt.reason ? esc(versionOpt.reason) : '<span style="color:#FCA5A5">' + esc(tf('does not match — computed {computed}', { computed: versionOpt.computed })) + '</span>')) + '</div>';
+        (versionOpt.ok ? '<span style="color:var(--green)">' + esc(t('matches')) + '</span>' : (versionOpt.reason ? esc(versionOpt.reason) : '<span style="color:var(--red-text)">' + esc(tf('does not match — computed {computed}', { computed: versionOpt.computed })) + '</span>')) + '</div>';
     }
     if (rows.length) {
       html += '<div class="fact" style="margin-top:8px">' + esc(tf('{total} receipt(s) in this batch:', { total: rows.length })) + ' ' + matches + ' MATCH' +
@@ -508,7 +533,7 @@ import * as HubVerify from '/hub-verify.bundle.js';
     html += '</div>';
     html += rows.map(function (r) {
       var cls = verdictClass(r.result.status);
-      var row = '<div class="card"><div class="verdict ' + cls + '"><span class="badge">' + esc(verdictWord(r.result.status)) + '</span>' +
+      var row = '<div class="card"><div class="verdict ' + cls + '" role="group" aria-label="' + esc(verdictWord(r.result.status)) + '"><span class="badge">' + esc(verdictWord(r.result.status)) + '</span>' +
         '<span class="vtext">' + (r.wallet ? esc(shortAddr(r.wallet, 5, 4)) : '') + '</span></div>' +
         '<div class="vtext" style="width:100%;margin-top:-4px">' + esc(verdictExplain(r.result.status)) + '</div>';
       var rPubCell = amountCell(r.result.published, decimals), rRepCell = amountCell(r.result.reproduced, decimals);
@@ -518,6 +543,7 @@ import * as HubVerify from '/hub-verify.bundle.js';
       return row + '</div>';
     }).join('');
     resultEl.innerHTML = html;
+    landed('#result .verdict', (hashCheck.ok ? t('BUNDLE HASH: MATCHES') : t('BUNDLE HASH: DOES NOT MATCH')) + '. ' + matches + ' MATCH' + (mismatches ? ', ' + mismatches + ' MISMATCH' : '') + (missing ? ', ' + missing + ' MISSING_INPUTS' : '') + '.', !hashCheck.ok || mismatches > 0);
   }
   async function reproduceFromBundle(bundle) {
     await waitForI18n();

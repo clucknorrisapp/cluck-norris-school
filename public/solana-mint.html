@@ -28,7 +28,7 @@
   .header p { font-size:11px; color:var(--sub); letter-spacing:2px; margin-top:4px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
   .intro { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
-  .sec-title { font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
+  .sec-title { font-weight:400; font-family:var(--disp); font-size:13px; letter-spacing:2px; margin:0 0 8px; color:var(--gold); text-transform:uppercase; }
   .fact { font-size:var(--body-text, 15px); color:var(--subtext, #9CA3AF); line-height:1.7; }
   .fact + .fact { margin-top:10px; }
   .fact b, .fact code { color:var(--text); }
@@ -75,6 +75,9 @@
 <script>
 (function () {
   var esc = CluckUtil.esc;
+  // Screen-reader-only warning on links that open a new tab. A plain dictionary lookup (not t()) so the
+  // page's own i18n literal gate stays untouched; English until the dictionaries carry the string.
+  var NT = (function () { var k = '(opens in a new tab)', d = window.CLKN_I18N && window.CLKN_I18N.dict; return '<span class="ck-sr-only"> ' + esc((d && d[k]) || k) + '</span>'; })();
   var contentEl = document.getElementById('content');
 
   // ── i18n for the strings THIS SCRIPT builds — same small page-local lookup as
@@ -112,20 +115,20 @@
     html += '<div class="card"><div class="intro">' + esc(t("A token isn't \"on\" Jupiter, or \"on\" a chart site, the way an app is on your phone's home screen. Every token on Solana has exactly one place its identity actually lives: an account called the mint. Here's what that account holds, what it doesn't prove, and a real example of two tokens sharing a name.")) + '</div></div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('The mint account is the token')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('The mint account is the token')) + '</h2>';
     html += '<div class="fact">' + esc(t("A mint is an account — the same kind of thing your own wallet address is, just one whose job is defining a token instead of holding a personal balance. Its own address, one long string, is the token's actual identity on-chain.")) + '</div>';
     html += '<div class="fact">' + esc(t('Every exchange, wallet, and chart site keys off that one address behind the scenes. The name and picture you see next to a price are just what a listing chose to display beside it.')) + '</div>';
     html += '<div class="footnote"><a href="/solana/wallet">' + esc(t('What an account actually is, covered on the previous page →')) + '</a></div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Name and symbol are metadata — and metadata is just a label')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Name and symbol are metadata — and metadata is just a label')) + '</h2>';
     html += '<div class="fact">' + esc(t("A token's name, ticker symbol, and logo are stored as metadata: information anyone holding a few cents of SOL can attach to a brand-new mint, worded however they like. Nothing on Solana checks it against anything real.")) + '</div>';
     html += '<div class="fact">' + esc(t('That means two completely unrelated mints — different addresses, different creators, zero connection to each other — can legitimately display the identical name and the identical ticker symbol. The chain has no rule against it, and that is exactly how impersonation works.')) + '</div>';
     html += '</div>';
 
     html += '<div class="card scam" data-section="impersonation-example">';
-    html += '<div class="sec-title">' + esc(t('A real example: two mints, one name')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('A real example: two mints, one name')) + '</h2>';
     html += '<div class="fact">' + esc(t('At the time this was written, a plain web search for the SKR token turned up exactly this situation.')) + '</div>';
     html += '<div class="stage-row"><div class="stage-name">' + esc(t('SKR — the official mint')) + '</div>' +
       '<div class="stage-vals">' +
@@ -143,24 +146,24 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Decimals')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Decimals')) + '</h2>';
     html += '<div class="fact">' + esc(t("Decimals set how finely a token divides — how many places sit to the right of the decimal point in its smallest unit. It's fixed once, at creation, and it's purely a display and math setting. It says nothing about whether a token is legitimate: the SKR mint above uses 6 decimals, and plenty of established tokens use 6, 8, or 9.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Supply and mint authority — can more be created?')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Supply and mint authority — can more be created?')) + '</h2>';
     html += '<div class="fact">' + esc(t('Supply is how many units of a token currently exist, read straight off the mint account. Whether that number can grow is a separate question, answered by a different field: the mint authority.')) + '</div>';
     html += '<div class="fact">' + esc(t("The mint authority is whichever account is allowed to create more of a token, at any time, with no announcement required. If a mint's authority has been permanently given up, no more of that token can ever be created — and that's checkable on-chain. If it hasn't, more can be minted whenever that authority chooses, no matter what a description or a website says.")) + '</div>';
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Freeze authority')) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t('Freeze authority')) + '</h2>';
     html += '<div class="fact">' + esc(t('A mint can also carry a freeze authority: an account allowed to freeze any individual token account for that mint, blocking that holder from moving their tokens — without touching total supply or anyone else\'s balance.')) + '</div>';
     html += '<div class="fact">' + esc(t('Like the mint authority, this is a flag on the mint account, invisible in a name, a logo, or a price chart. The only way to know whether one exists, or who holds it, is to read the mint account itself.')) + '</div>';
     html += '</div>';
 
     html += '<div class="card scam" data-section="legitimacy-guardrail">';
-    html += '<div class="sec-title">' + esc(t("A token's legitimacy is never provable from its metadata")) + '</div>';
+    html += '<h2 class="sec-title">' + esc(t("A token's legitimacy is never provable from its metadata")) + '</h2>';
     html += '<div class="fact"><b>' + esc(t('None of this — a name, a logo, a slick website, a big number next to "market cap" — proves who controls a mint\'s authorities, who holds the supply, or whether the token in front of you is the one you meant to buy. The chain shows what these values are. It doesn\'t show who\'s behind them, unless a launchpad or registry says so directly — and even then, that\'s the registry\'s claim, not a guarantee.')) + '</b></div>';
     html += '</div>';
 
@@ -170,9 +173,9 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="sec-title">' + esc(t('Sources')) + '</div>';
-    html += '<div class="small"><a href="https://solana.com/docs/tokens/basics" target="_blank" rel="noopener">' + esc(t('SPL Token Basics — what a mint account is, on solana.com →')) + '</a></div>';
-    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/basics/create-mint" target="_blank" rel="noopener">' + esc(t('Create a Token Mint — decimals, mint authority, freeze authority, on solana.com →')) + '</a></div>';
+    html += '<h2 class="sec-title">' + esc(t('Sources')) + '</h2>';
+    html += '<div class="small"><a href="https://solana.com/docs/tokens/basics" target="_blank" rel="noopener">' + esc(t('SPL Token Basics — what a mint account is, on solana.com →')) + NT + '</a></div>';
+    html += '<div class="small" style="margin-top:8px"><a href="https://solana.com/docs/tokens/basics/create-mint" target="_blank" rel="noopener">' + esc(t('Create a Token Mint — decimals, mint authority, freeze authority, on solana.com →')) + NT + '</a></div>';
     html += '</div>';
 
     html += '<div class="small" style="text-align:center"><a href="/solana">' + esc(t('Back to the Solana Room →')) + '</a></div>';

@@ -581,31 +581,62 @@
     return out;
   }
 
+  // Shared escaper when /cluck-util.js is loaded (it usually is, just after this file);
+  // the inline body is only the fallback for a page that loads this module alone.
+  function escHTML(t) {
+    if (global.CluckUtil && global.CluckUtil.esc) return global.CluckUtil.esc(t);
+    return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  // ── one wallet's name, the way a picker shows it (WCAG 1.1.1 / 1.3.1, 2026-12-22) ──────────
+  // The icon is decoration: aria-hidden, so a screen reader says "Phantom", not "crystal ball
+  // Phantom". The name is a brand, marked translate="no" so the page translator never turns
+  // "Trust" or "Glow" into a word. Pages that hand-built `icon + " " + name` should call this
+  // (or optionHTML below) instead — the copies are where the icons drifted from the registry.
+  //   CluckWallet.labelHTML(w)                     → '<span aria-hidden="true">🔮</span> <span translate="no">Phantom</span>'
+  //   CluckWallet.optionHTML(w, { className, attrs }) → a whole <button type="button"> around it
+  function labelHTML(w) {
+    w = w || {};
+    var icon = w.icon ? '<span aria-hidden="true">' + escHTML(w.icon) + "</span> " : "";
+    return icon + '<span translate="no">' + escHTML(w.name || "Wallet") + "</span>";
+  }
+  function optionHTML(w, opts) {
+    opts = opts || {};
+    var attrs = "";
+    var a = opts.attrs || {};
+    for (var k in a) {
+      if (!Object.prototype.hasOwnProperty.call(a, k) || !/^[a-zA-Z][a-zA-Z0-9_:-]*$/.test(k)) continue;
+      attrs += " " + k + '="' + escHTML(a[k]) + '"';
+    }
+    return '<button type="button" class="' + escHTML(opts.className || "btn") + '" data-wallet-id="' + escHTML((w && w.id) || "") + '"' +
+           attrs + ">" + labelHTML(w) + "</button>";
+  }
+
   // Renders the whole "no wallet here — open it in one" block. Every page kept its own copy of
   // this markup with a hardcoded Phantom + Solflare pair; six of them had drifted apart and none
   // had been updated since. Pass your page's own classes so it still looks like your page.
+  // Accessibility: icons are aria-hidden, and every wallet link is described by the line above it
+  // (aria-describedby), so a screen reader that lists links hears "Phantom, link, Open this page
+  // inside a wallet's browser to connect" instead of a bare brand name (2.4.4).
+  var mlSeq = 0;
   function mobileLinksHTML(opts) {
     opts = opts || {};
-    // Shared escaper when /cluck-util.js is loaded (it usually is, just after this file);
-    // the inline body is only the fallback for a page that loads this module alone.
-    var esc = function (t) {
-      if (global.CluckUtil && global.CluckUtil.esc) return global.CluckUtil.esc(t);
-      return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    };
+    var esc = escHTML;
     var what = opts.what || "this page";
     var bc = opts.btnClass || "btn sm";
     var bs = "text-decoration:none;" + (opts.btnStyle || "");
     var hc = opts.hintClass || "hint";
     var hs = opts.hintStyle || "";
-    var h = function (body, extra) {
-      return '<div class="' + esc(hc) + '" style="' + esc(hs) + (extra || "") + '">' + body + "</div>";
+    var h = function (body, extra, id) {
+      return '<div class="' + esc(hc) + '"' + (id ? ' id="' + id + '"' : "") + ' style="' + esc(hs) + (extra || "") + '">' + body + "</div>";
     };
     var links = deeplinks(opts.target), html = "";
-    html += h("📱 Open " + esc(what) + " inside a wallet’s browser to connect:");
+    var hid = "ckw-open-" + (++mlSeq);
+    html += h('<span aria-hidden="true">📱 </span>Open ' + esc(what) + " inside a wallet’s browser to connect:", "", hid);
     for (var i = 0; i < links.length; i++) {
-      html += '<a class="' + esc(bc) + '" style="' + esc(bs) + '" href="' + esc(links[i].href) + '">' +
-              links[i].icon + " " + esc(links[i].name) + "</a>";
+      html += '<a class="' + esc(bc) + '" style="' + esc(bs) + '" href="' + esc(links[i].href) + '" aria-describedby="' + hid + '">' +
+              labelHTML(links[i]) + "</a>";
     }
     html += h("Opens this exact page in the wallet’s built-in browser. Nothing is signed or shared by the link.", "width:100%;");
     html += h("Using " + BROWSER_NO_LINK.join(", ") + " or another wallet? They have built-in browsers too — open " +
@@ -625,6 +656,37 @@
   // (default 8s) after load. Pages should render their picker from it instead of hand-rolling
   // another pair of setTimeouts — the old ones were 600ms/1600ms, which is not long enough for
   // a cold in-app browser on a slow phone.
+  //
+  // Pages re-render their picker with innerHTML from this callback, which destroys the button a
+  // keyboard user was standing on and drops focus to <body> (WCAG 2.4.3). keepFocus() notes the
+  // focused control first and, if the re-render removed it, focuses its replacement — matched by
+  // id, then data-wallet-id (optionHTML), then the same tag + aria-label, then the same tag + text.
+  // Exported: a page that re-renders its own wallet UI outside watch() (a connect/disconnect
+  // refresh, a row list) can wrap that render in CluckWallet.keepFocus(render) too. It only ever
+  // acts when the focused control was REMOVED, so a render that leaves it in place is untouched.
+  function keepFocus(fn) {
+    var d = global.document, ae = d && d.activeElement, key = null;
+    if (ae && ae !== d.body && ae.tagName) {
+      key = { id: ae.id || "", wid: (ae.getAttribute && ae.getAttribute("data-wallet-id")) || "",
+              label: (ae.getAttribute && ae.getAttribute("aria-label")) || "", tag: ae.tagName, text: (ae.textContent || "").trim() };
+    }
+    var out, err = null;
+    try { out = fn(); } catch (e) { err = e; }
+    if (key && ae && !ae.isConnected && d.querySelector) refocus(d, key);
+    if (err) throw err;   // a page's own render error stays the page's (watch() below swallows it, as before)
+    return out;
+  }
+  function refocus(d, key) {
+    var next = null;
+    try {
+      var same = d.getElementsByTagName(key.tag), i;
+      if (key.id) next = d.getElementById(key.id);
+      if (!next && key.wid) next = d.querySelector('[data-wallet-id="' + key.wid.replace(/["\\]/g, "") + '"]');
+      if (!next && key.label) for (i = 0; i < same.length; i++) if (same[i].getAttribute("aria-label") === key.label) { next = same[i]; break; }
+      if (!next && key.text) for (i = 0; i < same.length; i++) if ((same[i].textContent || "").trim() === key.text) { next = same[i]; break; }
+      if (next && typeof next.focus === "function") next.focus({ preventScroll: true });
+    } catch (e) {}
+  }
   function watch(cb, ms) {
     if (typeof cb !== "function") return function () {};
     var stopped = false, timers = [], last = "";
@@ -635,7 +697,7 @@
     function tick() {
       if (stopped) return;
       var s = sig();
-      if (s !== last) { last = s; try { cb(); } catch (e) {} }
+      if (s !== last) { last = s; try { keepFocus(cb); } catch (e) {} }
       if (Date.now() < deadline) timers.push(setTimeout(tick, 400));
     }
     last = sig();
@@ -775,7 +837,8 @@
   }
 
   // Export only what pages call (WALLETS, available, connect, disconnect, isMobile, mobileLinksHTML,
-  // watch). deeplinks stays for a QR/hand-off surface; shortAddr lives in /cluck-util.js.
+  // labelHTML, optionHTML, watch, keepFocus). deeplinks stays for a QR/hand-off surface; shortAddr lives in
+  // /cluck-util.js.
   // The {name, p} shape two operator pages build from available() — one copy here, not one per
   // page (simplifier pass, 2026-09-17).
   function list() { return available().map(function (w) { return { name: w.name, p: w.provider }; }); }
@@ -791,7 +854,10 @@
     isMobile: isMobile,
     deeplinks: deeplinks,
     mobileLinksHTML: mobileLinksHTML,
+    labelHTML: labelHTML,
+    optionHTML: optionHTML,
     watch: watch,
+    keepFocus: keepFocus,
     // Exported so the wallet app's signing seam (not named by path — this module ships in the
     // education-only store bundles, which assert no reference to that tree survives in them)
     // can read a SIGNED transaction's own signature before it is

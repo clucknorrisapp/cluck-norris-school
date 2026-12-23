@@ -13,18 +13,29 @@
   if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance === "undefined") return;
   var synth = window.speechSynthesis;
 
+  // listen/pause/resume are the visible labels (leading icon + word); the icon is drawn
+  // aria-hidden so a screen reader says "Pause", not "pause button Pause". stop names the
+  // icon-only stop button; region names the bar; reading/paused/stopped are what the bar's own
+  // status line announces when the state changes (WCAG 4.1.2 / 4.1.3, audit 2026-12-22).
   var LABELS = {
-    en: { listen: "🔊 Listen", pause: "⏸ Pause", resume: "▶ Resume" },
-    zh: { listen: "🔊 朗读",   pause: "⏸ 暂停",  resume: "▶ 继续" },
-    es: { listen: "🔊 Escuchar", pause: "⏸ Pausa", resume: "▶ Seguir" },
-    it: { listen: "🔊 Ascolta", pause: "⏸ Pausa", resume: "▶ Riprendi" },
-    pt: { listen: "🔊 Ouvir", pause: "⏸ Pausar", resume: "▶ Retomar" },
-    vi: { listen: "🔊 Nghe", pause: "⏸ Tạm dừng", resume: "▶ Tiếp tục" },
-    hi: { listen: "🔊 सुनें", pause: "⏸ रोकें", resume: "▶ जारी रखें" },
-    ko: { listen: "🔊 듣기", pause: "⏸ 일시정지", resume: "▶ 계속" },
-    tr: { listen: "🔊 Dinle", pause: "⏸ Duraklat", resume: "▶ Devam" },
-    id: { listen: "🔊 Dengarkan", pause: "⏸ Jeda", resume: "▶ Lanjut" }
+    en: { listen: "🔊 Listen", pause: "⏸ Pause", resume: "▶ Resume", stop: "Stop reading", region: "Read aloud", reading: "Reading the page aloud", paused: "Reading paused", stopped: "Reading stopped" },
+    zh: { listen: "🔊 朗读",   pause: "⏸ 暂停",  resume: "▶ 继续", stop: "停止朗读", region: "朗读", reading: "正在朗读本页", paused: "朗读已暂停", stopped: "朗读已停止" },
+    es: { listen: "🔊 Escuchar", pause: "⏸ Pausa", resume: "▶ Seguir", stop: "Detener la lectura", region: "Lectura en voz alta", reading: "Leyendo la página en voz alta", paused: "Lectura en pausa", stopped: "Lectura detenida" },
+    it: { listen: "🔊 Ascolta", pause: "⏸ Pausa", resume: "▶ Riprendi", stop: "Interrompi la lettura", region: "Lettura ad alta voce", reading: "Lettura della pagina ad alta voce", paused: "Lettura in pausa", stopped: "Lettura interrotta" },
+    pt: { listen: "🔊 Ouvir", pause: "⏸ Pausar", resume: "▶ Retomar", stop: "Parar a leitura", region: "Leitura em voz alta", reading: "Lendo a página em voz alta", paused: "Leitura pausada", stopped: "Leitura interrompida" },
+    vi: { listen: "🔊 Nghe", pause: "⏸ Tạm dừng", resume: "▶ Tiếp tục", stop: "Dừng đọc", region: "Đọc to", reading: "Đang đọc to trang này", paused: "Đã tạm dừng đọc", stopped: "Đã dừng đọc" },
+    hi: { listen: "🔊 सुनें", pause: "⏸ रोकें", resume: "▶ जारी रखें", stop: "पढ़ना बंद करें", region: "पढ़कर सुनाएँ", reading: "पेज पढ़कर सुनाया जा रहा है", paused: "पढ़ना रुका हुआ है", stopped: "पढ़ना बंद हो गया" },
+    ko: { listen: "🔊 듣기", pause: "⏸ 일시정지", resume: "▶ 계속", stop: "읽기 중지", region: "소리 내어 읽기", reading: "페이지를 소리 내어 읽는 중", paused: "읽기 일시정지됨", stopped: "읽기 중지됨" },
+    tr: { listen: "🔊 Dinle", pause: "⏸ Duraklat", resume: "▶ Devam", stop: "Okumayı durdur", region: "Sesli okuma", reading: "Sayfa sesli okunuyor", paused: "Okuma duraklatıldı", stopped: "Okuma durduruldu" },
+    id: { listen: "🔊 Dengarkan", pause: "⏸ Jeda", resume: "▶ Lanjut", stop: "Hentikan pembacaan", region: "Baca keras", reading: "Membacakan halaman ini", paused: "Pembacaan dijeda", stopped: "Pembacaan dihentikan" }
   };
+  // "🔊 Listen" → <span aria-hidden="true">🔊</span> Listen   (textContent only — never innerHTML)
+  function setLabel(b, s) {
+    var i = s.indexOf(" "), icon = i > 0 ? s.slice(0, i) : "", word = i > 0 ? s.slice(i + 1) : s;
+    b.textContent = "";
+    if (icon) { var sp = document.createElement("span"); sp.setAttribute("aria-hidden", "true"); sp.textContent = icon + " "; b.appendChild(sp); }
+    b.appendChild(document.createTextNode(word));
+  }
   function lang() {
     try { var s = localStorage.getItem("clkn_lang"); if (s && LABELS[s]) return s; } catch (_) {}
     var h = (document.documentElement.getAttribute("lang") || "en").toLowerCase();
@@ -94,7 +105,7 @@
   }
 
   var queue = [], idx = 0, state = "idle"; // idle | playing | paused
-  var btn, stopBtn, kaTimer = null, gapTimer = null;
+  var btn, stopBtn, statusEl, lastSaid = "idle", kaTimer = null, gapTimer = null;
   var prefetched = {};   // idx -> Promise<Blob|null>: next line(s) fetched while the current plays
   // Advance to the next chunk after the CURRENT chunk's trailing pause (the breath
   // between sentences/paragraphs). Guarded so a pause()/stop() during the gap halts.
@@ -236,15 +247,24 @@
   function render() {
     if (!btn) return;
     var L = LABELS[lang()] || LABELS.en;
-    if (state === "idle") { btn.textContent = L.listen; stopBtn.style.display = "none"; }
-    else if (state === "playing") { btn.textContent = L.pause; stopBtn.style.display = "inline-flex"; }
-    else { btn.textContent = L.resume; stopBtn.style.display = "inline-flex"; }
+    if (state === "idle") { setLabel(btn, L.listen); stopBtn.style.display = "none"; }
+    else if (state === "playing") { setLabel(btn, L.pause); stopBtn.style.display = "inline-flex"; }
+    else { setLabel(btn, L.resume); stopBtn.style.display = "inline-flex"; }
+    stopBtn.setAttribute("aria-label", L.stop); stopBtn.title = L.stop;
+    // Say the state change once, in the bar's own polite status line (the button's new label alone
+    // is not reliably re-announced). Not on the very first render.
+    if (statusEl && state !== lastSaid) {
+      statusEl.textContent = state === "playing" ? L.reading : state === "paused" ? L.paused : L.stopped;
+      lastSaid = state;
+    }
   }
   function inject() {
     if (document.getElementById("clkn-read-bar") || !document.body) return;
     var bar = document.createElement("div");
     bar.id = "clkn-read-bar";
     bar.setAttribute("data-read-skip", "1"); bar.setAttribute("data-i18n-skip", "1"); bar.setAttribute("translate", "no");
+    var L0 = LABELS[lang()] || LABELS.en;
+    bar.setAttribute("role", "region"); bar.setAttribute("aria-label", L0.region);
     bar.style.cssText = ["position:fixed", "bottom:calc(14px + env(safe-area-inset-bottom,0px))", "left:12px",
       "z-index:2147483600", "display:flex", "gap:6px", "align-items:center", "font-family:'Chakra Petch',system-ui,sans-serif"].join(";");
     btn = document.createElement("button"); btn.type = "button";
@@ -252,12 +272,19 @@
       "border:1px solid rgba(255,122,24,.55)", "border-radius:999px", "padding:8px 13px", "cursor:pointer",
       "box-shadow:0 4px 16px rgba(0,0,0,.5)", "-webkit-tap-highlight-color:transparent", "white-space:nowrap"].join(";");
     btn.addEventListener("click", function () { if (state === "idle") start(); else if (state === "playing") pause(); else resume(); });
-    stopBtn = document.createElement("button"); stopBtn.type = "button"; stopBtn.textContent = "⏹"; stopBtn.style.display = "none";
+    stopBtn = document.createElement("button"); stopBtn.type = "button"; stopBtn.style.display = "none";
+    var stopIcon = document.createElement("span"); stopIcon.setAttribute("aria-hidden", "true"); stopIcon.textContent = "⏹";
+    stopBtn.appendChild(stopIcon);
     stopBtn.style.cssText = ["font:inherit", "font-size:13px", "font-weight:700", "color:#FCA5A5", "background:rgba(26,15,8,.96)",
       "border:1px solid rgba(239,68,68,.5)", "border-radius:999px", "padding:8px 11px", "cursor:pointer",
       "box-shadow:0 4px 16px rgba(0,0,0,.5)", "-webkit-tap-highlight-color:transparent"].join(";");
-    stopBtn.addEventListener("click", stop);
-    bar.appendChild(btn); bar.appendChild(stopBtn);
+    // Stopping removes the stop button from view, so put focus back on the Listen button rather
+    // than letting it drop to <body>.
+    stopBtn.addEventListener("click", function () { stop(); try { btn.focus(); } catch (_) {} });
+    statusEl = document.createElement("span");
+    statusEl.setAttribute("role", "status");
+    statusEl.style.cssText = "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0";
+    bar.appendChild(btn); bar.appendChild(stopBtn); bar.appendChild(statusEl);
     document.body.appendChild(bar);
     render();
     // lift above any bottom-anchored composer (helper lives in the nav script, which loaded us)

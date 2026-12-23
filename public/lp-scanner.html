@@ -21,23 +21,23 @@
   .back-home img { height:22px; width:22px; object-fit:cover; border-radius:50%; border:1px solid var(--orange); }
   .header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
   .header-icon { font-size: 40px; filter: drop-shadow(0 0 16px rgba(217,119,6,0.5)); }
-  .header .brand-mini { font-family: var(--disp); font-size: 10px; letter-spacing: 4px; color: var(--orange); margin-bottom: 4px; font-weight: 700; }
+  .header .brand-mini { font-family: var(--disp); font-size: 11px; letter-spacing: 4px; color: var(--orange); margin-bottom: 4px; font-weight: 700; }
   .header h1 { font-family: var(--disp); font-size: 27px; font-weight: 900; letter-spacing: 2px; background: #FCD34D; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; }
   .header p { font-family: var(--disp); font-size: 11px; color: var(--subtext); letter-spacing: 3px; margin-top: 6px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
   .intro { font-size: 13px; line-height: 1.7; color: #D1D5DB; }
   .intro b { color: var(--accent); }
-  label.fld { display:block; font-family:var(--mono); font-size:10px; color:var(--subtext); letter-spacing:1px; margin:0 0 6px; }
+  label.fld { display:block; font-family:var(--mono); font-size:11.5px; color:var(--subtext); letter-spacing:1px; margin:0 0 6px; }
   .pair-row { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; }
   .pair-row .f { flex:1; min-width:120px; position:relative; }
   .pair-row .vs { font-family:var(--disp); font-weight:900; font-size:22px; color:#A78BFA; padding-bottom:10px; }
   .ac-drop { position:absolute; top:100%; left:0; right:0; z-index:30; background:#0d0d0d; border:1px solid var(--border); border-radius:9px; margin-top:4px; max-height:260px; overflow-y:auto; display:none; box-shadow:0 10px 28px rgba(0,0,0,0.6); }
   .ac-drop.show { display:block; }
   .ac-item { display:flex; align-items:center; gap:8px; padding:9px 10px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.04); }
-  .ac-item:hover { background:rgba(217,119,6,0.12); }
+  .ac-item:hover, .ac-item.act { background:rgba(217,119,6,0.22); }
   .ac-item img { width:22px; height:22px; border-radius:50%; object-fit:cover; background:#222; flex-shrink:0; }
   .ac-item .s { font-family:var(--disp); font-weight:700; color:var(--text); font-size:13px; }
-  .ac-item .n { font-size:10px; color:var(--subtext); margin-left:auto; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ac-item .n { font-size:11.5px; color:var(--subtext); margin-left:auto; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   input[type=text], input[type=number] { width:100%; background:#0d0d0d; border:1px solid var(--border); border-radius:10px; padding:13px; color:var(--text); font-family:var(--mono); font-size:15px; transition:border-color 0.12s, box-shadow 0.12s; }
   input::placeholder { color:#8A909C; }
   input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(252,211,77,0.14); }
@@ -45,8 +45,8 @@
   .scan-card { position:relative; background:rgba(217,119,6,0.09); border:1px solid rgba(252,211,77,0.22); border-radius:16px; padding:22px 20px; margin-bottom:16px; box-shadow:0 20px 55px -24px rgba(217,119,6,0.45); overflow:hidden; }
   .scan-card::before { content:""; position:absolute; inset:0; border-radius:16px; padding:1px; background:#FCD34D; -webkit-mask:#000 content-box, #000; -webkit-mask-composite:xor; mask-composite:exclude; opacity:0.45; pointer-events:none; }
   .scan-card > * { position:relative; z-index:1; }
-  .scan-head { font-family:var(--disp); font-weight:900; letter-spacing:2px; font-size:17px; line-height:1; background:#FCD34D; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
-  .scan-sub { font-family:var(--mono); font-size:10.5px; color:var(--subtext); margin:5px 0 18px; letter-spacing:0.5px; }
+  .scan-head { margin:0; font-family:var(--disp); font-weight:900; letter-spacing:2px; font-size:17px; line-height:1; background:#FCD34D; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .scan-sub { font-family:var(--mono); font-size:12px; color:var(--subtext); margin:5px 0 18px; letter-spacing:0.5px; }
   .scan-divide { margin:18px -20px 0; border-top:1px solid var(--border); padding:14px 20px 0; }
   .scan-btn { width:100%; margin-top:18px; padding:16px; border:none; border-radius:12px; background:#D97706; color:#1a1a1a; font-family:var(--disp); font-weight:900; letter-spacing:3px; font-size:16px; cursor:pointer; box-shadow:0 10px 28px -10px rgba(245,158,11,0.7); transition:transform 0.1s, filter 0.12s; }
   .scan-btn:hover { filter:brightness(1.07); transform:translateY(-1px); }
@@ -69,7 +69,7 @@
   .il-moderate { background:rgba(217,119,6,0.12); color:var(--accent); border:1px solid rgba(217,119,6,0.4); }
   .il-high { background:rgba(239,68,68,0.12); color:#FCA5A5; border:1px solid rgba(239,68,68,0.4); }
   table { width:100%; border-collapse:collapse; font-size:12px; }
-  th { font-family:var(--mono); font-size:9px; color:var(--subtext); letter-spacing:1px; text-align:right; padding:8px 6px; border-bottom:1px solid var(--border); }
+  th { font-weight:400; font-family:var(--mono); font-size:11px; color:var(--subtext); letter-spacing:1px; text-align:right; padding:8px 6px; border-bottom:1px solid var(--border); }
   th:first-child { text-align:left; }
   td { padding:10px 6px; text-align:right; border-bottom:1px solid rgba(255,255,255,0.04); font-family:var(--mono); }
   td:first-child { text-align:left; }
@@ -95,10 +95,10 @@
   tr.clk { cursor:pointer; transition:background 0.12s; }
   tr.clk:hover td { background:rgba(217,119,6,0.10); }
   .sim-head { font-family:var(--disp); font-weight:900; letter-spacing:1px; font-size:17px; color:var(--text); }
-  .sim-sub { font-family:var(--mono); font-size:10px; color:var(--subtext); letter-spacing:0.5px; margin-top:2px; }
+  .sim-sub { font-family:var(--mono); font-size:11.5px; color:var(--subtext); letter-spacing:0.5px; margin-top:2px; }
   .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px; margin:12px 0; }
   .stat { background:#0d0d0d; border:1px solid var(--border); border-radius:9px; padding:9px 10px; }
-  .stat .k { font-family:var(--mono); font-size:9px; color:var(--subtext); letter-spacing:0.5px; }
+  .stat .k { font-family:var(--mono); font-size:11px; color:var(--subtext); letter-spacing:0.5px; }
   .stat .v { font-family:var(--disp); font-weight:700; font-size:16px; color:var(--text); margin-top:3px; }
   .stat .v.g { color:#6EE7B7; }
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 12px; }
@@ -109,11 +109,15 @@
   .ti-bar { display:inline-block; height:5px; border-radius:3px; background:#10B981; vertical-align:middle; }
   .closex { float:right; background:none; border:none; color:var(--subtext); font-size:18px; cursor:pointer; line-height:1; }
   .top-strip { display:flex; gap:8px; overflow-x:auto; padding:8px 2px 6px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
-  .top-chip { flex:0 0 auto; min-width:124px; background:#0d0d0d; border:1px solid var(--border); border-radius:10px; padding:8px 10px; cursor:pointer; transition:border-color 0.12s; }
+  .top-chip { flex:0 0 auto; min-width:124px; background:#0d0d0d; border:1px solid var(--border); border-radius:10px; padding:8px 10px; cursor:pointer; transition:border-color 0.12s; text-align:left; font:inherit; color:inherit; }
+  .top-chip > span { display:block; }
+  .rowbtn { background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; text-decoration:underline; text-decoration-color:rgba(255,255,255,.35); text-underline-offset:3px; }
+  .linkbtn { background:none; border:0; padding:0 2px; font:inherit; color:var(--accent); text-decoration:underline; cursor:pointer; min-height:24px; }
+  .closex { min-width:44px; min-height:44px; }
   .top-chip:hover { border-color:var(--orange); }
   .top-chip.risk { border-color:rgba(239,68,68,0.45); }
   .top-chip .p { font-family:var(--disp); font-weight:700; font-size:13px; color:var(--text); white-space:nowrap; }
-  .top-chip .d { font-size:8px; color:var(--subtext); text-transform:capitalize; letter-spacing:0.5px; }
+  .top-chip .d { font-size:11px; color:var(--subtext); text-transform:capitalize; letter-spacing:0.5px; }
   .top-chip .y { font-family:var(--disp); font-weight:700; font-size:15px; margin-top:4px; }
   /* Pre-flight flag badges (docs/LP_SCANNER.md): block = red, warn = amber, info = grey. */
   .flags { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
@@ -135,11 +139,11 @@ body{background:transparent;font-family:var(--body);}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt=""/>&larr; CLUCK NORRIS HOME</a>
+<main class="wrap" id="main">
+  <a href="/" class="back-home"><img src="/cluck-norris-logo.jpg" alt=""/><span aria-hidden="true">&larr; </span>CLUCK NORRIS HOME</a>
 
   <div class="header">
-    <div class="header-icon">🔬</div>
+    <div class="header-icon" aria-hidden="true">🔬</div>
     <div>
       <div class="brand-mini">CLUCK NORRIS</div>
       <h1>LP PAIR SCANNER</h1>
@@ -150,58 +154,58 @@ body{background:transparent;font-family:var(--body);}
   <!-- Top Pools — compact horizontal scroller at the top; expand/collapse; doesn't push results down -->
   <div class="card" id="topCard" style="padding:11px 13px;">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <button id="topToggle" onclick="toggleTop()" style="background:none;border:none;color:var(--accent);font-family:var(--disp);font-weight:900;letter-spacing:1px;font-size:14px;cursor:pointer;padding:0;">🔥 TOP POOLS <span style="font-size:10px;color:var(--subtext);letter-spacing:0.5px;">— tap to expand</span> <span id="topCaret">▸</span></button>
-      <button class="top-tab" id="tab-trending" onclick="setTopKind('trending')">Trending</button>
-      <button class="top-tab on" id="tab-bluechip" onclick="setTopKind('bluechip')">Blue-chip</button>
+      <button type="button" id="topToggle" aria-expanded="false" aria-controls="topBody" onclick="toggleTop()" style="background:none;border:none;color:var(--accent);font-family:var(--disp);font-weight:900;letter-spacing:1px;font-size:14px;cursor:pointer;padding:0;"><span aria-hidden="true">🔥 </span>TOP POOLS <span style="font-size:11px;color:var(--subtext);letter-spacing:0.5px;">— tap to expand</span> <span id="topCaret" aria-hidden="true">▸</span></button>
+      <button type="button" class="top-tab" id="tab-trending" aria-pressed="false" onclick="setTopKind('trending')">Trending</button>
+      <button type="button" class="top-tab on" id="tab-bluechip" aria-pressed="true" onclick="setTopKind('bluechip')">Blue-chip</button>
       <span class="note-line" id="topUpdated" style="margin:0 0 0 auto;"></span>
     </div>
     <div id="topBody" style="display:none">
-      <div id="topRisk" style="display:none;margin:8px 0 0;padding:9px 11px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.4);border-radius:9px;font-family:var(--body);font-size:12.5px;line-height:1.5;color:#FCA5A5;">
-        ⚠️ <b>Mostly fresh memecoins — very high risk.</b> Those huge yields are real fee numbers, but these pools can lose most of their value or rug in hours; IL + a dying token routinely wipe out far more than the fees pay. High yield ≠ safe. <b>Not financial advice.</b>
+      <div id="topRisk" role="note" style="display:none;margin:8px 0 0;padding:9px 11px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.4);border-radius:9px;font-family:var(--body);font-size:12.5px;line-height:1.5;color:#FCA5A5;">
+        <span aria-hidden="true">⚠️ </span><b>Mostly fresh memecoins — very high risk.</b> Those huge yields are real fee numbers, but these pools can lose most of their value or rug in hours; IL + a dying token routinely wipe out far more than the fees pay. High yield ≠ safe. <b>Not financial advice.</b>
       </div>
-      <div class="top-strip" id="topStrip"><span class="muted" style="padding:8px;"><span class="spin"></span> loading…</span></div>
+      <div class="top-strip" id="topStrip" role="group" aria-label="Top pools (scrolls sideways)"><span class="muted" style="padding:8px;"><span class="spin"></span> loading…</span></div>
       <div class="note-line" id="topNote" style="margin:0;">Durable, won’t-disappear projects — majors, stables, LSTs, BTC/ETH — ranked by 7-day-avg fee yield. The long-term board. Swipe ➜ &nbsp;·&nbsp; tap any for the details.</div>
     </div>
   </div>
 
   <div class="scan-card">
-    <div class="scan-head">🔎 SCAN ANY PAIR OR TOKEN</div>
+    <h2 class="scan-head"><span aria-hidden="true" style="-webkit-text-fill-color:initial">🔎 </span>SCAN ANY PAIR OR TOKEN</h2>
     <div class="scan-sub">Real fee yield across every Solana DEX — not made-up APRs. One token = every pair it trades in.</div>
     <div class="pair-row">
-      <div class="f"><label class="fld">TOKEN A (name/symbol or contract)</label><input type="text" id="tokenA" placeholder="PEPE" autocomplete="off"/><div class="ac-drop" id="acA"></div></div>
+      <div class="f"><label class="fld" for="tokenA">TOKEN A (name/symbol or contract)</label><input type="text" id="tokenA" placeholder="PEPE" autocomplete="off"/><div class="ac-drop" id="acA"></div></div>
       <div class="vs">/</div>
-      <div class="f"><label class="fld">TOKEN B <span style="color:var(--subtext)">(optional — blank = all pairs)</span></label><input type="text" id="tokenB" placeholder="optional — all pairs" autocomplete="off"/><div class="ac-drop" id="acB"></div></div>
+      <div class="f"><label class="fld" for="tokenB">TOKEN B <span style="color:var(--subtext)">(optional — blank = all pairs)</span></label><input type="text" id="tokenB" placeholder="optional — all pairs" autocomplete="off"/><div class="ac-drop" id="acB"></div></div>
     </div>
-    <label class="fld" style="margin-top:14px;">YOUR DEPOSIT (USD, optional — for $/day estimate)</label>
+    <label class="fld" for="amount" style="margin-top:14px;">YOUR DEPOSIT (USD, optional — for $/day estimate)</label>
     <input type="number" id="amount" placeholder="5000" min="0"/>
-    <div class="quick">
-      <button onclick="quickToken('BONK')">BONK · all pairs</button>
-      <button onclick="quickToken('JUP')">JUP · all pairs</button>
-      <button onclick="quick('JUP','USDC')">JUP / USDC</button>
-      <button onclick="quick('SOL','USDC')">SOL / USDC</button>
-      <button onclick="quick('cbBTC','SOL')">cbBTC / SOL</button>
+    <div class="quick" role="group" aria-label="Quick picks">
+      <button type="button" onclick="quickToken('BONK')">BONK · all pairs</button>
+      <button type="button" onclick="quickToken('JUP')">JUP · all pairs</button>
+      <button type="button" onclick="quick('JUP','USDC')">JUP / USDC</button>
+      <button type="button" onclick="quick('SOL','USDC')">SOL / USDC</button>
+      <button type="button" onclick="quick('cbBTC','SOL')">cbBTC / SOL</button>
     </div>
-    <button class="scan-btn" id="scanBtn" onclick="runScan()">SCAN POOLS</button>
+    <button type="button" class="scan-btn" id="scanBtn" onclick="runScan()">SCAN POOLS</button>
     <div class="scan-divide">
-      <label class="fld">⚡ POWER USER — paste a pool address to jump straight to a pool's details</label>
+      <label class="fld" for="poolAddr"><span aria-hidden="true">⚡ </span>POWER USER — paste a pool address to jump straight to a pool's details</label>
       <div style="display:flex;gap:8px;">
         <input type="text" id="poolAddr" placeholder="pool address" autocomplete="off" style="flex:1;"/>
-        <button class="ask-btn" id="poolBtn" onclick="directPool()" style="margin:0;white-space:nowrap;">SIMULATE →</button>
+        <button type="button" class="ask-btn" id="poolBtn" onclick="directPool()" style="margin:0;white-space:nowrap;">SIMULATE →</button>
       </div>
     </div>
   </div>
 
-  <div class="err" id="err"></div>
+  <div class="err" id="err" role="alert"></div>
 
   <div id="results" class="hidden">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <div style="font-family:var(--disp);font-weight:900;letter-spacing:1px;font-size:18px;" id="pairTitle"></div>
+        <h2 style="font-family:var(--disp);font-weight:900;letter-spacing:1px;font-size:18px;" id="pairTitle" tabindex="-1"></h2>
         <span id="ilBadge" class="badge"></span>
       </div>
       <div id="ilNote" class="note-line"></div>
       <div id="scanCtl" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:9px 14px;margin:10px 0 4px;padding:9px 11px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:10px;font-family:var(--body);font-size:12px;">
-        <label style="display:flex;align-items:center;gap:6px;color:#9CA3AF;">Sort
+        <label style="display:flex;align-items:center;gap:6px;color:#cbd5e1;">Sort
           <select id="ctlSort" onchange="paintRows()" style="background:#1a1a1a;color:#eee;border:1px solid rgba(255,255,255,0.15);border-radius:7px;padding:4px 7px;font-size:12px;cursor:pointer;">
             <option value="best">Best pick</option>
             <option value="yield">Yield/day</option>
@@ -213,40 +217,42 @@ body{background:transparent;font-family:var(--body);}
         <label style="display:flex;align-items:center;gap:5px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="ctlFee" onchange="paintRows()" style="cursor:pointer;"> Fee-readable only</label>
         <label style="display:flex;align-items:center;gap:5px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="ctlIdle" onchange="paintRows()" style="cursor:pointer;"> Hide idle</label>
         <label style="display:flex;align-items:center;gap:5px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="ctlRisk" onchange="paintRows()" style="cursor:pointer;"> Hide high-risk</label>
-        <span id="ctlCount" style="margin-left:auto;color:#9CA3AF;"></span>
+        <span id="ctlCount" role="status" aria-live="polite" style="margin-left:auto;color:#9CA3AF;"></span>
       </div>
-      <div style="overflow-x:auto;margin-top:8px;">
+      <div style="overflow-x:auto;margin-top:8px;" tabindex="0" role="region" aria-label="Pools table (scrolls sideways)">
         <table>
-          <thead><tr><th id="col1Head">DEX</th><th>Fee</th><th>TVL</th><th>24h Vol</th><th>Yield/d<br><span style="font-weight:400;color:var(--subtext)">7d-avg</span></th><th id="estHead">Est $/day</th></tr></thead>
+          <caption class="ck-sr-only">Liquidity pools found, with fee tier, TVL, 24 hour volume, fee yield per day and estimated earnings per day. Press the pool name in a row for its full detail.</caption>
+          <thead><tr><th scope="col" id="col1Head">DEX</th><th scope="col">Fee</th><th scope="col">TVL</th><th scope="col">24h Vol</th><th scope="col">Yield/d<br><span style="font-weight:400;color:var(--subtext)">7d-avg</span></th><th scope="col" id="estHead">Est $/day</th></tr></thead>
           <tbody id="poolRows"></tbody>
         </table>
       </div>
       <details class="excl hidden" id="exclBox"><summary id="exclSum"></summary><div id="exclList"></div></details>
       <div class="note-line" id="riskNote"></div>
       <div class="note-line" id="rankNote"></div>
-      <div class="note-line" style="color:var(--accent);">👆 Tap any pool for its full detail — fees, depth &amp; volatility.</div>
-      <button class="ask-btn" id="shareBtn" onclick="shareCard()" style="margin-top:12px;">📸 SHARE THIS SCAN (PNG CARD)</button>
+      <div class="note-line" style="color:var(--accent);"><span aria-hidden="true">👆 </span>Tap any pool for its full detail — fees, depth &amp; volatility.</div>
+      <button type="button" class="ask-btn" id="shareBtn" onclick="shareCard()" style="margin-top:12px;"><span aria-hidden="true">📸 </span>SHARE THIS SCAN (PNG CARD)</button>
     </div>
 
-    <div class="card hidden" id="deepdive"></div>
+    <div class="card hidden" id="deepdive" role="region" aria-label="Pool detail"></div>
 
     <div class="card" id="askCard">
-      <div style="font-family:var(--disp);font-weight:700;letter-spacing:1px;color:var(--accent);font-size:14px;margin-bottom:4px;">🐔 ASK CLUCK ABOUT THESE POOLS</div>
+      <h2 style="font-family:var(--disp);font-weight:700;letter-spacing:1px;color:var(--accent);font-size:14px;margin-bottom:4px;"><span aria-hidden="true">🐔 </span>ASK CLUCK ABOUT THESE POOLS</h2>
       <div class="note-line" style="margin:0 0 10px;">Cluck reads the live numbers above and answers — grounded, not generic.</div>
+      <label for="askQ" class="ck-sr-only">Your question about these pools</label>
       <textarea class="ask-q" id="askQ" placeholder="Which pool is best for my size, and what should I watch out for?"></textarea>
-      <button class="ask-btn" id="askBtn" onclick="askCluck()">ASK CLUCK</button>
-      <div class="answer" id="answer"></div>
+      <button type="button" class="ask-btn" id="askBtn" onclick="askCluck()">ASK CLUCK</button>
+      <div class="answer" id="answer" role="region" aria-label="Cluck's answer"></div>
     </div>
   </div>
 
-  <a href="/#lplab" class="crosslink">⚗️ New to this? Learn it in the LP Lab → 15 lessons on pools, fees &amp; IL</a>
+  <a href="/#lplab" class="crosslink"><span aria-hidden="true">⚗️ </span>New to this? Learn it in the LP Lab → 15 lessons on pools, fees &amp; IL</a>
 
   <div class="card" style="margin-top:16px;">
     <div class="disclaimer">
       <b>Informational only — NOT financial advice.</b> Providing liquidity carries impermanent-loss and smart-contract risk. Earnings estimates use a calibrated model and are not guarantees. Always do your own research. Fee tiers read live (Meteora DLMM &amp; DAMM v2, Orca, Raydium, PumpSwap, PancakeSwap v3, Byreal, FluxBeam, Saros); a few smaller DEXs aren't wired yet and honestly show "—". Proprietary/dark AMMs you can't retail-LP (HumidiFi, SolFi, ZeroFi) are excluded by design.
     </div>
   </div>
-</div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -257,9 +263,10 @@ body{background:transparent;font-family:var(--body);}
   function withKey(u){ return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'key=' + encodeURIComponent(LPKEY); }
   if (!LPKEY) document.addEventListener('DOMContentLoaded', function(){
     var b = document.createElement('div');
-    b.style.cssText = 'background:#7f1d1d;color:#fecaca;padding:10px 14px;font:12px monospace;text-align:center';
+    b.style.cssText = 'background:#7f1d1d;color:#fecaca;padding:10px 14px;font:12.5px monospace;text-align:center';
     b.textContent = 'Operator tool — open with ?key=YOUR_PREMIUM_ACCESS_KEY (it is remembered on this device).';
-    document.body.prepend(b);
+    b.setAttribute('role','alert');
+    var mn=document.getElementById('main'); if(mn) mn.prepend(b); else document.body.prepend(b);
   });
 </script>
 <script>
@@ -275,13 +282,13 @@ body{background:transparent;font-family:var(--body);}
   // ── Pre-flight flags. Every string (token symbols, flag text, reasons) is escaped — token names
   // and symbols are attacker-controlled. block = red, warn = amber, info = grey.
   var FLAG_LABEL={transfer_fee:'TRANSFER FEE',display_multiplier:'DISPLAY ×',permanent_delegate:'CLAWBACK KEY',pausable:'PAUSABLE',paused:'PAUSED',transfer_hook:'TRANSFER HOOK',hook_authority:'HOOK AUTH',default_frozen:'STARTS FROZEN',freeze_authority:'FREEZE KEY',mint_authority:'MINT KEY',temporary:'PRE-IPO WRAPPER',unverified:'NOT VERIFIED',jupiter_unknown:'VERIFY MINT',unknown:'RISK UNREAD',epoch_unknown:'FEE MAY BE STALE',fee_mode_quote:'FEES: QUOTE ONLY',fee_mode_input:'FEES: INPUT TOKEN'};
-  function flagBadge(f){
+  function flagBadge(f, withTip){
     var lvl=(f.level==='block'||f.level==='warn')?f.level:'info';
     var label=FLAG_LABEL[f.code]||String(f.code||'flag');
     var tip=(f.symbol?f.symbol+': ':'')+(f.text||'');
-    return '<span class="flag flag-'+lvl+'" title="'+esc(tip)+'">'+(f.symbol?esc(f.symbol)+' · ':'')+esc(label)+'</span>';
+    return '<span class="flag flag-'+lvl+'" title="'+esc(tip)+'">'+(f.symbol?esc(f.symbol)+' · ':'')+esc(label)+(withTip&&f.text?'<span class="ck-sr-only"> — '+esc(f.text)+'</span>':'')+(lvl==='block'?'<span class="ck-sr-only"> (blocking risk)</span>':lvl==='warn'?'<span class="ck-sr-only"> (warning)</span>':'')+'</span>';
   }
-  function flagsHtml(flags){ return (flags&&flags.length) ? '<div class="flags">'+flags.map(flagBadge).join('')+'</div>' : ''; }
+  function flagsHtml(flags){ return (flags&&flags.length) ? '<span class="flags" role="group" aria-label="Warnings">'+flags.map(function(f){ return flagBadge(f,true); }).join('')+'</span>' : ''; }
   function flagListHtml(flags){
     if(!flags||!flags.length) return '';
     return '<ul class="flag-list">'+flags.map(function(f){ return '<li>'+flagBadge(f)+' '+esc(f.text||'')+'</li>'; }).join('')+'</ul>';
@@ -292,15 +299,15 @@ body{background:transparent;font-family:var(--body);}
     if(!ex.length){ box.classList.add('hidden'); }
     else {
       box.classList.remove('hidden');
-      document.getElementById('exclSum').textContent='⛔ '+ex.length+' pool'+(ex.length===1?'':'s')+' left out of the ranking — a token in them charges a transfer fee';
+      document.getElementById('exclSum').innerHTML='<span aria-hidden="true">⛔ </span>'+ex.length+' pool'+(ex.length===1?'':'s')+' left out of the ranking — a token in them charges a transfer fee';
       document.getElementById('exclList').innerHTML=ex.map(function(p){
         return '<div class="ex-row"><b>'+esc(p.pair||p.name||p.address)+'</b> <span class="muted">· '+esc(p.dex)+' · TVL '+fmt(p.tvlUsd)+'</span>'
           +'<div>'+esc(p.excludedReason||'')+'</div>'+flagsHtml(p.flags)+'</div>';
       }).join('')
-      +'<button class="ask-btn" style="margin-top:10px;" onclick="setIncludeRisky(true)">RANK THEM ANYWAY</button>';
+      +'<button type="button" class="ask-btn" style="margin-top:10px;" onclick="setIncludeRisky(true)">RANK THEM ANYWAY</button>';
     }
     note.innerHTML = includeRisky
-      ? 'Risky pools are ranked alongside the rest — read each badge first. <a href="#" onclick="setIncludeRisky(false);return false;" style="color:var(--accent);">Hide them again</a>'
+      ? 'Risky pools are ranked alongside the rest — read each badge first. <button type="button" class="linkbtn" onclick="setIncludeRisky(false)">Hide them again</button>'
       : '';
   }
   function setIncludeRisky(v){ includeRisky=!!v; runScan(); }
@@ -309,7 +316,7 @@ body{background:transparent;font-family:var(--body);}
   var lastMode='pair';
   function quick(a,b){ var iA=document.getElementById('tokenA'),iB=document.getElementById('tokenB'); iA.value=a;iA.dataset.mint='';iB.value=b;iB.dataset.mint=''; runScan(); }
   function quickToken(a){ var iA=document.getElementById('tokenA'),iB=document.getElementById('tokenB'); iA.value=a;iA.dataset.mint='';iB.value='';iB.dataset.mint=''; runScan(); }
-  function showErr(m){ var e=document.getElementById('err'); e.textContent=m; e.classList.add('show'); }
+  function showErr(m){ var e=document.getElementById('err'); e.textContent=m; e.classList.add('show'); CluckUtil.announce(m,{assertive:true}); }   // #err toggles display, so say it through the shared alert region too
   function clearErr(){ document.getElementById('err').classList.remove('show'); }
 
   async function runScan(){
@@ -319,24 +326,29 @@ body{background:transparent;font-family:var(--body);}
     var b=(iB.dataset.mint||iB.value.trim());          // blank ⇒ single-token mode (all pairs)
     var amt=document.getElementById('amount').value.trim();
     var btn=document.getElementById('scanBtn');
-    btn.disabled=true; btn.innerHTML='<span class="spin"></span> SCANNING...';
+    btn.disabled=true; btn.innerHTML='<span class="spin" aria-hidden="true"></span> SCANNING...'; CluckUtil.announce('Scanning pools…');
     try{
       if(!b){
         // SINGLE-TOKEN MODE — every pair this token trades in, across all DEXs
         var r=await fetch(withKey('/api/lp-token?token='+encodeURIComponent(a)+(amt?('&amount='+encodeURIComponent(amt)):'')+riskQs()));
         var d=await r.json();
         if(!d.success){ showErr(d.error||'Scan failed'); return; }
-        lastMode='token'; lastScan=d; renderTokenScan(d);
+        lastMode='token'; lastScan=d; renderTokenScan(d); doneScan(d);
       } else {
         var url=withKey('/api/lp-scan?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b)+(amt?('&amount='+encodeURIComponent(amt)):'')+riskQs());
         var r2=await fetch(url); var d2=await r2.json();
         if(!d2.success){ showErr(d2.error||'Scan failed'); return; }
-        lastMode='pair'; lastScan=d2; renderScan(d2);
+        lastMode='pair'; lastScan=d2; renderScan(d2); doneScan(d2);
       }
     }catch(e){ showErr('Network error — try again.'); }
     finally{ btn.disabled=false; btn.textContent='SCAN POOLS'; }
   }
 
+  // After a scan the user asked for: say what came back and put focus on the results heading.
+  function doneScan(d){
+    var n=(d.pools||[]).length, best=(d.pools||[]).filter(function(p){return p.feeTier!=null;})[0];
+    CluckUtil.focusAfter('#pairTitle',{announce:'Scan finished: '+n+' pool'+(n===1?'':'s')+' for '+(document.getElementById('pairTitle').textContent||'this search')+'.'+(best?' Best pick: '+(d.pool||best.pair||best.dex)+' on '+best.dex+'.':'')+((d.excluded||[]).length?' '+d.excluded.length+' left out of the ranking.':'')});
+  }
   // The server's #1 pick (first fee-readable pool in its ranked order). Pinned by address so
   // sorting the table never moves the ★ crown off the actual best pick.
   var bestAddr=null;
@@ -370,15 +382,15 @@ body{background:transparent;font-family:var(--body);}
     var isBest=p.address===bestAddr;
     var yv=yieldOf(p);
     var trendColor = p.volTrend==='spiking'?'#FCD34D':p.volTrend==='cooling'?'#9CA3AF':'#6EE7B7';
-    var trendCell = p.volTrend ? '<div style="font-size:9px;color:'+trendColor+';letter-spacing:0.5px;">'+esc(p.volTrend)+'</div>' : '';
-    var crown = isBest?'<span class="crown">★ </span>':'';
+    var trendCell = p.volTrend ? '<div style="font-size:11px;color:'+trendColor+';letter-spacing:0.5px;">'+esc(p.volTrend)+'</div>' : '';
+    var crown = isBest?'<span class="crown" aria-hidden="true">★ </span><span class="ck-sr-only">Best pick: </span>':'';
     var firstCell;
     if(mode==='token'){
-      var ilDot = p.ilRisk ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:'+(IL_COLOR[p.ilRisk.level]||'#9CA3AF')+';margin-right:6px;" title="IL: '+esc(p.ilRisk.level)+'"></span>' : '';
-      var dead = (p.volume&&p.volume.h24>0)?'':' <span style="font-size:8px;color:#9CA3AF;">idle</span>';
-      firstCell='<td>'+ilDot+'<span class="dex">'+crown+esc(p.pair||'?')+'</span>'+dead+'<div class="dexcol" style="font-size:9px;color:'+dexColor(p.dex)+';text-transform:capitalize;">'+esc(p.dex)+'</div>'+flagsHtml(p.flags)+'</td>';
+      var ilDot = p.ilRisk ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:'+(IL_COLOR[p.ilRisk.level]||'#9CA3AF')+';margin-right:6px;" aria-hidden="true"></span><span class="ck-sr-only">IL risk '+esc(p.ilRisk.level)+': </span>' : '';
+      var dead = (p.volume&&p.volume.h24>0)?'':' <span style="font-size:11px;color:#9CA3AF;">idle</span>';
+      firstCell='<td>'+ilDot+'<button type="button" class="rowbtn" aria-label="Pool details: '+esc(p.pair||'?')+' on '+esc(p.dex)+'"><span class="dex">'+crown+esc(p.pair||'?')+'</span></button>'+dead+'<div class="dexcol" style="font-size:11px;color:'+dexColor(p.dex)+';text-transform:capitalize;">'+esc(p.dex)+'</div>'+flagsHtml(p.flags)+'</td>';
     } else {
-      firstCell='<td><span class="dex">'+crown+esc(p.dex)+'</span>'+flagsHtml(p.flags)+'</td>';
+      firstCell='<td><button type="button" class="rowbtn" aria-label="Pool details: '+esc(p.dex)+(p.feeTier!=null?', fee '+esc(p.feeTier)+'%':'')+'"><span class="dex">'+crown+esc(p.dex)+'</span></button>'+flagsHtml(p.flags)+'</td>';
     }
     return '<tr class="clk '+(isBest?'best':'')+'" data-pool="'+esc(p.address)+'" data-dex="'+esc(p.dex)+'">'
       +firstCell
@@ -483,17 +495,18 @@ body{background:transparent;font-family:var(--body);}
   var topKind='bluechip', topLoaded={}, topEverOpened=false;
   function toggleTop(){
     var b=document.getElementById('topBody'); var open=b.style.display!=='none';
-    b.style.display=open?'none':''; document.getElementById('topCaret').textContent=open?'▸':'▾';
+    b.style.display=open?'none':''; document.getElementById('topCaret').textContent=open?'▸':'▾'; document.getElementById('topToggle').setAttribute('aria-expanded',open?'false':'true');
     // Lazy-load: only fetch the board the first time it's expanded (it's collapsed by default now).
     if(!open && !topEverOpened){ topEverOpened=true; loadTopPools(); }
   }
   function setTopKind(k){
     // Clicking a tab also expands the (default-collapsed) panel so the result is visible.
-    var tb=document.getElementById('topBody'); if(tb.style.display==='none'){ tb.style.display=''; document.getElementById('topCaret').textContent='▾'; topEverOpened=true; }
+    var tb=document.getElementById('topBody'); if(tb.style.display==='none'){ tb.style.display=''; document.getElementById('topCaret').textContent='▾'; document.getElementById('topToggle').setAttribute('aria-expanded','true'); topEverOpened=true; }
     if(k===topKind && topLoaded[k]) return;
     topKind=k;
     document.getElementById('tab-trending').className='top-tab'+(k==='trending'?' on':'');
     document.getElementById('tab-bluechip').className='top-tab'+(k==='bluechip'?' on':'');
+    document.getElementById('tab-trending').setAttribute('aria-pressed',String(k==='trending')); document.getElementById('tab-bluechip').setAttribute('aria-pressed',String(k==='bluechip'));
     document.getElementById('topNote').innerHTML = k==='trending'
       ? 'Hottest pairs right now across every Solana DEX, hourly. Memecoins included — real yield where priceable, else “—”. Swipe ➜ · tap for the details.'
       : 'Durable, won’t-disappear projects — majors, stables, LSTs, BTC/ETH — ranked by 7-day-avg fee yield. The long-term board. Swipe ➜ · tap for the details.';
@@ -513,15 +526,15 @@ body{background:transparent;font-family:var(--body);}
         var yv = p.feeYield7dPctDay!=null ? p.feeYield7dPctDay : p.feeYieldPctDay;
         var lvl = (p.ilRisk && p.ilRisk.level) || '';
         var risky = (p.dex==='pumpswap') || (lvl==='high');
-        var dot = lvl ? '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:'+(ilColor[lvl]||'#9CA3AF')+';margin-right:5px;vertical-align:middle;"></span>' : '';
+        var dot = lvl ? '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:'+(ilColor[lvl]||'#9CA3AF')+';margin-right:5px;vertical-align:middle;" aria-hidden="true"></span><span class="ck-sr-only">IL risk '+esc(lvl)+': </span>' : '';
         var yColor = risky ? '#FCD34D' : '#6EE7B7';
         var yStr = yv!=null ? (yv+'%/d') : '—';
-        html+='<div class="top-chip'+(risky?' risk':'')+'" style="border-left:3px solid '+dexColor(p.dex)+'" data-pool="'+esc(p.address)+'" data-dex="'+esc(p.dex)+'" data-label="'+esc(p.pair||'')+'">'
-          +'<div class="p">'+dot+esc(p.pair||'?')+'</div>'
-          +'<div class="d dexcol" style="color:'+dexColor(p.dex)+'">'+esc(p.dex)+(risky?' · ⚠ risk':'')+'</div>'
-          +'<div class="y" style="color:'+yColor+'">'+yStr+'</div>'
+        html+='<button type="button" class="top-chip'+(risky?' risk':'')+'" style="border-left:3px solid '+dexColor(p.dex)+'" data-pool="'+esc(p.address)+'" data-dex="'+esc(p.dex)+'" data-label="'+esc(p.pair||'')+'">'
+          +'<span class="p">'+dot+esc(p.pair||'?')+'</span>'
+          +'<span class="d dexcol" style="color:'+dexColor(p.dex)+'">'+esc(p.dex)+(risky?' · <span aria-hidden="true">⚠ </span>risk':'')+'</span>'
+          +'<span class="y" style="color:'+yColor+'">'+yStr+'</span>'
           +flagsHtml((p.flags||[]).filter(function(f){ return f.level!=='info'; }))
-          +'</div>';
+          +'</button>';
       });
       strip.innerHTML=html;
       Array.prototype.forEach.call(strip.querySelectorAll('.top-chip'), function(el){
@@ -534,22 +547,30 @@ body{background:transparent;font-family:var(--body);}
 
   // ── Pool deep-dive + range/earnings simulator ──────────────────────────────
   var ddState = null; // { pool, dex, width }
+  var ddOpener = null;
   async function openDeepDive(pool, dex, width){
     if(!pool) return;
     ddState={ pool:pool, dex:dex, width:width||null };
     var dd=document.getElementById('deepdive');
     dd.classList.remove('hidden');
-    dd.innerHTML='<button class="closex" onclick="closeDD()">✕</button><div class="sim-head">'+esc(dex||'Pool')+' deep-dive</div><div class="sim-sub" style="margin-top:10px;"><span class="spin"></span> loading pool detail…</div>';
+    ddOpener=document.activeElement;
+    dd.innerHTML='<button type="button" class="closex" onclick="closeDD()" aria-label="Close pool details">✕</button><h3 class="sim-head" id="ddHead" tabindex="-1">'+esc(dex||'Pool')+' deep-dive</h3><div class="sim-sub" style="margin-top:10px;"><span class="spin" aria-hidden="true"></span> loading pool detail…</div>';
+    CluckUtil.announce('Loading pool detail…');
     dd.scrollIntoView({behavior:'smooth', block:'start'});
     var amt=document.getElementById('amount').value.trim();
     try{
       var url=withKey('/api/lp-pool?pool='+encodeURIComponent(pool)+(amt?('&amount='+encodeURIComponent(amt)):'')+(width?('&width='+encodeURIComponent(width)):''));
       var r=await fetch(url); var d=await r.json();
-      if(!d.success){ dd.innerHTML='<button class="closex" onclick="closeDD()">✕</button><div class="sim-sub" style="color:#FCA5A5;">'+esc(d.error||'Could not load this pool.')+'</div>'; return; }
+      if(!d.success){ dd.innerHTML='<button type="button" class="closex" onclick="closeDD()" aria-label="Close pool details">✕</button><div class="sim-sub" style="color:#FCA5A5;" role="alert">'+esc(d.error||'Could not load this pool.')+'</div>'; return; }
       renderDeepDive(d);
-    }catch(e){ dd.innerHTML='<button class="closex" onclick="closeDD()">✕</button><div class="sim-sub" style="color:#FCA5A5;">Network error — try again.</div>'; }
+    }catch(e){ dd.innerHTML='<button type="button" class="closex" onclick="closeDD()" aria-label="Close pool details">✕</button><div class="sim-sub" style="color:#FCA5A5;" role="alert">Network error — try again.</div>'; }
   }
-  function closeDD(){ document.getElementById('deepdive').classList.add('hidden'); }
+  function closeDD(){
+    document.getElementById('deepdive').classList.add('hidden');
+    // focus goes back to the pool you opened (or the results heading), never to <body>
+    var o=ddOpener; ddOpener=null;
+    if(o && o.isConnected && o.focus) o.focus(); else { var h=document.getElementById('pairTitle'); if(h) h.focus(); }
+  }
 
   function renderDeepDive(d){
     var p=d.pool||{}, v=d.volatility||{};
@@ -576,15 +597,15 @@ body{background:transparent;font-family:var(--body);}
     var riskBanner = highRisk ? '<div style="margin:10px 0 4px;padding:9px 11px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.4);border-radius:9px;font-family:var(--body);font-size:13px;line-height:1.5;color:#FCA5A5;">⚠️ <b>High-risk pool.</b> '+(p.dex==='pumpswap'?'Fresh memecoin AMM — the token can lose most of its value or rug fast. ':'')+'Any fee estimate ignores impermanent loss and the token going to zero, which routinely dwarf fees here. High yield ≠ safe. Not financial advice.</div>' : '';
     var addr = (ddState && ddState.pool) || p.address || '';
     var poolLinks = addr ? '<div class="sim-sub" style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">'
-      +'<span style="color:#9C7E68;">View pool →</span>'
-      +'<a href="https://www.geckoterminal.com/solana/pools/'+encodeURIComponent(addr)+'" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none;">📊 GeckoTerminal ↗</a>'
-      +'<a href="https://dexscreener.com/solana/'+encodeURIComponent(addr)+'" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none;">📈 DexScreener ↗</a>'
-      +'<a href="https://solscan.io/account/'+encodeURIComponent(addr)+'" target="_blank" rel="noopener" style="color:#9C7E68;font-weight:700;text-decoration:none;">🔎 Solscan ↗</a>'
+      +'<span style="color:var(--sub);">View pool →</span>'
+      +'<a href="https://www.geckoterminal.com/solana/pools/'+encodeURIComponent(addr)+'" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:underline;"><span aria-hidden="true">📊 </span>GeckoTerminal <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a>'
+      +'<a href="https://dexscreener.com/solana/'+encodeURIComponent(addr)+'" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:underline;"><span aria-hidden="true">📈 </span>DexScreener <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a>'
+      +'<a href="https://solscan.io/account/'+encodeURIComponent(addr)+'" target="_blank" rel="noopener" style="color:var(--sub);font-weight:700;text-decoration:underline;"><span aria-hidden="true">🔎 </span>Solscan <span aria-hidden="true">↗</span><span class="ck-sr-only"> (opens in a new tab)</span></a>'
       +'</div>' : '';
     var dd=document.getElementById('deepdive');
     dd.innerHTML=''
-      +'<button class="closex" onclick="closeDD()">✕</button>'
-      +'<div class="sim-head">'+esc(p.dex||'')+' · '+esc(p.name||'pool')+'</div>'
+      +'<button type="button" class="closex" onclick="closeDD()" aria-label="Close pool details">✕</button>'
+      +'<h3 class="sim-head" id="ddHead" tabindex="-1">'+esc(p.dex||'')+' · '+esc(p.name||'pool')+'</h3>'
       +'<div class="sim-sub">POOL DETAIL — fees, depth &amp; volatility for a buy-and-hold LP position</div>'
       +poolLinks
       +riskBanner
@@ -601,6 +622,7 @@ body{background:transparent;font-family:var(--body);}
       +(amt?'':'<div class="note-line" style="color:var(--accent);">💡 Enter a deposit amount above &amp; tap the pool again for a passive $/day estimate.</div>')
       +'<div class="note-line">Estimate = your proportional share of the pool’s fees as a passive, buy-and-hold LP (no rebalancing). “Daily swing” is how far the price typically moves in a day — the wider you set your range, the more of that swing you stay in range for. Tighter ranges can earn more but require active management; that’s an advanced strategy, not assumed here.</div>'
       +'<div class="note-line" style="color:#FCA5A5;">IL risk: '+esc(il.level)+' — '+esc(il.note)+'</div>';
+    CluckUtil.focusAfter('#ddHead',{announce:'Pool detail loaded: '+(p.dex||'')+' '+(p.name||'pool')+'. TVL '+fmt(p.tvlUsd)+', fee tier '+feeStr+'.'});
   }
 
   function shareCard(){
@@ -614,6 +636,7 @@ body{background:transparent;font-family:var(--body);}
     var btn=document.getElementById('shareBtn'); var old=btn.textContent;
     Promise.resolve(CluckUtil.copyText(tweet)).then(function(okc){
       btn.textContent = okc===false ? '✓ CARD OPENED (copy caption from the card)' : '✓ CARD OPENED · CAPTION COPIED';
+      CluckUtil.announce(okc===false ? 'Card opened in a new tab. Copy the caption from the card.' : 'Card opened in a new tab. Caption copied.');
       setTimeout(function(){btn.textContent=old;},2200);
     });
   }
@@ -623,7 +646,7 @@ body{background:transparent;font-family:var(--body);}
     var q=document.getElementById('askQ').value.trim();
     if(q.length<3){ q='Which pool is best for my size, and what should I watch out for?'; }
     var btn=document.getElementById('askBtn'), ans=document.getElementById('answer');
-    btn.disabled=true; btn.innerHTML='<span class="spin"></span> CLUCK IS THINKING...';
+    btn.disabled=true; btn.innerHTML='<span class="spin" aria-hidden="true"></span> CLUCK IS THINKING...'; CluckUtil.announce('Cluck is thinking…');
     ans.classList.remove('show');
     try{
       var r=await fetch('/api/lp-ask',{method:'POST',headers:{'Content-Type':'application/json','x-premium-key':LPKEY},
@@ -631,45 +654,64 @@ body{background:transparent;font-family:var(--body);}
       var d=await r.json();
       ans.textContent = d.success ? d.answer : ('🐔 '+(d.error||'Cluck is hoarse — try again.'));
       ans.classList.add('show');
-    }catch(e){ ans.textContent='🐔 Network error — try again.'; ans.classList.add('show'); }
+      CluckUtil.focusAfter(ans,{announce:'Cluck answered. The answer is below.'});
+    }catch(e){ ans.textContent='🐔 Network error — try again.'; ans.classList.add('show'); CluckUtil.announce('Network error — try again.',{assertive:true}); }
     finally{ btn.disabled=false; btn.textContent='ASK CLUCK'; }
   }
 
   // Allow Enter in token fields to scan
   ['tokenA','tokenB','amount'].forEach(function(id){
-    document.getElementById(id).addEventListener('keydown',function(e){ if(e.key==='Enter') runScan(); });
+    document.getElementById(id).addEventListener('keydown',function(e){ if(e.key==='Enter' && !document.getElementById(id).getAttribute('aria-activedescendant')) runScan(); });
   });
   document.getElementById('poolAddr').addEventListener('keydown',function(e){ if(e.key==='Enter') directPool(); });
 
   // Token search-as-you-type. Picking a result stores the exact mint (dataset.mint) so the
   // scan uses that token precisely; typing again clears it (falls back to symbol resolution).
   function attachAutocomplete(inputId, dropId){
-    var input=document.getElementById(inputId), drop=document.getElementById(dropId), t;
+    var input=document.getElementById(inputId), drop=document.getElementById(dropId), t, activeIdx=-1;
+    // ARIA combobox: the input keeps focus, the suggestions are a listbox, arrows move through them.
+    input.setAttribute('role','combobox'); input.setAttribute('aria-autocomplete','list'); input.setAttribute('aria-expanded','false'); input.setAttribute('aria-controls',dropId);
+    drop.setAttribute('role','listbox'); drop.setAttribute('aria-label','Token suggestions for '+(inputId==='tokenA'?'token A':'token B'));
+    function opts(){ return drop.querySelectorAll('.ac-item'); }
+    function closeDrop(){ drop.classList.remove('show'); input.setAttribute('aria-expanded','false'); input.removeAttribute('aria-activedescendant'); activeIdx=-1; }
+    function pick(el){ input.value=el.getAttribute('data-sym'); input.dataset.mint=el.getAttribute('data-mint'); closeDrop(); CluckUtil.announce('Selected '+el.getAttribute('data-sym')+'.'); }
+    function setActive(i){
+      var o=opts(); if(!o.length) return;
+      activeIdx=(i+o.length)%o.length;
+      Array.prototype.forEach.call(o,function(el,k){ el.setAttribute('aria-selected',k===activeIdx?'true':'false'); el.classList.toggle('act',k===activeIdx); });
+      input.setAttribute('aria-activedescendant',o[activeIdx].id); o[activeIdx].scrollIntoView({block:'nearest'});
+    }
+    input.addEventListener('keydown',function(e){
+      if(!drop.classList.contains('show')) return;
+      if(e.key==='ArrowDown'){ e.preventDefault(); setActive(activeIdx+1); }
+      else if(e.key==='ArrowUp'){ e.preventDefault(); setActive(activeIdx<0?-1:activeIdx-1); }
+      else if(e.key==='Escape'){ e.preventDefault(); closeDrop(); }
+      else if(e.key==='Enter' && activeIdx>=0){ e.preventDefault(); pick(opts()[activeIdx]); }
+    });
     input.addEventListener('input', function(){
       input.dataset.mint='';                       // typing invalidates a prior pick
       clearTimeout(t);
       var q=input.value.trim();
-      if(q.length<1 || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)){ drop.classList.remove('show'); return; } // pasted a mint? skip search
+      if(q.length<1 || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)){ closeDrop(); return; } // pasted a mint? skip search
       t=setTimeout(async function(){
         try{
           var r=await fetch(withKey('/api/lp-token-search?q='+encodeURIComponent(q))); var d=await r.json();
           var toks=d.tokens||[];
-          if(!toks.length){ drop.classList.remove('show'); return; }
-          drop.innerHTML=toks.map(function(tk){
-            return '<div class="ac-item" data-sym="'+esc(tk.symbol)+'" data-mint="'+esc(tk.mint)+'">'
+          if(!toks.length){ closeDrop(); return; }
+          drop.innerHTML=toks.map(function(tk,i){
+            return '<div class="ac-item" role="option" aria-selected="false" id="'+dropId+'-o'+i+'" data-sym="'+esc(tk.symbol)+'" data-mint="'+esc(tk.mint)+'">'
               +(tk.logo?'<img src="'+esc(tk.logo)+'" alt="" onerror="this.style.visibility=\'hidden\'"/>':'<img alt=""/>')
               +'<span class="s">'+esc(tk.symbol)+'</span><span class="n">'+esc(tk.name||'')+'</span></div>';
           }).join('');
-          drop.classList.add('show');
+          drop.classList.add('show'); input.setAttribute('aria-expanded','true'); input.removeAttribute('aria-activedescendant'); activeIdx=-1;
+          CluckUtil.announce(toks.length+' suggestion'+(toks.length===1?'':'s')+'. Use the up and down arrows, Enter to choose.');
           Array.prototype.forEach.call(drop.querySelectorAll('.ac-item'), function(el){
-            el.addEventListener('mousedown', function(e){ e.preventDefault();
-              input.value=el.getAttribute('data-sym'); input.dataset.mint=el.getAttribute('data-mint'); drop.classList.remove('show');
-            });
+            el.addEventListener('mousedown', function(e){ e.preventDefault(); pick(el); });
           });
-        }catch(e){ drop.classList.remove('show'); }
+        }catch(e){ closeDrop(); }
       }, 250);
     });
-    input.addEventListener('blur', function(){ setTimeout(function(){ drop.classList.remove('show'); }, 160); });
+    input.addEventListener('blur', function(){ setTimeout(closeDrop, 160); });
   }
   attachAutocomplete('tokenA','acA');
   attachAutocomplete('tokenB','acB');

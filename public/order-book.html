@@ -23,7 +23,7 @@
   button { background:var(--gold); color:#1a1207; border:none; border-radius:8px; padding:11px 22px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 4px 16px rgba(249,115,22,.25); }
   button:disabled { opacity:.5; cursor:default; box-shadow:none; }
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center; }
-  .chip { background:#1c1c1c; border:1px solid var(--border); color:var(--sub); border-radius:20px; padding:5px 12px; font-size:12px; cursor:pointer; }
+  .chip { box-shadow:none; font-family:inherit; min-height:28px; background:#1c1c1c; border:1px solid var(--border); color:var(--sub); border-radius:20px; padding:5px 12px; font-size:12px; cursor:pointer; }
   .chip:hover { border-color:var(--orange); color:var(--text); }
   details.help { background:var(--card); border:1px solid var(--border); border-radius:12px; margin-top:12px; }
   details.help summary { cursor:pointer; padding:12px 14px; font-weight:600; font-size:13px; color:var(--gold); list-style:none; }
@@ -33,24 +33,24 @@
   .help-body b { color:var(--text); } .help-body .row { margin:9px 0; }
   #status { margin:14px 2px; color:var(--sub); font-size:12.5px; min-height:18px; }
   .srcs { display:inline-flex; gap:8px; flex-wrap:wrap; }
-  .src-ok { color:var(--green); } .src-bad { color:var(--red); } .src-warn { color:var(--gold); }
+  .src-ok { color:var(--green); } .src-bad { color:var(--red-text); } .src-warn { color:var(--gold); }
   .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-top:16px; }
   .card h2 { font-family:var(--disp); font-size:15px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; color:var(--gold); margin:0 0 4px; }
   .card .explain { color:var(--sub); font-size:12.5px; margin:0 0 14px; }
   /* hero / verdict */
   .hero { background:#1a1a1a; border:1px solid var(--border); border-radius:16px; padding:20px 22px; margin-top:16px; border-left:5px solid var(--blue); }
-  .hero.thin { border-left-color:var(--red); } .hero.moderate { border-left-color:var(--gold); } .hero.deep { border-left-color:var(--green); }
+  .hero.thin { border-left-color:var(--red-text); } .hero.moderate { border-left-color:var(--gold); } .hero.deep { border-left-color:var(--green); }
   .hero-top { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
   .hero .sym { font-family:var(--disp); font-size:22px; font-weight:700; }
   .hero .price { font-family:var(--mono); font-size:30px; font-weight:700; }
   .hero .vbadge { font-family:var(--disp); font-size:13px; font-weight:700; letter-spacing:1px; padding:3px 12px; border-radius:20px; }
-  .vbadge.thin { color:var(--red); background:var(--redbg); } .vbadge.moderate { color:var(--gold); background:#2a2410; } .vbadge.deep { color:var(--green); background:var(--greenbg); }
+  .vbadge.thin { color:var(--red-text); background:var(--redbg); } .vbadge.moderate { color:var(--gold); background:#2a2410; } .vbadge.deep { color:var(--green); background:var(--greenbg); }
   .vline { font-size:14px; margin:9px 0 0; color:#E5E7EB; }
-  .vline b.thin { color:var(--red); } .vline b.moderate { color:var(--gold); } .vline b.deep { color:var(--green); }
+  .vline b.thin { color:var(--red-text); } .vline b.moderate { color:var(--gold); } .vline b.deep { color:var(--green); }
   /* stat cards */
   .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:14px; }
   .stat { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
-  .stat .k { font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--sub); }
+  .stat .k { font-size:11.5px; letter-spacing:1px; text-transform:uppercase; color:var(--sub); }
   .stat .v { font-family:var(--mono); font-size:18px; font-weight:700; margin-top:3px; }
   @media (max-width:680px){ .stats { grid-template-columns:repeat(2,1fr); } #key{width:100%} }
   /* depth chart */
@@ -60,7 +60,9 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
   @media (max-width:680px){ .grid2 { grid-template-columns:1fr; } }
   table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12.5px; }
-  th { text-align:right; color:var(--sub); font-weight:600; padding:4px 6px; border-bottom:1px solid var(--border); font-size:11px; }
+  th { text-align:right; color:var(--sub); font-weight:600; padding:4px 6px; border-bottom:1px solid var(--border); font-size:12px; }
+  .tscroll { overflow-x:auto; }
+  caption.cap { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   th:first-child, td:first-child { text-align:left; }
   td { padding:6px 6px; position:relative; text-align:right; }
   tbody tr { border-bottom:1px solid rgba(255,255,255,.03); }
@@ -69,12 +71,12 @@
   .bar.ask { background:rgba(248,113,113,.32); }
   .bar.bid { background:rgba(52,211,153,.32); }
   td span { position:relative; z-index:1; }
-  .ask-c { color:var(--red); } .bid-c { color:var(--green); }
+  .ask-c { color:var(--red-text); } .bid-c { color:var(--green); }
   .side-h { font-family:var(--disp); font-size:13px; font-weight:600; letter-spacing:.5px; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
   .muted { color:var(--sub); font-size:12px; }
-  .pill { display:inline-block; font-size:10px; color:var(--sub); border:1px solid var(--border); border-radius:4px; padding:1px 5px; margin-left:6px; }
+  .pill { display:inline-block; font-size:11px; color:var(--sub); border:1px solid var(--border); border-radius:4px; padding:1px 5px; margin-left:6px; }
   .none { color:var(--sub); font-style:italic; padding:10px 0; }
-  .legend { font-size:11px; color:var(--sub); margin-top:12px; }
+  .legend { font-size:12px; color:var(--sub); margin-top:12px; }
   .sw { display:inline-block; width:9px; height:9px; border-radius:2px; vertical-align:middle; margin-right:3px; }
 </style>
   <meta name="theme-color" content="#0b0c10">
@@ -87,41 +89,44 @@
   <meta name="description" content="See where buyers and sellers wait around any Solana token, across Jupiter, Orca and Meteora.">
 </head>
 <body>
-<div class="wrap">
+<main class="wrap" id="main">
   <a class="back" href="/">&larr; Cluck Norris</a>
-  <h1>🧱 Cluck Order Book</h1>
-  <p class="tag">See where <b style="color:var(--green)">buyers</b> and <b style="color:var(--red)">sellers</b> are waiting around any Solana token — resting limit orders, single‑sided walls, and how much it takes to move the price. <em>The chain shows what's there, never why.</em></p>
+  <h1><span aria-hidden="true">🧱 </span>Cluck Order Book</h1>
+  <p class="tag">See where <b style="color:var(--green)">buyers</b> and <b style="color:var(--red-text)">sellers</b> are waiting around any Solana token — resting limit orders, single‑sided walls, and how much it takes to move the price. <em>The chain shows what's there, never why.</em></p>
 
   <div class="controls">
     <div class="ctrl-row">
-      <input id="mint" placeholder="Paste any Solana token mint address" />
-      <button id="scan">Scan</button>
+      <label for="mint" class="ck-sr-only">Token mint address</label>
+      <input id="mint" placeholder="Paste any Solana token mint address" autocomplete="off" spellcheck="false" />
+      <button type="button" id="scan">Scan</button>
     </div>
     <div class="ctrl-row sub">
-      <input id="wallets" placeholder="Your LP wallet(s) — optional, tags walls as yours vs 3rd‑party" />
-      <input id="key" type="password" placeholder="access key" title="Your access key (stored only in this browser)" />
+      <label for="wallets" class="ck-sr-only">Your LP wallet addresses, optional, comma separated</label>
+      <input id="wallets" placeholder="Your LP wallet(s) — optional, tags walls as yours vs 3rd‑party" autocomplete="off" />
+      <label for="key" class="ck-sr-only">Access key (stored only in this browser)</label>
+      <input id="key" type="password" placeholder="access key" autocomplete="off" />
     </div>
   </div>
-  <div class="chips">
-    <span class="muted">Try:</span>
-    <span class="chip" data-m="DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS">CLKN</span>
-    <span class="chip" data-m="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</span>
-    <span class="chip" data-m="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</span>
+  <div class="chips" role="group" aria-label="Example tokens">
+    <span class="muted" aria-hidden="true">Try:</span>
+    <button type="button" class="chip" data-m="DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS">CLKN</button>
+    <button type="button" class="chip" data-m="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</button>
+    <button type="button" class="chip" data-m="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
   </div>
 
   <details class="help">
-    <summary>❓ How to read this — plain English</summary>
+    <summary><span aria-hidden="true">❓ </span>How to read this — plain English</summary>
     <div class="help-body">
-      <div class="row"><b>Limit order / wall</b> — a buy or sell parked at a set price, waiting. A big <b style="color:var(--red)">sell wall above</b> = <em>resistance</em>; a big <b style="color:var(--green)">buy wall below</b> = <em>support</em>.</div>
+      <div class="row"><b>Limit order / wall</b> — a buy or sell parked at a set price, waiting. A big <b style="color:var(--red-text)">sell wall above</b> = <em>resistance</em>; a big <b style="color:var(--green)">buy wall below</b> = <em>support</em>.</div>
       <div class="row"><b>Depth chart</b> — the green (buy) and red (sell) curves show the <em>cumulative</em> money stacked up as you move away from the current price. Tall, close‑in walls move price; a flat curve means little is resting.</div>
       <div class="row"><b>Liquidity depth / price impact</b> — how far the price moves when someone trades a size, across <em>every</em> pool at once. A $5k buy moving <b>+30%</b> = thin; barely moving = deep.</div>
       <div class="row"><b>Single‑sided Orca position</b> — a one‑sided liquidity position acts like a limit order. Add your LP wallet(s) above to tag <span style="color:var(--green)">✓ yours</span> vs <span style="color:var(--gold)">⚠ 3rd‑party</span>.</div>
     </div>
   </details>
 
-  <div id="status"></div>
-  <div id="out"></div>
-</div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="out" tabindex="-1"></div>
+</main>
 
 <script src="/cluck-util.js"></script>
 <script>
@@ -148,19 +153,39 @@ document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("#mint").v
 $("#scan").onclick = scan;
 $("#mint").addEventListener("keydown", e => { if(e.key==="Enter") scan(); });
 
+// Make every rendered table navigable: column/row scope, a caption taken from the heading above it,
+// and a keyboard-focusable scroll region so a wide table can be panned without a mouse.
+function a11yTables(root){
+  root.querySelectorAll("table").forEach(function(t){
+    t.querySelectorAll("thead th").forEach(function(th){ th.setAttribute("scope","col"); });
+    if(!t.querySelector("caption")){
+      var h=t.previousElementSibling, name="";
+      if(h && h.classList && h.classList.contains("side-h")) name=h.textContent;
+      else { var c=t.closest(".card"), hh=c&&c.querySelector("h2"); name=hh?hh.textContent:"Data"; }
+      var cap=document.createElement("caption"); cap.className="cap"; cap.textContent=name.replace(/\s+/g," ").trim(); t.insertBefore(cap,t.firstChild);
+    }
+    var w=document.createElement("div"); w.className="tscroll"; w.tabIndex=0; w.setAttribute("role","region");
+    w.setAttribute("aria-label",(t.querySelector("caption").textContent||"Table")+" (scrolls sideways)");
+    t.parentNode.insertBefore(w,t); w.appendChild(t);
+  });
+  root.querySelectorAll("tr").forEach(function(tr){ var f=tr.firstElementChild; if(f && f.tagName==="TD" && tr.parentNode.tagName==="TBODY"){ /* first cell is the row's label */ } });
+  root.querySelectorAll(".hero-top .vbadge").forEach(function(b){ b.setAttribute("role","status"); });
+  root.querySelectorAll(".bar").forEach(function(b){ b.setAttribute("aria-hidden","true"); });
+}
 function srcLine(s){
   const it=[]; const j=s["jupiter-lo"], a=s["amm-depth"], o=s["orca-walls"];
-  it.push(j&&!j.error ? '<span class="src-ok">✓ Jupiter</span>' : '<span class="src-bad">✕ Jupiter</span>');
-  it.push(a&&!a.error&&(a.askPts||a.bidPts) ? '<span class="src-ok">✓ AMM depth</span>' : '<span class="src-warn">⚠ AMM depth (rate‑limited, retry)</span>');
-  it.push(o&&!o.error ? '<span class="src-ok">✓ Orca'+(o.pools?(' ('+o.pools+')'):'')+'</span>' : '<span class="src-bad">✕ Orca</span>');
+  it.push(j&&!j.error ? '<span class="src-ok"><span aria-hidden="true">✓ </span>Jupiter: ok</span>' : '<span class="src-bad"><span aria-hidden="true">✕ </span>Jupiter: failed</span>');
+  it.push(a&&!a.error&&(a.askPts||a.bidPts) ? '<span class="src-ok"><span aria-hidden="true">✓ </span>AMM depth: ok</span>' : '<span class="src-warn"><span aria-hidden="true">⚠ </span>AMM depth: rate‑limited, retry</span>');
+  it.push(o&&!o.error ? '<span class="src-ok"><span aria-hidden="true">✓ </span>Orca: ok'+(o.pools?(' ('+o.pools+' pools)'):'')+'</span>' : '<span class="src-bad"><span aria-hidden="true">✕ </span>Orca: failed</span>');
   return '<span class="srcs">'+it.join(" · ")+'</span>';
 }
 
 async function scan(){
   const mint=$("#mint").value.trim(), key=$("#key").value.trim();
-  if(!mint){ $("#status").textContent="Enter a token mint."; return; }
+  if(!mint){ $("#status").textContent="Enter a token mint."; $("#mint").setAttribute("aria-invalid","true"); $("#mint").setAttribute("aria-describedby","status"); $("#mint").focus(); return; }
+  $("#mint").removeAttribute("aria-invalid"); $("#mint").removeAttribute("aria-describedby");
   sessionStorage.setItem(KEY_LS,key); localStorage.setItem(MINT_LS,mint); localStorage.setItem("ob_wallets",$("#wallets").value||"");
-  $("#scan").disabled=true; $("#status").textContent="🔎 Scanning Jupiter limit orders, cross‑pool depth, and Orca walls…";
+  $("#scan").disabled=true; $("#out").setAttribute("aria-busy","true"); $("#status").textContent="🔎 Scanning Jupiter limit orders, cross‑pool depth, and Orca walls…";
   $("#out").innerHTML='<div class="card"><div class="muted">Reading the chain… (a few seconds)</div></div>';
   try{
     const r=await fetch("/api/order-scan?mint="+encodeURIComponent(mint),{headers:{"x-premium-key":key}});
@@ -169,9 +194,10 @@ async function scan(){
     if(!d.success){ $("#status").textContent="Error: "+esc(d.error||"unknown"); $("#out").innerHTML=""; return; }
     $("#status").innerHTML="Scanned "+esc(new Date(d.scannedAt).toLocaleString())+(d.cached?" · cached":"")+" &nbsp;·&nbsp; "+srcLine(d.sources||{});
     render(d);
+    CluckUtil.focusAfter("#out",{announce:"Scan finished for "+(d.symbol||d.name||"this token")+". Results are below."});
     loadFlow(mint, key);
   }catch(e){ $("#status").textContent="Network error: "+esc(e.message); $("#out").innerHTML=""; }
-  finally{ $("#scan").disabled=false; }
+  finally{ $("#scan").disabled=false; $("#out").removeAttribute("aria-busy"); }
 }
 
 const BANDS=[1,2,5,10,25,50,100];
@@ -190,7 +216,7 @@ function drawDepth(cv, asksCum, bidsCum){
   const xs=pct=>Math.sqrt(Math.min(pct,100)/100);            // sqrt scale spreads near‑spot
   const yOf=usd=>padT+(H-padT-padB)*(1-usd/maxUsd);
   // gridlines + % ticks
-  ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.fillStyle="rgba(255,255,255,.35)"; ctx.font="9px monospace"; ctx.textAlign="center";
+  ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.fillStyle="rgba(255,255,255,.35)"; ctx.font="11px monospace"; ctx.textAlign="center";
   [1,10,100].forEach(p=>{ [1,-1].forEach(d=>{ const x=cx+d*xs(p)*halfW; ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,H-padB); ctx.stroke(); ctx.fillText((d>0?"+":"-")+p+"%",x,H-6); }); });
   ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.beginPath(); ctx.moveTo(cx,padT); ctx.lineTo(cx,H-padB); ctx.stroke();
   ctx.fillStyle="rgba(255,255,255,.5)"; ctx.fillText("spot",cx,11);
@@ -246,8 +272,8 @@ function render(d){
   const asksCum=combinedCum(A.cumulative,owSells,+1), bidsCum=combinedCum(B.cumulative,owBuys,-1);
   const hasDepth=asksCum.some(p=>p.usd>0)||bidsCum.some(p=>p.usd>0);
   html+=`<div class="card"><h2>📊 Depth chart — resting orders around spot</h2>
-    <p class="explain">Cumulative money stacked up as price moves away from now. <b style="color:var(--green)">Green</b> = buy support below, <b style="color:var(--red)">red</b> = sell resistance above. Combines Jupiter limit orders + Orca walls.</p>
-    <div class="chartwrap"><canvas id="depthCanvas"></canvas>${hasDepth?"":'<div class="chart-empty">No resting orders to chart right now</div>'}</div>
+    <p class="explain">Cumulative money stacked up as price moves away from now. <b style="color:var(--green)">Green</b> = buy support below, <b style="color:var(--red-text)">red</b> = sell resistance above. Combines Jupiter limit orders + Orca walls.</p>
+    <div class="chartwrap"><canvas id="depthCanvas" role="img" aria-label="Depth chart"></canvas>${hasDepth?"":'<div class="chart-empty">No resting orders to chart right now</div>'}</div>
   </div>`;
 
   // liquidity depth tables.
@@ -268,7 +294,7 @@ function render(d){
   const maxUsd=Math.max(1,...(A.top||[]).map(o=>o.sizeUsd||0),...(B.top||[]).map(o=>o.sizeUsd||0));
   const orderRows=(list,c)=>list.length?list.map(o=>`<tr><td><div class="bar ${c}" style="width:${Math.min(100,((o.sizeUsd||0)/maxUsd)*100)}%"></div><span>${fmtPrice(o.priceUsd)}</span></td><td><span class="${c}-c">${fmtPct(o.distPct)}</span></td><td><span>${fmtUsd(o.sizeUsd)}</span></td><td><span class="muted">${esc((o.venue||"").replace("jupiter-lo-",""))}</span></td></tr>`).join(""):`<tr><td colspan="4" class="none">none resting right now</td></tr>`;
   const farNote=(A.far||B.far)?` <span class="muted">(+${(A.far||0)+(B.far||0)} far/stale hidden)</span>`:"";
-  html+=`<div class="card"><h2>Resting limit orders · Jupiter</h2><p class="explain">Orders parked at a price, waiting to fill. <b style="color:var(--red)">Sell walls above</b> = resistance; <b style="color:var(--green)">buy support below</b>.${farNote}</p>
+  html+=`<div class="card"><h2>Resting limit orders · Jupiter</h2><p class="explain">Orders parked at a price, waiting to fill. <b style="color:var(--red-text)">Sell walls above</b> = resistance; <b style="color:var(--green)">buy support below</b>.${farNote}</p>
     <div class="grid2">
       <div><div class="side-h ask-c">SELL walls — ${A.count} · ${fmtUsd(A.usd)}</div><table><thead><tr><th>Price</th><th>Move</th><th>Size</th><th>v</th></tr></thead><tbody>${orderRows(A.top||[],"ask")}</tbody></table></div>
       <div><div class="side-h bid-c">BUY support — ${B.count} · ${fmtUsd(B.usd)}</div><table><thead><tr><th>Price</th><th>Move</th><th>Size</th><th>v</th></tr></thead><tbody>${orderRows(B.top||[],"bid")}</tbody></table></div>
@@ -303,8 +329,12 @@ function render(d){
   }
 
   html+=`<div class="legend"><span class="sw" style="background:var(--red)"></span>sell / resistance &nbsp;&nbsp;<span class="sw" style="background:var(--green)"></span>buy / support &nbsp;&nbsp; "Move" = distance from current price &nbsp;·&nbsp; bar = relative size</div>`;
-  $("#out").innerHTML=html;
-  const cv=document.getElementById("depthCanvas"); if(cv&&hasDepth){ try{ drawDepth(cv,asksCum,bidsCum); }catch(_){} }
+  $("#out").innerHTML=html; a11yTables($("#out"));
+  const cv=document.getElementById("depthCanvas"); if(cv){
+    const fmtB=(c)=>c.filter(p=>p.usd>0).map(p=>fmtUsd(p.usd)+" within "+p.pct+"%").join(", ")||"nothing resting";
+    cv.setAttribute("aria-label","Depth chart. Resting buy support below spot: "+fmtB(bidsCum)+". Resting sell resistance above spot: "+fmtB(asksCum)+". The same figures are in the tables below.");
+    if(hasDepth){ try{ drawDepth(cv,asksCum,bidsCum); }catch(_){} }
+  }
 }
 
 async function loadFlow(mint, key){
@@ -322,7 +352,7 @@ async function loadFlow(mint, key){
       <div class="stats">
         <div class="stat"><div class="k">Buys</div><div class="v bid-c">${f.buys} · ${fmtUsd(buyUsd)}</div></div>
         <div class="stat"><div class="k">Sells</div><div class="v ask-c">${f.sells} · ${fmtUsd(sellUsd)}</div></div>
-        <div class="stat"><div class="k">Net flow</div><div class="v" style="color:${net>=0?'var(--green)':'var(--red)'}">${net>=0?'+':'−'}${fmtUsd(Math.abs(net))}</div></div>
+        <div class="stat"><div class="k">Net flow</div><div class="v" style="color:${net>=0?'var(--green)':'var(--red-text)'}">${net>=0?'+':'−'}${fmtUsd(Math.abs(net))}</div></div>
         <div class="stat"><div class="k">Uniq buy/sell</div><div class="v">${f.uniqueBuyers}/${f.uniqueSellers}</div></div>
       </div>
       <div style="height:9px;border-radius:5px;overflow:hidden;display:flex;margin-top:12px;background:#222">
@@ -337,7 +367,7 @@ async function loadFlow(mint, key){
     } else {
       h+=`<div class="muted" style="margin-top:12px">No reactive bot‑sells in this window. They're event‑driven — scan right after a buy/push to catch one in the act.</div>`;
     }
-    el.innerHTML=h+`</div>`;
+    el.innerHTML=h+`</div>`; a11yTables(el);
   }catch(e){ el.innerHTML=""; }
 }
 

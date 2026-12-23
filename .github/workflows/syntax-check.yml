@@ -868,7 +868,7 @@ jobs:
           # here too.
           CHANGED=$(git diff --name-only "$BASE"...HEAD)
           echo "$CHANGED"
-          if echo "$CHANGED" | grep -qE '^(src/|public/|hub-verify-src/|index\.html$|package(-lock)?\.json$|vite\.(hubverify\.)?config|seeker\.html$|store-edition/|scripts/smoke-test\.js$|scripts/(cuna-share|wallet-standard|hub-a11y|hub-verify-page|hub-og|hub-status|hub-wallet|hub-bundle|hub-compare|hub-print)-test\.cjs$|scripts/(seeker-app-boot|store-shell-boot)-test\.cjs$|pirates/|normie-quest/|\.github/workflows/)'; then
+          if echo "$CHANGED" | grep -qE '^(src/|public/|hub-verify-src/|index\.html$|package(-lock)?\.json$|vite\.(hubverify\.)?config|seeker\.html$|store-edition/|scripts/smoke-test\.js$|scripts/a11y-gate-test\.cjs$|scripts/(cuna-share|wallet-standard|hub-a11y|hub-verify-page|hub-og|hub-status|hub-wallet|hub-bundle|hub-compare|hub-print)-test\.cjs$|scripts/(seeker-app-boot|store-shell-boot)-test\.cjs$|pirates/|normie-quest/|\.github/workflows/)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "gate: render-relevant change — full run"
           elif echo "$CHANGED" | grep -qE '^server\.js$' && git diff "$BASE"...HEAD -- server.js | grep -qiE 'sendFile|res\.render|index\.html|dist/|catch-all'; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "gate: server.js diff touches page serving — full run"
@@ -1292,6 +1292,17 @@ jobs:
       - name: render every screen and lesson
         if: steps.gate.outputs.run == 'true'
         run: node scripts/smoke-test.js
+      # Accessibility gate (WCAG 2.2 AA work, 2026-12-22): the structural things a screen-reader or
+      # keyboard user hits first — one h1, a main landmark, html lang, every control/button/link named,
+      # img alt, zoomable viewport, a skip link that works and is the FIRST Tab stop — on the routes in
+      # the ROUTES array at 390x844 and 1280x800. Built on Playwright's own accessibility tree (no
+      # axe-core dependency) and blocks all outbound network. ~20 s. Diff-gated like the render step:
+      # it only matters when a page, the shell or the server's page serving changed.
+      - name: accessibility gate (headings, landmarks, names, skip link)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          test -f dist/index.html || npm run build
+          node scripts/a11y-gate-test.cjs
       # LP Lab progress used to be keyed by ARRAY INDEX, so inserting or reordering a lesson
       # silently moved every learner's ticks onto different lessons. Nothing errors when that
       # happens, which is exactly why it needs a test that looks at the rendered tiles.
