@@ -1003,6 +1003,11 @@ jobs:
       # server on a data dir seeded with a fresh brief, so it needs no network.
       - name: Daily Alpha — refresh=1 needs the owner key
         run: ALPHA_TEST_PORT=3231 node scripts/alpha-refresh-gate-test.cjs
+      # The proof strip: /api/proof answers from stored and cached data only (every outbound
+      # request is recorded and refused), {} when there is nothing to show, without the school's
+      # own token or treasury, and the strip stays empty and hidden instead of showing "0".
+      - name: Proof strip — no chain read per request, empty when there is nothing
+        run: node scripts/proof-strip-test.cjs
       # Colosseum roadmap E4: the settlement library's public contract. Every schema in
       # lib/hub/schema/ validates a real fixture built the same way lib/hub/project.js,
       # lib/hub/ledger.js and lib/hub/public.js build one (including the exact wire subset
