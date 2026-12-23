@@ -90,6 +90,10 @@ const comp = {
   ok("paid and accrued-since-payout follow", v.totals.paidUi === "3.5" && v.totals.sincePayoutUi === "2.5");
   ok("a batch row with a signature is a receipt; an unsent row is NOT public (no 'owed' next to an address)", v.payouts.length === 1 && v.payouts[0].wallet === A && !v.batches[0].rows.some((r) => r.wallet === B) && v.batches[0].count === 2);
   ok("the word 'owed' appears nowhere in the lock-to-earn view", !/owed/i.test(JSON.stringify(v)));
+  ok("status: history and no state reads accruing", v.status === "accruing");
+  ok("status: armed reads accruing", pub.stakeView({ days, paid, batches, programState: { armed: true, startedAt: 1757000000000 } }).status === "accruing");
+  ok("status: started then disarmed reads stopped, however much history it holds", pub.stakeView({ days, paid, batches, programState: { armed: false, startedAt: 1757000000000 } }).status === "stopped");
+  ok("status: never started is not 'stopped'", pub.stakeView({ days: {}, programState: { armed: false, startedAt: null } }).status === "not-started");
 }
 
 // ── giveaway and draw ─────────────────────────────────────────────────────────────────────────

@@ -2522,8 +2522,6 @@ function tgCommandReply(cmd, arg) {
         "👥 /holders <code>&lt;mint&gt;</code> — true holders vs LP, locks &amp; programs + CSV\n" +
         "🛡 /walletcheckup <code>&lt;wallet&gt;</code> — approvals, honeypots, revoking\n" +
         "🔒 /lockerroom — lock your tokens free on Jupiter Lock\n" +
-        "📈 /buyspecial — run a buy competition\n" +
-        "🏆 /buyleaders — live buy-competition standings\n" +
         "🥚 /hatchery — create a token, guided\n" +
         "🔥 /firepit — burn junk tokens, reclaim your SOL rent\n" +
         "🛟 /lprescue — find LP positions that aren't showing in the app, withdraw yourself\n" +
@@ -20176,8 +20174,10 @@ const SITEMAP_PAGES = [
   // pool-monitor, admin) are deliberately absent; their meta handles them.
   // /autopsy + /order-book left the sitemap 2026-07-29 when they went operator-only,
   // and /grant + /token-vitals were removed outright.
-  "/", "/school", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
-  "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/buyspecial", "/hatchery", "/security-coop",
+  "/", "/school", "/curriculum", "/education", "/tools", "/for-projects", "/wallet-xray", "/trace",
+  "/snapshot", "/holders", "/owners-snapshot", "/airdrop", "/hatchery", "/lp-rescue", "/hub", "/ask-cluck",
+  "/solana", "/solana/rent", "/solana/wallet", "/solana/mint", "/solana/buying", "/solana/transfers",
+  "/solana/fees", "/solana/uses", "/solana/markets", "/solana/events", "/solana/links", "/solana/phone",
   "/wallet-checkup", "/locker-room", "/clkn", "/alpha", "/lp-lab",
   "/classroom", "/about", "/privacy", "/terms", "/accessibility",
   // /token-lock became public + indexable 2026-09-04 (was operator-only, noindex).
