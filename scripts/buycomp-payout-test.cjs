@@ -9,7 +9,8 @@
 //   - unpay needs the exact signature;
 //   - the paste parser refuses a half-good list; the real ROSE block parses to 6 rows / 27,708.53;
 //   - setVerified replaces the list, keeps the history, never touches the journal;
-//   - the lock refuses a second caller until released or expired.
+//   - the lock refuses a second caller until released or expired; the holder's heartbeat keeps it;
+//   - a record under a different signature throws; sealCanonical moves with every paid field.
 const bp = require("../lib/buycomp-payout");
 
 let failures = 0;
@@ -71,6 +72,33 @@ console.log("\nBuy-comp server payout — pure guards\n");
   ok("the confirm resolves pending → false and stamps confirmedAt", c.payouts[A].pending === false && c.payouts[A].confirmedAt > 0);
   bp.recordPayout(c, [{ wallet: B, amountUi: 1 }, null, { wallet: "", sig: "x" }]);
   ok("a row without a signature is never journaled", !c.payouts[B] && Object.keys(c.payouts).length === 1);
+  // Security review 2026-12-22: a record under a different signature is a second transfer to the
+  // same wallet (another run). It must throw so runPayoutLoop stops before submit().
+  let threw = null;
+  try { bp.recordPayout(c, [{ wallet: A, amountUi: 1, sig: "s2", pending: true }]); } catch (e) { threw = e; }
+  ok("a record under a DIFFERENT signature throws (a second transfer is refused)", !!threw && /already recorded/.test(threw.message), String(threw));
+  ok("…and the existing record is left exactly as it was", c.payouts[A].sig === "s1" && c.payouts[A].pending === false);
+  const c2 = {};
+  bp.recordPayout(c2, [{ wallet: B, amountUi: 2, sig: "p1", pending: true }]);
+  let threw2 = null;
+  try { bp.recordPayout(c2, [{ wallet: B, amountUi: 2, sig: "p1", pending: true }]); bp.recordPayout(c2, [{ wallet: B, amountUi: 2, sig: "p1" }]); } catch (e) { threw2 = e; }
+  ok("the same signature reported again (still pending, then confirmed) does not throw", !threw2 && c2.payouts[B].pending === false, String(threw2));
+}
+
+// ── sealCanonical (the dry run's sealHash input) ───────────────────────────────────────────────
+{
+  const base = { id: "bc_1", verified: [{ rank: 1, wallet: A, amount: 100, amountUnit: "token" }, { rank: 2, wallet: B, amount: 50.5 }] };
+  const k = (c, o) => bp.sealCanonical(c, o || { mint: "M", payer: "treasury" });
+  const clone = () => JSON.parse(JSON.stringify(base));
+  ok("sealCanonical is deterministic and ignores rank/notes", k(base) === k({ ...clone(), verified: clone().verified.map((v) => ({ ...v, rank: 9, note: "x" })) }));
+  const amt = clone(); amt.verified[1].amount = 50.51;
+  const wal = clone(); wal.verified[1].wallet = C;
+  const unit = clone(); unit.verified[1].amountUnit = "sol";
+  const order = clone(); order.verified.reverse();
+  const extra = clone(); extra.verified.push({ wallet: C, amount: 1 });
+  ok("a changed amount, wallet, unit, order or an added row changes it", [amt, wal, unit, order, extra].every((c) => k(c) !== k(base)));
+  ok("the mint and the payer are part of it", k(base, { mint: "M2", payer: "treasury" }) !== k(base) && k(base, { mint: "M", payer: "clkn" }) !== k(base));
+  ok("the comp id is part of it", k({ ...clone(), id: "bc_2" }) !== k(base));
 }
 
 // ── sweepPending ───────────────────────────────────────────────────────────────────────────────
@@ -159,6 +187,20 @@ console.log("\nBuy-comp server payout — pure guards\n");
   ok("free again after release", l3.ok);
   const l4 = bp.lockAcquire(store, "bc_2", 3000 + bp.LOCK_TTL_MS + 1);
   ok("a stale lock self-clears after the TTL", l4.ok);
+  // The heartbeat (security review 2026-12-22): the TTL counts from the last refresh, not from
+  // acquisition, so a run longer than 10 minutes that keeps journaling keeps its lock.
+  const t0 = 10 * bp.LOCK_TTL_MS;
+  bp.lockRelease(store, l4.token);
+  const h = bp.lockAcquire(store, "bc_3", t0);
+  ok("the holder can refresh its lock", bp.lockRefresh(store, h.token, t0 + 9 * 60 * 1000) === true);
+  ok("…so a caller 15 minutes after acquisition (6 after the refresh) is still refused", bp.lockAcquire(store, "bc_4", t0 + 15 * 60 * 1000).ok === false);
+  ok("a wrong token cannot refresh it", bp.lockRefresh(store, "nope", t0 + 15 * 60 * 1000) === false);
+  ok("no token cannot refresh it", bp.lockRefresh(store, null, t0 + 15 * 60 * 1000) === false);
+  const late = bp.lockAcquire(store, "bc_5", t0 + 9 * 60 * 1000 + bp.LOCK_TTL_MS + 1);
+  ok("a lock 10 minutes past its last refresh is free (a crashed run)", late.ok);
+  ok("…and the old holder's refresh now answers false (it must stop)", bp.lockRefresh(store, h.token, t0 + 30 * 60 * 1000) === false && bp.lockState(store).token === late.token);
+  bp.lockRelease(store, late.token);
+  ok("a released lock cannot be refreshed back into existence", bp.lockRefresh(store, late.token) === false && bp.lockState(store) == null);
 }
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");

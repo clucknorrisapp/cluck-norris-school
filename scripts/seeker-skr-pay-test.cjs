@@ -47,7 +47,9 @@ const T22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 
   const payerKp = web3.Keypair.generate();
   const PAYER = payerKp.publicKey.toBase58();
-  const state = { sendMode: "ok", statusMode: "landed", rpcLog: [], sent: [], height: 100, blockhashValid: true, txStatusNull: false };
+  // statusSlot / proofSlot: the context slots the fake node answers status and isBlockhashValid with
+  // (round 3, R2-LEGIT-03: "never landed" needs the null status read at or after the proof's slot).
+  const state = { sendMode: "ok", statusMode: "landed", rpcLog: [], sent: [], height: 100, blockhashValid: true, txStatusNull: false, statusSlot: 5000, proofSlot: 5000 };
   const randHash = () => web3.Keypair.generate().publicKey.toBase58();
   global.window = {
     solanaWeb3: web3, CluckWallet: global.CluckWallet, splToken: shim,
@@ -62,12 +64,13 @@ const T22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
           return web3.Transaction.from(Buffer.from(params[0], "base64")).signature ? require("bs58").encode(web3.Transaction.from(Buffer.from(params[0], "base64")).signature) : "x";
         }
         if (method === "getSignatureStatuses") {
-          if (state.statusMode === "landed") return { value: [{ confirmationStatus: "confirmed", err: null }] };
-          if (state.statusMode === "failed") return { value: [{ confirmationStatus: "confirmed", err: { InstructionError: [1, "Custom"] } }] };
-          return { value: [null] };
+          const context = { slot: state.statusSlot };
+          if (state.statusMode === "landed") return { context, value: [{ confirmationStatus: "confirmed", err: null }] };
+          if (state.statusMode === "failed") return { context, value: [{ confirmationStatus: "confirmed", err: { InstructionError: [1, "Custom"] } }] };
+          return { context, value: [null] };
         }
         if (method === "getBlockHeight") return state.height;
-        if (method === "isBlockhashValid") return { value: state.blockhashValid };
+        if (method === "isBlockhashValid") return { context: { slot: state.proofSlot }, value: state.blockhashValid };
         throw new Error("unexpected rpc " + method);
       },
     },
@@ -92,7 +95,7 @@ const T22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
   }
   const resp = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => { if (body === undefined) throw new Error("no body"); return body; } });
   const provider = (over = {}) => ({ publicKey: { toString: () => PAYER }, signTransaction: async (tx) => { tx.partialSign(payerKp); return tx; }, ...over });
-  const reset = () => { state.sendMode = "ok"; state.statusMode = "landed"; state.rpcLog = []; state.sent = []; state.height = 100; state.blockhashValid = true; };
+  const reset = () => { state.sendMode = "ok"; state.statusMode = "landed"; state.rpcLog = []; state.sent = []; state.height = 100; state.blockhashValid = true; state.statusSlot = 5000; state.proofSlot = 5000; };
   const norm = (ix) => JSON.stringify({ p: ix.programId.toBase58(), k: ix.keys.map((k) => [k.pubkey.toBase58(), !!k.isSigner, !!k.isWritable]), d: Array.from(ix.data) });
 
   // ═══ 1. instruction bytes vs the library ═══════════════════════════════════════════════════
@@ -328,6 +331,41 @@ const T22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
     out = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: chain({ height: 100, valid: false, sigs: old(3), txs: {} }) });
     ok("height not past the limit → KEPT even if isBlockhashValid says false", out.kind === "retry" && kept(st), out);
 
+    // ── Round 3 (2026-12-22): a release never wipes a record saved while the check was running ──
+    {
+      // The person paid again while the old attempt's search was still reading the chain: the
+      // search's "never-landed" is about the OLD attempt and must not clear the new one.
+      st = mkAttempt(); const c = chain({ height: 5000, valid: false, sigs: [...noise(3), ...old(5)], txs: {} });
+      const NEW_BH = "N".repeat(43);
+      const rpcRace = async (method, params) => {
+        const r = await c(method, params);
+        if (method === "getSignaturesForAddress" && c.calls.sigs === 1) mod.saveRecord(st, { ...mod.loadRecord(st, PAYER), recentBlockhash: NEW_BH, at: Date.now() + 5, checkedSigs: [] });
+        return r;
+      };
+      out = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: rpcRace });
+      const after = mod.loadRecord(st, PAYER);
+      ok("a NEW attempt saved during the old attempt's search survives its 'never-landed' (kept, 'cannot-confirm')", out.kind === "cannot-confirm" && after && after.recentBlockhash === NEW_BH, { out, bh: after && after.recentBlockhash });
+    }
+    {
+      // The wallet's onSigned attached a signature to the attempt while the search ran: the record
+      // now names a payment the search never looked at — kept.
+      st = mkAttempt(); const c = chain({ height: 5000, valid: false, sigs: [...noise(3), ...old(5)], txs: {} });
+      const rpcRace = async (method, params) => {
+        const r = await c(method, params);
+        if (method === "getSignaturesForAddress" && c.calls.sigs === 1) mod.saveRecord(st, { ...mod.loadRecord(st, PAYER), paySig: PAY, attempt: false });
+        return r;
+      };
+      out = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: rpcRace });
+      const after = mod.loadRecord(st, PAYER);
+      ok("a signature attached during the search is not released by it (kept, 'cannot-confirm')", out.kind === "cannot-confirm" && after && after.paySig === PAY, { out, after });
+    }
+    {
+      // The checkedSigs bookkeeping the search itself writes is the SAME attempt: the release still happens.
+      st = mkAttempt();
+      out = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: chain({ height: 5000, valid: false, sigs: [...noise(3), ...old(5)], txs: {} }) });
+      ok("…while the search's own checkedSigs writes do not block the one honest release", out.kind === "never-landed" && !kept(st), out);
+    }
+
     // ── P2-1 (round 3): never-landed needs a search at a view at least as new as the expiry proof ──
     st = mkAttempt();
     out = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: chain({ height: 5000, valid: false, slot: 5000, nodeSlot: 4990, sigs: [], txs: {} }) });
@@ -356,6 +394,46 @@ const T22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
       const wrapped = async (m, p) => { if (m === "getSignaturesForAddress" && n++ < 2) { const e = new Error("Minimum context slot has not been reached"); e.rpcError = true; throw e; } return flaky(m, p); };
       out = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: wrapped });
       ok("a node that catches up within a couple of tries is retried, not given up on → payment found and redeemed", out.kind === "granted", out);
+    }
+
+    // ── R2-LEGIT-05 (Helius proxy round 3): the recovery search must be able to FINISH under the proxy's per-client read share ──
+    {
+      // The proxy refuses (notForwarded, Retry-After) after every 30 history reads, for five tries in a row —
+      // what a client at its own read share sees. The search must wait it out, not die at the same wall.
+      const refusal = () => { const e = new Error("Too many chain reads from this connection — try again in 10s."); e.rpcError = true; e.notForwarded = true; e.retryAfterSec = 10; e.httpStatus = 429; return e; };
+      const base = chain({ height: 5000, valid: false, slot: 5000, sigs: [...noise(60), ...old(3)], txs: {} });
+      let reads = 0, wall = 0, refused = 0;
+      const shared = async (m, p) => {
+        if (m === "getTransaction") {
+          if (wall > 0) { wall--; refused++; throw refusal(); }
+          reads++; if (reads % 30 === 0) wall = 5;
+        }
+        return base(m, p);
+      };
+      st = mkAttempt();
+      out = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: shared });
+      ok("R2-LEGIT-05: 60 candidates, the proxy refusing (Retry-After) five times in a row after every 30 reads → the search completes: 'never-landed'", out.kind === "never-landed" && !kept(st), { out, reads, refused });
+      ok("R2-LEGIT-05: …every candidate read exactly once (refusals were waited out, not counted as lost reads)", reads === 60 && refused >= 5, { reads, refused });
+
+      // Resumable: more unread candidates than one check reads → the next check carries on from where it stopped.
+      const many2 = chain({ height: 5000, valid: false, slot: 5000, sigs: [...noise(200), ...old(3)], txs: {} });
+      st = mkAttempt();
+      const first = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: many2 });
+      const afterFirst = mod.loadRecord(st, PAYER);
+      const read1 = many2.calls.txs;
+      ok("R2-LEGIT-05: 200 candidates → the first check reads a bounded slice, releases nothing ('cannot-confirm', KEPT)", first.kind === "cannot-confirm" && kept(st) && read1 > 0 && read1 < 200, { first, read1 });
+      ok("R2-LEGIT-05: …and remembers what it proved is not the payment on the attempt record", afterFirst && Array.isArray(afterFirst.checkedSigs) && afterFirst.checkedSigs.length === read1, afterFirst && afterFirst.checkedSigs && afterFirst.checkedSigs.length);
+      const second = await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: many2 });
+      ok("R2-LEGIT-05: …the next check reads only the rest and completes → 'never-landed'", second.kind === "never-landed" && many2.calls.txs - read1 === 200 - read1, { second, read2: many2.calls.txs - read1 });
+      // What one attempt proved is never written onto another: a new attempt saved while the search runs keeps a clean record.
+      st = mkAttempt();
+      const NEW_BH = randHash();
+      const swap = chain({ height: 100, valid: true, sigs: [...noise(10), ...old(3)], txs: {} });   // still live: the check keeps the record
+      let swapped = false;
+      const swapping = async (m, p) => { if (m === "getTransaction" && !swapped) { swapped = true; mkAttempt({ recentBlockhash: NEW_BH }, st); } return swap(m, p); };
+      await mod.checkPayment({ fetchFn: nf, storage: st, wallet: PAYER, rpc: swapping });
+      const now2 = mod.loadRecord(st, PAYER);
+      ok("R2-LEGIT-05: a NEW attempt saved during the search is not given the old attempt's checked signatures", now2 && now2.recentBlockhash === NEW_BH && !now2.checkedSigs, now2);
     }
 
     // ── P2-2 (round 3): a candidate must be THIS attempt's transaction ──
@@ -577,6 +655,10 @@ const T22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
     let st = seeded(); state.statusMode = "none"; state.height = 5000; state.blockhashValid = false;
     let out = await mod.checkPayment({ fetchFn: notFound, storage: st, wallet: PAYER, rpc });
     ok("not visible + node says the blockhash is dead (height past, isBlockhashValid false) → 'never-landed', record cleared", out.kind === "never-landed" && mod.loadRecord(st, PAYER) === null, out);
+    st = seeded(); state.statusMode = "none"; state.height = 5000; state.blockhashValid = false; state.statusSlot = 4990; state.proofSlot = 5000;
+    out = await mod.checkPayment({ fetchFn: notFound, storage: st, wallet: PAYER, rpc });
+    ok("R2-LEGIT-03: …but a null status read at a slot BEFORE the dead-blockhash proof → KEPT (it may have landed in between)", out.kind === "retry" && !!mod.loadRecord(st, PAYER), out);
+    state.statusSlot = 5000;
     st = seeded(); state.height = 5000; state.blockhashValid = true;
     out = await mod.checkPayment({ fetchFn: notFound, storage: st, wallet: PAYER, rpc });
     ok("blockhash still valid → the record is KEPT (it could still land)", out.kind === "retry" && !!mod.loadRecord(st, PAYER), out);

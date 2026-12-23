@@ -507,6 +507,24 @@ const ui = (raw, dec) => { const s = String(raw).padStart(dec + 1, "0"); const f
     assert(cz.claimOnly && cz.status === "LOCKED" && cz.diagnostics.some((d) => /Couldn't read this position's vesting accounts/.test(d)));
   });
 
+  await t("a deadline that fires before the vesting read stops the build — it is never swallowed as 'vesting read failed' (review F3)", async () => {
+    const { createGate } = require("../lib/lp-rescue/guard");
+    const done = { cliffPoint: NOW - 10n, periodFrequency: 0n, cliffUnlockLiquidity: L1 / 2n, liquidityPerPeriod: 0n, numberOfPeriod: 0, totalReleasedLiquidity: 0n };
+    const w = world({ unlocked: L1, vested: L1, externals: [done] });   // builds the unlocked part even when the vesting read fails
+    const orig = w.connection.getMultipleAccountsInfo; let n = 0;
+    // the builder's second batch read (the pool's mints) is slow: the gate's deadline passes while it is in flight,
+    // so the NEXT deadline check is the one inside readExternalVestings — inside the builder's try/catch
+    w.connection.getMultipleAccountsInfo = async (ks) => { n++; if (n === 2) await new Promise((r) => setTimeout(r, 250)); return orig.call(w.connection, ks); };
+    const g = createGate({ maxActive: 1, maxQueued: 0, deadlineMs: 100, holdMs: 5000 });
+    let work = null;
+    const caller = await g.run(() => build(w).then((v) => { work = "built " + v.transactions.length + " tx"; return v; }, (e) => { work = e.code || e.message; throw e; }))
+      .then(() => "resolved", (e) => e.code);
+    for (let i = 0; i < 60 && work == null; i++) await new Promise((r) => setTimeout(r, 25));
+    assert.strictEqual(caller, "SCAN_TIMEOUT", "the caller is answered at the deadline");
+    assert.strictEqual(work, "SCAN_TIMEOUT", "the build itself stopped with SCAN_TIMEOUT (not: " + work + ")");
+    assert.strictEqual(w.calls.getProgramAccounts || 0, 0, "the vesting scan never ran");
+  });
+
   await t("empty position: close only (no claims, no token accounts); zero liquidity with fees: claim + close", async () => {
     const w = world({ unlocked: 0n });
     const { transactions, preview } = await build(w);

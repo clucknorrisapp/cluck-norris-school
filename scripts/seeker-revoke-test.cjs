@@ -327,7 +327,9 @@ const pk = () => web3.Keypair.generate().publicKey.toBase58();
           window.__ADDR = ADDR;
           // `lvbh` is the lastValidBlockHeight that came with the blockhash; 900 < height 1000 means
           // "the chain has moved past the transaction's lifetime" unless a scenario says otherwise.
-          const s = window.__state = Object.assign({ fetchCount: 0, scanDelay: 0, height: 1000, lvbh: 900, blockhashValid: true, sigStatus: null, accounts: {} }, state);
+          // statusSlot / proofSlot: the context slots status and isBlockhashValid answers carry (Helius proxy
+          // round 3, R2-LEGIT-03: "expired" needs the null status read at or after the proof's slot).
+          const s = window.__state = Object.assign({ fetchCount: 0, scanDelay: 0, height: 1000, lvbh: 900, blockhashValid: true, sigStatus: null, accounts: {}, statusSlot: 5000, proofSlot: 5000 }, state);
           s.runRevoke = async (a) => {
             const accounts = s.sentRows.map((r) => ({ tokenAccount: r.tokenAccount, program: r.program, mint: r.mint, delegate: r.delegate }));
             const KEY = "clkn_seeker_revoke_pending";
@@ -349,9 +351,9 @@ const pk = () => web3.Keypair.generate().publicKey.toBase58();
           };
           const parsed = (d) => ({ data: { parsed: { info: d ? { delegate: d } : {} } } });
           window.CluckUtil = { rpc: async (m, p) => {
-            if (m === "getSignatureStatuses") return { value: [s.sigStatus] };
+            if (m === "getSignatureStatuses") return { context: { slot: s.statusSlot }, value: [s.sigStatus] };
             if (m === "getBlockHeight") return s.height;
-            if (m === "isBlockhashValid") return "validRaw" in s ? s.validRaw : { value: s.blockhashValid };
+            if (m === "isBlockhashValid") return "validRaw" in s ? s.validRaw : { context: { slot: s.proofSlot }, value: s.blockhashValid };
             if (m === "getMultipleAccounts") return { value: p[0].map((ta) => { const v = s.accounts[ta]; return v === "closed" ? null : v === "unreadable" ? { data: "base64" } : parsed(v === "delegate" ? "DeLeGate1111111111111111111111111111111111" : null); }) };
             throw new Error("unexpected rpc " + m);
           } };
@@ -398,9 +400,16 @@ const pk = () => web3.Keypair.generate().publicKey.toBase58();
         await page.waitForFunction(() => !/Checking…/.test(document.body.innerText), null, { timeout: 10000 });
         ok("still pending (no status, blockhash live): still unconfirmed, still NO Revoke, signature kept",
            (await revokeBtns(page)).length === 0 && !!(await page.$(".seeker-revoke-outcome-unconfirmed")) && (await body(page)).includes(SIG.slice(0, 4)));
+        // R2-LEGIT-03: the blockhash is dead but the status view LAGS the proof (read at an older slot) →
+        // still unconfirmed, never "nothing was revoked".
+        await set(page, { blockhashValid: false, statusSlot: 4990, proofSlot: 5000 });
+        await page.click(".seeker-revoke-outcome-unconfirmed button");
+        await page.waitForFunction(() => !/Checking…/.test(document.body.innerText), null, { timeout: 10000 });
+        ok("R2-LEGIT-03: dead blockhash, but the null status was read at a slot BEFORE the proof → still unconfirmed, NO Revoke, record kept",
+           (await revokeBtns(page)).length === 0 && !!(await page.$(".seeker-revoke-outcome-unconfirmed")) && (await stored(page)) !== null);
         // The blockhash dies with no status → known not landed. Only the account the chain STILL shows
         // a delegate on (A) may be revoked again; B (cleared by someone else) may not.
-        await set(page, { blockhashValid: false, accounts: { [A]: "delegate", [B]: "clear" } });
+        await set(page, { blockhashValid: false, statusSlot: 5000, proofSlot: 5000, accounts: { [A]: "delegate", [B]: "clear" } });
         await page.click(".seeker-revoke-outcome-unconfirmed button");
         await page.waitForSelector(".seeker-revoke-outcome-failed", { timeout: 10000 });
         await page.waitForFunction(() => /Re-read on chain/.test(document.body.innerText), null, { timeout: 10000 });

@@ -389,10 +389,19 @@ function world({ mintBFee = null, nftProgram = TOKEN, mintA = WSOL, mintB = kp()
       return { owner: prog, data: b, lamports: 2039280, executable: false };
     };
     rpc.connection = () => ({ getMultipleAccountsInfo: async (keys) => { if (readFails) throw new Error("429"); return keys.map((k) => accounts.get(k.toBase58()) || null); } });
+    // The builder reads the lock from the position's OWN account against the pool's clock (G17), so the
+    // world holds a real PositionV2 account for posPk in this pool, unlocked (lock_release_point 0).
+    const program = DLMM.createProgram(new (require("@solana/web3.js").Connection)("http://127.0.0.1:9"));
+    const posData = Buffer.alloc(8 + DLMM.POSITION_MIN_SIZE);
+    Buffer.from(DLMM.getAccountDiscriminator("positionV2")).copy(posData, 0);
+    poolPk.toBuffer().copy(posData, 8); owner.toBuffer().copy(posData, 40);
+    posData.writeInt32LE(0, 7912); posData.writeInt32LE(1, 7916);
+    accounts.set(posPk.toBase58(), { owner: new PublicKey(meteora.DLMM_PROGRAM_ID), data: posData, lamports: 0, executable: false });
     DLMM.create = async () => ({
+      pubkey: poolPk, program,
+      lbPair: { activationType: 0 }, clock: { slot: new BN(1000), unixTimestamp: new BN(1700000000) },
       refetchStates: async () => {},
       getPosition: async () => ({ positionData: { owner, lowerBinId: 0, upperBinId: 1, totalXAmount: "10", totalYAmount: "20", feeX: new BN(1), feeY: new BN(2) } }),
-      getLbPairLockInfo: async () => ({ positions: [] }),
       tokenX: { publicKey: mintX, owner: TOKEN, mint: { decimals: 6 } },
       tokenY: { publicKey: mintY, owner: TOKEN22, mint: { decimals: 9 } },
       rewards: [{ publicKey: rewardMint, owner: TOKEN }, null],

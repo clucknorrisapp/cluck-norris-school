@@ -10,7 +10,7 @@
     {
       "source": "lib/buycomp-payout.js",
       "dest": "lib/buycomp-payout.js",
-      "sha256": "1d0f240019e46729971db7be2255a9f414925b11ecd8cd70382e350c5d8b077b"
+      "sha256": "0a6956ca502d8952ac48a8cde7d182f7060b17322d7f4786f74837b00d4a77cd"
     },
     {
       "source": "lib/hub/bundle.js",

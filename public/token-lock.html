@@ -212,7 +212,7 @@
     }).then(function(x){
       btn.textContent = 'SENDING…';
       return rpc('sendTransaction', [btoa(String.fromCharCode.apply(null, x.signed.serialize())),
-        { encoding: 'base64', preflightCommitment: 'confirmed' }]).then(function(j){ return { d: x.d, j: j }; });
+        { encoding: 'base64', preflightCommitment: 'confirmed' }]).then(function(j){ return { d: x.d, j: j, blockhash: x.signed.recentBlockhash, lastValidBlockHeight: lifetimeFor(x.d, x.signed) }; });
     }).then(function(x){
       if (x.j.error) throw new Error(x.j.error.message || 'send failed');
       var sig = x.j.result;
@@ -222,7 +222,7 @@
       btn.textContent = 'CONFIRMING…';
       // Same rule as the metadata flow: a signature back from sendTransaction is an acknowledgement,
       // not a landing. Never say done until the cluster agrees.
-      return awaitConfirmation(sig, function(w){ var t = $('confTick'); if (t) t.textContent = 'Waiting for the cluster to confirm… ' + w + 's'; })
+      return awaitConfirmation(sig, function(w){ var t = $('confTick'); if (t) t.textContent = 'Waiting for the cluster to confirm… ' + w + 's'; }, x.blockhash, x.lastValidBlockHeight)
         .then(function(){ return { sig: sig, d: x.d }; });
     }).then(function(x){
       $('out').innerHTML = '<div class="card"><div class="k">CONFIRMED ON-CHAIN</div>' +
@@ -481,24 +481,77 @@
   // almost-expired blockhash is accepted and then dropped before any leader picks it up. That is
   // exactly what happened on ROSE: the page said SENT and nothing had changed on-chain. So poll
   // until the cluster confirms it, and say so plainly when it never does.
-  function awaitConfirmation(sig, onTick){
-    var started = Date.now();
+  // The last block height the signed transaction can land in — the prepare route's answer, and only when
+  // the wallet signed the blockhash that route built it with (a wallet that swapped the blockhash signed
+  // a transaction whose lifetime we do not know). null = unknown, and then "dropped" can never be said.
+  function lifetimeFor(d, signed){
+    var lv = d && d.lastValidBlockHeight;
+    return (typeof lv === 'number' && isFinite(lv) && lv >= 0 && d.blockhash && signed && signed.recentBlockhash === d.blockhash) ? lv : null;
+  }
+
+  // "Dropped — nothing changed" is only honest with PROOF, the same rule the other money pages use
+  // (sign.js checkPendingSwap, Project Burn): the chain is past the transaction's lastValidBlockHeight
+  // (getBlockHeight — security review R3-PX-05: a lagging node answers isBlockhashValid=false for a
+  // blockhash it has never seen, so validity alone can call a live transaction dead), the node reports
+  // its blockhash expired, at a slot, and a status read at or after that slot still finds no such
+  // signature. A poll the proxy refused (429/503) is not an answer, an expiry answer with no slot is not
+  // proof, an unknown lastValidBlockHeight is not proof, and a blockhash that is still valid means the
+  // transaction can still land. Anything short of proof says "couldn't confirm — check before
+  // rebuilding", never "dropped".
+  function awaitConfirmation(sig, onTick, blockhash, lastValidBlockHeight){
+    var started = Date.now(), unanswered = 0;
+    function notConfirmed(waited){
+      return new Error('could not confirm this transaction within ' + waited + 's' +
+        (unanswered ? ' — the chain was busy, so some checks went unanswered' : '') + '. ' +
+        'It may still land, or may already have: open the signature on Solscan BEFORE building it again.');
+    }
+    function dropped(waited){
+      return new Error('the network never confirmed this transaction (' + waited + 's) and its blockhash has expired, ' +
+        'so it can no longer land. It was dropped — nothing changed on-chain. Build it again and sign straight away.');
+    }
+    function failedOnChain(v){ var e = new Error('the transaction landed but FAILED on-chain: ' + JSON.stringify(v.err)); e.onChain = true; return e; }
+    function confirmedOrNull(v){
+      if (v.err) throw failedOnChain(v);
+      return v.confirmationStatus === 'confirmed' || v.confirmationStatus === 'finalized' ? v : null;
+    }
+    // Resolves to a confirmed status, or rejects with the honest timeout message.
+    var lvbh = (typeof lastValidBlockHeight === 'number' && isFinite(lastValidBlockHeight) && lastValidBlockHeight >= 0) ? lastValidBlockHeight : null;
+    function prove(waited){
+      if (!blockhash || lvbh == null) return Promise.reject(notConfirmed(waited));
+      return rpc('getBlockHeight', [{ commitment: 'confirmed' }]).then(function(hj){
+        var h = hj && hj.result;
+        if (!(typeof h === 'number' && isFinite(h) && h > lvbh)) throw notConfirmed(waited);   // not past its last valid height: it can still land
+        return rpc('isBlockhashValid', [blockhash, { commitment: 'confirmed' }]);
+      }).then(function(b){
+        var r = b && b.result, slot = r && r.context && r.context.slot;
+        if (!r || r.value !== false || typeof slot !== 'number' || !isFinite(slot)) throw notConfirmed(waited);
+        return rpc('getSignatureStatuses', [[sig], { searchTransactionHistory: true }]).then(function(j){
+          var sr = j && j.result;
+          if (!sr || !Array.isArray(sr.value) || !sr.context || !(sr.context.slot >= slot)) throw notConfirmed(waited);
+          var v = sr.value[0];
+          if (v) { var ok = confirmedOrNull(v); if (ok) return ok; throw notConfirmed(waited); }
+          throw dropped(waited);
+        });
+      }).catch(function(e){ throw (e && (e.onChain || /^the network never confirmed|^could not confirm/.test(e.message || ''))) ? e : notConfirmed(waited); });
+    }
     return new Promise(function(resolve, reject){
       (function poll(){
         rpc('getSignatureStatuses', [[sig], { searchTransactionHistory: true }]).then(function(j){
-          var v = j && j.result && j.result.value && j.result.value[0];
-          if (v) {
-            if (v.err) return reject(new Error('the transaction landed but FAILED on-chain: ' + JSON.stringify(v.err)));
-            if (v.confirmationStatus === 'confirmed' || v.confirmationStatus === 'finalized') return resolve(v);
-          }
+          var answered = !!(j && j.result && Array.isArray(j.result.value));
+          if (!answered) unanswered++;
+          var v = answered ? j.result.value[0] : null;
+          if (v) { var ok = confirmedOrNull(v); if (ok) return resolve(ok); }
           var waited = Math.round((Date.now() - started) / 1000);
-          if (waited >= 90) {
-            return reject(new Error('the network never confirmed this transaction (' + waited + 's). ' +
-              'It was dropped — nothing changed on-chain. Build it again and sign straight away.'));
-          }
+          if (waited >= 90) return prove(waited).then(resolve, reject);
           if (onTick) onTick(waited);
           setTimeout(poll, 3000);
-        }).catch(function(){ setTimeout(poll, 3000); });
+        }).catch(function(e){
+          if (e && e.onChain) return reject(e);
+          unanswered++;
+          var waited = Math.round((Date.now() - started) / 1000);
+          if (waited >= 90) return prove(waited).then(resolve, reject);
+          setTimeout(poll, 3000);
+        });
       })();
     });
   }
@@ -506,7 +559,7 @@
   function signAndSend(){
     if (!provider || !prepared || !preparedBody) return;
     var btn = $('sign'); btn.disabled = true; btn.textContent = 'REFRESHING…';
-    var approved = planFingerprint(prepared);
+    var approved = planFingerprint(prepared), sentBlockhash = null, sentLastValid = null;
     // Rebuild before signing. A blockhash lives ~60-90s and the review this tool asks for routinely
     // outlives it ("Blockhash not found"). Refreshing beats a longer-lived hash, which would only
     // widen the replay window.
@@ -524,6 +577,8 @@
       return provider.signTransaction(tx).then(function(signed){ return CluckWallet.asTransaction(signed, tx); });
     }).then(function(signed){
         btn.textContent = 'SENDING…';
+        sentBlockhash = signed.recentBlockhash;
+        sentLastValid = lifetimeFor(prepared, signed);
         return rpc('sendTransaction', [btoa(String.fromCharCode.apply(null, signed.serialize())),
           { encoding: 'base64', preflightCommitment: 'confirmed' }]);
       }).then(function(j){
@@ -535,7 +590,7 @@
         btn.textContent = 'CONFIRMING…';
         return awaitConfirmation(sig, function(waited){
           var t = $('confTick'); if (t) t.textContent = 'Accepted by the RPC. Waiting for the cluster to confirm… ' + waited + 's';
-        }).then(function(){ return sig; });
+        }, sentBlockhash, sentLastValid).then(function(){ return sig; });
       }).then(function(sig){
         var wasLock = prepared.irreversible;
         $('out').innerHTML = '<div class="card"><div class="k">CONFIRMED ON-CHAIN</div>' +

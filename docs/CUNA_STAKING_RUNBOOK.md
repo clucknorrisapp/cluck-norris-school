@@ -244,8 +244,9 @@ without double-counting. A short day is not marked done, so a top-up plus `&run=
 
 **Every burn is announced** (owner, 2026-09-05: *"we always announce a burn"*). The burner does not
 post directly — it calls `/api/burn-receipt` over a **loopback** request (`127.0.0.1:$PORT`), which
-re-reads the transaction FROM THE CHAIN, confirms it carries a real burn of this mint by this
-wallet, and derives the amount from the balance delta. So the post says what actually happened
+re-reads the transaction FROM THE CHAIN, confirms it carries a real `burnChecked` of this mint by
+this wallet, and derives the amount from that instruction, never from the balance delta (security
+scan 2026-12-22: the delta let any swap or transfer pass as a burn; `lib/burn-verify.js`). So the post says what actually happened
 rather than what the burner believed it was doing, and the receipt link in it resolves because the
 same call stored it. X first, then Telegram, via the existing `broadcastBurnCelebration` carve-out.
 Idempotent by signature, so a retry cannot double-post — and fire-and-forget, because a failed
@@ -523,3 +524,15 @@ Re-running step 3 sends only the rows without a journal entry. A pending row (se
 blocks a re-send like a confirmed one; the sweep never clears a not-found row on its own — a
 lagging RPC says that about real transfers too. `lib/cuna-payout.js` `recordSent` (pending flag),
 `resolveSent`, `voidSent`; `scripts/cuna-payout-test.cjs` pins all three.
+
+**One mutating request at a time (security scan 2026-12-22, P1-024 / P1-015).** Every POST to this
+route — export, confirm, cancel, record (`sent=`), sweep, void, send, bonus — holds one desk lock
+(kv `cunalock:payout`) from before its first read until it answers. A second POST while one is
+running gets **409 "payout desk busy … nothing was changed"**: wait, re-check with a GET
+(`?batch=<id>`, never blocked), retry. A server-signed run refreshes the lock on every journal
+write, so a long batch never looks stale; one that crashed frees the desk 10 minutes after its last
+write. The send's journal also re-reads the store for every row and **refuses to broadcast to a
+wallet that already has a row** (or whose row carries another signature) — the run stops there with
+`recordError` set, and that is the signal to sweep, not to force a re-send. The page queues its own
+"record on server" calls one at a time and retries a 409 a few times on its own.
+`scripts/sec-cuna-payout-desk-test.cjs` boots the server and pins both races.

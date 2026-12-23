@@ -418,6 +418,45 @@ function raw(method, p, headers) {
     ok("…a forged pass is 403", pr2.status === 403, String(pr2.status));
   }
 
+  // ── deep dive P1-003 / P1-004 + the 2026-12-22 sweep: the brand-channel posters, the treasury
+  // levers and the remaining config writers refuse their acting flags on a GET and accept a POST.
+  // "safe" is the POST query we actually send (flag included only where it cannot reach a network).
+  {
+    await sleep(62000);   // the /api limiter is 150/min per IP and the checks above already spent most of it
+    const routes = [
+      ["/api/alpha-test", "post=1", ""], ["/api/alpha-test", "xonly=1", ""], ["/api/alpha-test", "markposted=1", "markposted=1"],
+      ["/api/outreach-test", "post=1", ""], ["/api/tool-spotlight-test", "post=1", ""],
+      ["/api/chain-spotlight-test", "post=1", ""], ["/api/chain-spotlight-test", "enable=0", "enable=1"], ["/api/chain-spotlight-test", "reset=1", "reset=1"],
+      ["/api/edu-post-test", "post=1", ""], ["/api/lock-report-test", "post=1", ""], ["/api/recap-test", "post=1", ""],
+      ["/api/buy-replay", "run=1", ""], ["/api/reconcile-test", "run=1", ""],
+      ["/api/meteora-keepalive", "run=1", "run=1"], ["/api/treasury-heavy", "run=1", ""], ["/api/treasury-heavy", "abort=1", "abort=1"],
+      ["/api/treasury-recap-test", "send=1", ""], ["/api/jup-recap-test", "reset=1", ""], ["/api/clkn-organic-log", "remindIn=0", "remindIn=0"],
+      ["/api/ops-report-test", "send=1", ""], ["/api/health-check", "run=1", ""], ["/api/tg-webhook-info", "reset=1", "reset=1"],
+      ["/api/airdrop-comp", "add=11111111111111111111111111111111", "remove=nobody"], ["/api/tool-comp", "remove=nobody", "remove=nobody"],
+      ["/api/arb-bots", "remove=nobody", "remove=nobody"], ["/api/wall-ratchet", "enabled=0", ""],
+      ["/api/order-watch", "setOwners=x", ""], ["/api/order-watch/structure", "run=1", ""],
+      ["/api/wallet-watch", "remove=nobody", "remove=nobody"], ["/api/grad-alert-test", "run=1", ""], ["/api/nq-digest-test", "send=1", ""],
+    ];
+    for (const [route, flag, safe] of routes) {
+      r = await call("GET", `${route}?${flag}`);
+      ok(`GET ${route}?${flag} is refused with 405`, r.status === 405, String(r.status));
+      r = await call("POST", `${route}${safe ? "?" + safe : ""}`);
+      ok(`POST ${route}${safe ? "?" + safe : ""} is not refused (reaches the handler)`, r.status !== 405 && r.status !== 404, String(r.status));
+      r = await call("GET", `${route}?${flag}`, false);
+      ok(`GET ${route}?${flag} without the key stays 404 (auth answers before the guard)`, r.status === 404, String(r.status));
+    }
+    r = await call("GET", "/api/meteora-keepalive");
+    ok("flag-less GET /api/meteora-keepalive is still the dry run (no 405)", r.status === 200, String(r.status));
+    r = await call("POST", "/api/meteora-keepalive?usd=30");
+    ok("POST /api/meteora-keepalive?usd=30 is refused by the $25 ceiling inside meteoraKeepalive", r.status === 200 && r.body && r.body.ok === false && /ceiling/.test(String(r.body.reason)), JSON.stringify(r.body));
+    r = await call("GET", "/api/treasury-heavy");
+    ok("flag-less GET /api/treasury-heavy still reports status", r.status === 200 && r.body && "active" in r.body, JSON.stringify(r.body).slice(0, 120));
+    r = await call("POST", "/api/treasury-heavy?run=1&hours=1");
+    ok("POST /api/treasury-heavy?run=1 does NOT arm while LIQ_ENGINE_KILLED (409 engine killed)", r.status === 409 && r.body && r.body.armed === false, JSON.stringify(r.body));
+    r = await call("GET", "/api/treasury-heavy");
+    ok("…and the status still reads inactive afterwards", r.status === 200 && r.body && r.body.active === false, JSON.stringify(r.body));
+  }
+
   done();
   console.log(failures ? `\n${failures} FAILED` : "\nall passed");
   process.exit(failures ? 1 : 0);

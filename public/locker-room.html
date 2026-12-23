@@ -589,6 +589,8 @@
     var label = TOK.name ? (TOK.name+(TOK.symbol?(' · '+TOK.symbol):''))
               : TOK.symbol ? TOK.symbol
               : TOK.missing ? 'No token found at this address'
+              : TOK.busy==='gave-up' ? 'Couldn’t check this token right now — the chain is busy. Edit or re-paste the address to try again.'
+              : TOK.busy ? 'The chain is busy — checking this token again…'
               : shortAddr(TOK.mint);
     var bal;
     if(!connected) bal='Connect your wallet to see your balance';
@@ -602,7 +604,8 @@
     $('#cPctRow').style.display=(connected&&TOK.balance>0)?'flex':'none';
   }
 
-  function loadBalance(){
+  function loadBalance(tries){
+    tries=typeof tries==="number"?tries:0;
     var m=TOK.mint; if(!m||!connected) return;
     // getTokenAccountsByOwner, NOT getParsedTokenAccountsByOwner — the latter is a web3.js
     // Connection helper name, not a JSON-RPC method, and the proxy answers it -32601 in prod.
@@ -616,21 +619,42 @@
         try{ var ta=a.account.data.parsed.info.tokenAmount; t+=Number(ta.uiAmountString||ta.uiAmount||0); if(TOK.decimals==null) TOK.decimals=ta.decimals; }catch(_){}
       });
       TOK.balance=t; tokRender(); amtHint(); gate();
-    }).catch(function(){ if(TOK.mint===m){ TOK.balance=null; tokRender(); } });
+    }).catch(function(){
+      if(TOK.mint!==m) return;
+      TOK.balance=null; tokRender();
+      // A busy chain (the proxy's 429/503) is not "no balance": ask again a few times, backing off.
+      if(tries<4) setTimeout(function(){ if(TOK.mint===m&&TOK.balance==null) loadBalance(tries+1); },3000*(tries+1));
+    });
   }
 
-  function tokLoad(){
-    var m=(C.mint.value||'').trim();
-    if(m===TOK.mint) return;
-    if(!B58.test(m)){ TOK={mint:null,decimals:null,supply:0,balance:null,symbol:null,name:null,missing:false}; tokRender(); amtHint(); gate(); return; }
-    TOK={mint:m,decimals:null,supply:0,balance:null,symbol:null,name:null,missing:false};
-    tokRender();
+  // "No token found" only when the NODE said this address is not a mint (-32602 "Invalid param: not a
+  // Token mint" / "could not find account"). Anything else — the proxy's 429/503 "busy" (-32005), the
+  // route limiter's string error, a dropped connection — is "the chain is busy", retried a few times.
+  //tokBusyStart
+  function tokNotAMint(e){ return !!(e&&e.rpcError&&e.rpcCode===-32602); }
+  //tokBusyEnd
+  function tokSupply(m,tries){
     CluckUtil.rpc('getTokenSupply',[m]).then(function(r){
       if(TOK.mint!==m||!r||!r.value) return;
+      TOK.busy=false;
       TOK.decimals=r.value.decimals;
       TOK.supply=Number(r.value.uiAmountString||r.value.uiAmount||0);
-      amtHint(); gate();
-    }).catch(function(){ if(TOK.mint===m && TOK.supply===0){ TOK.missing=true; tokRender(); } });
+      tokRender(); amtHint(); gate();
+    }).catch(function(e){
+      if(TOK.mint!==m||TOK.supply!==0) return;
+      if(tokNotAMint(e)){ TOK.busy=false; TOK.missing=true; tokRender(); return; }
+      TOK.busy=true; tokRender();
+      if(tries<5) setTimeout(function(){ if(TOK.mint===m) tokSupply(m,tries+1); },3000*(tries+1));
+      else { TOK.busy='gave-up'; tokRender(); }
+    });
+  }
+  function tokLoad(){
+    var m=(C.mint.value||'').trim();
+    if(m===TOK.mint&&TOK.busy!=='gave-up') return;   // a lookup that gave up on a busy chain may be asked again
+    if(!B58.test(m)){ TOK={mint:null,decimals:null,supply:0,balance:null,symbol:null,name:null,missing:false,busy:false}; tokRender(); amtHint(); gate(); return; }
+    TOK={mint:m,decimals:null,supply:0,balance:null,symbol:null,name:null,missing:false,busy:false};
+    tokRender();
+    tokSupply(m,0);
     fetch('/api/token-overview?mint='+encodeURIComponent(m)).then(function(r){return r.json();}).then(function(d){
       if(TOK.mint!==m||!d||!d.success) return;
       TOK.symbol=d.symbol||null; TOK.name=d.name||null; tokRender();
@@ -685,11 +709,20 @@
   var CREATE_LABEL='🔒 Create lock on-chain';
   //clsStart
   // Pure classification of the send answer and of the failure that follows it (vm-tested).
-  // o = {ok,st,j}: only a well-formed 2xx (or 429) answer carrying an error proves nothing was broadcast.
-  // A network error, a 5xx (lib/rpc.js: "may have been broadcast") or an unreadable body is AMBIGUOUS.
+  // o = {ok,st,j}. Proof that nothing was broadcast — "not sent, safe to retry" — is an answer BELOW
+  // HTTP 500 that carries an error:
+  //   · the proxy's own refusal: error.data.notForwarded (a 4xx — it never left our server);
+  //   · a 429 (the proxy answers every refused send 429);
+  //   · a well-formed 2xx carrying an error (the node itself refused it).
+  // Every 5xx is AMBIGUOUS, whatever its body says (security review R3-PX-01: the route answers 500 when its
+  // upstream fetch threw after the send may have left, and 502 for an upstream 503), and so are a network
+  // error and an unreadable body. A 503 used to count as "not sent"; no refusal of a send is ever a 503.
   function classifySend(o){
-    var j=(o&&o.j)||{};
-    if(o&&(o.ok||o.st===429)&&j.error){ var es=new Error((j.error&&j.error.message)||(typeof j.error==='string'?j.error:'')||'Send failed'); es.refused=true; throw es; }
+    var j=(o&&o.j)||{}, e=j.error;
+    var rpcErr=!!(e&&typeof e==='object'&&typeof e.message==='string');
+    var tagged=!!(rpcErr&&e.data&&e.data.notForwarded===true);
+    var answered=!!(o&&typeof o.st==='number'&&o.st<500);
+    if(o&&e&&answered&&(tagged||o.ok||o.st===429)){ var es=new Error((rpcErr&&e.message)||(typeof e==='string'?e:'')||'Send failed'); es.refused=true; throw es; }
     if(!o||!o.ok||!j.result||typeof j.result!=='string') throw new Error('unclear send');
     return j.result;
   }

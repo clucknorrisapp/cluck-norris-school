@@ -125,7 +125,10 @@
         out.innerHTML = '<div class="ok-box"><b>' + (r.recovered ? "Already applied." : "Paid.") + '</b> ' + esc(PROJECT.symbol) + ' is ' + esc(r.access.state) + ' through ' + esc(new Date(r.access.paidThroughUnix * 1000).toISOString().slice(0, 10)) + '.<br/><a href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener">View the payment on Solscan</a></div>';
         return;
       }
-      if (!r.retry) { out.innerHTML = '<div class="err">' + esc(r.error || "refused") + (r.detail && r.detail.reason === "outside_quote_window" ? " Reload for a fresh quote." : "") + '</div>'; if (/already used|does not cover|outside/.test(r.error || "")) forget(); return; }
+      // A refusal that can never turn into a month. outside_quote_window: every quote this project
+      // holds was tried, so a fresh quote cannot help and paying again would pay twice — show the
+      // signature to hand to the owner instead (review round 3, R3-MONEY-2).
+      if (!r.retry) { out.innerHTML = '<div class="err">' + esc(r.error || "refused") + (r.detail && r.detail.reason === "outside_quote_window" ? '<br/>Signature: <span class="mono">' + esc(sig) + '</span>' : "") + '</div>'; if (/already used|does not cover|outside|failed on chain/.test(r.error || "")) forget(); return; }
       await new Promise(function (res) { setTimeout(res, 3000); });
     }
     out.innerHTML = '<div class="err">Still not final — nothing was charged twice. Reload this page in a minute; it picks the same payment up again.</div>';
@@ -151,7 +154,7 @@
       }
       tx.feePayer = me; tx.recentBlockhash = bh.value.blockhash;
       out.innerHTML = '<div class="status">APPROVE IN YOUR WALLET…</div>';
-      var sig = null, signed = null;
+      var sig = null, signed = null, walletSending = false;
       if (typeof PROVIDER.signTransaction === "function") {
         try { signed = await PROVIDER.signTransaction(tx); } catch (e) { if (!/cannot sign a transaction/i.test((e && e.message) || "")) throw e; signed = null; }
       }
@@ -162,15 +165,33 @@
         sig = b58enc(sb);
         remember({ sig: sig, quote: QUOTE.id });   // durable BEFORE the send
         out.innerHTML = '<div class="status">SENDING…</div>';
-        await CluckUtil.rpc("sendTransaction", [bytesToB64(signed.serialize({ requireAllSignatures: true, verifySignatures: false })), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
+        try {
+          await CluckUtil.rpc("sendTransaction", [bytesToB64(signed.serialize({ requireAllSignatures: true, verifySignatures: false })), { encoding: "base64", skipPreflight: true, preflightCommitment: "confirmed", maxRetries: 5 }]);
+        } catch (se) {
+          // Only a refusal the node or our proxy ANSWERED (below HTTP 500) proves the payment never went
+          // out: forget it, and say so. Anything else (a dropped connection, a non-JSON or 5xx reply) may
+          // have landed — verify the signature we already hold instead of reporting a failure.
+          if (CluckUtil.sendRefused(se)) { forget(); throw se; }
+        }
       } else {
+        walletSending = true;   // from here the wallet may broadcast and still fail to answer
         var res = await PROVIDER.signAndSendTransaction(tx);
         sig = (res && res.signature) || (typeof res === "string" ? res : null);
         if (!sig) throw new Error("wallet returned no signature");
         remember({ sig: sig, quote: QUOTE.id });
       }
       await submit(sig, QUOTE.id, out);
-    } catch (e) { out.innerHTML = '<div class="err">' + esc((e && e.message) || String(e)) + '</div>'; }
+    } catch (e) {
+      var m = String((e && e.message) || e || "").toLowerCase();
+      var declined = (e && (e.code === 4001 || e.code === "4001")) || m.indexOf("user rejected") >= 0 || m.indexOf("declined") >= 0 || /\b(user|wallet)\s+cancel+ed\b|cancel+ed by (the )?user/.test(m);
+      if (walletSending && !sig && !declined && !CluckUtil.sendRefused(e)) {
+        // The wallet errored after you approved: it may have sent the payment without handing back the
+        // signature. Paying again could pay twice, so the button stays off until a reload.
+        out.innerHTML = '<div class="err">Your wallet reported an error after you approved (' + esc((e && e.message) || String(e)) + ') — it may have sent the payment. Check your wallet’s activity: if it went through, paste its signature below and SUBMIT. Reload this page before paying again.</div>';
+        return;
+      }
+      out.innerHTML = '<div class="err">' + esc((e && e.message) || String(e)) + '</div>';
+    }
     btn.disabled = false;
   }
 
