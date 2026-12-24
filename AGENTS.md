@@ -686,6 +686,9 @@ shape. `scripts/lock-celebration.sh` still passes `--model claude-sonnet-5` to t
   prepay: each payment adds a month on the END of `paidThroughUnix` (`lib/hub/access.js`
   `applyPayment`, and the pay page says so), so paying twice buys two months. Don't loosen the
   terms gate for lapsed projects.
+- **The CUNA lock-to-earn balance accrued before the program stopped — UNDECIDED (owner,
+  2026-12-24: "still deciding on the lock to earn cuna rewards").** Don't pay it, announce it, or
+  zero it; whether it is owed is the owner's call.
 - **CUNA on the Hub — HELD (owner, 2026-09-17: "do not duplicate cuna yet, we will get there").**
   The dedicated CUNA lock-to-earn payout handler in `server.js` stays; retiring it in favour of
   a Hub project is Phase 1b and needs an owner go.
@@ -735,5 +738,12 @@ The Ultimate Challenge and Survival Simulator (zero diplomas issued in their ent
 answer key was publicly readable), Cluck Score (gave good scores to tokens that then rugged), the
 Coop Spinner slots (nobody played), `/curriculum` (laid out every lesson and quiz question on one
 page), and Token Vitals. Git has them all.
+
+**Token rewards for finishing a course** (owner, 2026-12-24: *"reward is gone for completing the
+course, too many cheated"*). The school's CLKN graduate airdrop died on 2026-08-27 (sybil farming
+caught on-chain); the Live Classroom's "claim CLKN" form went on 2026-12-24 — its route answers 410
+and records nothing, and the admin list keeps the claims made before then. The free graduation NFT
+and transcript are credentials, not rewards, and stay. Don't promise, build or announce a payout for
+completing lessons without a fresh owner ask.
 
 **The Bags page and every Bags surface (owner, 2026-12-01: "ditch the bags page completely and drop bags from any of our stuff").** Gone: /bags (+ /launches, /bags-launches, now 301 → /tools), its feeds (/api/bags-proxy, -feed-prices, -near-grad, -graduated, /api/helius-tx), the launch radar, graduation watcher + lib/grad-tracker, the content engine, the Bags-hackathon X blitz, every @BagsApp tag, the /bags bot command, Bags trade/referral links. KEPT on purpose: the Bags API as a forensic CREATOR-CONFIRMATION source (lib/bags-context, autopsy, Holders/Trace "Bags-verified" labels, BAGS_API_KEY), CLKN's own fee facts (/api/fees, /api/reinvestment), factual launch history, and school lessons naming Bags as a launchpad example. Don't re-add a Bags link, feed or tag.
