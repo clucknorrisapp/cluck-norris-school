@@ -8,7 +8,7 @@
  * fields as live anchors, in a page that keeps the JVP admin key in sessionStorage. One operator
  * click on that link hands the key over.
  *
- * autopsy.html had solved this for itself with a private safeUrl() and nothing else got it — the
+ * The old autopsy page had solved this for itself with a private safeUrl() and nothing else got it — the
  * "check every form, not one form" trap. safeUrl now lives in cluck-util.js, so this asserts both
  * the helper's behaviour AND that the pages actually route their hrefs through it.
  */
@@ -73,11 +73,6 @@ for (const f of ['website', 'iconUrl', 'telegramUrl']) {
      jv.includes(`href="'+safeUrl(s.${f})`) && !jv.includes(`href="'+esc(s.${f})`));
 }
 ok('jupverify-admin binds the SHARED safeUrl', /safeUrl\s*=\s*CluckUtil\.safeUrl/.test(jv));
-
-const ap = fs.readFileSync(path.join(ROOT, 'public', 'autopsy.html'), 'utf8');
-ok('autopsy uses the shared safeUrl rather than its own copy',
-   /safeUrl\s*=\s*CluckUtil\.safeUrl/.test(ap) && !/function safeUrl\(u\)\s*\{/.test(ap),
-   'a private copy is still defined — that is how jupverify-admin missed out');
 
 const bd = fs.readFileSync(path.join(ROOT, 'public', 'buyspecial-dashboard.html'), 'utf8');
 ok('buyspecial-dashboard escapes tokenSymbol everywhere it reaches innerHTML',

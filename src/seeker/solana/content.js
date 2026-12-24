@@ -15,8 +15,8 @@
 // What is intentionally NOT ported from the website pages, and why:
 //   - /solana/phone (the eleventh page) — CLAUDE.md's brief holds it for a follow-up PR as the
 //     Seeker-only wing of this room.
-//   - Cross-links to tools that do not exist (the same way) in both app editions: /lp-lab,
-//     /autopsy (neither is in the Seeker or store bundle at all — docs/SEEKER_TOOLS_BUILD.md,
+//   - Cross-links to tools that do not exist (the same way) in both app editions: /lp-lab
+//     (not in the Seeker or store bundle at all — docs/SEEKER_TOOLS_BUILD.md,
 //     docs/STORE_EDITION.md) and /firepit (only in the full/Seeker edition, never the Play/iOS
 //     education edition). /wallet-checkup DOES map cleanly — both editions have a Checkup pane —
 //     so that one CTA is ported, pointed at the in-app route.

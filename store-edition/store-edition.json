@@ -30,7 +30,6 @@
     "+6mo",
     "24h movers",
     "24h vol",
-    "A deeper forensic read on any mint → Token Autopsy",
     "A mint you approved was still being sent when you left this screen.",
     "A network rent cut means some of your older token accounts hold more SOL than today's minimum requires. This keeps the account and its tokens exactly as they are — it only withdraws the part Solana no longer requires. You pay the normal network fee, so a very small surplus may not be worth reclaiming on its own.",
     "A payment of {amount} SKR was sent but could not buy a pass: {reason}. Keep this signature and contact support: {sig}",

@@ -17,7 +17,7 @@
 //       named in KNOWN_NOT_PORTED below with a reason — so a website edit that adds a new fact
 //       fails this test until it's ported or the gap is named on purpose. KNOWN_NOT_PORTED
 //       exists ONLY for content this PR's own header explains: cross-links to tools that don't
-//       exist (the same way) in both app editions (/lp-lab, /autopsy, /firepit).
+//       exist (the same way) in both app editions (/lp-lab, /firepit).
 //
 // Also checks: (3) every string content.js carries exists in all six non-English dictionaries
 // (public/i18n/<lang>.json) — the actual i18n completeness claim, independent of
@@ -126,16 +126,12 @@ const PAGE_FILES = {
 
 // Every website string this PR deliberately does NOT port, with the reason (this PR's own
 // header comment in content.js, restated per-string here so a reviewer sees it inline). Cross-
-// links to tools that are not the same in both app editions: LP Lab and Token Autopsy exist in
+// links to tools that are not the same in both app editions: LP Lab exists in
 // neither Seeker app edition; Firepit exists only in the full/Seeker edition, never Play/iOS.
 // Anything else missing here FAILS the test — that is the point.
 const KNOWN_NOT_PORTED = {
   buying: [
     "Practice pool mechanics hands-on, free — LP Lab →",
-    "A deeper forensic read on any mint → Token Autopsy",
-  ],
-  mint: [
-    "A deeper forensic read on any mint → Token Autopsy",
   ],
   rent: [
     "Close an account you're finished with, safely, at /firepit →",

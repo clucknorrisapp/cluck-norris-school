@@ -685,7 +685,7 @@ jobs:
         run: node scripts/cuna-announce-test.cjs
       # esc() escapes HTML but not the URL SCHEME, and jupverify-admin.html rendered a PUBLIC
       # submitter's Website/Icon/Telegram fields as live anchors while holding the admin key in
-      # sessionStorage. autopsy.html had a private safeUrl and nothing else got it.
+      # sessionStorage. One page had a private safeUrl and nothing else got it.
       - name: href scheme guard (safeUrl) + admin-panel escaping
         run: node scripts/safe-url-test.cjs
       # tgSend swallows its own errors and returns null, so three schedulers advanced durable
@@ -955,12 +955,6 @@ jobs:
       # job installs no dependencies.
       - name: token-authority revocation (byte-diff vs SPL Token)
         run: node scripts/token-authority-test.cjs
-      # The creator-trace cache is fed by the PUBLIC autopsy endpoint and used to grow without
-      # limit — a slow OOM anyone could drive from outside a memory-capped container. It lives in
-      # this job rather than node-check because lib/autopsy.js has dependencies, and node-check
-      # installs none.
-      - name: autopsy caches stay bounded
-        run: node scripts/cache-bound-test.cjs
       # The AI tutor's free daily allowance was enforced ONLY in localStorage, so the real ceiling
       # was ~21,600 billed Anthropic calls per IP per day. This boots the real server, because the
       # cap has to fire in FRONT of the handler — a 429 after the paid call saves nothing.

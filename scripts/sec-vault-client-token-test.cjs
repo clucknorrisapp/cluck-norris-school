@@ -57,10 +57,13 @@ const master = { "x-premium-key": KEY };
 (async () => {
   const stranger = makeWallet();   // signs a nonce, holds nothing, owns nothing
   const owner = makeWallet();      // the registered owner of PROJECT
-  // Seed kv before boot: the stranger is on the all-tools comp list so the premium holder check
-  // answers from kv (no RPC), which makes /api/autopsy-premium a clean oracle for "is this a valid
-  // premium proof": valid → 400 mint_required (no mint sent), anything else → 403 forbidden.
+  // Seed kv before boot: the stranger is on the all-tools comp list so the premium-verify-sig
+  // holder check answers from kv (no RPC). Seed one transcript owned by `owner`, which makes
+  // /api/credential/verify-ownership (the proof's one consumer since Token Autopsy's premium
+  // add-on was removed) a clean oracle for "is this a valid premium proof": a valid proof for the
+  // stranger → 403 (wallet doesn't match the transcript), anything else → 400 (invalid proof).
   fs.writeFileSync(path.join(DIR, "app-state.json"), JSON.stringify({ toolCompWallets: [stranger.pub] }));
+  fs.writeFileSync(path.join(DIR, "credentials.json"), JSON.stringify({ [owner.pub]: { wallet: owner.pub, kind: "course" } }));
   const env = { ...process.env, PORT: String(PORT), DATA_DIR: DIR, PREMIUM_ACCESS_KEY: KEY,
     TELEGRAM_BOT_TOKEN: "", TELEGRAM_CHAT_ID: "", HELIUS_API_KEY: "", MM_OPERATOR_SECRET: "", MM_OPERATOR_SECRET_TREASURY: "",
     BUYCOMP_KEY: "", FALLBACK_RPC_URL: "http://127.0.0.1:9" };
@@ -133,18 +136,20 @@ const master = { "x-premium-key": KEY };
   ok("…and the owner's still-unexpired token stops working at once (401)", r.status === 401, `status ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`);
 
   // 6. The other two unprefixed token kinds refuse each other's bodies.
-  r = await req("GET", "/api/autopsy-premium", { headers: { "x-premium-proof": proof } });
-  ok("control: the genuine premium proof is accepted by /api/autopsy-premium (400 mint_required)", r.status === 400 && r.body && r.body.error === "mint_required", JSON.stringify(r.body));
+  const verifyOwnership = (p) => req("POST", "/api/credential/verify-ownership", { body: { id: owner.pub, proof: p } });
+  const INVALID = "Invalid or expired ownership proof";
+  r = await verifyOwnership(proof);
+  ok("control: the genuine premium proof verifies (403 — it proves the stranger, not the transcript's owner)", r.status === 403 && r.body && r.body.error !== INVALID, JSON.stringify(r.body));
   const jvpBody = b64u({ w: stranger.pub, id: "abc123", aud: "jvp", exp });
   const jvpTok = jvpBody + "." + unprefixedB64(jvpBody);
-  r = await req("GET", "/api/autopsy-premium", { headers: { "x-premium-proof": jvpTok } });
-  ok("a JVP session token is refused as a premium proof (403 forbidden)", r.status === 403 && r.body && r.body.error === "forbidden", JSON.stringify(r.body));
+  r = await verifyOwnership(jvpTok);
+  ok("a JVP session token is refused as a premium proof (400 invalid)", r.status === 400 && r.body && r.body.error === INVALID, JSON.stringify(r.body));
   const portalBody = b64u({ pid: "clkn", w: stranger.pub, exp });
-  r = await req("GET", "/api/autopsy-premium", { headers: { "x-premium-proof": portalBody + "." + unprefixedB64(portalBody) } });
-  ok("a body carrying pid is refused as a premium proof", r.status === 403 && r.body && r.body.error === "forbidden", JSON.stringify(r.body));
+  r = await verifyOwnership(portalBody + "." + unprefixedB64(portalBody));
+  ok("a body carrying pid is refused as a premium proof", r.status === 400 && r.body && r.body.error === INVALID, JSON.stringify(r.body));
   const audBody = b64u({ w: stranger.pub, aud: "premium", exp });
-  r = await req("GET", "/api/autopsy-premium", { headers: { "x-premium-proof": audBody + "." + unprefixedB64(audBody) } });
-  ok("a body carrying any aud is refused as a premium proof", r.status === 403 && r.body && r.body.error === "forbidden", JSON.stringify(r.body));
+  r = await verifyOwnership(audBody + "." + unprefixedB64(audBody));
+  ok("a body carrying any aud is refused as a premium proof", r.status === 400 && r.body && r.body.error === INVALID, JSON.stringify(r.body));
   r = await req("GET", "/api/jupverify/status", { headers: bearer(proof) });
   ok("a premium proof is refused as a JVP session (401)", r.status === 401, JSON.stringify(r.body));
   r = await req("GET", "/api/jupverify/status", { headers: bearer(jvpTok) });

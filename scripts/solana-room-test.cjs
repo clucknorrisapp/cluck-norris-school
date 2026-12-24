@@ -252,7 +252,7 @@ const FORBIDDEN_ADVICE = [
   ok("mint page cites solana.com/docs/tokens/basics", mintText.includes("https://solana.com/docs/tokens/basics"));
   ok("mint page cites solana.com/docs/tokens/basics/create-mint", mintText.includes("https://solana.com/docs/tokens/basics/create-mint"));
   ok("mint page links to /wallet-checkup", /href=["']\/wallet-checkup["']/.test(mintText));
-  ok("mint page links to /autopsy", /href=["']\/autopsy["']/.test(mintText));
+  ok("mint page no longer links to the removed /autopsy", !/href=["']\/autopsy/.test(mintText));
   ok("mint page links back to /solana/wallet", /href=["']\/solana\/wallet["']/.test(mintText));
 
   // ── the buying page carries its required content ────────────────────────────────────────────
@@ -267,7 +267,7 @@ const FORBIDDEN_ADVICE = [
   ok("buying page says a failed swap still costs a fee", /still charge|isn't free to attempt|not free to attempt/i.test(buyingText));
   ok("buying page links to /lp-lab", /href=["']\/lp-lab["']/.test(buyingText));
   ok("buying page links to /wallet-checkup", /href=["']\/wallet-checkup["']/.test(buyingText));
-  ok("buying page links to /autopsy", /href=["']\/autopsy["']/.test(buyingText));
+  ok("buying page no longer links to the removed /autopsy", !/href=["']\/autopsy/.test(buyingText));
   ok("buying page links back to /solana", /href=["']\/solana["']/.test(buyingText));
   ok("buying page cites solana.com/docs/core/transactions", buyingText.includes("https://solana.com/docs/core/transactions"));
   ok("buying page cites solana.com/docs/core/fees", buyingText.includes("https://solana.com/docs/core/fees"));

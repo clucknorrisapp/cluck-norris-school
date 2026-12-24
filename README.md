@@ -74,7 +74,6 @@ subscriptions, no accounts.
 | Tool | Cost |
 |---|---|
 | 💰 **[Batch airdrop sender](https://clucknorris.app/airdrop)** | **Free for everyone** — no pass, no hold (since 2026-09-22); you pay only Solana's own fees and rent |
-| 🔬 **[Premium Forensics](https://clucknorris.app/premium)** | Holder-gated on a live 2,000,000 CLKN balance |
 | 🔎 **[Listing Checkup](https://clucknorris.app/listing-checkup)** — a project's listings vs. its own on-chain record, with a fix link for each mismatch | **Free preview** (on-chain metadata, CoinGecko, GeckoTerminal, DexScreener, Jupiter) · full sweep (+ Solscan, Rugcheck, pump.fun, CoinMarketCap, Birdeye, byte-level logo compare, shareable report) on the unified tools pass |
 | 🥚 **[The Hatchery](https://clucknorris.app/hatchery)** — guided token creator | **0.1 SOL**, or the CLKN equivalent at a **~30% discount** · free above the live holder threshold at `/api/hatchery/config` |
 

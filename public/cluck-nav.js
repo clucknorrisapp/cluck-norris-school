@@ -21,10 +21,10 @@
    A page opts out of the footer line with <html data-ck-footer="off">, or chooses where it goes
    with an empty <div data-ck-footer-slot></div>. */
 (function () {
-  // Embedded contexts get NOTHING — no nav bar, no Listen pill, no EN pill. /premium?embed=1
-  // is rendered inside the autopsy page's iframe, and before this guard the fixed nav bar,
-  // both floating pills and the padding-top injection all rendered INSIDE the frame, stacking
-  // a second nav over the host page's own (2026-08-18 tools sweep).
+  // Embedded contexts get NOTHING — no nav bar, no Listen pill, no EN pill. A page rendered
+  // inside another page's iframe (?embed=1) used to get the fixed nav bar, both floating pills
+  // and the padding-top injection INSIDE the frame, stacking a second nav over the host page's
+  // own (2026-08-18 tools sweep).
   try {
     if (window !== window.top) return;
     if (new URLSearchParams(location.search).get("embed") === "1") return;
@@ -61,7 +61,7 @@
   var TOOL_PAGES = ["/wallet-xray","/trace","/holders","/snapshot","/owners-snapshot","/owners",
     "/wallet-checkup","/security-coop","/hatchery","/airdrop","/firepit","/lp-scanner",
     "/clkn","/alpha",
-    "/buyspecial","/locker-room","/rose","/liquidity","/liquidity-engine","/premium","/pool-monitor"];
+    "/buyspecial","/locker-room","/rose","/liquidity","/liquidity-engine","/pool-monitor"];
   // Pages with their OWN header/nav — don't inject the floating bar there (the i18n
   // + read-aloud loaders above already ran, so the language switch & Listen button
   // still appear). Home + the Ask Cluck page own their nav.
