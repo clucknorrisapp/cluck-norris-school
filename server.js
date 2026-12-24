@@ -15083,8 +15083,8 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
     // double-submits on 2026-07-29 (and the CLKN mint landing on the graduate list).
     let exists = false;
     try {
-      // A gate-blocked claim never joins the airdrop list — the sheet is the reward
-      // queue, and polluting it is half of what the gate exists to stop.
+      // A gate-blocked claim never joins the graduate list. (The sheet was the reward queue until
+      // course rewards were retired — 2026-08-27 for the school, 2026-12-24 for the Classroom.)
       const rows = gateBlocked ? [] : await getSheetRows();
       exists = rows.some(row => row[0] === wallet);
       if (!exists && !gateBlocked) {
