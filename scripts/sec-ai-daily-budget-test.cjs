@@ -177,6 +177,9 @@ function seedProgress(dir) {
   ok("a learner who used up the chat can still sit the Final Exam (it is not in the chat bucket)", examAfterChat.status === 200 && examAfterChat.body && examAfterChat.body.success, JSON.stringify(examAfterChat));
   const claim = await post("/api/classroom/graduate-claim", {}, "192.0.2.1");
   ok("the claim route under /api/classroom/ is not counted against it", claim.status !== 429 || !/classroom limit/i.test(String(claim.body && claim.body.error)), JSON.stringify(claim));
+  // Course-completion rewards are retired (owner, 2026-12-24): even a complete claim is refused with 410.
+  const fullClaim = await post("/api/classroom/graduate-claim", { courseId: "x", token: "t", wallet: "DW6DF2mjtyx67vcNmMhFm9XdxAwREurorghZcS3CBAGS", social: "@someone" }, "192.0.2.9");
+  ok("the retired graduate-reward claim answers 410 and takes nothing, even when complete", fullClaim.status === 410 && fullClaim.body && fullClaim.body.retired === true && fullClaim.body.success === false, JSON.stringify(fullClaim));
 
   console.log("\nglobal daily ceiling across addresses\n");
   const bad = await post("/api/classroom", { courseId: "nope", lessonId: "x" }, "192.0.2.50");

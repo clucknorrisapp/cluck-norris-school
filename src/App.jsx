@@ -1946,8 +1946,6 @@ function CompleteFull({onRestart}){
   const [wallet, setWallet] = useState("");
   const [claimed, setClaimed] = useState(false);
   const [claiming, setClaiming] = useState(false);
-  const [isHolder, setIsHolder] = useState(false);
-  const [holderBalance, setHolderBalance] = useState(0);
   const [slug, setSlug] = useState("");
   const [nft, setNft] = useState(null);
   const [claimError, setClaimError] = useState("");
@@ -1996,8 +1994,6 @@ function CompleteFull({onRestart}){
         } catch(_) {}
       }
       setClaimed(true);
-      setIsHolder(data.isHolder || false);
-      setHolderBalance(data.balance || 0);
       setSlug(data.slug || "");
       setNft(data.nft || null);
       const n = data.nft || null;
@@ -2067,25 +2063,12 @@ function CompleteFull({onRestart}){
           </>
         ) : (
           <div style={{textAlign:"center",padding:"8px 0"}}>
-            {isHolder ? (
-              <div>
-                <div aria-hidden="true" style={{fontSize:36,marginBottom:8}}>🐔🔥</div>
-                <h3 id="claim-result" tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:15,fontWeight:900,color:"#FFB627",letterSpacing:2,margin:"0 0 6px"}}>YOU'RE ALREADY IN THE FLOCK!</h3>
-                <div style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,color:"#FFB627",marginBottom:8}}>HOLDING {parseInt(holderBalance).toLocaleString()} CLKN</div>
-                <p style={{fontSize:13.5,color:"#9CA3AF",lineHeight:1.7,margin:0}}>Cluck Norris sees you. You finished the whole curriculum AND you hold CLKN. The flock appreciates you. 🙏</p>
-              </div>
-            ) : (
-              <div>
-                <div aria-hidden="true" style={{fontSize:28,marginBottom:6}}>✅</div>
-                <h3 id="claim-result" tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:400,color:"#34D399",letterSpacing:2,margin:"0 0 6px"}}>WALLET SUBMITTED — YOU'RE IN THE FLOCK</h3>
-                <p style={{fontSize:13,color:"var(--muted)",lineHeight:1.7,margin:0}}>
-                  You finished the Hard Knocks but don't hold CLKN yet. Pick some up and become a full member of the flock. 🐔
-                </p>
-                <div style={{display:"flex",gap:8,marginTop:10,justifyContent:"center"}}>
-                  <a href={JUPITER_TRADE_LINK} target="_blank" rel="noreferrer" style={{background:"rgba(74,222,128,0.1)",border:"1px solid rgba(74,222,128,0.3)",borderRadius:8,padding:"6px 12px",textDecoration:"none",fontFamily:"'Anton',sans-serif",fontSize:12.5,color:"#4ADE80",letterSpacing:1}}>⚡ JUPITER<Sr> (opens in a new tab)</Sr></a>
-                </div>
-              </div>
-            )}
+            {/* One result for every graduate: graduation stopped reading CLKN holdings on 2026-12-24
+                (owner: "stop collecting"), and finishing the course is not a sales funnel. */}
+            <div>
+              <div aria-hidden="true" style={{fontSize:28,marginBottom:6}}>✅</div>
+              <h3 id="claim-result" tabIndex={-1} style={{fontFamily:"'Anton',sans-serif",fontSize:13.5,fontWeight:400,color:"#34D399",letterSpacing:2,margin:"0 0 6px"}}>WALLET SUBMITTED — YOU'RE IN THE FLOCK</h3>
+            </div>
           </div>
         )}
       </div>

@@ -34,8 +34,6 @@
   .diploma .label { color: #D4AF37; }
   .grad { background: rgba(16,185,129,0.07); border-color: rgba(16,185,129,0.3); }
   .grad .label { color: #10B981; }
-  .holder { background: rgba(217,119,6,0.07); border-color: rgba(217,119,6,0.3); }
-  .holder .label { color: var(--orange); }
   .cw { background: rgba(96,165,250,0.06); border-color: rgba(96,165,250,0.28); }
   .cw .label { color: #60A5FA; }
   .cw-row { display:flex; align-items:center; gap:10px; margin-top:10px; }
@@ -167,15 +165,6 @@ body{background:transparent;font-family:var(--body);}
           '<div class="detail">' + gradLessonsLine(t.coursework && t.coursework.belts) + ' · <span class="self">coursework (self-reported)</span>' +
             (t.graduation.at ? ' · ' + esc(fmtDate(t.graduation.at)) : '') +
           '</div>' +
-        '</div>'
-      );
-    }
-
-    if (t.holder && t.holder.isHolder) {
-      parts.push(
-        '<div class="badge holder">' +
-          '<h2 class="label"><span aria-hidden="true">🐔</span> CLKN HOLDER</h2>' +
-          '<div class="detail">Verified CLKN holder at claim time</div>' +
         '</div>'
       );
     }

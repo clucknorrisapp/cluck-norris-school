@@ -83,10 +83,6 @@
   @keyframes spin{to{transform:rotate(360deg);}}
   .hint{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center;letter-spacing:.3px;}
   .err{display:none;margin:10px 0;padding:11px;background:var(--redbg);border:1px solid rgba(232,30,14,0.6);border-radius:10px;color:#FCA5A5;font-family:var(--body);font-size:13px;}
-  .grad-label{display:block;font-family:var(--body);font-weight:600;font-size:12.5px;color:var(--sub);margin:0 0 4px;}
-  .grad-in{width:100%;background:#180d07;border:1px solid var(--field-border);border-radius:10px;padding:10px;color:var(--text);font-family:var(--mono);font-size:13px;}
-  .grad-in + .ck-field-error{margin:4px 0 0;}
-  .grad-field{margin-bottom:9px;}
   .err.show{display:block;}
   .muted{color:var(--sub);}
   @media(max-width:600px){ h1{font-size:25px;} .wrap{padding:16px 13px 60px;} .avatar{width:50px;height:50px;} }
@@ -166,18 +162,6 @@
         <h3 class="t" id="cbTitle" tabindex="-1">✅ LESSON COMPLETE</h3>
         <div id="cbText" style="font-size:12.5px;color:var(--body-text);margin-top:4px">Professor Cluck says you've got this one. Onward.</div>
         <button type="button" class="nextbtn" id="nextBtn" onclick="nextLesson()">NEXT LESSON →</button>
-        <div id="gradClaim" style="display:none;margin-top:14px;padding-top:13px;border-top:1px dashed rgba(255,122,24,0.18);text-align:left;">
-          <h4 style="font-family:var(--disp);font-weight:400;color:var(--accent);font-size:13px;letter-spacing:0.5px;"><span aria-hidden="true">🎁 </span>GRADUATE REWARD — CLAIM CLKN</h4>
-          <div style="font-size:13px;color:var(--body-text);line-height:1.55;margin:6px 0 9px;">Show off your win: post on <b>X tagging @firechicken007</b> <i>or</i> drop it in our <b>Telegram</b>, then claim. We verify and send your CLKN. One reward per wallet.</div>
-          <div class="grad-field"><label class="grad-label" for="gradWallet">Your Solana wallet address</label>
-          <input id="gradWallet" class="grad-in" type="text" autocomplete="off" spellcheck="false"/></div>
-          <div class="grad-field"><label class="grad-label" for="gradSocial">Your X post link or Telegram @handle</label>
-          <input id="gradSocial" class="grad-in" type="text" autocomplete="off" placeholder="https://x.com/… or @handle"/></div>
-          <!-- Green fill with dark ink: white on --green was 1.7:1. -->
-          <button type="button" class="nextbtn" id="gradClaimBtn" style="background:var(--green);color:#10210c;" onclick="submitGradClaim()">CLAIM CLKN REWARD</button>
-          <!-- role=status: "Submitting…", the result and a server refusal are read where they appear. -->
-          <div id="gradMsg" role="status" style="font-size:12.5px;line-height:1.5;margin-top:9px;"></div>
-        </div>
       </div>
     </div>
   </div>
@@ -349,44 +333,23 @@
     await turn('', true);
     if(!bannerShown()) document.getElementById('answer').focus();
   }
-  var gradToken=null;
-  function onExamFinished(passed, token){
+  // The graduate reward claim that used to open here was retired (owner, 2026-12-24) — a pass is the badge.
+  function onExamFinished(passed){
     var b=document.getElementById('completeBanner'); b.classList.add('show');
     var t=document.getElementById('cbTitle'), tx=document.getElementById('cbText'), nb=document.getElementById('nextBtn');
     document.getElementById('answer').disabled=true; setBusy(true);
     if(passed){
-      markGraduated(curCourse.id); gradToken=token||null;
+      markGraduated(curCourse.id);
       t.textContent='🎓 PASSED — COURSE GRADUATE!';
       tx.textContent='You passed the final for '+curCourse.title+'. That one\'s in the books.';
       nb.textContent='← BACK TO COURSES'; nb.onclick=goCourses; nb.style.display='';
-      var gc=document.getElementById('gradClaim'); document.getElementById('gradMsg').textContent='';
-      gc.style.display = gradToken ? 'block' : 'none'; // reward claim only with a valid token
     } else {
-      gradToken=null; document.getElementById('gradClaim').style.display='none';
       t.textContent='📕 Not this time';
       tx.textContent='You didn\'t hit the pass mark — review the lessons and retake the final when you\'re ready.';
       nb.textContent='↻ RETAKE THE FINAL'; nb.onclick=openExam; nb.style.display='';
     }
     b.scrollIntoView({behavior:(window.CluckUtil&&CluckUtil.reducedMotion&&CluckUtil.reducedMotion())?'auto':'smooth',block:'end'});
     focusEl(t);   // the answer box it had is now disabled; the result heading is read instead
-  }
-  async function submitGradClaim(){
-    var w=(document.getElementById('gradWallet').value||'').trim();
-    var soc=(document.getElementById('gradSocial').value||'').trim();
-    var msg=document.getElementById('gradMsg'), btn=document.getElementById('gradClaimBtn');
-    if(btn.getAttribute('aria-disabled')==='true') return;
-    // Errors sit under the field they are about, are announced, and move focus there (3.3.1).
-    msg.textContent='';
-    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)){ CluckUtil.fieldError('#gradWallet','Enter a full Solana wallet address (32 to 44 characters).',{focus:true}); return; }
-    if(soc.length<5){ CluckUtil.fieldError('#gradSocial','Paste your X post link or Telegram @handle so we can verify.',{focus:true}); return; }
-    btn.setAttribute('aria-disabled','true'); msg.style.color='#B8BEC8'; msg.textContent='Submitting…';
-    try{
-      var r=await fetch('/api/classroom/graduate-claim',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({courseId:curCourse.id, token:gradToken, wallet:w, social:soc})});
-      var d=await r.json();
-      if(d.success){ msg.style.color='#6EE7B7'; msg.textContent=d.message||'Claim received!'; btn.style.display='none'; msg.setAttribute('tabindex','-1'); focusEl(msg); }
-      else { msg.style.color='#FCA5A5'; msg.textContent=d.error||'Could not submit — try again.'; btn.removeAttribute('aria-disabled'); }
-    }catch(e){ msg.style.color='#FCA5A5'; msg.textContent='Network hiccup — try again.'; btn.removeAttribute('aria-disabled'); }
   }
 
   function addMsg(role,text){
@@ -437,7 +400,7 @@
       if(message) chatHist.push({role:'user',content:message});
       chatHist.push({role:'assistant',content:d.reply});
       addMsg('assistant', d.reply);
-      if(mode==='exam'){ if(d.finished) onExamFinished(!!d.passed, d.gradToken); }
+      if(mode==='exam'){ if(d.finished) onExamFinished(!!d.passed); }
       else if(d.complete){ markDone(curCourse.id,curLesson.id); onComplete(); }
     }catch(e){
       thinking(false);
@@ -463,7 +426,6 @@
 
   function onComplete(){
     var b=document.getElementById('completeBanner'); b.classList.add('show');
-    document.getElementById('gradClaim').style.display='none'; // claim form is exam-only
     var idx=curCourse.lessons.findIndex(function(l){return l.id===curLesson.id;});
     var hasNext=idx>=0 && idx<curCourse.lessons.length-1;
     var p=courseProgress(curCourse);

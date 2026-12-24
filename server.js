@@ -2838,8 +2838,9 @@ function threadFor(messageId) {
 // wallets claimed in a single day whose first-ever on-chain activity was our diploma
 // mint; rewards were sold into the pools same-day and the token accounts closed).
 // The prompt is no longer offered and replies refuse, even if AIRDROP_SECRET is set
-// for something else. A replacement claim flow (with sybil checks) is planned; don't
-// re-arm this one without the owner asking. Manual sends via /api/school-airdrop
+// for something else. No replacement is coming: course-completion rewards are retired for good
+// (owner, 2026-12-24: "too many cheated"), the Classroom's claim route included. Don't re-arm
+// this one without the owner asking. Manual sends via /api/school-airdrop
 // (admin-keyed, per-wallet) still work — those are owner-initiated, not prompted.
 const SCHOOL_AIRDROP_PROMPT_KILLED = true;
 const AIRDROP_PROMPT_RING = 60;
@@ -5388,60 +5389,22 @@ Respond with ONLY valid minified JSON — no markdown, no code fences — exactl
   }
 });
 
-// ── Classroom graduate reward claim ────────────────────────────────────────────────────
-// A graduate who PASSED a course final (single-use server-issued token) submits a wallet +
-// social proof (X post tagging us, or a Telegram post — owner's call). Recorded to a review
-// queue; the OWNER verifies the social proof and batch-airdrops CLKN via the Airdropper. One
-// reward per wallet. No auto-spend — keeps the money owner-controlled and Sybil-reviewable.
-const GRAD_TOKEN_TTL = 24 * 3600 * 1000;
-// Normalize an X/Telegram link or handle to a single dedupe key, so the Sybil unit is the
-// SOCIAL ACCOUNT (hard to mass-create) not the wallet (free). x.com/<user>/status/…, t.me/<user>,
-// or a bare @handle all collapse to one key. Falls back to the raw string if unparseable.
-function socialHandleKey(s) {
-  s = String(s || "").trim().toLowerCase();
-  let m = s.match(/(?:x\.com|twitter\.com)\/([a-z0-9_]{1,15})(?:[\/?#]|$)/);
-  if (m && m[1] !== "i" && m[1] !== "home") return "x:" + m[1];
-  m = s.match(/(?:t\.me|telegram\.me)\/([a-z0-9_]{3,32})/);
-  if (m) return "tg:" + m[1];
-  m = s.match(/^@?([a-z0-9_]{2,32})$/);
-  if (m) return "h:" + m[1];
-  return "raw:" + s.replace(/\s+/g, "").slice(0, 60);
-}
-app.post("/api/classroom/graduate-claim", async (req, res) => {
+// ── Classroom graduate reward claim — RETIRED ────────────────────────────────────────────
+// ⛔ Closed for good (owner, 2026-12-24): "reward is gone for completing the course, too many
+// cheated." It was a review queue (wallet + social proof → the owner batch-airdropped CLKN); the
+// school's own CLKN graduate airdrop was killed for sybil farming on 2026-08-27 (see
+// SCHOOL_AIRDROP_PROMPT_KILLED). The route stays so an old open tab gets a plain answer instead of a
+// 404, and it records nothing. Passing a final still makes you a Course Graduate on the page. The
+// admin list below keeps working for claims made before the close. Don't re-add a token reward for
+// finishing a course without the owner asking.
+app.post("/api/classroom/graduate-claim", (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store");
-  const { courseId, token, wallet, social } = req.body || {};
-  const w = String(wallet || "").trim();
-  if (!SOL_ADDR_RE.test(w)) return res.status(400).json({ success: false, error: "Enter a valid Solana wallet address" });
-  // Same guard as /api/claim — this door also pays out to whatever address it is handed.
-  const wProblem = staticNonWalletReason(w);
-  if (wProblem) return res.status(400).json({ success: false, error: wProblem });
-  const soc = String(social || "").trim().slice(0, 300);
-  if (soc.length < 5) return res.status(400).json({ success: false, error: "Paste your X or Telegram post link / handle so we can verify" });
-  const hk = socialHandleKey(soc);
-  // Verify the single-use graduation token is valid (don't consume until checks pass).
-  const toks = kv.get("classroomGradTokens", {}) || {};
-  const t = token && toks[String(token)];
-  if (!t || t.courseId !== courseId || (Date.now() - (t.ts || 0)) > GRAD_TOKEN_TTL) {
-    return res.status(400).json({ success: false, error: "Graduation not verified — pass the course final first (or it expired; retake the final)." });
-  }
-  const grads = kv.get("classroomGraduates", {}) || {};
-  if (grads[w]) return res.status(200).json({ success: true, already: true, message: "This wallet already claimed a graduate reward — one per wallet. You're on the list." });
-  // One reward per SOCIAL ACCOUNT (the real anti-Sybil gate).
-  const handles = kv.get("classroomGradHandles", {}) || {};
-  if (handles[hk] && handles[hk] !== w) {
-    return res.status(200).json({ success: false, error: "That social account already claimed a graduate reward — one reward per X/Telegram account." });
-  }
-  delete toks[String(token)]; kv.set("classroomGradTokens", toks); // consume (single-use)
-  handles[hk] = w; kv.set("classroomGradHandles", handles);
-  const course = ccFindCourse(courseId);
-  grads[w] = { wallet: w, courseId, courseTitle: course ? course.title : courseId, social: soc, handleKey: hk, ts: Date.now(), status: "pending" };
-  kv.set("classroomGraduates", grads);
-  return res.status(200).json({ success: true, message: "🎓 Claim received! You're on the graduate list. We verify the social post, then send your CLKN reward. Welcome to the flock." });
+  return res.status(410).json({ success: false, retired: true, error: "The Classroom graduate reward has ended. Passing the final still makes you a Course Graduate." });
 });
 
-// Admin — review/manage the graduate reward queue. ?action=approve|paid|reject&wallet=… to set status;
-// no action = list. Approved/paid wallets are what you batch into the Airdropper.
+// Admin — the graduate reward queue from before the close (2026-12-24). ?action=approve|paid|reject&wallet=…
+// sets a status; no action = list. Nothing new arrives here: the claim route above is retired.
 app.all("/api/classroom/graduates", adminGuarded(ADMIN_404_SUCCESS), (req, res) => {
   if (mutatingGetRefused(req, res, ["action"])) return;   // deep dive P1-058: approve/paid/reject delete or flip a record — the list stays a GET
   const grads = kv.get("classroomGraduates", {}) || {};
@@ -5493,9 +5456,10 @@ HOW THE EXAM RUNS:
 - After the 6th answer, give the final score as X/6 and a verdict. PASS = 4/6 or better. End that final message with the tag [EXAM PASSED] or [EXAM FAILED] on its own line.
 RULES: No financial advice. Encouraging but honest. No markdown headers/asterisks (the [EXAM PASSED]/[EXAM FAILED] tag is the only bracketed text).${opened ? "" : "\nThis is the FIRST message — welcome them to the final exam in one line, then ask Question 1 of 6."}`;
   // ⚠️ Known, not fixed here: `hist` is client-supplied, assistant turns included, so a client can
-  // write the professor's earlier grading and steer the [EXAM PASSED] verdict. What it buys is a
-  // gradToken; the claim route's own server-side grad gate still decides the badge/mint. Keeping the
-  // transcript server-side (or signing each assistant turn) is the real fix (G08 note).
+  // write the professor's earlier grading and steer the [EXAM PASSED] verdict. Since the graduate
+  // reward closed (2026-12-24) a pass buys only the badge on the learner's own page — nothing is paid,
+  // minted or recorded for it. Keeping the transcript server-side (or signing each assistant turn) is
+  // the real fix if a pass ever carries weight again (G08 note).
   // The reserve is for a REAL exam in progress (review F1): this school session walked every lesson of the
   // course in the Live Classroom (the same rule public/classroom.html uses to offer the exam at all). Anything
   // else — a bare POST with any courseId and an empty history — is served from the shared pool under its own
@@ -5516,15 +5480,8 @@ RULES: No financial advice. Encouraging but honest. No markdown headers/asterisk
       const passed = /\[EXAM PASSED\]/i.test(reply);
       const failed = /\[EXAM FAILED\]/i.test(reply);
       reply = reply.replace(/\[EXAM (PASSED|FAILED)\]/ig, "").trim();
-      let gradToken = null;
-      if (passed) { // issue a single-use, server-verified graduation token so a claim can't be faked
-        gradToken = randomBytes(18).toString("hex");
-        const toks = kv.get("classroomGradTokens", {}) || {};
-        for (const [k, t] of Object.entries(toks)) if (Date.now() - ((t && t.ts) || 0) > GRAD_TOKEN_TTL) delete toks[k]; // expired tokens never claim; don't keep them forever
-        toks[gradToken] = { courseId, ts: Date.now() };
-        kv.set("classroomGradTokens", toks);
-      }
-      return res.status(200).json({ success: true, reply, finished: passed || failed, passed, gradToken });
+      // No graduation token any more: it existed only for the retired reward claim.
+      return res.status(200).json({ success: true, reply, finished: passed || failed, passed });
     }
     return res.status(500).json({ success: false, error: (data && data.error && data.error.message) || "Professor Cluck is hoarse — try again." });
   } catch (e) { return res.status(500).json({ success: false, error: publicErrMsg(e) }); }
@@ -15110,13 +15067,9 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
     // account or a Helius blip threw, the handler 500'd, and the learner lost the
     // transcript entirely — the one durable artifact they came for. The transcript write
     // is local and cannot fail that way, so nothing upstream of it is allowed to abort it.
-    let isHolder = false, balance = null;
-    try {
-      ({ isHolder, balance } = await checkCLKNHolder(wallet));
-    } catch (e) {
-      console.warn("[claim] holder lookup failed, recording without it:", e.message);
-    }
-    const holderStatus = isHolder ? "[OK] YES" : "[ERR] NO";
+    // No CLKN balance read any more (owner, 2026-12-24: "stop collecting"). It existed for the
+    // retired graduate reward; a graduation now records no holdings, publishes none, and spends
+    // no RPC call on them. The sheet keeps its column layout with the two holder cells blank.
 
     // Google Sheet stays the airdrop list — one row per wallet.
     // `exists` is declared OUT here on purpose: the response at the bottom of this handler
@@ -15126,14 +15079,14 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
     // double-submits on 2026-07-29 (and the CLKN mint landing on the graduate list).
     let exists = false;
     try {
-      // A gate-blocked claim never joins the airdrop list — the sheet is the reward
-      // queue, and polluting it is half of what the gate exists to stop.
+      // A gate-blocked claim never joins the graduate list. (The sheet was the reward queue until
+      // course rewards were retired — 2026-08-27 for the school, 2026-12-24 for the Classroom.)
       const rows = gateBlocked ? [] : await getSheetRows();
       exists = rows.some(row => row[0] === wallet);
       if (!exists && !gateBlocked) {
         const date = new Date().toISOString();
-        await appendToSheet([wallet, effScore, effTotal, effPct, date, holderStatus, balance, source]);
-        console.log(`[WIN] New claim: ${wallet} -- CLKN Holder: ${holderStatus} (${balance})`);
+        await appendToSheet([wallet, effScore, effTotal, effPct, date, "", "", source]);
+        console.log(`[WIN] New claim: ${wallet}`);
       }
     } catch (e) {
       // The airdrop list is recoverable from the transcript store; the transcript is not
@@ -15153,11 +15106,11 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
     // Always update the permanent transcript store (merges challenge + graduation
     // badges), even on a repeat claim — that's how a second door adds to an
     // existing record. Returns the slug so the client can link the transcript.
-    // A gate-blocked claim records coursework + holder status but NOT the graduation
+    // A gate-blocked claim records coursework but NOT the graduation
     // badge (kind null sets neither badge in credentials.record) — public graduate
     // counts must not be inflatable by a bare curl. A later passing claim adds it.
     const kind = gateBlocked ? null : "graduation";   // the "challenge" kind died with the Ultimate Challenge (2026-07-29)
-    const rec = credentials.record(wallet, { kind, score: effScore, total: effTotal, pct: effPct, verified, isHolder, balance, coursework });
+    const rec = credentials.record(wallet, { kind, score: effScore, total: effTotal, pct: effPct, verified, coursework });
     // Graduating the FULL curriculum earns the on-chain diploma NFT (not the Ultimate
     // Challenge). Best-effort: a mint hiccup never fails the claim — the record is saved.
     // The graduation door is self-reported (no exam pass token), and each mint spends
@@ -15206,7 +15159,7 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
       if (nft && nft.ok && nft.sig) { try { credentials.setNft(wallet, { sig: nft.sig, tree: nft.tree || null }); } catch (_) {} }
     }
     return res.status(200).json({
-      success: true, isHolder, balance, verified,
+      success: true, verified,
       slug: rec.slug, transcript: `/transcript/${rec.slug}`, alreadyOnList: exists, nft,
       // Why the mint was withheld, so the client can act (re-send its local lesson marks when the
       // record is short) instead of only showing a sentence. Absent when nothing was withheld.
@@ -15267,7 +15220,10 @@ app.get("/api/credential/:id", (req, res) => {
   if (!rec) return res.status(404).json({ success: false, error: "No transcript found" });
   // Public view: expose holder STATUS but never the balance (the owner may not
   // want their bag size on a shareable page).
-  const pub = { ...rec, holder: rec.holder ? { isHolder: rec.holder.isHolder } : null, coursework: publicCoursework(rec.coursework) };
+  // Holder status is never published (graduation stopped collecting it on 2026-12-24); a record
+  // from before keeps it on the server only.
+  const pub = { ...rec, coursework: publicCoursework(rec.coursework) };
+  delete pub.holder;
   // Graduates minted before the record carried the signature: read it from the mint ledger.
   if (!pub.nft) {
     try { const m = (kv.get(diplomaNft.MINTED_KV, {}) || {})[rec.wallet]; if (m && m.sig) pub.nft = { sig: m.sig, at: m.at ? new Date(m.at).toISOString() : null }; } catch (_) {}
@@ -18123,7 +18079,6 @@ async function renderCredentialCard(rec) {
     const value = !d ? "GRADUATE" : d.total ? `${d.count} / ${d.total}` : `${d.count} ${d.count === 1 ? "LESSON" : "LESSONS"}`;
     row(full ? "FULL CURRICULUM" : "CURRICULUM", value, "#10B981", full ? "ALL LESSONS COMPLETE" : d ? "GRADUATED" : null, "#6B7280");
   }
-  if (rec.holder && rec.holder.isHolder) row("STATUS", "CLKN HOLDER", "#D97706", null); // status only — never the balance (privacy)
 
   ctx.fillStyle = "#D97706"; ctx.font = "900 18px Oswald, sans-serif";
   ctx.fillText("clucknorris.app/transcript", 60, 580);
@@ -18195,7 +18150,6 @@ app.get("/api/diploma-metadata/:slug", (req, res) => {
     { trait_type: "Curriculum", value: !done ? "Graduate" : done.total ? `${done.count} / ${done.total} lessons` : `${done.count} ${noun}` },
   ];
   if (dip) attrs.push({ trait_type: "Ultimate Challenge", value: (dip.pct || 0) + "%" });
-  if (rec.holder) attrs.push({ trait_type: "CLKN Holder", value: rec.holder.isHolder ? "Yes" : "No" });
   attrs.push({ trait_type: "Graduated", value: ((rec.graduation && rec.graduation.at) || rec.createdAt || "").slice(0, 10) });
   return res.status(200).json({
     name: "Cluck Norris Diploma",
