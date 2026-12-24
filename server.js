@@ -15067,13 +15067,9 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
     // account or a Helius blip threw, the handler 500'd, and the learner lost the
     // transcript entirely — the one durable artifact they came for. The transcript write
     // is local and cannot fail that way, so nothing upstream of it is allowed to abort it.
-    let isHolder = false, balance = null;
-    try {
-      ({ isHolder, balance } = await checkCLKNHolder(wallet));
-    } catch (e) {
-      console.warn("[claim] holder lookup failed, recording without it:", e.message);
-    }
-    const holderStatus = isHolder ? "[OK] YES" : "[ERR] NO";
+    // No CLKN balance read any more (owner, 2026-12-24: "stop collecting"). It existed for the
+    // retired graduate reward; a graduation now records no holdings, publishes none, and spends
+    // no RPC call on them. The sheet keeps its column layout with the two holder cells blank.
 
     // Google Sheet stays the airdrop list — one row per wallet.
     // `exists` is declared OUT here on purpose: the response at the bottom of this handler
@@ -15089,8 +15085,8 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
       exists = rows.some(row => row[0] === wallet);
       if (!exists && !gateBlocked) {
         const date = new Date().toISOString();
-        await appendToSheet([wallet, effScore, effTotal, effPct, date, holderStatus, balance, source]);
-        console.log(`[WIN] New claim: ${wallet} -- CLKN Holder: ${holderStatus} (${balance})`);
+        await appendToSheet([wallet, effScore, effTotal, effPct, date, "", "", source]);
+        console.log(`[WIN] New claim: ${wallet}`);
       }
     } catch (e) {
       // The airdrop list is recoverable from the transcript store; the transcript is not
@@ -15110,11 +15106,11 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
     // Always update the permanent transcript store (merges challenge + graduation
     // badges), even on a repeat claim — that's how a second door adds to an
     // existing record. Returns the slug so the client can link the transcript.
-    // A gate-blocked claim records coursework + holder status but NOT the graduation
+    // A gate-blocked claim records coursework but NOT the graduation
     // badge (kind null sets neither badge in credentials.record) — public graduate
     // counts must not be inflatable by a bare curl. A later passing claim adds it.
     const kind = gateBlocked ? null : "graduation";   // the "challenge" kind died with the Ultimate Challenge (2026-07-29)
-    const rec = credentials.record(wallet, { kind, score: effScore, total: effTotal, pct: effPct, verified, isHolder, balance, coursework });
+    const rec = credentials.record(wallet, { kind, score: effScore, total: effTotal, pct: effPct, verified, coursework });
     // Graduating the FULL curriculum earns the on-chain diploma NFT (not the Ultimate
     // Challenge). Best-effort: a mint hiccup never fails the claim — the record is saved.
     // The graduation door is self-reported (no exam pass token), and each mint spends
@@ -15163,7 +15159,7 @@ app.post("/api/claim", rateLimit("claim", { windowMs: 3600000, max: 10 }), async
       if (nft && nft.ok && nft.sig) { try { credentials.setNft(wallet, { sig: nft.sig, tree: nft.tree || null }); } catch (_) {} }
     }
     return res.status(200).json({
-      success: true, isHolder, balance, verified,
+      success: true, verified,
       slug: rec.slug, transcript: `/transcript/${rec.slug}`, alreadyOnList: exists, nft,
       // Why the mint was withheld, so the client can act (re-send its local lesson marks when the
       // record is short) instead of only showing a sentence. Absent when nothing was withheld.
@@ -15224,7 +15220,10 @@ app.get("/api/credential/:id", (req, res) => {
   if (!rec) return res.status(404).json({ success: false, error: "No transcript found" });
   // Public view: expose holder STATUS but never the balance (the owner may not
   // want their bag size on a shareable page).
-  const pub = { ...rec, holder: rec.holder ? { isHolder: rec.holder.isHolder } : null, coursework: publicCoursework(rec.coursework) };
+  // Holder status is never published (graduation stopped collecting it on 2026-12-24); a record
+  // from before keeps it on the server only.
+  const pub = { ...rec, coursework: publicCoursework(rec.coursework) };
+  delete pub.holder;
   // Graduates minted before the record carried the signature: read it from the mint ledger.
   if (!pub.nft) {
     try { const m = (kv.get(diplomaNft.MINTED_KV, {}) || {})[rec.wallet]; if (m && m.sig) pub.nft = { sig: m.sig, at: m.at ? new Date(m.at).toISOString() : null }; } catch (_) {}
@@ -18080,7 +18079,6 @@ async function renderCredentialCard(rec) {
     const value = !d ? "GRADUATE" : d.total ? `${d.count} / ${d.total}` : `${d.count} ${d.count === 1 ? "LESSON" : "LESSONS"}`;
     row(full ? "FULL CURRICULUM" : "CURRICULUM", value, "#10B981", full ? "ALL LESSONS COMPLETE" : d ? "GRADUATED" : null, "#6B7280");
   }
-  if (rec.holder && rec.holder.isHolder) row("STATUS", "CLKN HOLDER", "#D97706", null); // status only — never the balance (privacy)
 
   ctx.fillStyle = "#D97706"; ctx.font = "900 18px Oswald, sans-serif";
   ctx.fillText("clucknorris.app/transcript", 60, 580);
@@ -18152,7 +18150,6 @@ app.get("/api/diploma-metadata/:slug", (req, res) => {
     { trait_type: "Curriculum", value: !done ? "Graduate" : done.total ? `${done.count} / ${done.total} lessons` : `${done.count} ${noun}` },
   ];
   if (dip) attrs.push({ trait_type: "Ultimate Challenge", value: (dip.pct || 0) + "%" });
-  if (rec.holder) attrs.push({ trait_type: "CLKN Holder", value: rec.holder.isHolder ? "Yes" : "No" });
   attrs.push({ trait_type: "Graduated", value: ((rec.graduation && rec.graduation.at) || rec.createdAt || "").slice(0, 10) });
   return res.status(200).json({
     name: "Cluck Norris Diploma",
