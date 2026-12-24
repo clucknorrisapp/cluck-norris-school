@@ -169,8 +169,8 @@ what they were owed and what arrived.
   that isn't true in the code is a real problem, not a copy nit.
 
 **Current strategic priority (owner, 2026-07-19):** the **Locker Room** is the flagship story —
-helping communities lock tokens on Jupiter Lock and broadcast it. Autopsy stays but isn't the
-lead ("so many rugs and nobody cares").
+helping communities lock tokens on Jupiter Lock and broadcast it. (Token Autopsy, the old lead,
+was removed on 2026-12-24 — see "Removed".)
 
 🚩 **THE FLAGSHIPS (owner, 2026-09-21), in his words:** *"flagships are the school, the LP lab,
 the airdropper, the locker room, the fire pit, project burn."* Six, and the **school leads**.
@@ -362,7 +362,7 @@ The owner manages all liquidity positions **manually**. Read freely; touch nothi
   is the owner's act.
 - ⛔ **The autonomous rebalancer is hard-killed in code** (`JUP_AUTO_REBALANCE_KILLED = true`).
   Re-enabling is a deliberate two-step opt-in. Don't, without an explicit ask.
-- **Read balances ON-CHAIN, never with the product tools.** `/api/wallet-xray` and autopsy are
+- **Read balances ON-CHAIN, never with the product tools.** `/api/wallet-xray` (and the removed autopsy) are
   *activity scanners* — they undercount and miss holdings, and two wrong balance reports came from
   trusting them. Use `getTokenAccountsByOwner` (jsonParsed) for **both** token programs — legacy
   and Token-2022 — plus `getBalance`, POSTed to `/api/helius-rpc`.
@@ -431,7 +431,6 @@ in one click, or sign a message where the gate is *ownership* rather than paymen
   a denial or a grant. The website and the store editions do not offer it (`skr-quote` is in the
   store edition's `forbidden`; the endpoint is in `SEEKER_API_RE`). Tests:
   `scripts/tool-pass-skr-test.cjs` (server end to end), `scripts/seeker-skr-pay-test.cjs` (client).
-- premium forensics — holder-gated at 2M, re-checked live on every run (NOT part of the pass)
 - transcript Tier-2 — connect & sign with `minHold: 0` (a graduate may hold no CLKN)
 - The Hatchery is the one place you can still **pay** in CLKN, ~30% cheaper than the SOL price.
   Probe `/api/hatchery/config` for today's figure — it's computed live, so never hardcode it.
@@ -447,7 +446,7 @@ that was the limiting step.*
 
 - `server.js` — the monolith (~11k lines): every endpoint, payment verification, Telegram/X
   automation, the trade poller, schedulers, static serving.
-- `lib/` — `autopsy` (forensics engine), `helius-trades` (buy tracking: Helius → GeckoTerminal →
+- `lib/` — `helius-trades` (buy tracking: Helius → GeckoTerminal →
   Solana Tracker, in that order), `solana-addr` (address primitives + DEX/locker/CEX tables),
   `rpc` (failover), `orca-whirlpools` + `whirlpool-vault` (liquidity engine), kv/sig/recap stores.
 - `hatchery.js`, `securitycoop.js`, `whirlpool-mm.js` — Express routers mounted by server.js.
@@ -700,8 +699,6 @@ shape. `scripts/lock-celebration.sh` still passes `--model claude-sonnet-5` to t
   Foundation claim; `/grant` was already retired to a 301.
 - **CoinGecko — CLOSED.** Rejected three times; the owner decided against reapplying. Don't
   re-suggest it. The GeckoTerminal listing stays.
-- **Autopsy premium styling** — those sections render off-theme. Leave them visually distinct so
-  the tier stands out, or restyle on-brand? Decide deliberately before touching.
 - ✅ **Graduation gate shipped 2026-08-19** (was: pure client assertion → treasury-paid cNFT).
   `/api/claim` now checks a server-side lesson ledger (`lib/school-progress`, fed by `/api/track`
   with an anonymous per-browser sid). Ran in **monitor** (log-only) until **2026-09-02** and has
@@ -726,7 +723,7 @@ shape. `scripts/lock-celebration.sh` still passes `--model claude-sonnet-5` to t
   `scripts/school-progress-test.cjs` pins it. Check `recentBlocks` before assuming a block was a
   script. `GRAD_GATE_OFF=1` is still the kill if it blocks real people. The grad-gate route's
   mode/threshold writes are POST-only since the same day (P2-113).
-- **Never verified end-to-end:** no rendered autopsy report, no real lock, and no connect-and-sign
+- **Never verified end-to-end:** no real lock, and no connect-and-sign
   with a real wallet has ever been exercised by a session — they need keys a cloud container
   doesn't have. They're also where the worst bugs have hidden.
 
@@ -745,5 +742,14 @@ caught on-chain); the Live Classroom's "claim CLKN" form went on 2026-12-24 — 
 and records nothing, and the admin list keeps the claims made before then. The free graduation NFT
 and transcript are credentials, not rewards, and stay. Don't promise, build or announce a payout for
 completing lessons without a fresh owner ask.
+
+**Token Autopsy and its premium forensics add-on** (owner, 2026-12-24: *"lets just remove the token
+autopsy completely, no on is using it"*). Gone: `/autopsy` and `/premium` (both 301 → `/tools`),
+`/api/autopsy`, `/api/autopsy-premium`, `/api/token-card`, `/api/clkn-balance`, the Telegram
+`/autopsy` command, `lib/autopsy.js` and `lib/premium-forensics.js`, and every link to it. LP Lab
+lessons now point at Holders and Security Coop instead. What it shared and others still use moved
+out: `heliusEnhancedBatched` → `lib/helius-enhanced.js`, `bagsFetch` → `lib/bags-context.js`,
+`parseStPosition` → `lib/solana-tracker.js`. The wallet-ownership proof (`/api/premium-verify-sig`)
+stays — transcript Tier-2 uses it.
 
 **The Bags page and every Bags surface (owner, 2026-12-01: "ditch the bags page completely and drop bags from any of our stuff").** Gone: /bags (+ /launches, /bags-launches, now 301 → /tools), its feeds (/api/bags-proxy, -feed-prices, -near-grad, -graduated, /api/helius-tx), the launch radar, graduation watcher + lib/grad-tracker, the content engine, the Bags-hackathon X blitz, every @BagsApp tag, the /bags bot command, Bags trade/referral links. KEPT on purpose: the Bags API as a forensic CREATOR-CONFIRMATION source (lib/bags-context, autopsy, Holders/Trace "Bags-verified" labels, BAGS_API_KEY), CLKN's own fee facts (/api/fees, /api/reinvestment), factual launch history, and school lessons naming Bags as a launchpad example. Don't re-add a Bags link, feed or tag.

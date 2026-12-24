@@ -221,7 +221,7 @@
   // them, the HTML parser decodes &#39; back to ' before the URL is used — so the script still
   // runs. The scheme is the thing that has to be checked.
   //
-  // autopsy.html solved this for itself with a private safeUrl() and nothing else got it —
+  // The old autopsy page solved this for itself with a private safeUrl() and nothing else got it —
   // jupverify-admin.html rendered a PUBLIC, unauthenticated submitter's Website/Icon/Telegram
   // fields as live anchors in a page holding the admin key in sessionStorage. That is the
   // "check every form, not one form" trap in CLAUDE.md, so this lives HERE, once, shared.

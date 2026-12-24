@@ -57,7 +57,6 @@ const heliusMonitor = require("./lib/helius-monitor").createMonitor({
 });
 const solscan = require("./lib/solscan");
 const solanaTracker = require("./lib/solana-tracker");
-const premiumForensics = require("./lib/premium-forensics");
 const sigStore = require("./lib/sigstore");
 const kv = require("./lib/kvstore");
 const { freshSince } = require("./lib/sig-cursor"); // shared "fresh sigs since the durable cursor" walk — see the ROSE/generic buy bots + burn watcher below
@@ -79,7 +78,8 @@ const {
   DEX_PROGRAMS, LOCKER_PROGRAMS, TOKEN_PROGRAMS, PROGRAM_LABELS,
   KNOWN_SERVICE_WALLETS, KNOWN_CEX_WALLETS,
 } = require("./lib/solana-addr");
-const { runAutopsy, bagsFetch, heliusEnhancedBatched } = require("./lib/autopsy");
+const { heliusEnhancedBatched } = require("./lib/helius-enhanced");
+const { bagsFetch } = require("./lib/bags-context");
 const { ddEnabled, ddWalletReport } = require("./lib/webacy-dd"); // DD.xyz (Webacy) wallet risk cross-check (no-op without WEBACY_API_KEY)
 const schoolAirdrop = require("./lib/school-airdrop"); // CLKN graduate-reward airdrops (off unless AIRDROP_SECRET set)
 const { getTokenBuyersInWindowHelius, getWalletTokenPositionHelius } = require("./lib/helius-trades");
@@ -1503,7 +1503,7 @@ const EDU_TOPICS = [
 // Lesson topic → the live tool that lets the reader DO the lesson right now.
 // Keyword-matched against the topic text so new topics degrade gracefully —
 // no match = no tool line, never a wrong link. First match wins (order matters:
-// specific tools before the broad autopsy/score patterns).
+// specific tools before the broad patterns).
 const EDU_TOOL_ROUTES = [
   { match: /approval|revoke/i, label: "Check & revoke YOUR wallet's approvals (free)", url: "clucknorris.app/security-coop" },
   { match: /self-custody|not your keys/i, label: "Free wallet safety checkup — paste any address", url: "clucknorris.app/wallet-checkup" },
@@ -2096,7 +2096,7 @@ async function walletPositionMulti(wallet, mint, { fromMs = null, toMs = null } 
     if (h) return { sells: h.sells, balance: h.balance, transfersOut: h.transfersOut, locks: h.locks, sellSig: h.sellSig || null, transferOutSig: h.transferOutSig || null, lockSig: h.lockSig || null, source: "helius" };
   } catch (e) { console.warn("[BUY] helius position failed:", e.message); }
   try {
-    const pos = premiumForensics.parseStPosition(await solanaTracker.getWalletTokenPosition(wallet, mint));
+    const pos = solanaTracker.parseStPosition(await solanaTracker.getWalletTokenPosition(wallet, mint));
     if (pos) return { ...pos, source: "solana-tracker" };
   } catch (e) { console.warn("[BUY] ST position failed:", e.message); }
   return null;
@@ -2341,7 +2341,7 @@ async function buyLeadersReply(c, chatId, replyTo) {
 
 // ── Interactive slash commands ─────────────────────────────────────────────
 // The bot is otherwise send-only; this lets group members run /walletxray, /trace,
-// /autopsy, /hatchery, etc. and get back a deep link (pre-filled with the
+// /holders, /hatchery, etc. and get back a deep link (pre-filled with the
 // mint/wallet they pass, where the tool page supports it). Delivered via a
 // Telegram webhook (the server is public) — a secret_token validates that
 // updates really come from Telegram. Slash commands are delivered to bots in
@@ -2470,8 +2470,6 @@ function tgCommandReply(cmd, arg) {
       return `📊 <b>CLKN on DexScreener</b>\nhttps://${CLKN_DEXSCREENER}`;
     case "walletxray":
       return `🩻 <b>Wallet X-Ray</b> — wallet deep dive: funding origin and the activity the scan can find\n${link("/wallet-xray", "wallet")}` + (addr ? "" : "\n\nTip: <code>/walletxray &lt;wallet&gt;</code> pre-fills a wallet.");
-    case "autopsy":
-      return `🪦 <b>Token Autopsy</b> — deep forensic breakdown\n${link("/autopsy", "mint")}` + (addr ? "" : "\n\nTip: <code>/autopsy &lt;mint&gt;</code>.");
     case "trace":
       return `🔍 <b>Trace</b> — full wallet × token transaction history\n${link("/trace", "wallet")}` + (addr ? "" : "\n\nTip: <code>/trace &lt;wallet or mint&gt;</code>.");
     // /snapshot kept as a silent alias — the two tools merged 2026-07-29.
@@ -2631,7 +2629,7 @@ function receiptCommandReply(chatId, replyTo, arg) {
   }).catch((e) => console.warn("[TELEGRAM] /receipt error:", e.message));
 }
 
-const TG_KNOWN_CMDS = ["ca","x","website","app","dex","walletxray","autopsy","trace","snapshot","holders","lock","lockerroom","locker","securitycoop","walletcheckup","buyspecial","rose","hatchery","firepit","projectburn","burn","lprescue","rescue","tools","liquidity","price","receipt","commands","start","help","guide","buyleaders","chatid"];
+const TG_KNOWN_CMDS = ["ca","x","website","app","dex","walletxray","trace","snapshot","holders","lock","lockerroom","locker","securitycoop","walletcheckup","buyspecial","rose","hatchery","firepit","projectburn","burn","lprescue","rescue","tools","liquidity","price","receipt","commands","start","help","guide","buyleaders","chatid"];
 // In a non-CLKN project room (e.g. ROSE) the bot only serves that project's liquidity +
 // buy competitions; chatid stays so an operator can wire a buy comp. Everything else off.
 // /receipt is included: a project room's own community is exactly who a Hub receipt lookup is
@@ -4144,12 +4142,10 @@ app.use("/api/token-metadata/read", rateLimit("tokenmeta", { windowMs: 60000, ma
 app.use("/api/token-metadata/prepare", rateLimit("tokenmeta", { windowMs: 60000, max: 20 }));
 app.use("/api/token-metadata/rebuild-json", rateLimit("tokenmetaUpload", { windowMs: 60000, max: 6 }));
 app.use("/api/token-metadata/rebuild-json", rateLimit("tokenmetaUploadHr", { windowMs: 3600000, max: 30 }));
-app.use("/api/autopsy", rateLimit("forensic", { windowMs: 60000, max: 15 }));
 app.use("/api/wallet-xray", rateLimit("forensic", { windowMs: 60000, max: 15 }));
 app.use("/api/trace", rateLimit("forensic", { windowMs: 60000, max: 15 }));
 app.use("/api/snapshot", rateLimit("forensic", { windowMs: 60000, max: 15 }));
 app.use("/api/holders", rateLimit("forensic", { windowMs: 60000, max: 15 }));
-app.use("/api/token-card", rateLimit("forensic", { windowMs: 60000, max: 15 }));
 // burn-scan fires 2 billed Helius getTokenAccountsByOwner reads + up to 7 GeckoTerminal calls per
 // request (direct, NOT via the capped /api/helius-rpc proxy); wallet-checkup is the same heavy
 // class. Both were covered only by the global 150/min cap — 10x looser than their siblings. (sec M3)
@@ -4445,7 +4441,7 @@ app.get("/api/solscan-debug", async (req, res) => {
 // Solana Tracker free-tier diagnostic — probes the endpoints we actually
 // want to use (creator buy-back, traders list, enriched holders, first
 // buyers) against the configured SOLANA_TRACKER_API_KEY so we can see
-// which ones the free plan exposes before wiring them into the autopsy.
+// which ones the free plan exposes.
 // Visit /api/solana-tracker-debug after deploying the key.
 app.get("/api/solana-tracker-debug", async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -4517,20 +4513,14 @@ app.get("/api/solana-tracker-debug", async (req, res) => {
 });
 
 // ───────────────────────────────────────────────────────────────────────────
-// PRIVATE PREMIUM FORENSICS — /api/autopsy-premium?key=...&mint=...
+// WALLET OWNERSHIP PROOF (formerly "premium")
 //
-// Gated behind PREMIUM_ACCESS_KEY. Returns 404 when that env var is unset, so
-// the endpoint is fully invisible until we choose to enable it, and 403 on a
-// bad key. NOT linked anywhere in the free UI. The gate can later become
-// token-gating / payment without changing any forensic logic. Report builders
-// live in lib/premium-forensics.js. Heavy traces (the reason these are paid):
-//   #1 recipient-dump trace — IMPLEMENTED (follow the creator's funnel wallets,
-//      prove downstream sells via Solana Tracker per-wallet P&L)
-//   #2 P&L Express          — IMPLEMENTED (full wallet ledger via ST traders)
-//   #3 creator rap sheet / #4 wallet clusters / #5 money-flow — planned
+// The premium forensics add-on (/api/autopsy-premium, /premium) was removed with
+// Token Autopsy on 2026-12-24 (owner's call: nobody was using it). What stays is the
+// ownership proof it introduced, which transcript Tier-2 uses (/api/premium-verify-sig with minHold:0 → /api/credential/verify-ownership).
 // ───────────────────────────────────────────────────────────────────────────
-// Premium beta access = hold this many CLKN. Easy to lower later, or to add a
-// per-use payment path alongside it (the forensic logic doesn't change).
+// The old premium holding bar. Still the default issuance floor of
+// /api/premium-verify-sig and the balance a comped wallet reports.
 const PREMIUM_HOLDER_THRESHOLD = 2_000_000;
 
 // ── Premium ownership proof ────────────────────────────────────────────────
@@ -4541,8 +4531,7 @@ const PREMIUM_HOLDER_THRESHOLD = 2_000_000;
 // (A second path — send 7 CLKN and let the transfer prove it — was retired
 //  2026-07-30 with the rest of the send-to-unlock flows.)
 // The token is an HMAC over {wallet, exp} keyed by PREMIUM_ACCESS_KEY, so it
-// can't be forged. The heavy run RE-checks the live CLKN balance every time, so
-// access always reflects current holdings.
+// can't be forged. It proves ownership only — never holdings.
 function issuePremiumProof(wallet, ttlMs = 24 * 3600 * 1000) {
   const secret = process.env.PREMIUM_ACCESS_KEY;
   if (!secret || !wallet) return null;
@@ -4577,267 +4566,6 @@ function verifySolanaSignature(message, signatureB64, walletB58) {
     return ed25519Verify(null, Buffer.from(message, "utf8"), keyObj, Buffer.from(signatureB64, "base64"));
   } catch (_) { return false; }
 }
-app.get("/api/autopsy-premium", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store");
-  const GATE = process.env.PREMIUM_ACCESS_KEY;
-  if (!GATE) return res.status(404).json({ error: "not_found" });          // private until enabled
-
-  // Access via EITHER the admin key (our own testing) OR a PROOF TOKEN issued
-  // after the holder proved wallet ownership (send-7 or connect+sign). A pasted
-  // address alone is NOT accepted — the token binds a proven wallet. We re-check
-  // the live CLKN balance every run, so access always tracks current holdings.
-  const provided = req.query.key || req.headers["x-premium-key"];
-  const proof = req.query.proof || req.headers["x-premium-proof"];
-  let accessVia = null, holderBalance = null, gateWallet = null;
-  if (provided && secretEqual(String(provided), GATE)) {
-    accessVia = "admin-key";
-  } else if (proof) {
-    gateWallet = verifyPremiumProof(proof);           // proven wallet, or null if forged/expired
-    if (gateWallet) {
-      try { const h = await checkCLKNHolder(gateWallet); holderBalance = h.balance; } catch (_) {}
-      if (holderBalance != null && holderBalance >= PREMIUM_HOLDER_THRESHOLD) accessVia = "holder";
-    }
-  }
-  if (!accessVia) {
-    if (gateWallet) return res.status(403).json({ error: "insufficient_holdings", balance: holderBalance, threshold: PREMIUM_HOLDER_THRESHOLD });
-    return res.status(403).json({ error: "forbidden" });
-  }
-
-  const mint = String(req.query.mint || "").trim();
-  if (!mint) return res.status(400).json({ error: "mint_required" });
-  // Validate the address shape before it flows into upstream API paths/queries
-  // (Jupiter, Solana Tracker, Bags) — matches the guard every other forensic
-  // endpoint uses; blocks path/query injection via a malformed mint.
-  if (!SOL_ADDR_RE.test(mint)) return res.status(400).json({ error: "invalid_mint" });
-
-  const HELIUS_KEY = process.env.HELIUS_API_KEY;
-  const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`;
-  const rpcCall = (id, method, params) => heliusUsage.hfetch(rpcUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
-  }).then(r => r.json());
-  const heliusTxCache = new Map();
-  const scanQuality = { phases: {}, degraded: false };
-  const t0 = Date.now();
-
-  try {
-    // Resolve the creator the SAME way the autopsy does — the Bags/Pump
-    // VERIFIED creator (the dev's operating wallet) first, then ST. ST's
-    // token.creator can be a platform/creation wallet that did no funneling,
-    // so using it alone made the recipient-dump trace the wrong wallet on Bags
-    // tokens (it missed @glittercowboy's 42.7M funnel on GSD entirely).
-    let creatorWallet = null, creatorSource = null, claimedFeesSol = null;
-    try {
-      const bctx = await fetchBagsContext(mint);
-      const oc = bctx && bctx.bagsInfo && bctx.bagsInfo.officialCreators && bctx.bagsInfo.officialCreators[0];
-      if (oc && oc.wallet) { creatorWallet = oc.wallet; creatorSource = "bags-official"; }
-      if (bctx && bctx.bagsInfo && bctx.bagsInfo.totalClaimedSol != null) claimedFeesSol = bctx.bagsInfo.totalClaimedSol;
-    } catch (_) {}
-    if (!creatorWallet) {
-      try {
-        const c = await solanaTracker.getTokenCreator(mint);
-        if (c && c.wallet) { creatorWallet = c.wallet; creatorSource = "solana-tracker"; }
-      } catch (_) {}
-    }
-
-    // Supply + decimals for share-of-supply math.
-    let supplyTokens = null, tokenDecimals = 9;
-    try {
-      const sup = await rpcCall("premium-supply", "getTokenSupply", [mint]);
-      const v = sup?.result?.value;
-      if (v) { tokenDecimals = v.decimals ?? 9; supplyTokens = parseInt(v.amount) / Math.pow(10, tokenDecimals); }
-    } catch (_) {}
-
-    // ── FEATURE #1: Recipient-dump trace + FEATURE #5: Money-flow ─────────
-    let recipientDump = { feature: "recipient-dump-trace", status: "skipped", reason: !creatorWallet ? "no creator wallet resolved" : "no Helius key" };
-    let moneyFlow = { feature: "money-flow-cashout", status: "skipped", reason: !creatorWallet ? "no creator wallet resolved" : "no Helius key" };
-    if (creatorWallet && HELIUS_KEY) {
-      // Focused scan of the creator's own signatures, collecting transfers of
-      // THIS mint OUT of the creator wallet → recipient → tokens. Same parse
-      // the free autopsy's Phase 2G uses, scoped to transfers-out only.
-      const allSigs = [];
-      let before;
-      for (let p = 0; p < 4; p++) {
-        const params = before ? [creatorWallet, { limit: 1000, before }] : [creatorWallet, { limit: 1000 }];
-        const r = await rpcCall(`premium-creator-sigs-${p}`, "getSignaturesForAddress", params);
-        const pg = r?.result || [];
-        if (pg.length === 0) break;
-        allSigs.push(...pg);
-        if (pg.length < 1000) break;
-        before = pg[pg.length - 1].signature;
-      }
-      const sigList = allSigs.map(s => s.signature);
-      const walk = await heliusEnhancedBatched(sigList, HELIUS_KEY, "premium-recipient", heliusTxCache, scanQuality);
-      const outByDest = new Map();
-      const airdropRecipients = new Set();   // received via a BATCH send (many recipients in one tx)
-      const AIRDROP_BATCH_MIN = 5;
-      for (const tx of walk.txs) {
-        if (!tx || tx.transactionError) continue;
-        const txRecips = [];
-        for (const tt of (tx.tokenTransfers || [])) {
-          if (tt.mint !== mint) continue;
-          if (tt.fromUserAccount === creatorWallet && tt.toUserAccount && tt.toUserAccount !== creatorWallet) {
-            const amt = Number(tt.tokenAmount) || 0;
-            if (amt > 0) { outByDest.set(tt.toUserAccount, (outByDest.get(tt.toUserAccount) || 0) + amt); txRecips.push(tt.toUserAccount); }
-          }
-        }
-        // One tx paying out to many recipients = a batch airdrop/distribution,
-        // not a covert funnel to a few wallets. Tag those recipients.
-        if (new Set(txRecips).size >= AIRDROP_BATCH_MIN) txRecips.forEach(w => airdropRecipients.add(w));
-      }
-      // Cap the per-recipient ST trace to the 25 largest recipients to bound
-      // the credit/rate cost; the long tail is rarely the dump vector.
-      const sorted = [...outByDest.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25);
-      const recipients = [];
-      for (const [wallet, tokensReceived] of sorted) {
-        let position = null;
-        try { position = await walletPositionMulti(wallet, mint); } catch (_) {}
-        recipients.push({ wallet, tokensReceived, position });
-      }
-      // Cross-reference recipients against the autopsy's account classifier so
-      // LP pools / token locks / programs are LABELED — not mislabeled as a
-      // suspicious "funnel" to people. This is the autopsy context the trace was
-      // missing (the whole point of pairing premium with the free report).
-      const recipientTypes = await classifyAddressTypes(recipients.map(r => r.wallet), rpcCall);
-      for (const r of recipients) {
-        const c = recipientTypes.get(r.wallet); if (c) { r.accountType = c.category; r.accountLabel = c.label; }
-        // A person who received via a batch send = airdrop recipient, not a covert funnel target.
-        if (airdropRecipients.has(r.wallet) && (!r.accountType || r.accountType === "wallet")) { r.accountType = "airdrop"; r.accountLabel = "Batch send"; }
-      }
-      recipientDump = premiumForensics.buildRecipientDumpReport({ creatorWallet, mint, recipients, supplyTokens, priceCrashTs: null });
-      recipientDump.sigsScanned = sigList.length;
-
-      // FEATURE #5: reuse the SAME creator-tx scan to trace SOL out the door —
-      // how much went to a CEX (cash-out) vs other wallets.
-      // Track SOL out PER destination AND in PER source, so round-trips (the Bags
-      // fee-claim 1-SOL float, swap/LP routing) can be NETTED out per counterparty.
-      const solOutByDest = new Map();
-      const solInBySource = new Map();
-      let solInLamports = 0;
-      for (const tx of walk.txs) {
-        if (!tx || tx.transactionError) continue;
-        for (const nt of (tx.nativeTransfers || [])) {
-          const amt = Number(nt.amount) || 0;
-          if (amt <= 0) continue;
-          if (nt.fromUserAccount === creatorWallet && nt.toUserAccount && nt.toUserAccount !== creatorWallet) {
-            solOutByDest.set(nt.toUserAccount, (solOutByDest.get(nt.toUserAccount) || 0) + amt);
-          } else if (nt.toUserAccount === creatorWallet && nt.fromUserAccount !== creatorWallet) {
-            solInLamports += amt;
-            solInBySource.set(nt.fromUserAccount, (solInBySource.get(nt.fromUserAccount) || 0) + amt);
-          }
-        }
-      }
-      const outEntries = [...solOutByDest.entries()];
-      const inEntries = [...solInBySource.entries()];
-      const allDests = [...new Set([...solOutByDest.keys(), ...solInBySource.keys()])];
-      const destTypes = await classifyAddressTypes(allDests, rpcCall);
-      moneyFlow = premiumForensics.buildMoneyFlow({ creatorWallet, solOutByDest: outEntries, solInByDest: inEntries, solInLamports, claimedFeesSol, destTypes });
-    }
-
-    // ── FEATURE #2: P&L Express ──────────────────────────────────────────
-    let pnlExpress = { feature: "pnl-express", status: "skipped" };
-    try {
-      const traders = await solanaTracker.getTokenTraders(mint, { sort: "pnl", direction: "desc", limit: 100 });
-      pnlExpress = premiumForensics.buildPnlExpress(traders);
-    } catch (e) { pnlExpress = { feature: "pnl-express", status: "error", reason: e.message }; }
-
-    // ── FEATURE #3: Creator Rap Sheet ────────────────────────────────────
-    // ST keys deploy history off the on-chain DEPLOYER wallet (pool.deployer),
-    // not the verified creator — so resolve the deployer from token info, then
-    // pull its full launch history with per-token outcomes.
-    let creatorRapSheet = { feature: "creator-rap-sheet", status: "skipped", reason: "no deployer wallet resolved" };
-    try {
-      const info = await solanaTracker.getTokenInfo(mint);
-      const pools = info && Array.isArray(info.pools) ? info.pools : [];
-      const deployerWallet = pools.length
-        ? pools.reduce((best, p) => ((p.liquidity || {}).usd || 0) > ((best.liquidity || {}).usd || 0) ? p : best, pools[0]).deployer
-        : null;
-      if (deployerWallet) {
-        const dep = await solanaTracker.getDeployerTokens(deployerWallet, { maxPages: 3 });
-        if (dep) {
-          creatorRapSheet = premiumForensics.buildCreatorRapSheet({
-            deployerWallet,
-            total: dep.total,
-            totalUniqueTokens: dep.totalUniqueTokens,
-            tokens: dep.tokens,
-          });
-        }
-      }
-    } catch (e) { creatorRapSheet = { feature: "creator-rap-sheet", status: "error", reason: e.message }; }
-
-    // ── FEATURE #4: Wallet clusters (NEUTRAL funding-source map) ──────────
-    // The heaviest trace: for the top holders, find each one's first funder and
-    // group wallets that share one. Stated as a neutral pattern (presale /
-    // airdrop / team / CEX batch / maybe coordination) — never a "ring".
-    // Bounded: top 20 holders, ≤2 sig-pages each to reach their oldest tx.
-    let walletClusters = { feature: "wallet-clusters", status: "skipped", reason: "no Helius key" };
-    if (HELIUS_KEY) {
-      try {
-        const taRes = await rpcCall("premium-clusters-holders", "getTokenAccounts", { page: 1, limit: 1000, mint, displayOptions: { showZeroBalance: false } });
-        const accs = (taRes && taRes.result && taRes.result.token_accounts) || [];
-        const top = accs
-          .map(a => ({ owner: a.owner, amt: parseInt(a.amount || "0") }))
-          .filter(a => a.owner && a.owner !== creatorWallet)
-          .sort((x, y) => y.amt - x.amt)
-          .slice(0, 20);
-        const holders = [];
-        for (const h of top) {
-          let funder = null, fundingTooDeep = false;
-          try {
-            // Walk to the wallet's oldest reachable signature (cap 2 pages).
-            let before, oldestSig = null, reachedEnd = false;
-            for (let p = 0; p < 2; p++) {
-              const r = await rpcCall(`pc-sigs-${p}`, "getSignaturesForAddress", before ? [h.owner, { limit: 1000, before }] : [h.owner, { limit: 1000 }]);
-              const pg = r && r.result ? r.result : [];
-              if (pg.length === 0) { reachedEnd = true; break; }
-              oldestSig = pg[pg.length - 1].signature;
-              before = oldestSig;
-              if (pg.length < 1000) { reachedEnd = true; break; }
-            }
-            if (!reachedEnd) fundingTooDeep = true;
-            if (oldestSig) {
-              // The first tx is usually the funding tx — read who sent SOL in.
-              const w = await heliusEnhancedBatched([oldestSig], HELIUS_KEY, "premium-cluster-fund", heliusTxCache, scanQuality);
-              const tx = (w.txs && w.txs[0]) || null;
-              if (tx && Array.isArray(tx.nativeTransfers)) {
-                let best = null;
-                for (const nt of tx.nativeTransfers) {
-                  if (nt.toUserAccount === h.owner && nt.fromUserAccount && nt.fromUserAccount !== h.owner) {
-                    if (!best || (Number(nt.amount) || 0) > (Number(best.amount) || 0)) best = nt;
-                  }
-                }
-                if (best) funder = best.fromUserAccount;
-              }
-            }
-          } catch (_) {}
-          holders.push({ wallet: h.owner, tokensHeld: h.amt / Math.pow(10, tokenDecimals), funder, fundingTooDeep });
-        }
-        walletClusters = premiumForensics.buildWalletClusters({ holders });
-      } catch (e) { walletClusters = { feature: "wallet-clusters", status: "error", reason: e.message }; }
-    }
-
-    return res.status(200).json({
-      success: true,
-      accessVia, holderBalance,
-      mint, creatorWallet, creatorSource,
-      supplyTokens: supplyTokens != null ? Math.round(supplyTokens) : null,
-      tookMs: Date.now() - t0,
-      features: {
-        recipientDump,
-        pnlExpress,
-        creatorRapSheet,
-        moneyFlow,
-        walletClusters,
-      },
-    });
-  } catch (e) {
-    console.error("[PREMIUM] error:", e.message);
-    return res.status(500).json({ success: false, error: publicErrMsg(e) });
-  }
-});
-
 // ── LP Pair Scanner (Liquidity Lab flagship) — see docs/LP_SCANNER.md ──────────
 // Given a PAIR (?a=<symbol|mint>&b=<symbol|mint>), find every open pool for it across
 // every Solana DEX (GeckoTerminal), ranked by turnover. Public read — it's a tool.
@@ -7493,8 +7221,8 @@ try {
 // exposed. Add/remove is master-key only (same as every other operator lever).
 function airdropCompList() { const a = kv.get("airdropCompWallets", []); return Array.isArray(a) ? a : []; }
 // ---- FREE-ACCESS (all-tools) comp list — SEPARATE from the airdropper-only list above ----------
-// A wallet here is treated as a full CLKN holder on EVERY balance-gated tool (premium forensics,
-// Buy Special, the /api/clkn-balance holder gate) via checkCLKNHolder's short-circuit, AND is
+// A wallet here is treated as a full CLKN holder on EVERY balance-gated tool (Buy Special and
+// the tools pass) via checkCLKNHolder's short-circuit, AND is
 // airdropper-comped (unioned into /check below). This is the "free to use any tool" grant — used
 // for operator wallets like the Rose-comp airdrop wallet. Kept distinct so airdropper-only comps
 // (airdropCompWallets) never silently gain premium access. Master-key-only via /api/tool-comp.
@@ -12443,7 +12171,7 @@ app.get("/api/order-flow", adminGuarded(ADMIN_404, { noStore: true }), async (re
 
 // Authoritative locked-supply reader for ANY mint. The naive approach (getTokenAccounts
 // by owner=lock program) returns 0 — Jupiter Lock holds tokens in escrow PDAs, not under
-// the program ID directly. Correct method (same as the Autopsy's 145M figure): list the
+// the program ID directly. Correct method (the one the old Token Autopsy used): list the
 // mint's token accounts, then classify each account's AUTHORITY by the program that owns
 // it; sum balances held under locker programs (Jupiter Lock / Streamflow) + self-owned
 // permanent locks. Returns total + % of supply + per-program breakdown + the biggest locks.
@@ -12569,7 +12297,7 @@ app.get("/api/locks", async (req, res) => {
 
 // -- Lock of Fame share card (1200x630 PNG) — the OG image behind /lock/:mint, the page teams
 // broadcast after locking. Cached 10 min per mint so crawlers can never trigger repeated
-// on-chain scans (the same rule as the autopsy-permalink plan). Oswald has no emoji — text only.
+// on-chain scans. Oswald has no emoji — text only.
 const _lockCardCache = new Map();   // mint -> { buf, at }
 async function lockPageData(mint) {
   const cached = _lockCardCache.get(mint);
@@ -14762,8 +14490,8 @@ async function checkMintHolder(wallet, mint) {
 }
 async function checkCLKNHolder(wallet) {
   // Operator comp: a wallet on the all-tools free-access list (toolCompWallets, managed via
-  // /api/tool-comp) is treated as a full holder on EVERY balance-gated tool — premium forensics,
-  // Buy Special, /api/clkn-balance. Short-circuits BEFORE any network call so an RPC blip can never
+  // /api/tool-comp) is treated as a full holder on EVERY balance-gated tool — Buy Special and
+  // the tools pass. Short-circuits BEFORE any network call so an RPC blip can never
   // deny a comped wallet. Returns the premium threshold as the balance (clears every gate; gates
   // compare >= threshold), flagged comped so callers can tell it's a grant, not a real balance.
   try { if (isToolComped(wallet)) return { isHolder: true, balance: PREMIUM_HOLDER_THRESHOLD, comped: true }; } catch (_) {}
@@ -15274,7 +15002,7 @@ app.post("/api/credential/verify-ownership", (req, res) => {
 // wallet for the things that actually drain people: lingering delegate approvals
 // (the one permission that persists), honeypot/Token-2022-trap holdings, and
 // tokens whose mint/freeze authority is still live. Reuses Security Coop's
-// delegate scanner + the autopsy's honeypot logic.
+// delegate scanner + honeypot logic.
 // Batch price + identity for many Solana mints (chunks of 30) via the GeckoTerminal onchain
 // multi-token endpoint → { mint: {symbol,name,priceUsd,logo} }. Powers wallet portfolio USD
 // values (wallet-checkup) and per-holder USD (holders/snapshot). Routes through cgFetch (free GeckoTerminal).
@@ -16272,7 +16000,7 @@ app.get("/api/whale-watch", adminGuarded(ADMIN_404, { noStore: true }), async (r
 // injected provider and signs a plain text message (signMessage) — NOT a
 // transaction, no token movement, no spending approval. We verify the ed25519
 // signature here, confirm it binds this wallet + a fresh nonce, then issue a
-// proof token. The premium run re-checks the live CLKN balance ≥ threshold.
+// proof token. Its one consumer today is transcript Tier-2 (ownership only).
 app.post("/api/premium-verify-sig", rateLimit("pay", { windowMs: 60000, max: 30 }), async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store");
@@ -16287,18 +16015,11 @@ app.post("/api/premium-verify-sig", rateLimit("pay", { windowMs: 60000, max: 30 
   if (!verifySolanaSignature(String(message), String(signature), String(wallet))) {
     return res.status(401).json({ success: false, error: "Signature did not verify" });
   }
-  // Ownership proven. The proof token only proves OWNERSHIP — every consumer
-  // re-checks its OWN live balance gate downstream (premium re-checks 2M at run).
-  // So a caller may request a lower issuance floor WITHOUT weakening premium: a
-  // sub-2M wallet that gets a proof here still can't run premium forensics. (The
-  // Coop Spinner, the original sub-2M consumer, was removed.) Floor is clamped
-  // to ≤ 2M so this can never raise the bar.
-  // minHold === 0 is an EXPLICIT "ownership only, no holder gate" request — used
-  // by transcript Tier-2, where the point is proving the wallet on the transcript
-  // belongs to you and a graduate may hold no CLKN at all. It cannot weaken
-  // premium for the same reason a low floor can't: premium re-checks the live 2M
-  // balance when the trace actually runs, so a 0-balance wallet with a proof still
-  // gets nothing from it. Anything else clamps to ≤ 2M, so the bar can never rise.
+  // Ownership proven. The proof token only proves OWNERSHIP of the wallet; any consumer
+  // that needs holdings must re-check its own live balance. minHold === 0 is the
+  // explicit "ownership only" request transcript Tier-2 sends — a graduate may hold no
+  // CLKN at all. Any other floor is clamped to ≤ 2M, so the bar can never rise. (Premium
+  // forensics, the old 2M consumer, was removed with Token Autopsy on 2026-12-24.)
   const reqFloor = Number((req.body || {}).minHold);
   const floor = reqFloor === 0 ? 0
     : (Number.isFinite(reqFloor) && reqFloor > 0 ? Math.min(reqFloor, PREMIUM_HOLDER_THRESHOLD) : PREMIUM_HOLDER_THRESHOLD);
@@ -16308,20 +16029,6 @@ app.post("/api/premium-verify-sig", rateLimit("pay", { windowMs: 60000, max: 30 
     return res.status(200).json({ success: false, error: "insufficient_holdings", balance, threshold: floor });
   }
   return res.status(200).json({ success: true, wallet, balance, proof: issuePremiumProof(wallet) });
-});
-
-// Lightweight public CLKN balance read (balances are public on-chain data). Lets
-// the premium UI show "you hold X CLKN" for an ALREADY-verified wallet without
-// making them re-verify. Bounded by the global /api/ rate limiter.
-app.get("/api/clkn-balance", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "no-store");
-  const wallet = String(req.query.wallet || "").trim();
-  if (!SOL_ADDR_RE.test(wallet)) return res.status(400).json({ success: false, error: "invalid wallet" });
-  try {
-    const h = await checkCLKNHolder(wallet);
-    return res.status(200).json({ success: true, wallet, balance: h.balance, threshold: PREMIUM_HOLDER_THRESHOLD, holder: h.balance >= PREMIUM_HOLDER_THRESHOLD });
-  } catch (e) { return res.status(200).json({ success: false, error: e.message }); }
 });
 
 // -- Ask Cluck Norris (Claude AI) --
@@ -16655,9 +16362,9 @@ async function fetchGeckoTerminalFallback(mint) {
 }
 
 // Address primitives + program/wallet tables now live in lib/solana-addr.js
-// (one source of truth for trace / snapshot / cluck-score / autopsy).
+// (one source of truth for trace / snapshot / holders).
 
-// Classify a batch of addresses the SAME way the free autopsy / holders view
+// Classify a batch of addresses the SAME way the holders view
 // does, so the premium deep-trace shares that context instead of presenting raw
 // transfers. on-curve = a real wallet (a person); off-curve PDA = LP pool /
 // token lock / program account. Without this, LP locks & pools get mislabeled as
@@ -17843,7 +17550,7 @@ HOW YOU ANSWER:
 - Be concrete and use the real data above. Translate raw transfers into plain English ("this wallet swapped 12 SOL for ~4M BONK on Jupiter", "received 50K tokens from another wallet, then sold them 3 minutes later").
 - THE GOLDEN RULE: state WHAT the chain shows, NEVER assert WHY (intent). Say "this pattern is consistent with…" not "this person is a scammer". The chain shows what, not why.
 - Point out what's notable for an investigator: funding source, fast flips, transfers to/from exchanges, bot-like timing, accumulation vs distribution — but always as on-chain evidence, not a verdict.
-- If asked something the data can't answer, say so and suggest what to check (Solscan, the token's autopsy, tracing a counterparty).
+- If asked something the data can't answer, say so and suggest what to check (Solscan, the token's holders, tracing a counterparty).
 - Keep it tight: 2–6 sentences usually. No markdown headers or asterisks. No financial advice or price predictions.`;
 
   if (aiGlobalRefused(req, res, "sonnet", "/api/wallet-xray/ask")) return;
@@ -18262,108 +17969,6 @@ app.get("/api/credential-card", async (req, res) => {
     return res.end(png);
   } catch (err) {
     console.error("Credential card error:", err.message);
-    return res.status(500).json({ success: false, error: publicErrMsg(err) });
-  }
-});
-
-// -- Token Autopsy share card (1200x630 PNG) — the forensic "catch card" the
-// Content Engine attaches to each daily post. Built from a runAutopsy() body.
-// NOTE: the bundled Oswald font has NO emoji glyphs — text labels only on canvas.
-function _tcSev(sev) {
-  if (sev === "ALIVE") return { solid: "#10B981", soft: "rgba(16,185,129,0.15)" };
-  if (sev === "AT_RISK") return { solid: "#FCD34D", soft: "rgba(252,211,77,0.15)" };
-  if (sev === "DEAD" || sev === "DYING") return { solid: "#FCA5A5", soft: "rgba(252,165,165,0.15)" };
-  return { solid: "#9CA3AF", soft: "rgba(148,163,184,0.12)" };
-}
-async function renderTokenCard(body) {
-  const W = 1200, H = 630;
-  const canvas = createCanvas(W, H);
-  const ctx = canvas.getContext("2d");
-  const f = body.facts || {};
-  const v = body.verdict || {};
-  const c = _tcSev(v.severity);
-  const fUsd = (n) => { if (n == null || !isFinite(n)) return "—"; const a = Math.abs(n); if (a >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B"; if (a >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M"; if (a >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K"; return "$" + n.toFixed(0); };
-  const fPct = (x) => (x == null || !isFinite(x)) ? "—" : Math.round(x * 100) + "%";
-
-  ctx.fillStyle = "#0a0a0a"; ctx.fillRect(0, 0, W, H);
-  let g = ctx.createRadialGradient(220, 120, 0, 220, 120, 600);
-  g.addColorStop(0, "rgba(217,119,6,0.20)"); g.addColorStop(1, "rgba(217,119,6,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  g = ctx.createRadialGradient(1000, 560, 0, 1000, 560, 520);
-  g.addColorStop(0, c.soft); g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-  ctx.textBaseline = "top";
-  ctx.fillStyle = "#D97706"; ctx.font = "900 22px Oswald, sans-serif";
-  ctx.fillText("TOKEN AUTOPSY", 60, 50);
-  ctx.fillStyle = "#6B7280"; ctx.font = "16px Oswald, sans-serif";
-  ctx.fillText("School of Crypto Hard Knocks", 60, 82);
-
-  const logo = await getLogo();
-  if (logo) {
-    const r = 46, lx = W - 60 - r * 2, ly = 46;
-    ctx.save(); ctx.beginPath(); ctx.arc(lx + r, ly + r, r, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
-    ctx.drawImage(logo, lx, ly, r * 2, r * 2); ctx.restore();
-    ctx.strokeStyle = "#D97706"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx + r, ly + r, r, 0, Math.PI * 2); ctx.stroke();
-  }
-
-  // Token symbol + name
-  const sym = String(body.symbol || f.symbol || "UNKNOWN").replace(/[^\x20-\x7E]/g, "").slice(0, 16) || "UNKNOWN";
-  ctx.fillStyle = "#F9FAFB"; ctx.font = "900 72px Oswald, sans-serif";
-  ctx.fillText("$" + sym.toUpperCase(), 60, 140);
-  ctx.fillStyle = "#9CA3AF"; ctx.font = "26px Oswald, sans-serif";
-  ctx.fillText(String(body.name || f.name || "").replace(/[^\x20-\x7E]/g, "").slice(0, 42), 60, 224);
-
-  // Verdict badge (under the logo, right-aligned)
-  const vlabel = String(v.label || v.type || "UNCLEAR").toUpperCase().replace(/[^\x20-\x7E]/g, "").slice(0, 26);
-  ctx.font = "900 26px Oswald, sans-serif";
-  const lw = ctx.measureText(vlabel).width, bw = lw + 40, bh = 52, bx = W - 60 - bw, by = 150;
-  ctx.fillStyle = c.soft; ctx.fillRect(bx, by, bw, bh);
-  ctx.strokeStyle = c.solid; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
-  ctx.fillStyle = c.solid; ctx.fillText(vlabel, bx + 20, by + 13);
-
-  // Stats grid — two columns
-  const safe = !!(f.mintAuthorityRevoked && f.freezeAuthorityRevoked);
-  const stat = (x, y, label, value, valColor) => {
-    ctx.fillStyle = "#6B7280"; ctx.font = "900 16px Oswald, sans-serif"; ctx.fillText(label, x, y);
-    ctx.fillStyle = valColor || "#E5E7EB"; ctx.font = "900 40px Oswald, sans-serif"; ctx.fillText(value, x, y + 22);
-  };
-  const L = 60, R = 640; let y = 300; const rh = 100;
-  stat(L, y, "LIQUIDITY", fUsd(f.totalLiqUsd)); stat(R, y, "24H VOLUME", fUsd(f.totalVol24h)); y += rh;
-  stat(L, y, "MARKET CAP", fUsd(f.marketCap)); stat(R, y, "AGE", f.ageDays != null ? f.ageDays + "d" : "—"); y += rh;
-  stat(L, y, "TOP-10 HOLD", fPct(f.top10Concentration), (f.top10Concentration != null && f.top10Concentration > 0.5) ? "#FCA5A5" : "#E5E7EB");
-  stat(R, y, "MINT / FREEZE", safe ? "REVOKED" : "ACTIVE", safe ? "#10B981" : "#FCA5A5");
-
-  ctx.fillStyle = "#D97706"; ctx.font = "900 18px Oswald, sans-serif";
-  ctx.fillText("clucknorris.app/autopsy", 60, 582);
-  ctx.fillStyle = "#6B7280"; ctx.font = "14px Oswald, sans-serif";
-  ctx.fillText("the chain shows what, not why  —  not financial advice", 60, 606);
-
-  return canvas.toBuffer("image/png");
-}
-
-// Serve the token card PNG. Reuses the autopsy 3-min cache (AUTOPSY_CACHE) so a
-// card request right after the engine ran the autopsy renders from cache.
-app.get("/api/token-card", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "public, max-age=300");
-  const mint = String(req.query.mint || "").trim();
-  if (!SOL_ADDR_RE.test(mint)) return res.status(400).json({ success: false, error: "Invalid mint" });
-  try {
-    let body = null;
-    const hit = AUTOPSY_CACHE.get(mint);
-    if (hit && Date.now() - hit.ts < AUTOPSY_TTL_MS) body = hit.body;
-    if (!body) {
-      const r = await runAutopsy(mint, {});
-      if (r.status === 200 && r.body && r.body.success) { body = r.body; if (!(body.verdict && body.verdict.degraded)) AUTOPSY_CACHE.set(mint, { body, ts: Date.now() }); }
-    }
-    if (!body) return res.status(404).json({ success: false, error: "no autopsy data" });
-    const png = await renderTokenCard(body);
-    res.setHeader("Content-Type", "image/png");
-    res.setHeader("Content-Length", png.length);
-    return res.end(png);
-  } catch (err) {
-    console.error("Token card error:", err.message);
     return res.status(500).json({ success: false, error: publicErrMsg(err) });
   }
 });
@@ -19523,10 +19128,6 @@ app.get("/rose", (req, res) => {
   res.sendFile(join(__dirname, "public", "buyspecial-pro.html"));  // unified Buy Special tool (ROSE default)
 });
 
-// -- Premium Forensics (private, unlinked; gated by access key in the page) --
-app.get("/premium", (req, res) => {
-  res.sendFile(join(__dirname, "public", "premium.html"));
-});
 
 
 // -- Airdrop Tool --
@@ -19986,16 +19587,11 @@ app.get("/trace", (req, res) => {
   res.sendFile(join(__dirname, "public", "trace.html"));
 });
 
-// -- Token Autopsy — AI forensic agent for any Solana token (paste mint, learn from the corpse) --
-// Autopsy + Order Book are OPERATOR-ONLY (2026-07-29, owner's call: off the public
-// pulldown to cut clutter, kept working for his own use). Same shape as the LP Scanner:
-// the page still serves, the client asks for PREMIUM_ACCESS_KEY once and remembers it,
-// and the public nav/tools/sitemap entries are gone. lib/autopsy.js is untouched —
-// server.js re-imports bagsFetch/heliusEnhancedBatched from it for /api/fees,
-// /api/reinvestment and premium forensics.
-app.get("/autopsy", (req, res) => {
-  res.sendFile(join(__dirname, "public", "autopsy.html"));
-});
+// Token Autopsy and its premium forensics add-on were REMOVED on 2026-12-24 (owner's call:
+// nobody was using it): the pages, /api/autopsy, /api/autopsy-premium,
+// /api/token-card, /api/clkn-balance and the Telegram /autopsy command. Old links land on /tools.
+// Git has the implementation (lib/autopsy.js, lib/premium-forensics.js).
+app.get(["/autopsy", "/premium"], (req, res) => res.redirect(301, "/tools"));
 
 // -- Traffic dashboard (private). The HTML is harmless without a key; the data
 // endpoint is gated by PREMIUM_ACCESS_KEY. Open /stats?key=<key>. --
@@ -20120,53 +19716,6 @@ app.get("/api/bubblemaps", async (req, res) => {
   }
 });
 
-// ── Token Autopsy — AI Forensic Agent ───────────────────────────────────────
-// Paste any Solana token mint, the agent investigates on-chain + DexScreener
-// state, classifies the death mode (LP rug, honeypot, soft rug, mint-dilution
-// risk, alive), aggregates verified red flags, and feeds the structured facts
-// to Claude Haiku for a Cluck-voice case study. Heuristic v1 — won't catch
-// every pattern but won't invent numbers either. Free and public.
-// Server-side report cache. A full autopsy runs ~10 phases hitting Helius +
-// Solana Tracker + DexScreener; when a hot mint gets scanned repeatedly (e.g.
-// a token making the rounds in chats) every run re-burns those credits. We
-// cache the assembled report by mint for a short TTL so repeat scans return
-// instantly and cost nothing. In-memory is fine — a 3-min hot cache doesn't
-// need to survive restarts. ?nocache=1 forces a fresh run.
-const AUTOPSY_CACHE = new Map();          // mint → { body, ts }
-const AUTOPSY_TTL_MS = 180000;            // 3 min
-
-app.get("/api/autopsy", async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "public, max-age=300");
-  const mint = (req.query.mint || "").trim();
-  if (!SOL_ADDR_RE.test(mint)) return res.status(400).json({ success: false, error: "Invalid mint" });
-  try { analytics.trackTool("autopsy"); } catch (_) {}
-
-  // nocache=1 forces a fresh full upstream re-run (burns credits); gate it behind
-  // the admin key so anonymous callers can't bypass the cache to drain quota. (sec M3)
-  const noCache = req.query.nocache === "1" && adminAuthOK(req);
-  if (!noCache) {
-    const hit = AUTOPSY_CACHE.get(mint);
-    if (hit && Date.now() - hit.ts < AUTOPSY_TTL_MS) {
-      res.setHeader("X-Autopsy-Cache", "hit");
-      return res.json({ ...hit.body, cached: true, cachedAgeSec: Math.round((Date.now() - hit.ts) / 1000) });
-    }
-  }
-  res.setHeader("X-Autopsy-Cache", "miss");
-  // The report builder lives in lib/autopsy.js — runAutopsy(mint) → { status, body }.
-  // Store the assembled report so the next caller rides the cache. Only
-  // successful reports are stored (errors should re-try fresh).
-  const { status, body } = await runAutopsy(mint, { nocache: noCache });
-  // Never cache a DEGRADED verdict (indexers were unreachable → UNCLEAR): caching it would pin a
-  // "can't tell" (or, before the fix, a false "DEAD") result for the whole TTL after the outage clears.
-  if (status === 200 && body && body.success && !(body.verdict && body.verdict.degraded)) {
-    AUTOPSY_CACHE.set(mint, { body, ts: Date.now() });
-    if (AUTOPSY_CACHE.size > 300) { const cut = Date.now() - AUTOPSY_TTL_MS; for (const [k, v] of AUTOPSY_CACHE) if (v.ts < cut) AUTOPSY_CACHE.delete(k); }
-  }
-  if (status >= 500 && body && body.error) body.error = publicErrMsg({ message: body.error });
-  return res.status(status).json(body);
-});
-
 // -- www redirect --
 app.use((req, res, next) => {
   if (req.headers.host && req.headers.host.startsWith("www.")) {
@@ -20217,10 +19766,10 @@ app.get("/google20f487c37773bf48.html", (req, res) => {
   res.type("text/html").send("google-site-verification: google20f487c37773bf48.html");
 });
 const SITEMAP_PAGES = [
-  // Public, indexable pages only — the noindex'd pages (premium, stats,
+  // Public, indexable pages only — the noindex'd pages (stats,
   // pool-monitor, admin) are deliberately absent; their meta handles them.
-  // /autopsy + /order-book left the sitemap 2026-07-29 when they went operator-only,
-  // and /grant + /token-vitals were removed outright.
+  // /order-book left the sitemap 2026-07-29 when it went operator-only; /autopsy,
+  // /grant and /token-vitals were removed outright.
   "/", "/school", "/curriculum", "/education", "/tools", "/for-projects", "/wallet-xray",
   "/holders", "/owners-snapshot", "/airdrop", "/hatchery", "/lp-rescue", "/hub", "/ask-cluck",
   "/solana", "/solana/rent", "/solana/wallet", "/solana/mint", "/solana/buying", "/solana/transfers",
@@ -21102,7 +20651,7 @@ async function getTokenMarket(mint = CLKN_MINT_ADDR) {
 // Jupiter's own measure of REAL, non-manipulated trading — the metric our
 // Liquidity Engine is built to earn honestly (and the one wash-volume bots can't
 // fake). Cached 5 min. Returns { score, label } or null. Same v2 endpoint the
-// Token Autopsy uses for cross-verification.
+// old Token Autopsy used for cross-verification.
 let cachedOrganic = null, cachedOrganicAt = 0; // CLKN fast-path (back-compat)
 const organicByMint = new Map(); // mint -> { o, at }
 async function getClknOrganicScore(mint = CLKN_MINT_ADDR) {

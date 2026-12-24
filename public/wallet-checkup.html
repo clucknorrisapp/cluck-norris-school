@@ -47,7 +47,6 @@
   .links { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
   .links a { font-size:12px; letter-spacing:1px; text-decoration:none; border-radius:6px; padding:4px 10px; min-height:24px; border:1px solid; }
   .lk-score { color:#FCD34D; border-color:rgba(252,211,77,0.35); }
-  .lk-autopsy { color:#FCA5A5; border-color:rgba(239,68,68,0.35); }
   .lk-trace { color:#C4B5FD; border-color:rgba(167,139,250,0.35); }
   .clear { text-align:center; padding:24px 12px; }
   .clear .big { font-size:40px; }
@@ -294,7 +293,6 @@ function render(d,example){
         +t.issues.map(i=>'<div class="issue'+(t.severity<2?' lo':'')+'">• '+esc(i)+'</div>').join('')
         +(example?'':'<div class="links">'
           /* STORE:OUT — links to live-site tools the store edition does not carry */
-          +'<a class="lk-autopsy" href="/autopsy?mint='+esc(t.mint)+'" target="_blank" rel="noreferrer"><span aria-hidden="true">🔬</span> AUTOPSY'+sr(' of '+(t.symbol||shortAddr(t.mint))+' (opens in a new tab)')+'</a>'
           +'<a class="lk-trace" href="/trace?wallet='+esc(d.wallet)+'&mint='+esc(t.mint)+'" target="_blank" rel="noreferrer"><span aria-hidden="true">🔍</span> TRACE'+sr(' of '+(t.symbol||shortAddr(t.mint))+' (opens in a new tab)')+'</a>'
           /* /STORE:OUT */
         +'</div>')

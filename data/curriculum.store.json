@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-02T16:09:55.708Z",
+  "generatedAt": "2026-12-24T17:58:00.947Z",
   "courses": [
     {
       "id": "fundamentals",
@@ -3549,7 +3549,7 @@
             },
             {
               "heading": "Risks Beyond IL — When the Pool Itself Is the Trap",
-              "body": "Every lesson so far has treated impermanent loss as the LP's main enemy. It is not. IL makes you underperform a hold. The risks in this section make you lose everything. Know them before you deposit a dollar.\n\nTHE LIQUIDITY-PULL RUG:\nIf a token's liquidity is not locked, whoever controls it can withdraw the entire pool — including the value backing your position — and leave you holding a worthless token. You LP'd into a pool the creator could empty at will. Before LPing any token, confirm its liquidity is locked or burned.\n\nMINT AND FREEZE AUTHORITY:\nIf the token you pair against still has mint authority live, the creator can print unlimited new supply and dump it into your pool — your position rebalances entirely into the inflated token. If freeze authority is live, they can freeze the account holding your position. Both should be revoked. Token Autopsy and Security Coop both surface this — check before you LP.\n\nSMART-CONTRACT RISK:\nYou are trusting the AMM's code with your capital. Stick to established, audited protocols — Meteora, Raydium, Orca. A brand-new \"500% APR\" pool on an unknown program is a bet on unaudited code holding your money.\n\nTHE THIN-POOL TRAP:\nA pool with very low TVL can be drained or manipulated by a single large trade. Being the main LP in a near-empty pool means you are the exit liquidity for everyone else.\n\nTHE HARD KNOCKS RULE:\nIL is a cost you can model. A rug is a loss you cannot recover. Before any LP position: liquidity locked, authorities revoked, protocol established, pool deep enough to matter. If you cannot confirm all four — do not provide liquidity."
+              "body": "Every lesson so far has treated impermanent loss as the LP's main enemy. It is not. IL makes you underperform a hold. The risks in this section make you lose everything. Know them before you deposit a dollar.\n\nTHE LIQUIDITY-PULL RUG:\nIf a token's liquidity is not locked, whoever controls it can withdraw the entire pool — including the value backing your position — and leave you holding a worthless token. You LP'd into a pool the creator could empty at will. Before LPing any token, confirm its liquidity is locked or burned.\n\nMINT AND FREEZE AUTHORITY:\nIf the token you pair against still has mint authority live, the creator can print unlimited new supply and dump it into your pool — your position rebalances entirely into the inflated token. If freeze authority is live, they can freeze the account holding your position. Both should be revoked. Security Coop surfaces this — check before you LP.\n\nSMART-CONTRACT RISK:\nYou are trusting the AMM's code with your capital. Stick to established, audited protocols — Meteora, Raydium, Orca. A brand-new \"500% APR\" pool on an unknown program is a bet on unaudited code holding your money.\n\nTHE THIN-POOL TRAP:\nA pool with very low TVL can be drained or manipulated by a single large trade. Being the main LP in a near-empty pool means you are the exit liquidity for everyone else.\n\nTHE HARD KNOCKS RULE:\nIL is a cost you can model. A rug is a loss you cannot recover. Before any LP position: liquidity locked, authorities revoked, protocol established, pool deep enough to matter. If you cannot confirm all four — do not provide liquidity."
             }
           ],
           "questions": [
@@ -3689,7 +3689,7 @@
             },
             {
               "heading": "The Hard Knocks Risk Checklist",
-              "body": "Run this before every position. If you cannot answer all of them, you are not ready to deposit.\n\n✓ Is this money I can fully lose without it changing my life?\n✓ If the riskier token dropped 80%, is the dollar loss one I can stomach?\n✓ Is this position small enough that it alone cannot wreck my LP capital?\n✓ Does the range width match the time I can actually commit?\n✓ Do I understand which leg of the pair carries the IL risk?\n✓ Have I written down my exit conditions — max IL, invalidation, profit-take?\n✓ Did I run the token through Token Autopsy / Security Coop first?\n\nRisk management is not the exciting part. It is the part that keeps you in the game long enough for the exciting parts to matter."
+              "body": "Run this before every position. If you cannot answer all of them, you are not ready to deposit.\n\n✓ Is this money I can fully lose without it changing my life?\n✓ If the riskier token dropped 80%, is the dollar loss one I can stomach?\n✓ Is this position small enough that it alone cannot wreck my LP capital?\n✓ Does the range width match the time I can actually commit?\n✓ Do I understand which leg of the pair carries the IL risk?\n✓ Have I written down my exit conditions — max IL, invalidation, profit-take?\n✓ Did I run the token through Holders / Security Coop first?\n\nRisk management is not the exciting part. It is the part that keeps you in the game long enough for the exciting parts to matter."
             }
           ],
           "questions": [
@@ -3808,7 +3808,7 @@
             },
             {
               "heading": "Spotting Fake Volume",
-              "body": "Some pools manufacture volume to inflate their APR and climb trending lists. As an LP, fake volume is poison — it lures your capital in, then the \"volume\" disappears and you are left holding a thin, illiquid position.\n\nSIGNS OF WASH-TRADED VOLUME:\n• Enormous volume with almost no price discovery — the price barely moves despite \"millions\" traded\n• The same trade sizes repeating over and over\n• Volume concentrated among a tiny number of wallets recycling the same liquidity\n• Volume-to-TVL ratio that is wildly, implausibly high with no organic chart action\n• A trending token whose holder count and unique-trader count do not match its volume\n\nHOW TO CONFIRM:\nThis is exactly what the Cluck Norris tools exist for. Run the token through Token Autopsy for a forensic look at who is actually trading and a distribution and risk read. Real volume comes from many different wallets, different sizes, different timing. Manufactured volume comes from a handful of wallets passing the same money back and forth.\n\nForensic rule, same as everywhere: the chain shows you WHAT happened, not WHY. State what the data shows — clustered wallets, repeated sizes, flat price — and let that evidence decide whether the volume is real."
+              "body": "Some pools manufacture volume to inflate their APR and climb trending lists. As an LP, fake volume is poison — it lures your capital in, then the \"volume\" disappears and you are left holding a thin, illiquid position.\n\nSIGNS OF WASH-TRADED VOLUME:\n• Enormous volume with almost no price discovery — the price barely moves despite \"millions\" traded\n• The same trade sizes repeating over and over\n• Volume concentrated among a tiny number of wallets recycling the same liquidity\n• Volume-to-TVL ratio that is wildly, implausibly high with no organic chart action\n• A trending token whose holder count and unique-trader count do not match its volume\n\nHOW TO CONFIRM:\nThis is exactly what the Cluck Norris tools exist for. Run the token through Holders to see who actually holds it and how concentrated the supply is. Real volume comes from many different wallets, different sizes, different timing. Manufactured volume comes from a handful of wallets passing the same money back and forth.\n\nForensic rule, same as everywhere: the chain shows you WHAT happened, not WHY. State what the data shows — clustered wallets, repeated sizes, flat price — and let that evidence decide whether the volume is real."
             },
             {
               "heading": "Liquidity Distribution & Depth",
@@ -3849,7 +3849,7 @@
             {
               "q": "Which of these is a classic sign of fake (wash-traded) volume?",
               "answer": "Enormous volume with almost no price movement, driven by a few wallets recycling the same trades",
-              "why": "Wash trading produces huge volume with little price discovery, repeated trade sizes, and a tiny set of wallets passing the same money back and forth. Real volume is messy — many wallets, varied sizes, varied timing. Token Autopsy exists to confirm whether the trading is organic.",
+              "why": "Wash trading produces huge volume with little price discovery, repeated trade sizes, and a tiny set of wallets passing the same money back and forth. Real volume is messy — many wallets, varied sizes, varied timing.",
               "options": [
                 "Many different wallets trading different sizes at different times",
                 "Enormous volume with almost no price movement, driven by a few wallets recycling the same trades",
@@ -3857,7 +3857,7 @@
                 "A volume-to-TVL ratio that is modest and stable"
               ],
               "correct": 1,
-              "explanation": "Wash trading produces huge volume with little price discovery, repeated trade sizes, and a tiny set of wallets passing the same money back and forth. Real volume is messy — many wallets, varied sizes, varied timing. Token Autopsy exists to confirm whether the trading is organic."
+              "explanation": "Wash trading produces huge volume with little price discovery, repeated trade sizes, and a tiny set of wallets passing the same money back and forth. Real volume is messy — many wallets, varied sizes, varied timing."
             },
             {
               "q": "Two pools hold the same TVL. Pool A spreads its liquidity full-range; Pool B concentrates it tightly at the current price. For trades happening right at the current price, which gives better execution?",
@@ -3901,7 +3901,7 @@
             {
               "q": "What is the smartest habit when reading pool data across sources?",
               "answer": "Cross-reference multiple sources and confirm volume is organic before depositing",
-              "why": "No single source is complete, and trending lists can be gamed. Cross-reference DexScreener, GeckoTerminal, the native protocol dashboard, and verification tools like Solana Tracker and Token Autopsy. The goal is to confirm the volume and depth are real before your capital relies on them.",
+              "why": "No single source is complete, and trending lists can be gamed. Cross-reference DexScreener, GeckoTerminal, the native protocol dashboard, and verification tools like Solana Tracker. The goal is to confirm the volume and depth are real before your capital relies on them.",
               "options": [
                 "Trust whichever source shows the highest APR",
                 "Cross-reference multiple sources and confirm volume is organic before depositing",
@@ -3909,7 +3909,7 @@
                 "Rely on trending lists since the crowd is usually right"
               ],
               "correct": 1,
-              "explanation": "No single source is complete, and trending lists can be gamed. Cross-reference DexScreener, GeckoTerminal, the native protocol dashboard, and verification tools like Solana Tracker and Token Autopsy. The goal is to confirm the volume and depth are real before your capital relies on them."
+              "explanation": "No single source is complete, and trending lists can be gamed. Cross-reference DexScreener, GeckoTerminal, the native protocol dashboard, and verification tools like Solana Tracker. The goal is to confirm the volume and depth are real before your capital relies on them."
             }
           ],
           "cluckVerdict": "A pool page is a story told in numbers. TVL and volume set the scene, the volume-to-TVL ratio is the plot, APR is the marketing tagline, and fake volume is the villain. Learn to read all of it — and verify with the tools — before your capital becomes a character in someone else's story."
@@ -3939,7 +3939,7 @@
             },
             {
               "heading": "If You Do It Anyway — Rules of Engagement",
-              "body": "Some LPs deliberately farm launch volatility because fee income is highest when markets move most. If you choose to, do it with discipline, not hope.\n\nTHE LAUNCH-LP RULES:\n• Verify first: run Token Autopsy; confirm mint and freeze authority are revoked and liquidity status with Security Coop\n• Confirm graduation: only LP a real graduated pool, not a curve you do not understand\n• Size tiny: this is position-of-last-resort sizing — money you have fully written off\n• Manage actively: launch LP is never passive; you are watching it closely or you should not be in it\n• Pre-set your exit: decide your invalidation and max loss before you deposit, because price will move faster than your decision-making\n• Watch the holder structure: extreme concentration means a few wallets can crash the pool at will\n\nLaunch LP can pay well during high-volume windows — that is real. But it is an active, high-skill, small-size game. Treat it like volatility farming with a strict risk budget, not like a place to park capital."
+              "body": "Some LPs deliberately farm launch volatility because fee income is highest when markets move most. If you choose to, do it with discipline, not hope.\n\nTHE LAUNCH-LP RULES:\n• Verify first: run Holders; confirm mint and freeze authority are revoked and liquidity status with Security Coop\n• Confirm graduation: only LP a real graduated pool, not a curve you do not understand\n• Size tiny: this is position-of-last-resort sizing — money you have fully written off\n• Manage actively: launch LP is never passive; you are watching it closely or you should not be in it\n• Pre-set your exit: decide your invalidation and max loss before you deposit, because price will move faster than your decision-making\n• Watch the holder structure: extreme concentration means a few wallets can crash the pool at will\n\nLaunch LP can pay well during high-volume windows — that is real. But it is an active, high-skill, small-size game. Treat it like volatility farming with a strict risk budget, not like a place to park capital."
             }
           ],
           "questions": [
@@ -3998,7 +3998,7 @@
             {
               "q": "If you deliberately choose to LP a fresh launch to farm volatility, which approach is disciplined rather than reckless?",
               "answer": "Verify authorities and liquidity first, size tiny, manage actively, and pre-set your exit and invalidation",
-              "why": "Launch LP is volatility farming: verify the token with Token Autopsy and Security Coop; confirm a real graduated pool; size it as money you have written off; manage it actively; and decide your exit before depositing. It is a high-skill, small-size game — never a place to park capital you need.",
+              "why": "Launch LP is volatility farming: verify the token with Holders and Security Coop; confirm a real graduated pool; size it as money you have written off; manage it actively; and decide your exit before depositing. It is a high-skill, small-size game — never a place to park capital you need.",
               "options": [
                 "Deposit a large position and hold passively for months",
                 "Verify authorities and liquidity first, size tiny, manage actively, and pre-set your exit and invalidation",
@@ -4006,12 +4006,12 @@
                 "Put in money you need soon, to force yourself to pay attention"
               ],
               "correct": 1,
-              "explanation": "Launch LP is volatility farming: verify the token with Token Autopsy and Security Coop; confirm a real graduated pool; size it as money you have written off; manage it actively; and decide your exit before depositing. It is a high-skill, small-size game — never a place to park capital you need."
+              "explanation": "Launch LP is volatility farming: verify the token with Holders and Security Coop; confirm a real graduated pool; size it as money you have written off; manage it actively; and decide your exit before depositing. It is a high-skill, small-size game — never a place to park capital you need."
             },
             {
               "q": "A freshly graduated token's top wallets hold an enormous share of supply. Why does this matter to an LP in its pool?",
               "answer": "Extreme holder concentration means a few wallets can dump and crash the pool at will, maximizing your IL",
-              "why": "Concentration is a pool-level risk for LPs. If a handful of wallets hold most of the supply, they can sell into your liquidity and crash the price, rebalancing your position into the collapsing token. Reading holder structure — exactly what Token Autopsy surfaces — is part of vetting any launch pool.",
+              "why": "Concentration is a pool-level risk for LPs. If a handful of wallets hold most of the supply, they can sell into your liquidity and crash the price, rebalancing your position into the collapsing token. Reading holder structure — exactly what Holders surfaces — is part of vetting any launch pool.",
               "options": [
                 "It does not matter once a token graduates",
                 "Extreme holder concentration means a few wallets can dump and crash the pool at will, maximizing your IL",
@@ -4019,7 +4019,7 @@
                 "It only affects the token creator, not LPs"
               ],
               "correct": 1,
-              "explanation": "Concentration is a pool-level risk for LPs. If a handful of wallets hold most of the supply, they can sell into your liquidity and crash the price, rebalancing your position into the collapsing token. Reading holder structure — exactly what Token Autopsy surfaces — is part of vetting any launch pool."
+              "explanation": "Concentration is a pool-level risk for LPs. If a handful of wallets hold most of the supply, they can sell into your liquidity and crash the price, rebalancing your position into the collapsing token. Reading holder structure — exactly what Holders surfaces — is part of vetting any launch pool."
             },
             {
               "q": "Applying the forensic rule to a launch, when is it fair to call a wallet the 'creator' or 'team'?",
@@ -4054,7 +4054,7 @@
             },
             {
               "heading": "Choosing Your Pairs Deliberately",
-              "body": "Within each tier, pick pairs on purpose, not on hype.\n\nFOR THE CORE TIER:\nChoose the deepest, most boring pairs you can find — USDC/USDT, SOL/jitoSOL. You want maximum reliability and minimum attention. Verify the protocol is established and the pool has real, sustained volume-to-TVL.\n\nFOR THE GROWTH TIER:\nPick majors you understand and are comfortable holding either side of. Set range width to match how often you will actually check in. Weekly check-in means a wider range that stays in range between visits.\n\nFOR THE DEGEN TIER:\nRun every token through Token Autopsy and Security Coop first. Confirm authorities revoked and liquidity status. Only LP graduated pools you understand. Size each as total-loss money.\n\nThe pair makes the bet. Tier sets the size and the management. Get those two right and you are already ahead of most LPs."
+              "body": "Within each tier, pick pairs on purpose, not on hype.\n\nFOR THE CORE TIER:\nChoose the deepest, most boring pairs you can find — USDC/USDT, SOL/jitoSOL. You want maximum reliability and minimum attention. Verify the protocol is established and the pool has real, sustained volume-to-TVL.\n\nFOR THE GROWTH TIER:\nPick majors you understand and are comfortable holding either side of. Set range width to match how often you will actually check in. Weekly check-in means a wider range that stays in range between visits.\n\nFOR THE DEGEN TIER:\nRun every token through Holders and Security Coop first. Confirm authorities revoked and liquidity status. Only LP graduated pools you understand. Size each as total-loss money.\n\nThe pair makes the bet. Tier sets the size and the management. Get those two right and you are already ahead of most LPs."
             },
             {
               "heading": "A Worked Example — A $5,000 LP Plan",
@@ -4062,11 +4062,11 @@
             },
             {
               "heading": "Your Personal LP Rules",
-              "body": "Every disciplined LP has a written set of rules they follow when emotion is screaming at them to do otherwise. Cluck Norris is built on discipline — this is where you apply it to your own capital.\n\nWRITE DOWN YOUR RULES. EXAMPLES:\n• I only LP money I can fully lose\n• No single position exceeds my set share of LP capital\n• Every new token gets run through Token Autopsy and Security Coop before I deposit\n• I write my exit conditions before I enter, and I honor them\n• I measure performance against holding, not against zero\n• I do not chase the highest-APR pool of the week\n• My pyramid stays right-side up — safe tier largest, degen tier smallest\n\nThe rules matter most precisely when you least want to follow them. The market will test every one of them. The LPs who survive are not the ones who never feel fear or greed — they are the ones who wrote the rules down while calm and followed them when it counted."
+              "body": "Every disciplined LP has a written set of rules they follow when emotion is screaming at them to do otherwise. Cluck Norris is built on discipline — this is where you apply it to your own capital.\n\nWRITE DOWN YOUR RULES. EXAMPLES:\n• I only LP money I can fully lose\n• No single position exceeds my set share of LP capital\n• Every new token gets run through Holders and Security Coop before I deposit\n• I write my exit conditions before I enter, and I honor them\n• I measure performance against holding, not against zero\n• I do not chase the highest-APR pool of the week\n• My pyramid stays right-side up — safe tier largest, degen tier smallest\n\nThe rules matter most precisely when you least want to follow them. The market will test every one of them. The LPs who survive are not the ones who never feel fear or greed — they are the ones who wrote the rules down while calm and followed them when it counted."
             },
             {
               "heading": "The Full Workflow — Research to Review",
-              "body": "Here is the whole lab, distilled into a repeatable loop you run for every position.\n\n1. RESEARCH: Vet the token and pool — Token Autopsy, Security Coop, and the pool data from Lesson 10 (TVL, volume, volume-to-TVL, distribution).\n2. DECIDE THE TIER: Core, growth, or degen — this sets your size and management style.\n3. SIZE: Apply Lesson 9 — size to your downside, never let one position threaten the whole.\n4. SET RANGE: Match range width to your tier and the time you will commit.\n5. WRITE THE EXIT: Max IL, invalidation, profit-take — before you deposit.\n6. ENTER: Deposit deliberately, not on impulse.\n7. MONITOR: At the cadence your tier demands — monthly, weekly, or daily.\n8. MEASURE: Position value plus fees versus holding. Honestly.\n9. ADJUST: Rebalance on your triggers, not on emotion. Cut what is broken, compound what works.\n\nRun that loop with discipline and you are no longer gambling on liquidity — you are operating a strategy. That is the difference this entire lab was built to make."
+              "body": "Here is the whole lab, distilled into a repeatable loop you run for every position.\n\n1. RESEARCH: Vet the token and pool — Holders, Security Coop, and the pool data from Lesson 10 (TVL, volume, volume-to-TVL, distribution).\n2. DECIDE THE TIER: Core, growth, or degen — this sets your size and management style.\n3. SIZE: Apply Lesson 9 — size to your downside, never let one position threaten the whole.\n4. SET RANGE: Match range width to your tier and the time you will commit.\n5. WRITE THE EXIT: Max IL, invalidation, profit-take — before you deposit.\n6. ENTER: Deposit deliberately, not on impulse.\n7. MONITOR: At the cadence your tier demands — monthly, weekly, or daily.\n8. MEASURE: Position value plus fees versus holding. Honestly.\n9. ADJUST: Rebalance on your triggers, not on emotion. Cut what is broken, compound what works.\n\nRun that loop with discipline and you are no longer gambling on liquidity — you are operating a strategy. That is the difference this entire lab was built to make."
             }
           ],
           "questions": [
@@ -4111,16 +4111,16 @@
             },
             {
               "q": "Before adding any new token to your degen tier, what should you do?",
-              "answer": "Run it through Token Autopsy and Security Coop, and confirm authorities and liquidity status",
-              "why": "Every degen-tier token gets vetted first: Token Autopsy for a forensic read plus distribution and risk, Security Coop and authority checks for mint/freeze/liquidity status. Only LP graduated pools you understand, and size each as total-loss money. Research is the price of admission to the riskiest tier.",
+              "answer": "Run it through Holders and Security Coop, and confirm authorities and liquidity status",
+              "why": "Every degen-tier token gets vetted first: Holders for distribution and concentration, Security Coop and authority checks for mint/freeze/liquidity status. Only LP graduated pools you understand, and size each as total-loss money. Research is the price of admission to the riskiest tier.",
               "options": [
                 "Deposit quickly before the opportunity passes",
-                "Run it through Token Autopsy and Security Coop, and confirm authorities and liquidity status",
+                "Run it through Holders and Security Coop, and confirm authorities and liquidity status",
                 "Check only the advertised APR",
                 "Trust the trending list that surfaced it"
               ],
               "correct": 1,
-              "explanation": "Every degen-tier token gets vetted first: Token Autopsy for a forensic read plus distribution and risk, Security Coop and authority checks for mint/freeze/liquidity status. Only LP graduated pools you understand, and size each as total-loss money. Research is the price of admission to the riskiest tier."
+              "explanation": "Every degen-tier token gets vetted first: Holders for distribution and concentration, Security Coop and authority checks for mint/freeze/liquidity status. Only LP graduated pools you understand, and size each as total-loss money. Research is the price of admission to the riskiest tier."
             },
             {
               "q": "Why is writing down your personal LP rules while calm so important?",
